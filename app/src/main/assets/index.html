@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#07090f">
+<title>НОЧНОЙ КУРЬЕР: СЕКТОР-9</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --panel: rgba(12, 17, 29, 0.92);
+    --border: rgba(0, 240, 255, 0.28);
+    --cyan: #00f0ff;
+    --pink: #ff2a85;
+    --gold: #ffcc00;
+    --green: #00ff88;
+    --text: #e6f1ff;
+    --muted: #8899b4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    overflow: hidden;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+  }
+
+  /* Top HUD */
+  .hud-top {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    pointer-events: none;
+    z-index: 10;
+    gap: 8px;
+  }
+  .hud-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
+    pointer-events: auto;
+  }
+  .hud-stats {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .stat-box { display: flex; flex-direction: column; min-width: 62px; }
+  .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
+  .stat-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; }
+  .stat-val.cyan { color: var(--cyan); text-shadow: 0 0 10px rgba(0,240,255,0.45); }
+  .stat-val.gold { color: var(--gold); text-shadow: 0 0 10px rgba(255,204,0,0.45); }
+  .stat-val.pink { color: var(--pink); text-shadow: 0 0 10px rgba(255,42,133,0.45); }
+
+  .bars { display: flex; flex-direction: column; gap: 5px; min-width: 125px; }
+  .bar-row { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; }
+  .bar-track {
+    flex: 1; height: 7px; background: rgba(255,255,255,0.1);
+    border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
+  }
+  .bar-fill { height: 100%; width: 100%; transition: width 0.1s linear; }
+  #hpFill { background: linear-gradient(90deg, #ff2a55, #00ff88); }
+  #nitroFill { background: linear-gradient(90deg, #0088ff, #00f0ff); }
+
+  .hud-actions { display: flex; gap: 6px; align-items: center; }
+  .btn {
+    background: rgba(0, 240, 255, 0.12);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .btn:hover { background: var(--cyan); color: #050811; box-shadow: 0 0 16px rgba(0,240,255,0.5); }
+  .btn:active { transform: scale(0.96); }
+  .btn.pink { border-color: var(--pink); color: var(--pink); background: rgba(255,42,133,0.12); }
+  .btn.pink:hover { background: var(--pink); color: #fff; }
+  .btn.gold { border-color: var(--gold); color: var(--gold); background: rgba(255,204,0,0.12); }
+  .btn.gold:hover { background: var(--gold); color: #050811; }
+  .btn.green { border-color: var(--green); color: var(--green); background: rgba(0,255,136,0.12); }
+  .btn.green:hover { background: var(--green); color: #050811; }
+
+  /* Progress Bar for Contract */
+  .contract-progress-wrap {
+    position: fixed;
+    top: 74px; left: 50%; transform: translateX(-50%);
+    width: min(420px, 84vw);
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 10px;
+    z-index: 9;
+    pointer-events: none;
+  }
+  .cp-header { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 3px; color: var(--muted); }
+  .cp-header strong { color: var(--cyan); }
+  .cp-track { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
+  .cp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--pink), var(--cyan)); }
+
+  /* Radio Toast */
+  #radioBanner {
+    position: fixed;
+    bottom: 92px; left: 50%; transform: translateX(-50%);
+    width: min(520px, 88vw);
+    background: rgba(10, 14, 24, 0.94);
+    border-left: 4px solid var(--cyan);
+    border-top: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    z-index: 12;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    pointer-events: none;
+  }
+  #radioBanner.hidden { opacity: 0; transform: translate(-50%, 16px); }
+  .radio-tag { font-size: 9.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--cyan); text-transform: uppercase; margin-bottom: 2px; }
+  .radio-msg { font-size: 12.5px; line-height: 1.35; color: #eef5ff; }
+
+  /* Admin Control Panel ("Пульт Руководителя") */
+  #adminDrawer {
+    position: fixed;
+    top: 68px; right: 12px;
+    width: min(380px, calc(100vw - 24px));
+    max-height: calc(100vh - 84px);
+    overflow-y: auto;
+    background: rgba(9, 13, 23, 0.97);
+    border: 1px solid var(--cyan);
+    border-radius: 14px;
+    padding: 14px;
+    z-index: 25;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 240, 255, 0.2);
+    backdrop-filter: blur(14px);
+    display: none;
+  }
+  #adminDrawer.open { display: block; }
+  .admin-title {
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .admin-title h2 { font-size: 14px; letter-spacing: 0.8px; color: var(--cyan); text-transform: uppercase; }
+  .admin-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
+  .tab-btn {
+    flex: 1; padding: 7px 6px; font-size: 11px; font-weight: 700;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
+    color: var(--muted); border-radius: 8px; cursor: pointer;
+  }
+  .tab-btn.active { background: rgba(0,240,255,0.16); border-color: var(--cyan); color: #fff; }
+  .tab-pane { display: none; flex-direction: column; gap: 10px; }
+  .tab-pane.active { display: flex; }
+
+  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+  .ctrl-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+  .ctrl-row span.val { color: var(--cyan); font-weight: 700; font-variant-numeric: tabular-nums; }
+  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
+  input[type="text"], input[type="number"], textarea {
+    width: 100%; background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.16); border-radius: 8px;
+    padding: 7px 10px; color: #fff; font-size: 12.5px; font-family: inherit;
+  }
+  .toggle-line {
+    display: flex; justify-content: space-between; align-items: center;
+    background: rgba(255,255,255,0.04); padding: 8px 10px; border-radius: 8px; font-size: 12px;
+  }
+  .toggle-line input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--cyan); cursor: pointer; }
+  .swatches { display: flex; gap: 8px; }
+  .swatch {
+    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
+    border: 2px solid transparent; transition: transform 0.15s;
+  }
+  .swatch.active { border-color: #fff; transform: scale(1.15); }
+  .event-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .event-grid .btn { justify-content: center; font-size: 11px; padding: 8px 6px; text-align: center; }
+
+  /* Center Modals */
+  .overlay-modal {
+    position: fixed; inset: 0;
+    background: rgba(5, 8, 16, 0.86);
+    backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 30; padding: 12px;
+    overflow-y: auto;
+  }
+  .overlay-modal.hidden { display: none; }
+  .modal-box {
+    width: min(540px, 96vw);
+    max-height: 92vh;
+    overflow-y: auto;
+    background: #0c1220;
+    border: 1px solid var(--cyan);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 30px rgba(0,240,255,0.18);
+  }
+  .modal-box h1 {
+    font-size: 22px; font-weight: 900; letter-spacing: 1.2px;
+    background: linear-gradient(90deg, #fff, var(--cyan));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 6px;
+  }
+  .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
+  .mission-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .mission-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  }
+  .mission-card:hover, .mission-card:active { border-color: var(--cyan); background: rgba(0,240,255,0.1); }
+  .mission-card h3 { font-size: 13.5px; color: #fff; margin-bottom: 2px; }
+  .mission-card p { font-size: 11.5px; color: var(--muted); }
+  .mission-badge {
+    font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 99px;
+    background: rgba(0,240,255,0.14); color: var(--cyan); white-space: nowrap;
+  }
+  .controls-hint {
+    display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted);
+    border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;
+  }
+  .kbd {
+    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 5px; padding: 1px 6px; color: #fff; font-weight: 700;
+  }
+
+  /* Multi-touch Controls for Mobile/Tablet */
+  .touch-controls {
+    position: fixed;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    left: max(14px, env(safe-area-inset-left));
+    right: max(14px, env(safe-area-inset-right));
+    display: none;
+    justify-content: space-between;
+    z-index: 15;
+    pointer-events: none;
+  }
+  @media (pointer: coarse), (max-width: 900px) {
+    .touch-controls { display: flex; }
+  }
+  .touch-group { display: flex; gap: 10px; pointer-events: auto; }
+  .touch-btn {
+    width: 62px; height: 62px; border-radius: 16px;
+    background: rgba(12, 18, 32, 0.82); border: 1.5px solid var(--cyan);
+    color: var(--cyan); font-size: 22px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+  }
+  .touch-btn.pressed { background: var(--cyan); color: #050811; transform: scale(0.95); }
+  .touch-btn.nitro-btn { border-color: var(--gold); color: var(--gold); }
+  .touch-btn.nitro-btn.pressed { background: var(--gold); color: #050811; }
+
+  @media (max-width: 600px) {
+    .stat-box { min-width: 48px; }
+    .stat-val { font-size: 13.5px; }
+    .bars { min-width: 95px; }
+    .contract-progress-wrap { top: 68px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- Top HUD -->
+<div class="hud-top">
+  <div class="hud-card hud-stats">
+    <div class="stat-box">
+      <span class="stat-label">Скорость</span>
+      <span class="stat-val cyan" id="hudSpeed">0 км/ч</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Счёт</span>
+      <span class="stat-val gold" id="hudScore">0</span>
+    </div>
+    <div class="stat-box">
+      <span class="stat-label">Комбо</span>
+      <span class="stat-val pink" id="hudCombo">x1</span>
+    </div>
+    <div class="bars">
+      <div class="bar-row">
+        <span style="width:40px;color:#00ff88">БРОНЯ</span>
+        <div class="bar-track"><div class="bar-fill" id="hpFill"></div></div>
+      </div>
+      <div class="bar-row">
+        <span style="width:40px;color:#00f0ff">НИТРО</span>
+        <div class="bar-track"><div class="bar-fill" id="nitroFill"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-card hud-actions">
+    <button class="btn" id="btnAudio" title="Звук">🔊</button>
+    <button class="btn" id="btnMissions">Миссии</button>
+    <button class="btn gold" id="btnAdmin">⚙️ Пульт</button>
+  </div>
+</div>
+
+<!-- Contract Distance Bar -->
+<div class="contract-progress-wrap" id="contractBar">
+  <div class="cp-header">
+    <span id="cpTitle">КОНТРАКТ: <strong>СЕКТОР ДОКОВ</strong></span>
+    <span id="cpDist">0 / 1500 м</span>
+  </div>
+  <div class="cp-track"><div class="cp-fill" id="cpFill"></div></div>
+</div>
+
+<!-- Radio Banner -->
+<div id="radioBanner" class="hidden">
+  <div class="radio-tag" id="radioSender">📡 ЦЕНТР СВЯЗИ // СЕКТОР-9</div>
+  <div class="radio-msg" id="radioText">Канал защищён. Доставь груз до рассвета.</div>
+</div>
+
+<!-- Admin Control Panel ("Пульт Руководителя") -->
+<aside id="adminDrawer">
+  <div class="admin-title">
+    <h2>⚙️ Пульт Руководителя</h2>
+    <button class="btn pink" style="padding:4px 10px;font-size:12px" id="btnCloseAdmin">✕</button>
+  </div>
+
+  <div class="admin-tabs">
+    <button class="tab-btn active" data-tab="tabPhysics">Физика</button>
+    <button class="tab-btn" data-tab="tabWorld">Мир и События</button>
+    <button class="tab-btn" data-tab="tabQuest">Свой Контракт</button>
+  </div>
+
+  <!-- Tab 1: Physics -->
+  <div class="tab-pane active" id="tabPhysics">
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Макс. скорость болида</span><span class="val" id="valMaxSpeed">320 км/ч</span></div>
+      <input type="range" id="rngMaxSpeed" min="180" max="600" step="10" value="320">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Чувствительность руля</span><span class="val" id="valHandling">100%</span></div>
+      <input type="range" id="rngHandling" min="50" max="200" step="5" value="100">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Плотность трафика</span><span class="val" id="valTraffic">45%</span></div>
+      <input type="range" id="rngTraffic" min="0" max="100" step="5" value="45">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Агрессия перехватчиков</span><span class="val" id="valPolice">30%</span></div>
+      <input type="range" id="rngPolice" min="0" max="100" step="5" value="30">
+    </div>
+    <label class="toggle-line">
+      <span>🛡️ Режим бессмертия (God Mode)</span>
+      <input type="checkbox" id="chkGodMode">
+    </label>
+    <label class="toggle-line">
+      <span>⚡ Бесконечное нитро</span>
+      <input type="checkbox" id="chkInfNitro">
+    </label>
+    <label class="toggle-line">
+      <span>🧲 Магнит бонусов</span>
+      <input type="checkbox" id="chkMagnet">
+    </label>
+    <label class="toggle-line">
+      <span>⏸️ Пауза при открытом пульте</span>
+      <input type="checkbox" id="chkPauseAdmin">
+    </label>
+  </div>
+
+  <!-- Tab 2: World & Live Events -->
+  <div class="tab-pane" id="tabWorld">
+    <label class="toggle-line">
+      <span>🌧️ Ночной ливень и мокрый асфальт</span>
+      <input type="checkbox" id="chkRain">
+    </label>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Цвет неона и корпуса болида</span></div>
+      <div class="swatches" id="colorSwatches">
+        <div class="swatch active" data-color="#00f0ff" style="background:#00f0ff"></div>
+        <div class="swatch" data-color="#ff2a85" style="background:#ff2a85"></div>
+        <div class="swatch" data-color="#00ff88" style="background:#00ff88"></div>
+        <div class="swatch" data-color="#ffcc00" style="background:#ffcc00"></div>
+        <div class="swatch" data-color="#b84dff" style="background:#b84dff"></div>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Мгновенные события на трассе</span></div>
+      <div class="event-grid">
+        <button class="btn pink" id="evPoliceWave">🚨 Волна полиции</button>
+        <button class="btn green" id="evDropLoot">📦 Сброс бонусов</button>
+        <button class="btn" id="evEmpBlast">💥 ЭМИ-разряд</button>
+        <button class="btn gold" id="evFullRepair">❤️ Полный ремонт</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:4px">
+      <button class="btn green" style="flex:1;justify-content:center" id="btnSaveCfg">💾 Сохранить</button>
+      <button class="btn" style="flex:1;justify-content:center" id="btnResetCfg">↺ Сброс</button>
+    </div>
+  </div>
+
+  <!-- Tab 3: Custom Contract Builder -->
+  <div class="tab-pane" id="tabQuest">
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Название контракта</span></div>
+      <input type="text" id="custTitle" value="СЕКРЕТНЫЙ ГРУЗ ОМЕГА">
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Радиосообщение на старте</span></div>
+      <textarea id="custBrief" rows="2">Корпорация перекрыла трассу. Прорвись через кордон на максимальной скорости!</textarea>
+    </div>
+    <div class="ctrl-group">
+      <div class="ctrl-row"><span>Дистанция финиша (метры)</span></div>
+      <input type="number" id="custDist" min="500" max="20000" step="250" value="3000">
+    </div>
+    <button class="btn gold" style="justify-content:center;width:100%" id="btnLaunchCustom">🚀 Запустить свой контракт</button>
+  </div>
+</aside>
+
+<!-- Start / Mission Selection Modal -->
+<div class="overlay-modal" id="mainModal">
+  <div class="modal-box">
+    <h1 id="modalTitle">НОЧНОЙ КУРЬЕР: СЕКТОР-9</h1>
+    <p class="modal-sub" id="modalDesc">
+      Нелегальные ночные перевозки по неоновой магистрали мегаполиса. Обгоняй трафик вплотную для заряда нитро, уходи от перехватчиков и управляй законами трассы через <strong>Пульт Руководителя</strong>.
+    </p>
+    <div class="mission-list" id="missionList"></div>
+    <div class="controls-hint">
+      <span><span class="kbd">W A S D</span> / <span class="kbd">↑ ← ↓ →</span> Управление</span>
+      <span><span class="kbd">Space</span> / <span class="kbd">⚡</span> Нитро</span>
+      <span><span class="kbd">Tab</span> / <span class="kbd">⚙️ Пульт</span> Настройки</span>
+    </div>
+  </div>
+</div>
+
+<!-- Multi-Touch Controls for Mobile/Tablet -->
+<div class="touch-controls">
+  <div class="touch-group">
+    <button class="touch-btn" id="tLeft">◀</button>
+    <button class="touch-btn" id="tRight">▶</button>
+  </div>
+  <div class="touch-group">
+    <button class="touch-btn" id="tBrake">▼</button>
+    <button class="touch-btn" id="tGas">▲</button>
+    <button class="touch-btn nitro-btn" id="tNitro">⚡</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+
+  // --- Audio Synthesizer (100% Offline Web Audio API) ---
+  class SoundEngine {
+    constructor() {
+      this.ctx = null;
+      this.muted = false;
+      this.engineOsc = null;
+      this.engineGain = null;
+    }
+    init() {
+      if (this.ctx) return;
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      this.ctx = new AudioCtx();
+      this.engineOsc = this.ctx.createOscillator();
+      this.engineGain = this.ctx.createGain();
+      this.engineOsc.type = 'sawtooth';
+      this.engineOsc.frequency.value = 55;
+      this.engineGain.gain.value = 0.0;
+
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 220;
+
+      this.engineOsc.connect(filter);
+      filter.connect(this.engineGain);
+      this.engineGain.connect(this.ctx.destination);
+      this.engineOsc.start();
+    }
+    updateEngine(speedRatio, nitroActive, active) {
+      if (!this.ctx || !this.engineGain) return;
+      if (this.muted || !active) {
+        this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+        return;
+      }
+      const freq = 48 + speedRatio * 95 + (nitroActive ? 35 : 0);
+      this.engineOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
+      this.engineGain.gain.setTargetAtTime(0.045 + speedRatio * 0.03, this.ctx.currentTime, 0.08);
+    }
+    tone(freq, dur, type = 'sine', vol = 0.14, slideTo = null) {
+      if (this.muted) return;
+      this.init();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + dur);
+      g.gain.setValueAtTime(vol, this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+      osc.connect(g);
+      g.connect(this.ctx.destination);
+      osc.start();
+      osc.stop(this.ctx.currentTime + dur);
+    }
+    nearMiss() { this.tone(620, 0.16, 'triangle', 0.14, 980); }
+    pickup() { this.tone(520, 0.22, 'sine', 0.16, 1040); }
+    crash() { this.tone(130, 0.35, 'sawtooth', 0.24, 32); }
+    emp() { this.tone(320, 0.55, 'sawtooth', 0.22, 40); }
+    win() {
+      this.tone(523, 0.15, 'triangle', 0.16);
+      setTimeout(() => this.tone(659, 0.15, 'triangle', 0.16), 130);
+      setTimeout(() => this.tone(784, 0.3, 'triangle', 0.18), 260);
+    }
+  }
+  const sfx = new SoundEngine();
+
+  // --- Built-in Story Contracts ---
+  const MISSIONS = [
+    {
+      id: 'docks',
+      title: 'Контракт 01: Сектор Доков',
+      desc: 'Доставь зашифрованный накопитель через вечерний трафик магистрали.',
+      badge: '1 500 м • Лёгкий',
+      targetDist: 1500,
+      traffic: 38,
+      police: 10,
+      rain: false,
+      brief: 'Связной ждёт на пирсе №9. Избегай столкновений и используй плотные обгоны для заряда нитро.'
+    },
+    {
+      id: 'intercept',
+      title: 'Контракт 02: Перехват',
+      desc: 'Патрульные перехватчики корпорации вышли на след. Уйди от тарана.',
+      badge: '2 500 м • Средний',
+      targetDist: 2500,
+      traffic: 50,
+      police: 48,
+      rain: false,
+      brief: 'Внимание! Перехватчики с мигалками будут пытаться подрезать тебя. Держи палец на кнопке нитро!'
+    },
+    {
+      id: 'storm',
+      title: 'Контракт 03: Ночной Шторм',
+      desc: 'Проливной дождь, плотный поток и максимальная тревога в Секторе-9.',
+      badge: '3 500 м • Хардкор',
+      targetDist: 3500,
+      traffic: 65,
+      police: 70,
+      rain: true,
+      brief: 'Видимость падает, асфальт скользкий. Вся полиция сектора поднята по тревоге. Жми в пол!'
+    },
+    {
+      id: 'endless',
+      title: 'Свободный заезд: Бесконечная ночь',
+      desc: 'Без финишной черты. Набери максимум очков и экспериментируй с Пультом.',
+      badge: '∞ м • Аркада',
+      targetDist: 0,
+      traffic: 48,
+      police: 35,
+      rain: false,
+      brief: 'Свободный режим активирован. Открой Пульт Руководителя, чтобы менять законы трассы на лету.'
+    }
+  ];
+
+  // --- Game Configuration (Controlled by Admin Panel) ---
+  const defaultConfig = {
+    maxSpeedKmh: 320,
+    handling: 1.0,
+    trafficDensity: 45,
+    policeRate: 30,
+    godMode: false,
+    infNitro: false,
+    magnet: false,
+    pauseOnAdmin: false,
+    rain: false,
+    carColor: '#00f0ff'
+  };
+
+  let config = { ...defaultConfig };
+  try {
+    const saved = JSON.parse(localStorage.getItem('nc_sector9_cfg'));
+    if (saved) config = { ...defaultConfig, ...saved };
+  } catch (e) {}
+
+  // --- Runtime State ---
+  let W = 0, H = 0;
+  let roadLeft = 0, roadWidth = 0, laneWidth = 0;
+  const LANES = 4;
+
+  let state = {
+    running: false,
+    paused: false,
+    mission: MISSIONS[0],
+    distance: 0,
+    score: 0,
+    combo: 1,
+    comboTimer: 0,
+    roadOffset: 0,
+    shake: 0,
+    empWave: 0
+  };
+
+  const player = {
+    x: 0, y: 0,
+    w: 44, h: 82,
+    vx: 0,
+    speed: 0,
+    hp: 100,
+    nitro: 100,
+    nitroActive: false,
+    invuln: 0
+  };
+
+  let traffic = [];
+  let pickups = [];
+  let turboPads = [];
+  let particles = [];
+  let floatingTexts = [];
+  let raindrops = [];
+  let scenery = [];
+
+  const keys = {};
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+    roadWidth = Math.min(460, W * 0.84);
+    roadLeft = (W - roadWidth) / 2;
+    laneWidth = roadWidth / LANES;
+    const playerY = H - (W < 900 ? 155 : 140);
+    if (!state.running) {
+      player.x = W / 2;
+      player.y = playerY;
+    } else {
+      player.x = Math.max(roadLeft + player.w * 0.6, Math.min(roadLeft + roadWidth - player.w * 0.6, player.x));
+      player.y = playerY;
+    }
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  for (let i = 0; i < 130; i++) {
+    raindrops.push({ x: Math.random() * 2000, y: Math.random() * 1200, len: 12 + Math.random() * 16, spd: 650 + Math.random() * 400 });
+  }
+  for (let i = 0; i < 18; i++) {
+    scenery.push({
+      side: i % 2 === 0 ? -1 : 1,
+      y: i * 140,
+      h: 70 + Math.random() * 90,
+      w: 50 + Math.random() * 60,
+      neon: ['#00f0ff', '#ff2a85', '#ffcc00', '#00ff88'][i % 4]
+    });
+  }
+
+  let radioTimeout = null;
+  function showRadio(text, sender = '📡 ЦЕНТР СВЯЗИ // СЕКТОР-9') {
+    const banner = document.getElementById('radioBanner');
+    document.getElementById('radioSender').textContent = sender;
+    document.getElementById('radioText').textContent = text;
+    banner.classList.remove('hidden');
+    clearTimeout(radioTimeout);
+    radioTimeout = setTimeout(() => banner.classList.add('hidden'), 5200);
+  }
+
+  function addFloatText(x, y, text, color = '#00f0ff') {
+    floatingTexts.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function spawnParticles(x, y, color, count = 12, speed = 180) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        life: 0.4 + Math.random() * 0.4,
+        maxLife: 0.8,
+        color,
+        size: 2 + Math.random() * 3.5
+      });
+    }
+  }
+
+  function renderMissionCards() {
+    const list = document.getElementById('missionList');
+    list.innerHTML = '';
+    MISSIONS.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'mission-card';
+      div.innerHTML = `
+        <div>
+          <h3>${m.title}</h3>
+          <p>${m.desc}</p>
+        </div>
+        <span class="mission-badge">${m.badge}</span>
+      `;
+      div.onclick = () => startMission(m);
+      list.appendChild(div);
+    });
+  }
+
+  function startMission(m) {
+    sfx.init();
+    if (sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume();
+
+    state.mission = m;
+    state.distance = 0;
+    state.score = 0;
+    state.combo = 1;
+    state.comboTimer = 0;
+    state.running = true;
+    state.paused = false;
+
+    if (!m.isCustom) {
+      config.trafficDensity = m.traffic;
+      config.policeRate = m.police;
+      config.rain = m.rain;
+      syncAdminUI();
+    }
+
+    player.x = W / 2;
+    player.y = H - (W < 900 ? 155 : 140);
+    player.vx = 0;
+    player.speed = 220;
+    player.hp = 100;
+    player.nitro = 100;
+    player.invuln = 1.5;
+
+    traffic = [];
+    pickups = [];
+    turboPads = [];
+    particles = [];
+    floatingTexts = [];
+
+    document.getElementById('mainModal').classList.add('hidden');
+    document.getElementById('cpTitle').innerHTML = `КОНТРАКТ: <strong>${m.title.toUpperCase()}</strong>`;
+    showRadio(m.brief);
+  }
+
+  function finishMission(victory) {
+    state.running = false;
+    sfx.updateEngine(0, false, false);
+    if (victory) sfx.win();
+
+    const modal = document.getElementById('mainModal');
+    document.getElementById('modalTitle').textContent = victory ? 'КОНТРАКТ ВЫПОЛНЕН!' : 'БОЛИД ВЫВЕДЕН ИЗ СТРОЯ';
+    document.getElementById('modalDesc').innerHTML = victory
+      ? `Груз доставлен! Итоговый счёт: <strong style="color:#ffcc00">${Math.floor(state.score)}</strong> очков. Выбери следующий контракт или настрой свой в Пульте Руководителя.`
+      : `Броня не выдержала перегрузок на дистанции <strong style="color:#00f0ff">${Math.floor(state.distance)} м</strong> (Счёт: <strong style="color:#ffcc00">${Math.floor(state.score)}</strong>). Попробуй снова или активируй поддержку в Пульте.`;
+    renderMissionCards();
+    modal.classList.remove('hidden');
+  }
+
+  function getLaneX(lane) {
+    return roadLeft + laneWidth * (lane + 0.5);
+  }
+
+  function spawnTrafficCar(forcePolice = false) {
+    const lane = Math.floor(Math.random() * LANES);
+    const x = getLaneX(lane);
+    for (const c of traffic) {
+      if (Math.abs(c.x - x) < 42 && c.y < 140) return;
+    }
+    const isPolice = forcePolice || (Math.random() * 100 < config.policeRate * 0.45);
+    const palette = ['#4b6584', '#778ca3', '#d1d8e0', '#eb3b5a', '#fa8231', '#20bf6b', '#3867d6'];
+    traffic.push({
+      x,
+      y: -110,
+      w: isPolice ? 44 : 40 + Math.random() * 6,
+      h: isPolice ? 82 : 74 + Math.random() * 14,
+      lane,
+      targetX: x,
+      speed: isPolice ? 240 + Math.random() * 70 : 140 + Math.random() * 110,
+      isPolice,
+      color: isPolice ? '#111827' : palette[Math.floor(Math.random() * palette.length)],
+      nearMissed: false,
+      aiTimer: 1.0 + Math.random() * 1.5,
+      blinker: 0
+    });
+  }
+
+  function spawnPickup(forceType = null) {
+    const lane = Math.floor(Math.random() * LANES);
+    const type = forceType || (Math.random() < 0.5 ? 'repair' : 'nitro');
+    pickups.push({
+      x: getLaneX(lane),
+      y: -60,
+      r: 16,
+      type,
+      pulse: 0
+    });
+  }
+
+  function spawnTurboPad() {
+    const lane = Math.floor(Math.random() * LANES);
+    turboPads.push({
+      x: getLaneX(lane),
+      y: -80,
+      w: laneWidth * 0.62,
+      h: 72
+    });
+  }
+
+  function triggerPoliceWave() {
+    for (let i = 0; i < LANES; i++) {
+      if (i !== Math.floor(Math.random() * LANES)) {
+        const x = getLaneX(i);
+        traffic.push({
+          x, y: -110 - i * 45, w: 44, h: 82, lane: i, targetX: x,
+          speed: 270, isPolice: true, color: '#111827', nearMissed: false, aiTimer: 1.2, blinker: 0
+        });
+      }
+    }
+    showRadio('ВНИМАНИЕ: Руководитель сектора вызвал тактический заслон перехватчиков!', '🚨 ПУЛЬТ УПРАВЛЕНИЯ');
+  }
+
+  function triggerDropLoot() {
+    for (let i = 0; i < LANES; i++) {
+      pickups.push({
+        x: getLaneX(i),
+        y: -70 - i * 35,
+        r: 16,
+        type: i % 2 === 0 ? 'repair' : 'nitro',
+        pulse: 0
+      });
+    }
+    showRadio('Сброс контейнеров с ремкомплектами и нитро-ячейками на трассу.', '📦 ПУЛЬТ УПРАВЛЕНИЯ');
+  }
+
+  function triggerEmpBlast() {
+    state.empWave = 1.0;
+    state.shake = 14;
+    sfx.emp();
+    let cleared = 0;
+    traffic.forEach(c => {
+      if (c.y > -100 && c.y < H) {
+        spawnParticles(c.x, c.y, '#00f0ff', 18, 260);
+        cleared++;
+      }
+    });
+    traffic = traffic.filter(c => c.y <= -100 || c.y >= H);
+    state.score += cleared * 100;
+    addFloatText(player.x, player.y - 60, `ЭМИ-РАЗРЯД! +${cleared * 100}`, '#00f0ff');
+    showRadio('Активирован ЭМИ-импульс: трафик в зоне видимости нейтрализован.', '💥 ПУЛЬТ УПРАВЛЕНИЯ');
+  }
+
+  // --- Keyboard & Multi-Touch Pointer Controls ---
+  window.addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Tab') {
+      e.preventDefault();
+      toggleAdmin();
+    }
+  });
+  window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+  function bindTouch(id, code) {
+    const el = document.getElementById(id);
+    const activePointers = new Set();
+    const press = e => {
+      e.preventDefault();
+      activePointers.add(e.pointerId);
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+      keys[code] = true;
+      el.classList.add('pressed');
+    };
+    const release = e => {
+      activePointers.delete(e.pointerId);
+      if (activePointers.size === 0) {
+        keys[code] = false;
+        el.classList.remove('pressed');
+      }
+    };
+    el.addEventListener('pointerdown', press);
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('pointerleave', release);
+  }
+  bindTouch('tLeft', 'ArrowLeft');
+  bindTouch('tRight', 'ArrowRight');
+  bindTouch('tBrake', 'ArrowDown');
+  bindTouch('tGas', 'ArrowUp');
+  bindTouch('tNitro', 'Space');
+
+  // --- Admin Panel Wiring ---
+  const adminDrawer = document.getElementById('adminDrawer');
+  function toggleAdmin(forceState = null) {
+    const open = forceState !== null ? forceState : !adminDrawer.classList.contains('open');
+    adminDrawer.classList.toggle('open', open);
+    if (config.pauseOnAdmin && state.running) {
+      state.paused = open;
+    } else {
+      state.paused = false;
+    }
+  }
+  document.getElementById('btnAdmin').onclick = () => toggleAdmin();
+  document.getElementById('btnCloseAdmin').onclick = () => toggleAdmin(false);
+  document.getElementById('btnMissions').onclick = () => {
+    state.running = false;
+    sfx.updateEngine(0, false, false);
+    renderMissionCards();
+    document.getElementById('mainModal').classList.remove('hidden');
+  };
+  document.getElementById('btnAudio').onclick = () => {
+    sfx.init();
+    sfx.muted = !sfx.muted;
+    document.getElementById('btnAudio').textContent = sfx.muted ? '🔇' : '🔊';
+  };
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    };
+  });
+
+  function syncAdminUI() {
+    document.getElementById('rngMaxSpeed').value = config.maxSpeedKmh;
+    document.getElementById('valMaxSpeed').textContent = `${config.maxSpeedKmh} км/ч`;
+
+    document.getElementById('rngHandling').value = Math.round(config.handling * 100);
+    document.getElementById('valHandling').textContent = `${Math.round(config.handling * 100)}%`;
+
+    document.getElementById('rngTraffic').value = config.trafficDensity;
+    document.getElementById('valTraffic').textContent = `${config.trafficDensity}%`;
+
+    document.getElementById('rngPolice').value = config.policeRate;
+    document.getElementById('valPolice').textContent = `${config.policeRate}%`;
+
+    document.getElementById('chkGodMode').checked = config.godMode;
+    document.getElementById('chkInfNitro').checked = config.infNitro;
+    document.getElementById('chkMagnet').checked = config.magnet;
+    document.getElementById('chkPauseAdmin').checked = config.pauseOnAdmin;
+    document.getElementById('chkRain').checked = config.rain;
+
+    document.querySelectorAll('.swatch').forEach(s => {
+      s.classList.toggle('active', s.dataset.color === config.carColor);
+    });
+  }
+
+  document.getElementById('rngMaxSpeed').oninput = e => {
+    config.maxSpeedKmh = +e.target.value;
+    document.getElementById('valMaxSpeed').textContent = `${config.maxSpeedKmh} км/ч`;
+  };
+  document.getElementById('rngHandling').oninput = e => {
+    config.handling = +e.target.value / 100;
+    document.getElementById('valHandling').textContent = `${e.target.value}%`;
+  };
+  document.getElementById('rngTraffic').oninput = e => {
+    config.trafficDensity = +e.target.value;
+    document.getElementById('valTraffic').textContent = `${config.trafficDensity}%`;
+  };
+  document.getElementById('rngPolice').oninput = e => {
+    config.policeRate = +e.target.value;
+    document.getElementById('valPolice').textContent = `${config.policeRate}%`;
+  };
+  document.getElementById('chkGodMode').onchange = e => { config.godMode = e.target.checked; };
+  document.getElementById('chkInfNitro').onchange = e => { config.infNitro = e.target.checked; };
+  document.getElementById('chkMagnet').onchange = e => { config.magnet = e.target.checked; };
+  document.getElementById('chkPauseAdmin').onchange = e => {
+    config.pauseOnAdmin = e.target.checked;
+    if (state.running) state.paused = config.pauseOnAdmin && adminDrawer.classList.contains('open');
+  };
+  document.getElementById('chkRain').onchange = e => { config.rain = e.target.checked; };
+
+  document.querySelectorAll('.swatch').forEach(s => {
+    s.onclick = () => {
+      config.carColor = s.dataset.color;
+      syncAdminUI();
+    };
+  });
+
+  document.getElementById('evPoliceWave').onclick = triggerPoliceWave;
+  document.getElementById('evDropLoot').onclick = triggerDropLoot;
+  document.getElementById('evEmpBlast').onclick = triggerEmpBlast;
+  document.getElementById('evFullRepair').onclick = () => {
+    player.hp = 100;
+    spawnParticles(player.x, player.y, '#00ff88', 20, 160);
+    addFloatText(player.x, player.y - 50, 'БРОНЯ 100%', '#00ff88');
+  };
+
+  document.getElementById('btnSaveCfg').onclick = () => {
+    localStorage.setItem('nc_sector9_cfg', JSON.stringify(config));
+    showRadio('Конфигурация трассы сохранена в память устройства.', '💾 ПУЛЬТ УПРАВЛЕНИЯ');
+  };
+  document.getElementById('btnResetCfg').onclick = () => {
+    config = { ...defaultConfig };
+    localStorage.removeItem('nc_sector9_cfg');
+    syncAdminUI();
+    showRadio('Параметры трассы сброшены к заводским значениям.', '↺ ПУЛЬТ УПРАВЛЕНИЯ');
+  };
+
+  document.getElementById('btnLaunchCustom').onclick = () => {
+    const title = document.getElementById('custTitle').value.trim() || 'ПОЛЬЗОВАТЕЛЬСКИЙ ЗАЕЗД';
+    const brief = document.getElementById('custBrief').value.trim() || 'Удачи на ночной трассе!';
+    const targetDist = Math.max(500, parseInt(document.getElementById('custDist').value, 10) || 2500);
+    toggleAdmin(false);
+    startMission({
+      id: 'custom',
+      title,
+      desc: brief,
+      targetDist,
+      brief,
+      isCustom: true
+    });
+  };
+
+  // --- Main Simulation Update ---
+  let spawnTimer = 0;
+  let lootTimer = 0;
+  let padTimer = 0;
+
+  function update(dt) {
+    if (!state.running || state.paused) {
+      sfx.updateEngine(0, false, false);
+      return;
+    }
+
+    const left = keys['ArrowLeft'] || keys['KeyA'];
+    const right = keys['ArrowRight'] || keys['KeyD'];
+    const accel = keys['ArrowUp'] || keys['KeyW'];
+    const brake = keys['ArrowDown'] || keys['KeyS'];
+    const wantNitro = keys['Space'] || keys['ShiftLeft'] || keys['ShiftRight'];
+
+    const steerAcc = 1950 * config.handling;
+    if (left) player.vx -= steerAcc * dt;
+    if (right) player.vx += steerAcc * dt;
+    player.vx *= Math.pow(0.0012, dt);
+    player.x += player.vx * dt;
+
+    const minX = roadLeft + player.w * 0.56;
+    const maxX = roadLeft + roadWidth - player.w * 0.56;
+    if (player.x < minX) { player.x = minX; player.vx = 0; }
+    if (player.x > maxX) { player.x = maxX; player.vx = 0; }
+
+    if (config.infNitro) player.nitro = 100;
+    if (wantNitro && player.nitro > 4) {
+      player.nitroActive = true;
+      if (!config.infNitro) player.nitro = Math.max(0, player.nitro - 32 * dt);
+    } else {
+      player.nitroActive = false;
+      player.nitro = Math.min(100, player.nitro + 9 * dt);
+    }
+
+    const maxPxSpeed = config.maxSpeedKmh * 2.35;
+    let targetSpeed = maxPxSpeed * 0.68;
+    if (accel) targetSpeed = maxPxSpeed;
+    if (brake) targetSpeed = maxPxSpeed * 0.34;
+    if (player.nitroActive) targetSpeed = maxPxSpeed * 1.38;
+
+    player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 4.2);
+
+    if (player.nitroActive && Math.random() < 0.75) {
+      particles.push({
+        x: player.x + (Math.random() - 0.5) * 18,
+        y: player.y + player.h * 0.5,
+        vx: (Math.random() - 0.5) * 40,
+        vy: 180 + Math.random() * 120,
+        life: 0.22,
+        maxLife: 0.22,
+        color: config.carColor,
+        size: 4 + Math.random() * 3
+      });
+    }
+
+    const metersDelta = (player.speed * dt) / 14;
+    state.distance += metersDelta;
+    state.score += metersDelta * state.combo * (player.nitroActive ? 1.5 : 1);
+    state.roadOffset = (state.roadOffset + player.speed * dt) % 80;
+
+    if (state.combo > 1) {
+      state.comboTimer -= dt;
+      if (state.comboTimer <= 0) state.combo = 1;
+    }
+    if (player.invuln > 0) player.invuln -= dt;
+    if (state.shake > 0) state.shake = Math.max(0, state.shake - 38 * dt);
+    if (state.empWave > 0) state.empWave = Math.max(0, state.empWave - 1.8 * dt);
+
+    if (state.mission.targetDist > 0 && state.distance >= state.mission.targetDist) {
+      finishMission(true);
+      return;
+    }
+
+    const densityFactor = config.trafficDensity / 100;
+    if (densityFactor > 0.01) {
+      spawnTimer -= dt * (0.5 + densityFactor * 2.4) * (player.speed / 450);
+      if (spawnTimer <= 0) {
+        spawnTrafficCar();
+        spawnTimer = 0.85;
+      }
+    }
+
+    lootTimer -= dt;
+    if (lootTimer <= 0) {
+      spawnPickup();
+      lootTimer = 4.5 + Math.random() * 3.5;
+    }
+
+    padTimer -= dt;
+    if (padTimer <= 0) {
+      spawnTurboPad();
+      padTimer = 6.0 + Math.random() * 4.0;
+    }
+
+    scenery.forEach(s => {
+      s.y += player.speed * 0.88 * dt;
+      if (s.y > H + 120) s.y = -140;
+    });
+
+    for (let i = turboPads.length - 1; i >= 0; i--) {
+      const p = turboPads[i];
+      p.y += player.speed * dt;
+      if (Math.abs(player.x - p.x) < (player.w + p.w) * 0.45 && Math.abs(player.y - p.y) < (player.h + p.h) * 0.45) {
+        player.nitro = Math.min(100, player.nitro + 35);
+        player.speed = Math.max(player.speed, maxPxSpeed * 1.45);
+        sfx.pickup();
+        addFloatText(player.x, player.y - 45, 'ТУРБО-УСКОРЕНИЕ!', '#00f0ff');
+        turboPads.splice(i, 1);
+        continue;
+      }
+      if (p.y > H + 100) turboPads.splice(i, 1);
+    }
+
+    for (let i = pickups.length - 1; i >= 0; i--) {
+      const pk = pickups[i];
+      pk.y += player.speed * 0.85 * dt;
+      pk.pulse += dt * 6;
+
+      if (config.magnet) {
+        const dx = player.x - pk.x;
+        const dy = player.y - pk.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 260 && dist > 1) {
+          pk.x += (dx / dist) * 420 * dt;
+          pk.y += (dy / dist) * 420 * dt;
+        }
+      }
+
+      if (Math.hypot(player.x - pk.x, player.y - pk.y) < player.w * 0.65 + pk.r) {
+        sfx.pickup();
+        if (pk.type === 'repair') {
+          player.hp = Math.min(100, player.hp + 30);
+          addFloatText(pk.x, pk.y, '+30 БРОНЯ', '#00ff88');
+          spawnParticles(pk.x, pk.y, '#00ff88', 14, 150);
+        } else {
+          player.nitro = Math.min(100, player.nitro + 50);
+          addFloatText(pk.x, pk.y, '+50 НИТРО', '#00f0ff');
+          spawnParticles(pk.x, pk.y, '#00f0ff', 14, 150);
+        }
+        pickups.splice(i, 1);
+        continue;
+      }
+      if (pk.y > H + 80) pickups.splice(i, 1);
+    }
+
+    for (let i = traffic.length - 1; i >= 0; i--) {
+      const c = traffic[i];
+      const relSpeed = player.speed - c.speed;
+      c.y += relSpeed * dt;
+
+      if (c.isPolice) {
+        c.aiTimer -= dt;
+        if (c.aiTimer <= 0 && c.y > 40 && c.y < player.y - 90) {
+          const desiredLane = Math.floor((player.x - roadLeft) / laneWidth);
+          const clampedLane = Math.max(0, Math.min(LANES - 1, desiredLane));
+          if (clampedLane !== c.lane) {
+            c.blinker = clampedLane > c.lane ? 1 : -1;
+            c.lane = clampedLane;
+            c.targetX = getLaneX(c.lane);
+          }
+          c.aiTimer = 1.35 - (config.policeRate / 100) * 0.55;
+        }
+      }
+
+      c.x += (c.targetX - c.x) * Math.min(1, dt * 6);
+
+      const dx = Math.abs(player.x - c.x);
+      const dy = Math.abs(player.y - c.y);
+      const hitW = (player.w + c.w) * 0.44;
+      const hitH = (player.h + c.h) * 0.45;
+
+      if (!c.nearMissed && dy < hitH + 14 && dx >= hitW && dx < hitW + 34 && player.speed > 320) {
+        c.nearMissed = true;
+        state.combo = Math.min(10, state.combo + 1);
+        state.comboTimer = 4.0;
+        const bonus = 150 * state.combo;
+        state.score += bonus;
+        player.nitro = Math.min(100, player.nitro + 14);
+        sfx.nearMiss();
+        addFloatText(player.x, player.y - 52, `ОПАСНЫЙ ОБГОН +${bonus}`, '#ffcc00');
+      }
+
+      if (dx < hitW && dy < hitH) {
+        if (player.invuln <= 0 && !config.godMode) {
+          player.hp -= c.isPolice ? 34 : 26;
+          player.invuln = 1.1;
+          state.combo = 1;
+          state.shake = 16;
+          player.speed *= 0.55;
+          sfx.crash();
+          spawnParticles((player.x + c.x) / 2, (player.y + c.y) / 2, '#ff2a55', 24, 260);
+          addFloatText(player.x, player.y - 45, 'УДАР!', '#ff2a55');
+
+          if (player.hp <= 0) {
+            player.hp = 0;
+            updateHUD();
+            finishMission(false);
+            return;
+          }
+        } else if (config.godMode) {
+          spawnParticles(c.x, c.y, config.carColor, 18, 220);
+        }
+        traffic.splice(i, 1);
+        continue;
+      }
+
+      if (c.y > H + 160 || c.y < -420) {
+        traffic.splice(i, 1);
+      }
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 55 * dt;
+      ft.life -= dt * 1.1;
+      if (ft.life <= 0) floatingTexts.splice(i, 1);
+    }
+
+    if (config.rain) {
+      raindrops.forEach(r => {
+        r.x -= 130 * dt;
+        r.y += (r.spd + player.speed * 0.5) * dt;
+        if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 200); }
+      });
+    }
+
+    sfx.updateEngine(player.speed / maxPxSpeed, player.nitroActive, true);
+    updateHUD();
+  }
+
+  function updateHUD() {
+    const kmh = Math.round(player.speed / 2.35);
+    document.getElementById('hudSpeed').textContent = `${kmh} км/ч`;
+    document.getElementById('hudScore').textContent = Math.floor(state.score).toLocaleString('ru-RU');
+    document.getElementById('hudCombo').textContent = `x${state.combo}`;
+    document.getElementById('hpFill').style.width = `${Math.max(0, player.hp)}%`;
+    document.getElementById('nitroFill').style.width = `${Math.max(0, player.nitro)}%`;
+
+    if (state.mission.targetDist > 0) {
+      const pct = Math.min(100, (state.distance / state.mission.targetDist) * 100);
+      document.getElementById('cpDist').textContent = `${Math.floor(state.distance)} / ${state.mission.targetDist} м`;
+      document.getElementById('cpFill').style.width = `${pct}%`;
+    } else {
+      document.getElementById('cpDist').textContent = `${Math.floor(state.distance)} м (∞)`;
+      document.getElementById('cpFill').style.width = `100%`;
+    }
+  }
+
+  function drawCar(x, y, w, h, bodyColor, isPlayer = false, isPolice = false, blinker = 0) {
+    ctx.save();
+    ctx.translate(x, y);
+
+    if (isPlayer) {
+      ctx.shadowColor = bodyColor;
+      ctx.shadowBlur = 22;
+    }
+
+    const coneGrad = ctx.createLinearGradient(0, -h * 0.45, 0, -h * 2.5);
+    coneGrad.addColorStop(0, isPlayer ? 'rgba(220, 248, 255, 0.34)' : 'rgba(255, 245, 200, 0.16)');
+    coneGrad.addColorStop(1, 'rgba(220, 248, 255, 0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath();
+    ctx.moveTo(-w * 0.36, -h * 0.45);
+    ctx.lineTo(-w * 0.95, -h * 2.5);
+    ctx.lineTo(w * 0.95, -h * 2.5);
+    ctx.lineTo(w * 0.36, -h * 0.45);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = isPlayer ? '#0f172a' : bodyColor;
+    ctx.strokeStyle = isPlayer ? bodyColor : 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = isPlayer ? 2.2 : 1.2;
+    ctx.beginPath();
+    ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#060a12';
+    ctx.beginPath();
+    ctx.roundRect(-w * 0.36, -h * 0.22, w * 0.72, h * 0.44, 5);
+    ctx.fill();
+
+    if (isPlayer) {
+      ctx.fillStyle = bodyColor;
+      ctx.fillRect(-3, -h * 0.46, 6, h * 0.92);
+    }
+
+    if (isPolice) {
+      const flash = Math.floor(Date.now() / 110) % 2 === 0;
+      ctx.fillStyle = flash ? '#ff1e56' : '#00a8ff';
+      ctx.shadowColor = flash ? '#ff1e56' : '#00a8ff';
+      ctx.shadowBlur = 16;
+      ctx.fillRect(-w * 0.34, -4, w * 0.32, 7);
+      ctx.fillStyle = !flash ? '#ff1e56' : '#00a8ff';
+      ctx.fillRect(w * 0.02, -4, w * 0.32, 7);
+      ctx.shadowBlur = 0;
+    }
+
+    ctx.fillStyle = '#ff2a55';
+    ctx.fillRect(-w * 0.4, h * 0.43, w * 0.25, 4);
+    ctx.fillRect(w * 0.15, h * 0.43, w * 0.25, 4);
+
+    if (blinker !== 0 && Math.floor(Date.now() / 160) % 2 === 0) {
+      ctx.fillStyle = '#ffcc00';
+      const bx = blinker > 0 ? w * 0.42 : -w * 0.48;
+      ctx.fillRect(bx, -h * 0.35, 4, 8);
+    }
+
+    ctx.restore();
+  }
+
+  function render() {
+    ctx.save();
+    if (state.shake > 0) {
+      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
+    }
+
+    ctx.fillStyle = '#06080e';
+    ctx.fillRect(0, 0, W, H);
+
+    scenery.forEach(s => {
+      const bx = s.side < 0 ? roadLeft - s.w - 28 : roadLeft + roadWidth + 28;
+      ctx.fillStyle = '#0b101d';
+      ctx.fillRect(bx, s.y, s.w, s.h);
+      ctx.strokeStyle = s.neon;
+      ctx.globalAlpha = 0.35;
+      ctx.strokeRect(bx, s.y, s.w, s.h);
+      ctx.globalAlpha = 1;
+    });
+
+    const roadGrad = ctx.createLinearGradient(roadLeft, 0, roadLeft + roadWidth, 0);
+    roadGrad.addColorStop(0, '#101522');
+    roadGrad.addColorStop(0.5, '#161d2e');
+    roadGrad.addColorStop(1, '#101522');
+    ctx.fillStyle = roadGrad;
+    ctx.fillRect(roadLeft, 0, roadWidth, H);
+
+    if (config.rain) {
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.035)';
+      ctx.fillRect(roadLeft, 0, roadWidth, H);
+    }
+
+    ctx.fillStyle = '#00f0ff';
+    ctx.shadowColor = '#00f0ff';
+    ctx.shadowBlur = 12;
+    ctx.fillRect(roadLeft - 4, 0, 4, H);
+    ctx.fillRect(roadLeft + roadWidth, 0, 4, H);
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([36, 44]);
+    ctx.lineDashOffset = -state.roadOffset;
+    for (let l = 1; l < LANES; l++) {
+      const lx = roadLeft + laneWidth * l;
+      ctx.beginPath();
+      ctx.moveTo(lx, -80);
+      ctx.lineTo(lx, H + 80);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+
+    turboPads.forEach(p => {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.16)';
+      ctx.strokeStyle = '#00f0ff';
+      ctx.lineWidth = 2;
+      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
+      ctx.fillStyle = '#00f0ff';
+      ctx.font = 'bold 12px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲▲▲', 0, 4);
+      ctx.restore();
+    });
+
+    pickups.forEach(pk => {
+      const col = pk.type === 'repair' ? '#00ff88' : '#00f0ff';
+      const r = pk.r + Math.sin(pk.pulse) * 2.5;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(pk.x, pk.y, r, 0, Math.PI * 2);
+      ctx.fillStyle = col;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 16;
+      ctx.fill();
+      ctx.fillStyle = '#050811';
+      ctx.font = '900 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pk.type === 'repair' ? '+' : '⚡', pk.x, pk.y);
+      ctx.restore();
+    });
+
+    traffic.forEach(c => {
+      drawCar(c.x, c.y, c.w, c.h, c.color, false, c.isPolice, c.blinker);
+    });
+
+    if (player.invuln <= 0 || Math.floor(Date.now() / 70) % 2 === 0) {
+      drawCar(player.x, player.y, player.w, player.h, config.carColor, true, false, 0);
+    }
+
+    if (state.empWave > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(player.x, player.y, (1 - state.empWave) * 520, 0, Math.PI * 2);
+      ctx.strokeStyle = `rgba(0, 240, 255, ${state.empWave})`;
+      ctx.lineWidth = 6;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    particles.forEach(p => {
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+
+    if (config.rain) {
+      ctx.strokeStyle = 'rgba(170, 225, 255, 0.32)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      raindrops.forEach(r => {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - 4, r.y + r.len);
+      });
+      ctx.stroke();
+    }
+
+    floatingTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life);
+      ctx.font = '800 14px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = ft.color;
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = 6;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+
+    ctx.restore();
+  }
+
+  let lastTime = performance.now();
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    update(dt);
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  syncAdminUI();
+  renderMissionCards();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
