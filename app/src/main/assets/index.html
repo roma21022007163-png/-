@@ -331,13 +331,109 @@
     text-align: center; max-width: 90vw;
   }
   .toast.show { opacity: 1; }
+
+  /* Extra Controls: Crouch, Sprint, Save Pulse */
+  .right-pad {
+    position: fixed; right: 14px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    z-index: 18; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .mini-pad-row { display: flex; gap: 8px; }
+  .mini-pad-btn {
+    width: 46px; height: 46px; border-radius: 14px;
+    border: 1.5px solid rgba(150, 190, 235, 0.28);
+    background: rgba(10, 16, 28, 0.72); color: var(--text);
+    font-size: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; backdrop-filter: blur(6px);
+    transition: transform 0.1s, border-color 0.15s, background 0.15s;
+  }
+  .mini-pad-btn:active { transform: scale(0.92); }
+  .mini-pad-btn.on {
+    border-color: var(--cyan); background: rgba(76, 201, 240, 0.24);
+    box-shadow: 0 0 14px rgba(76, 201, 240, 0.4);
+  }
+  .mini-pad-btn.run-on {
+    border-color: var(--amber); background: rgba(232, 168, 56, 0.26);
+    box-shadow: 0 0 14px rgba(232, 168, 56, 0.4);
+  }
+
+  /* Save indicator badge */
+  #saveBadge {
+    position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); right: 12px;
+    z-index: 25; pointer-events: none;
+    background: rgba(10, 26, 24, 0.92); border: 1px solid var(--green);
+    color: #9bf5eb; font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px;
+    padding: 4px 10px; border-radius: 99px;
+    opacity: 0; transform: translateY(-4px);
+    transition: opacity 0.25s, transform 0.25s;
+  }
+  #saveBadge.show { opacity: 1; transform: translateY(0); }
+
+  /* Settings & Chapters Modal Components */
+  .modal-tabs { display: flex; gap: 6px; margin-bottom: 2px; }
+  .modal-tab {
+    flex: 1; padding: 8px 4px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer;
+    text-align: center;
+  }
+  .modal-tab.active { border-color: var(--amber); color: #fff; background: rgba(232,168,56,0.18); }
+
+  .setting-group {
+    background: rgba(255,255,255,0.035); border: 1px solid var(--border);
+    border-radius: 12px; padding: 11px 12px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 700; }
+  .setting-val { color: var(--cyan); font-variant-numeric: tabular-nums; font-weight: 800; }
+  .range-input { width: 100%; accent-color: var(--cyan); height: 28px; }
+  .seg-row { display: flex; gap: 6px; }
+  .seg-btn {
+    flex: 1; padding: 9px 6px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    color: var(--muted); font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .seg-btn.active { border-color: var(--cyan); background: rgba(76,201,240,0.2); color: #fff; }
+
+  .chapter-card {
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    border-radius: 13px; padding: 12px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .chapter-card.done { border-color: rgba(46,196,182,0.55); background: rgba(46,196,182,0.07); }
+  .chapter-card.locked { opacity: 0.62; }
+  .ch-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ch-title { font-size: 13.5px; font-weight: 800; color: #fff; }
+  .ch-status { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(232,168,56,0.18); color: var(--amber); }
+  .ch-status.ok { background: rgba(46,196,182,0.22); color: #7ff0e4; }
+  .ch-status.lock { background: rgba(255,255,255,0.08); color: var(--muted); }
+  .ch-meta { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .ch-actions { display: flex; gap: 7px; margin-top: 2px; }
+  .ch-actions button { flex: 1; padding: 9px 8px; font-size: 11.5px; }
+
+  .save-info-chip {
+    font-size: 11px; color: #9bf5eb; background: rgba(46,196,182,0.12);
+    border: 1px solid rgba(46,196,182,0.35); border-radius: 9px;
+    padding: 6px 10px; margin-bottom: 12px; max-width: 310px;
+  }
+
+  /* Vignette overlay (subtle cinematic framing, intensifies slightly when crouching) */
+  #vignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 56%, rgba(3,6,12,0.52) 100%);
+    transition: opacity 0.25s ease;
+  }
+  #vignette.crouch {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 42%, rgba(2,5,10,0.74) 100%);
+  }
+
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="glCanvas"></canvas>
+  <div id="vignette"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
+  <div id="saveBadge">💾 СОХРАНЕНО</div>
 
   <!-- Title Screen -->
   <div id="titleScreen">
@@ -345,12 +441,14 @@
     <div class="game-title">СЛЕД В ТИШИНЕ</div>
     <div class="game-subtitle">3D Мистический детектив • Глава I</div>
     <p class="title-desc">
-      Ночной ливень у дома. 21:14 — дочь присылает подозрительное СМС и исчезает. Пройди через ночной двор в дом, открывай ящики стола и тумбы, изучай 3D-улики и узнай, что скрывает Катя.
+      Ночной ливень у дома. 21:14 — дочь присылает подозрительное СМС и исчезает. Пройди через ночной двор в дом, открывай ящики, изучай 3D-улики и раскрой правду на крыльце.
     </p>
+    <div class="save-info-chip" id="titleSaveInfo" style="display:none"></div>
     <div class="title-btns">
       <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
-      <button class="btn-main" id="btnNewGame">НАЧАТЬ ГЛАВУ I (3D)</button>
-      <button class="btn-sec" id="btnTitleVoiceMenu">🎙️ Выбрать голос озвучки</button>
+      <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ГЛАВУ I (3D)</button>
+      <button class="btn-sec" id="btnTitleChapters">📚 Главы и сохранения</button>
+      <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки (Графика • Чувствительность • Голос)</button>
     </div>
     <div class="title-tip">Левый палец — ходьба • Правый палец по экрану — обзор 360°<br>Наводи точку в центре на двери, ящики и предметы</div>
   </div>
@@ -366,8 +464,9 @@
     </div>
     <div class="hud-right">
       <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
+      <button class="icon-btn active" id="btnSaveQuick" title="Сохранить игру">💾</button>
       <button class="icon-btn active" id="btnMusic" title="Музыка и дождь">🎵</button>
-      <button class="icon-btn active" id="btnVoiceMenu" title="Настройка голоса">🎙️</button>
+      <button class="icon-btn active" id="btnPauseMenu" title="Меню и настройки">⚙️</button>
     </div>
   </div>
 
@@ -380,8 +479,12 @@
   <!-- Left Joystick -->
   <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
 
-  <!-- Right Action Button -->
+  <!-- Right Action & Movement Cluster -->
   <div class="right-pad">
+    <div class="mini-pad-row">
+      <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
+      <button class="mini-pad-btn" id="btnCrouch" title="Присесть">⬇️</button>
+    </div>
     <button id="btnInteract">👁️ Осмотреть</button>
   </div>
 
@@ -536,7 +639,7 @@
       // Rain sounds crisp outside, muffled inside the house!
       this.rainFilter.frequency.setTargetAtTime(isOutside ? 1280 : 540, now, 0.3);
       if (this.musicEnabled) {
-        this.rainGain.gain.setTargetAtTime(isOutside ? 0.048 : 0.022, now, 0.3);
+        this.rainGain.gain.setTargetAtTime((isOutside ? 0.048 : 0.022) * settings.musicVolume, now, 0.3);
       }
     }
 
@@ -552,8 +655,8 @@
       this.musicEnabled = !this.musicEnabled;
       if (this.ctx) {
         const now = this.ctx.currentTime;
-        if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.musicEnabled ? 0.032 : 0, now, 0.2);
-        if (this.droneGain) this.droneGain.gain.setTargetAtTime(this.musicEnabled ? 0.04 : 0, now, 0.2);
+        if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.musicEnabled ? 0.032 * settings.musicVolume : 0, now, 0.2);
+        if (this.droneGain) this.droneGain.gain.setTargetAtTime(this.musicEnabled ? 0.04 * settings.musicVolume : 0, now, 0.2);
       }
       return this.musicEnabled;
     }
@@ -582,7 +685,7 @@
       const g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol, now + 0.04);
+      g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       o.connect(g); g.connect(this.ctx.destination);
       o.start(now); o.stop(now + dur + 0.05);
@@ -727,6 +830,53 @@
   }
 
   const audio = new AudioManager();
+
+  // =========================================================================
+  // 1B. GAME SETTINGS & CHAPTERS PROGRESS STORE
+  // =========================================================================
+  const SETTINGS_KEY = 'svt_settings_v2';
+  const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+
+  const DEFAULT_SETTINGS = {
+    sensitivity: 1.0,    // 0.3 .. 2.5
+    invertY: false,
+    graphics: 'high',    // 'low' | 'medium' | 'high'
+    musicVolume: 1.0     // 0.0 .. 1.0
+  };
+
+  let settings = { ...DEFAULT_SETTINGS };
+  try {
+    const rawS = localStorage.getItem(SETTINGS_KEY);
+    if (rawS) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawS) };
+  } catch (_) {}
+
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+  }
+
+  let chaptersMeta = {
+    ch1Completed: false,
+    ch1Choice: null,
+    ch1CluesMax: 1,
+    ch1CompletedAt: null
+  };
+  try {
+    const rawC = localStorage.getItem(CHAPTERS_KEY);
+    if (rawC) chaptersMeta = { ...chaptersMeta, ...JSON.parse(rawC) };
+  } catch (_) {}
+
+  function saveChaptersMeta() {
+    try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {}
+  }
+
+  function applyMusicVolume() {
+    if (!audio.ctx) return;
+    const now = audio.ctx.currentTime;
+    const v = audio.musicEnabled ? settings.musicVolume : 0;
+    if (audio.rainGain) audio.rainGain.gain.setTargetAtTime((wasOutside ? 0.048 : 0.022) * v, now, 0.15);
+    if (audio.droneGain) audio.droneGain.gain.setTargetAtTime(0.04 * v, now, 0.15);
+  }
+
 
   // =========================================================================
   // 2. PROCEDURAL TEXTURE FACTORY (Canvas2D -> WebGL Textures)
@@ -956,6 +1106,196 @@
       g.beginPath(); g.arc(62, 30, 9, 0, Math.PI * 2); g.fill();
     }, false);
 
+
+    // Realistic Katya Human Face Texture (512x512, spherical wrap: u=0.5 is front face!)
+    T.katyaFace = makeCanvasTex(gl, 512, (g, s) => {
+      // Base dark hair all around the back & sides of head
+      const hGrad = g.createLinearGradient(0, 0, 0, s);
+      hGrad.addColorStop(0, '#12151f');
+      hGrad.addColorStop(0.5, '#1b1f2e');
+      hGrad.addColorStop(1, '#0e111a');
+      g.fillStyle = hGrad;
+      g.fillRect(0, 0, s, s);
+      // Hair strands
+      for (let i = 0; i < 420; i++) {
+        const hx = Math.random() * s;
+        g.strokeStyle = i % 3 === 0 ? 'rgba(65,80,115,0.22)' : 'rgba(8,10,16,0.45)';
+        g.lineWidth = 1.5 + Math.random() * 2;
+        g.beginPath();
+        g.moveTo(hx, 0);
+        g.quadraticCurveTo(hx + (Math.random() - 0.5) * 18, s * 0.5, hx + (Math.random() - 0.5) * 10, s);
+        g.stroke();
+      }
+
+      // Face oval centered at (256, 266) covering u: 0.30..0.70, v: 0.20..0.82
+      const cx = 256, cy = 268;
+      g.save();
+      g.beginPath();
+      g.ellipse(cx, cy, 94, 146, 0, 0, Math.PI * 2);
+      g.clip();
+
+      // Natural skin shading gradient (cool nocturnal realism)
+      const skin = g.createRadialGradient(cx, cy - 20, 14, cx, cy + 10, 155);
+      skin.addColorStop(0, '#f3d4be');
+      skin.addColorStop(0.52, '#e2baa0');
+      skin.addColorStop(0.84, '#bc8e74');
+      skin.addColorStop(1, '#855c4a');
+      g.fillStyle = skin;
+      g.fillRect(cx - 110, cy - 165, 220, 330);
+
+      // Soft cheek & forehead volume
+      const cheekL = g.createRadialGradient(cx - 42, cy + 18, 4, cx - 42, cy + 18, 34);
+      cheekL.addColorStop(0, 'rgba(205, 118, 112, 0.26)'); cheekL.addColorStop(1, 'rgba(205,118,112,0)');
+      g.fillStyle = cheekL; g.fillRect(cx - 90, cy - 20, 90, 90);
+      const cheekR = g.createRadialGradient(cx + 42, cy + 18, 4, cx + 42, cy + 18, 34);
+      cheekR.addColorStop(0, 'rgba(205, 118, 112, 0.26)'); cheekR.addColorStop(1, 'rgba(205,118,112,0)');
+      g.fillStyle = cheekR; g.fillRect(cx, cy - 20, 90, 90);
+
+      // Subtle under-eye tired shadows (nervous/scared mood)
+      g.fillStyle = 'rgba(72, 52, 68, 0.22)';
+      g.beginPath(); g.ellipse(cx - 34, cy - 6, 22, 12, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 34, cy - 6, 22, 12, 0, 0, Math.PI * 2); g.fill();
+
+      // Expressive Eyes (sclera + detailed iris + pupil + wet highlight + eyelashes)
+      const drawEye = (ex, ey, dir) => {
+        // Upper lid crease
+        g.strokeStyle = 'rgba(78, 48, 38, 0.55)'; g.lineWidth = 2;
+        g.beginPath(); g.arc(ex, ey + 4, 21, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+        // Sclera
+        g.save();
+        g.beginPath();
+        g.moveTo(ex - 20, ey);
+        g.quadraticCurveTo(ex, ey - 15, ex + 20, ey);
+        g.quadraticCurveTo(ex, ey + 11, ex - 20, ey);
+        g.closePath();
+        g.fillStyle = '#eceef4';
+        g.fill();
+        g.clip();
+        // Iris (deep grey-green-hazel)
+        const ir = g.createRadialGradient(ex, ey - 1, 2, ex, ey - 1, 10.5);
+        ir.addColorStop(0, '#121820');
+        ir.addColorStop(0.42, '#3d5e58');
+        ir.addColorStop(0.82, '#22363c');
+        ir.addColorStop(1, '#101820');
+        g.fillStyle = ir;
+        g.beginPath(); g.arc(ex, ey - 1, 10.5, 0, Math.PI * 2); g.fill();
+        // Pupil
+        g.fillStyle = '#07090d';
+        g.beginPath(); g.arc(ex, ey - 1, 4.8, 0, Math.PI * 2); g.fill();
+        // Bright life-like eye catchlights
+        g.fillStyle = 'rgba(255,255,255,0.92)';
+        g.beginPath(); g.arc(ex - 3.2, ey - 4.2, 2.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(190,235,255,0.55)';
+        g.beginPath(); g.arc(ex + 3.5, ey + 2.2, 1.4, 0, Math.PI * 2); g.fill();
+        // Upper shadow cast by eyelid
+        g.fillStyle = 'rgba(18, 12, 20, 0.28)';
+        g.fillRect(ex - 22, ey - 16, 44, 8);
+        g.restore();
+        // Upper lash line
+        g.strokeStyle = '#18141a'; g.lineWidth = 3.2;
+        g.beginPath();
+        g.moveTo(ex - 21, ey + 1);
+        g.quadraticCurveTo(ex, ey - 15, ex + 21, ey + 1);
+        g.stroke();
+        // Lower subtle lash line
+        g.strokeStyle = 'rgba(55,38,35,0.45)'; g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(ex - 16, ey + 2);
+        g.quadraticCurveTo(ex, ey + 11, ex + 16, ey + 2);
+        g.stroke();
+      };
+      drawEye(cx - 35, cy - 18, -1);
+      drawEye(cx + 35, cy - 18, 1);
+
+      // Expressive Worried Eyebrows
+      g.strokeStyle = '#1d1820'; g.lineWidth = 5.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 58, cy - 38); g.quadraticCurveTo(cx - 34, cy - 50, cx - 14, cy - 44); g.stroke();
+      g.beginPath(); g.moveTo(cx + 58, cy - 38); g.quadraticCurveTo(cx + 34, cy - 50, cx + 14, cy - 44); g.stroke();
+
+      // Nose bridge highlight & nostrils shadow
+      g.fillStyle = 'rgba(255, 238, 224, 0.35)';
+      g.beginPath(); g.ellipse(cx, cy + 8, 5, 22, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(128, 84, 68, 0.36)';
+      g.beginPath(); g.ellipse(cx - 9, cy + 28, 7, 5, 0.2, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 9, cy + 28, 7, 5, -0.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(65, 38, 32, 0.55)';
+      g.beginPath(); g.ellipse(cx - 7, cy + 31, 4.2, 2.2, 0.15, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 7, cy + 31, 4.2, 2.2, -0.15, 0, Math.PI * 2); g.fill();
+
+      // Natural Sculpted Lips
+      // Upper lip
+      g.fillStyle = '#a85a5c';
+      g.beginPath();
+      g.moveTo(cx - 24, cy + 60);
+      g.quadraticCurveTo(cx - 10, cy + 50, cx, cy + 54);
+      g.quadraticCurveTo(cx + 10, cy + 50, cx + 24, cy + 60);
+      g.quadraticCurveTo(cx, cy + 63, cx - 24, cy + 60);
+      g.fill();
+      // Lower lip
+      g.fillStyle = '#c47475';
+      g.beginPath();
+      g.moveTo(cx - 22, cy + 61);
+      g.quadraticCurveTo(cx, cy + 76, cx + 22, cy + 61);
+      g.quadraticCurveTo(cx, cy + 63, cx - 22, cy + 61);
+      g.fill();
+      // Lip parting line & sheen
+      g.strokeStyle = 'rgba(74, 30, 34, 0.65)'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(cx - 22, cy + 60.5); g.quadraticCurveTo(cx, cy + 62.5, cx + 22, cy + 60.5); g.stroke();
+      g.fillStyle = 'rgba(255, 225, 220, 0.35)';
+      g.beginPath(); g.ellipse(cx, cy + 67, 8, 2.4, 0, 0, Math.PI * 2); g.fill();
+
+      // Chin shadow
+      g.fillStyle = 'rgba(90, 56, 46, 0.24)';
+      g.beginPath(); g.ellipse(cx, cy + 108, 36, 16, 0, 0, Math.PI * 2); g.fill();
+      g.restore();
+
+      // Framing bangs / wet hair strands falling across forehead & temples
+      g.fillStyle = '#151926';
+      g.beginPath();
+      g.moveTo(cx - 104, cy - 160);
+      g.lineTo(cx + 104, cy - 160);
+      g.lineTo(cx + 102, cy - 30);
+      g.quadraticCurveTo(cx + 76, cy - 92, cx + 18, cy - 102);
+      g.quadraticCurveTo(cx - 24, cy - 82, cx - 64, cy - 68);
+      g.quadraticCurveTo(cx - 88, cy - 42, cx - 100, cy + 15);
+      g.closePath();
+      g.fill();
+    }, false);
+
+    // Cozy Vintage Room Carpet
+    T.carpet = makeCanvasTex(gl, 256, (g, s) => {
+      g.fillStyle = '#3d1c24'; g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#9c6e38'; g.lineWidth = 10; g.strokeRect(14, 14, s - 28, s - 28);
+      g.strokeStyle = '#5e2c35'; g.lineWidth = 4; g.strokeRect(28, 28, s - 56, s - 56);
+      g.fillStyle = 'rgba(220, 175, 105, 0.16)';
+      g.beginPath();
+      g.moveTo(s / 2, 46); g.lineTo(s - 46, s / 2); g.lineTo(s / 2, s - 46); g.lineTo(46, s / 2);
+      g.closePath(); g.fill();
+      for (let i = 0; i < 1600; i++) {
+        g.fillStyle = `rgba(255,230,200,${Math.random() * 0.045})`;
+        g.fillRect(Math.random() * s, Math.random() * s, 2, 2);
+      }
+    }, false);
+
+    // Wall Painting (Misty Pier-4 Lighthouse — Story Foreshadowing!)
+    T.painting = makeCanvasTex(gl, 256, (g, s) => {
+      const sky = g.createLinearGradient(0, 0, 0, s * 0.65);
+      sky.addColorStop(0, '#091426'); sky.addColorStop(1, '#1d3752');
+      g.fillStyle = sky; g.fillRect(0, 0, s, s);
+      g.fillStyle = '#0c1c2e'; g.fillRect(0, s * 0.62, s, s * 0.38);
+      // Moon & beam
+      g.fillStyle = '#dbeeff'; g.beginPath(); g.arc(62, 54, 18, 0, Math.PI * 2); g.fill();
+      // Old tower silhouette on Pier-4
+      g.fillStyle = '#070c14';
+      g.fillRect(156, 62, 26, 104);
+      g.beginPath(); g.moveTo(148, 64); g.lineTo(169, 36); g.lineTo(190, 64); g.fill();
+      g.fillStyle = '#ffd166'; g.fillRect(164, 72, 10, 14);
+      // Fog streaks over water
+      g.fillStyle = 'rgba(120, 195, 235, 0.22)';
+      g.fillRect(0, s * 0.60, s, 14);
+      g.fillRect(20, s * 0.72, s - 40, 8);
+    }, false);
+
     return T;
   }
 
@@ -1044,6 +1384,41 @@
         c1 * rTop,  0.5, s1 * rTop, c1, ny, s1, u1, 0,
         c0 * rTop,  0.5, s0 * rTop, c0, ny, s0, u0, 0
       );
+    }
+    return uploadGeo(gl, new Float32Array(verts));
+  }
+
+  
+  function buildSphereGeo(gl, latSegs = 16, lonSegs = 22) {
+    const verts = [];
+    for (let lat = 0; lat < latSegs; lat++) {
+      const t0 = (lat / latSegs) * Math.PI;
+      const t1 = ((lat + 1) / latSegs) * Math.PI;
+      const v0 = lat / latSegs;
+      const v1 = (lat + 1) / latSegs;
+      const st0 = Math.sin(t0), ct0 = Math.cos(t0);
+      const st1 = Math.sin(t1), ct1 = Math.cos(t1);
+      for (let lon = 0; lon < lonSegs; lon++) {
+        const u0 = lon / lonSegs;
+        const u1 = (lon + 1) / lonSegs;
+        // Center u=0.5 directly on +Z so front face maps cleanly without seams
+        const p0 = u0 * Math.PI * 2 - Math.PI;
+        const p1 = u1 * Math.PI * 2 - Math.PI;
+        const sp0 = Math.sin(p0), cp0 = Math.cos(p0);
+        const sp1 = Math.sin(p1), cp1 = Math.cos(p1);
+
+        const pushV = (st, ct, sp, cp, u, v) => {
+          const nx = st * sp, ny = ct, nz = st * cp;
+          verts.push(nx * 0.5, ny * 0.5, nz * 0.5, nx, ny, nz, u, v);
+        };
+        pushV(st0, ct0, sp0, cp0, u0, v0);
+        pushV(st1, ct1, sp0, cp0, u0, v1);
+        pushV(st1, ct1, sp1, cp1, u1, v1);
+
+        pushV(st0, ct0, sp0, cp0, u0, v0);
+        pushV(st1, ct1, sp1, cp1, u1, v1);
+        pushV(st0, ct0, sp1, cp1, u1, v0);
+      }
     }
     return uploadGeo(gl, new Float32Array(verts));
   }
@@ -1252,8 +1627,33 @@
 
   let state = JSON.parse(JSON.stringify(defaultState));
 
-  function saveState() {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
+  let saveBadgeTimer = null;
+  function formatClockNow() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function saveState(manual = false) {
+    try {
+      state.savedAt = formatClockNow();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+      if (state.clues.length > chaptersMeta.ch1CluesMax) {
+        chaptersMeta.ch1CluesMax = state.clues.length;
+        saveChaptersMeta();
+      }
+      if (manual) {
+        audio.sfx('unlock');
+        audio.vibrate(35);
+        showToast(`💾 Игра сохранена (${state.savedAt}) • Улик: ${state.clues.length}`);
+        const badge = document.getElementById('saveBadge');
+        if (badge) {
+          badge.textContent = `💾 СОХРАНЕНО ${state.savedAt}`;
+          badge.classList.add('show');
+          clearTimeout(saveBadgeTimer);
+          saveBadgeTimer = setTimeout(() => badge.classList.remove('show'), 2600);
+        }
+      }
+    } catch (_) {}
   }
 
   function loadState() {
@@ -1359,70 +1759,236 @@
     if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); }
   });
 
-  function openVoiceSettingsModal() {
-    openModal('НАСТРОЙКА ГОЛОСА ОЗВУЧКИ', body => {
+  function openSettingsModal(initialTab = 'controls', showPauseActions = false) {
+    let activeTab = initialTab;
+    openModal(showPauseActions ? 'МЕНЮ ПАУЗЫ И НАСТРОЙКИ' : 'НАСТРОЙКИ ИГРЫ', body => {
       const render = () => {
         body.innerHTML = '';
-        const toggleRow = document.createElement('div');
-        toggleRow.className = 'voice-option' + (audio.voiceEnabled ? ' selected' : '');
-        toggleRow.innerHTML = `<span>🗣️ Озвучка диалогов</span><span class="voice-tag">${audio.voiceEnabled ? 'ВКЛ' : 'ВЫКЛ'}</span>`;
-        toggleRow.onclick = () => {
-          audio.voiceEnabled = !audio.voiceEnabled;
-          if (!audio.voiceEnabled) audio.stopSpeak();
-          audio.saveVoicePrefs();
-          document.getElementById('btnVoiceMenu').classList.toggle('active', audio.voiceEnabled);
-          document.getElementById('btnVoiceMenu').classList.toggle('off', !audio.voiceEnabled);
-          render();
-        };
-        body.appendChild(toggleRow);
 
-        const h1 = document.createElement('div');
-        h1.style.cssText = 'font-size:11px;color:var(--amber);font-weight:800;margin-top:4px;letter-spacing:0.7px';
-        h1.textContent = 'ТЕМБР И ХАРАКТЕР ОЗВУЧКИ:';
-        body.appendChild(h1);
-
-        VOICE_PRESETS.forEach(pr => {
-          const item = document.createElement('div');
-          item.className = 'voice-option' + (audio.voicePresetId === pr.id ? ' selected' : '');
-          item.innerHTML = `<span>${pr.label}</span><span class="voice-tag">${audio.voicePresetId === pr.id ? 'ВЫБРАН' : 'Выбрать'}</span>`;
-          item.onclick = () => {
-            audio.voicePresetId = pr.id;
-            audio.systemVoiceIdx = -1;
-            audio.saveVoicePrefs();
-            render();
-            audio.speak('След в тишине. Двадцать один четырнадцать. Я обязательно найду тебя, Алиса.', 'andrey');
-          };
-          body.appendChild(item);
-        });
-
-        const sysVoices = audio.getSystemVoices();
-        if (sysVoices.length > 0) {
-          const h2 = document.createElement('div');
-          h2.style.cssText = 'font-size:11px;color:var(--cyan);font-weight:800;margin-top:6px;letter-spacing:0.7px';
-          h2.textContent = `ГОЛОСА, УСТАНОВЛЕННЫЕ НА ТЕЛЕФОНЕ (${sysVoices.length}):`;
-          body.appendChild(h2);
-
-          sysVoices.forEach(sv => {
-            const row = document.createElement('div');
-            row.className = 'voice-option' + (audio.systemVoiceIdx === sv.index ? ' selected' : '');
-            row.innerHTML = `<span>${sv.label}</span><span class="voice-tag">${audio.systemVoiceIdx === sv.index ? 'АКТИВЕН' : 'Тест'}</span>`;
-            row.onclick = () => {
-              audio.setSystemVoice(sv.index);
-              render();
-              audio.speak('Проверка нового голоса. Ночной дождь шумит за окном.', 'andrey');
-            };
-            body.appendChild(row);
-          });
+        // Quick Pause Bar when opened mid-game
+        if (showPauseActions) {
+          const pRow = document.createElement('div');
+          pRow.className = 'ch-actions';
+          pRow.innerHTML = `
+            <button class="btn-main" id="mSaveNow">💾 СОХРАНИТЬ</button>
+            <button class="btn-sec" id="mResume">▶ ПРОДОЛЖИТЬ</button>
+          `;
+          body.appendChild(pRow);
+          pRow.querySelector('#mSaveNow').onclick = () => { saveState(true); render(); };
+          pRow.querySelector('#mResume').onclick = () => { audio.sfx('click'); closeModal(); };
         }
 
-        const testBtn = document.createElement('button');
-        testBtn.className = 'btn-main';
-        testBtn.textContent = '🔊 ПРОВЕРИТЬ ТЕКУЩИЙ ГОЛОС';
-        testBtn.onclick = () => audio.speak('Дождь не утихает. В комнате Алисы зеркало покрыто инеем изнутри.', 'andrey');
-        body.appendChild(testBtn);
+        // Tabs
+        const tabs = document.createElement('div');
+        tabs.className = 'modal-tabs';
+        tabs.innerHTML = `
+          <button class="modal-tab ${activeTab === 'controls' ? 'active' : ''}" data-t="controls">🎛️ Графика и обзор</button>
+          <button class="modal-tab ${activeTab === 'voice' ? 'active' : ''}" data-t="voice">🎙️ Голос и звук</button>
+          <button class="modal-tab ${activeTab === 'chapters' ? 'active' : ''}" data-t="chapters">📚 Главы</button>
+        `;
+        tabs.querySelectorAll('.modal-tab').forEach(b => b.onclick = () => {
+          audio.sfx('click');
+          activeTab = b.dataset.t;
+          render();
+        });
+        body.appendChild(tabs);
+
+        if (activeTab === 'controls') {
+          // Sensitivity
+          const sensBox = document.createElement('div');
+          sensBox.className = 'setting-group';
+          sensBox.innerHTML = `
+            <div class="setting-row">
+              <span>🎯 Чувствительность камеры</span>
+              <span class="setting-val" id="sensVal">${settings.sensitivity.toFixed(1)}x</span>
+            </div>
+            <input type="range" class="range-input" id="sensSlider" min="0.3" max="2.5" step="0.1" value="${settings.sensitivity}">
+            <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--muted)">
+              <span>Плавнее (0.3x)</span><span>Стандарт (1.0x)</span><span>Быстрее (2.5x)</span>
+            </div>
+          `;
+          body.appendChild(sensBox);
+          sensBox.querySelector('#sensSlider').oninput = e => {
+            settings.sensitivity = parseFloat(e.target.value);
+            sensBox.querySelector('#sensVal').textContent = `${settings.sensitivity.toFixed(1)}x`;
+            saveSettings();
+          };
+
+          // Invert Y toggle
+          const invRow = document.createElement('div');
+          invRow.className = 'voice-option' + (settings.invertY ? ' selected' : '');
+          invRow.innerHTML = `<span>↕️ Инверсия обзора по вертикали</span><span class="voice-tag">${settings.invertY ? 'ВКЛ' : 'ВЫКЛ'}</span>`;
+          invRow.onclick = () => {
+            audio.sfx('click');
+            settings.invertY = !settings.invertY;
+            saveSettings();
+            render();
+          };
+          body.appendChild(invRow);
+
+          // Graphics Quality Selector
+          const gfxBox = document.createElement('div');
+          gfxBox.className = 'setting-group';
+          gfxBox.innerHTML = `
+            <div class="setting-row"><span>✨ Качество 3D-графики</span><span class="setting-val">${settings.graphics === 'low' ? 'Низкая' : (settings.graphics === 'medium' ? 'Средняя' : 'Высокая')}</span></div>
+            <div class="seg-row">
+              <button class="seg-btn ${settings.graphics === 'low' ? 'active' : ''}" data-g="low">Низкая<br><small>Макс. FPS</small></button>
+              <button class="seg-btn ${settings.graphics === 'medium' ? 'active' : ''}" data-g="medium">Средняя<br><small>Баланс</small></button>
+              <button class="seg-btn ${settings.graphics === 'high' ? 'active' : ''}" data-g="high">Высокая<br><small>Макс. детали</small></button>
+            </div>
+          `;
+          gfxBox.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
+            audio.sfx('click');
+            settings.graphics = b.dataset.g;
+            saveSettings();
+            resizeGL();
+            showToast(`✨ Графика: ${b.dataset.g === 'low' ? 'Низкая' : (b.dataset.g === 'medium' ? 'Средняя' : 'Высокая')}`);
+            render();
+          });
+          body.appendChild(gfxBox);
+
+          if (showPauseActions) {
+            const toTitle = document.createElement('button');
+            toTitle.className = 'btn-sec';
+            toTitle.textContent = '🏠 Сохранить и выйти в главное меню';
+            toTitle.onclick = () => {
+              saveState(true);
+              closeModal();
+              refreshTitleScreen();
+              document.getElementById('titleScreen').classList.remove('hidden');
+            };
+            body.appendChild(toTitle);
+          }
+        } else if (activeTab === 'voice') {
+          // Music & Rain Volume
+          const volBox = document.createElement('div');
+          volBox.className = 'setting-group';
+          volBox.innerHTML = `
+            <div class="setting-row"><span>🌧️ Громкость дождя и музыки</span><span class="setting-val" id="volVal">${Math.round(settings.musicVolume * 100)}%</span></div>
+            <input type="range" class="range-input" id="volSlider" min="0" max="1" step="0.05" value="${settings.musicVolume}">
+          `;
+          body.appendChild(volBox);
+          volBox.querySelector('#volSlider').oninput = e => {
+            settings.musicVolume = parseFloat(e.target.value);
+            volBox.querySelector('#volVal').textContent = `${Math.round(settings.musicVolume * 100)}%`;
+            saveSettings();
+            applyMusicVolume();
+          };
+
+          // Voice On/Off
+          const toggleRow = document.createElement('div');
+          toggleRow.className = 'voice-option' + (audio.voiceEnabled ? ' selected' : '');
+          toggleRow.innerHTML = `<span>🗣️ Озвучка диктора и диалогов</span><span class="voice-tag">${audio.voiceEnabled ? 'ВКЛ' : 'ВЫКЛ'}</span>`;
+          toggleRow.onclick = () => {
+            audio.voiceEnabled = !audio.voiceEnabled;
+            if (!audio.voiceEnabled) audio.stopSpeak();
+            audio.saveVoicePrefs();
+            render();
+          };
+          body.appendChild(toggleRow);
+
+          const h1 = document.createElement('div');
+          h1.style.cssText = 'font-size:11px;color:var(--amber);font-weight:800;margin-top:2px;letter-spacing:0.7px';
+          h1.textContent = 'ГОЛОС ДИКТОРА (ТЕМБР):';
+          body.appendChild(h1);
+
+          VOICE_PRESETS.forEach(pr => {
+            const item = document.createElement('div');
+            item.className = 'voice-option' + (audio.voicePresetId === pr.id ? ' selected' : '');
+            item.innerHTML = `<span>${pr.label}</span><span class="voice-tag">${audio.voicePresetId === pr.id ? 'ВЫБРАН' : 'Выбрать'}</span>`;
+            item.onclick = () => {
+              audio.voicePresetId = pr.id;
+              audio.systemVoiceIdx = -1;
+              audio.saveVoicePrefs();
+              render();
+              audio.speak('След в тишине. Двадцать один четырнадцать. Я обязательно найду тебя, Алиса.', 'andrey');
+            };
+            body.appendChild(item);
+          });
+
+          const sysVoices = audio.getSystemVoices();
+          if (sysVoices.length > 0) {
+            const h2 = document.createElement('div');
+            h2.style.cssText = 'font-size:11px;color:var(--cyan);font-weight:800;margin-top:4px;letter-spacing:0.7px';
+            h2.textContent = `ГОЛОСА НА ТЕЛЕФОНЕ (${sysVoices.length}):`;
+            body.appendChild(h2);
+
+            sysVoices.forEach(sv => {
+              const row = document.createElement('div');
+              row.className = 'voice-option' + (audio.systemVoiceIdx === sv.index ? ' selected' : '');
+              row.innerHTML = `<span>${sv.label}</span><span class="voice-tag">${audio.systemVoiceIdx === sv.index ? 'АКТИВЕН' : 'Тест'}</span>`;
+              row.onclick = () => {
+                audio.setSystemVoice(sv.index);
+                render();
+                audio.speak('Проверка нового голоса диктора. Ночной дождь шумит за окном.', 'andrey');
+              };
+              body.appendChild(row);
+            });
+          }
+
+          const testBtn = document.createElement('button');
+          testBtn.className = 'btn-main';
+          testBtn.textContent = '🔊 ПРОВЕРИТЬ ГОЛОС ДИКТОРА';
+          testBtn.onclick = () => audio.speak('Дождь не утихает. В комнате Алисы зеркало покрыто инеем изнутри.', 'andrey');
+          body.appendChild(testBtn);
+        } else {
+          // Chapters & Saves Manager
+          const hasCur = loadStatePeek();
+          const ch1Done = chaptersMeta.ch1Completed;
+          const choiceLabel = chaptersMeta.ch1Choice === 'with_katya'
+            ? 'Выбор: пойти с Катей и оберегом'
+            : (chaptersMeta.ch1Choice === 'alone_radio' ? 'Выбор: пойти одному с радио 104.7' : 'Финал ещё не выбран');
+
+          const c1 = document.createElement('div');
+          c1.className = 'chapter-card' + (ch1Done ? ' done' : '');
+          c1.innerHTML = `
+            <div class="ch-head">
+              <span class="ch-title">Глава I: Комната без отражения</span>
+              <span class="ch-status ${ch1Done ? 'ok' : ''}">${ch1Done ? '✅ ПРОЙДЕНА' : (hasCur ? '⏳ В ПРОЦЕССЕ' : 'ДОСТУПНА')}</span>
+            </div>
+            <div class="ch-meta">
+              Рекорд улик: <strong>${Math.max(chaptersMeta.ch1CluesMax, state.clues.length)}/11</strong><br>
+              ${choiceLabel}${hasCur && hasCur.savedAt ? `<br>Последнее сохранение: <strong>${hasCur.savedAt}</strong>` : ''}
+            </div>
+            <div class="ch-actions">
+              ${hasCur ? '<button class="btn-main" id="ch1Cont">▶ ПРОДОЛЖИТЬ</button>' : ''}
+              <button class="btn-sec" id="ch1Replay">↺ ${hasCur || ch1Done ? 'ПЕРЕПРОЙТИ ЗАНОВО' : 'НАЧАТЬ ГЛАВУ I'}</button>
+            </div>
+          `;
+          body.appendChild(c1);
+          const bCont = c1.querySelector('#ch1Cont');
+          if (bCont) bCont.onclick = () => { closeModal(); beginGame(false); };
+          c1.querySelector('#ch1Replay').onclick = () => { closeModal(); beginGame(true); };
+
+          const c2 = document.createElement('div');
+          c2.className = 'chapter-card locked';
+          c2.innerHTML = `
+            <div class="ch-head">
+              <span class="ch-title">Глава II: Причал-4</span>
+              <span class="ch-status lock">${ch1Done ? '🔓 ГОТОВО К ВЫХОДУ' : '🔒 ЗАКРЫТА'}</span>
+            </div>
+            <div class="ch-meta">
+              ${ch1Done
+                ? `Прогресс Главы I и ваш выбор (${choiceLabel}) сохранены для переноса в Главу II!`
+                : 'Пройдите Главу I, чтобы сохранить свой выбор для продолжения сюжета на заброшенном Причале-4.'}
+            </div>
+          `;
+          body.appendChild(c2);
+        }
       };
       render();
     });
+  }
+
+  function loadStatePeek() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && p.started) return p;
+      }
+    } catch (_) {}
+    return null;
   }
 
   // =========================================================================
@@ -1477,7 +2043,8 @@
     GEO = {
       box: buildBoxGeo(gl, 1, 1),
       cone: buildConeGeo(gl, 10, 0.5, 0.0),
-      cyl: buildConeGeo(gl, 10, 0.5, 0.5)
+      cyl: buildConeGeo(gl, 10, 0.5, 0.5),
+      sphere: buildSphereGeo(gl, 16, 22)
     };
 
     gl.enable(gl.DEPTH_TEST);
@@ -1487,9 +2054,11 @@
   }
 
   function resizeGL() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.floor(window.innerWidth * dpr);
-    canvas.height = Math.floor(window.innerHeight * dpr);
+    const nativeDpr = window.devicePixelRatio || 1;
+    const maxDpr = settings.graphics === 'low' ? 0.85 : (settings.graphics === 'medium' ? 1.35 : 2.0);
+    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.85) : Math.min(nativeDpr, maxDpr);
+    canvas.width = Math.max(240, Math.floor(window.innerWidth * dpr));
+    canvas.height = Math.max(200, Math.floor(window.innerHeight * dpr));
     if (gl) gl.viewport(0, 0, canvas.width, canvas.height);
   }
   window.addEventListener('resize', resizeGL);
@@ -1719,7 +2288,7 @@
         label: 'Катя на крыльце — Допросить',
         btnText: '🗣️ Допросить',
         mystic: true,
-        x: 0.1, y: 1.35, z: 3.05, r: 0.85,
+        x: 0.1, y: 1.38, z: 3.05, r: 0.90,
         act: () => startInterrogation()
       });
     }
@@ -1854,8 +2423,10 @@
     const dx = e.clientX - look.lastX;
     const dy = e.clientY - look.lastY;
     look.lastX = e.clientX; look.lastY = e.clientY;
-    state.cam.yaw += dx * 0.0046;
-    state.cam.pitch = Math.max(-1.18, Math.min(1.12, state.cam.pitch - dy * 0.0042));
+    const sens = settings.sensitivity;
+    const inv = settings.invertY ? -1 : 1;
+    state.cam.yaw += dx * 0.0046 * sens;
+    state.cam.pitch = Math.max(-1.18, Math.min(1.12, state.cam.pitch - dy * 0.0042 * sens * inv));
   });
   const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
   canvas.addEventListener('pointerup', endLook);
@@ -1870,6 +2441,8 @@
   // 11. RENDERING THE 3D WORLD
   // =========================================================================
   let walkBob = 0;
+  let isCrouching = false;
+  let isSprinting = false;
   let lastStepAt = 0;
   let lightning = 0;
   let currentTarget = null;
@@ -1905,7 +2478,8 @@
 
       const mag = Math.hypot(strafe, fwd);
       if (mag > 0.08) {
-        const speed = 3.1 * Math.min(1, mag);
+        const baseSpd = isCrouching ? 1.75 : (isSprinting ? 4.65 : 3.1);
+        const speed = baseSpd * Math.min(1, mag);
         const sYaw = Math.sin(state.cam.yaw), cYaw = Math.cos(state.cam.yaw);
         const mx = (sYaw * fwd + cYaw * strafe) / Math.max(1, mag) * speed * dt;
         const mz = (-cYaw * fwd + sYaw * strafe) / Math.max(1, mag) * speed * dt;
@@ -1922,9 +2496,10 @@
         walkBob *= 0.85;
       }
 
-      // Smooth step-up onto porch/house floor
-      const targetEyeY = (state.cam.z < 3.85 && Math.abs(state.cam.x) < 5.0) ? 1.72 : 1.60;
-      state.cam.y += (targetEyeY - state.cam.y) * Math.min(1, dt * 8);
+      // Smooth step-up onto porch/house floor + crouch height offset
+      const standEyeY = (state.cam.z < 3.85 && Math.abs(state.cam.x) < 5.0) ? 1.72 : 1.60;
+      const targetEyeY = standEyeY - (isCrouching ? 0.58 : 0.0);
+      state.cam.y += (targetEyeY - state.cam.y) * Math.min(1, dt * 9);
 
       const isOutside = state.cam.z > 2.0;
       if (isOutside !== wasOutside) {
@@ -2187,16 +2762,69 @@
     });
     drawMesh(GEO.cyl, TEX.brass, 3.66, 1.38, -4.56, 0.015, 0.42, 0.015, 0, { spec: 0.9 });
 
-    // 6) KATYA 3D NPC ON THE RAINY PORCH (when arrived!)
+    // 5B) INTERIOR VISUAL POLISH: COZY CARPET, BASEBOARDS, WALL PAINTING, BOOKSHELF & DESK PROPS
+    // Vintage Carpet in center of room
+    drawMesh(GEO.box, TEX.carpet, 0.2, 0.165, -1.65, 3.6, 0.014, 2.7, 0, { spec: 0.05 });
+    // Wooden Baseboards (плинтусы) along walls
+    drawMesh(GEO.box, TEX.wood, 0, 0.22, -5.28, 9.7, 0.12, 0.05, 0, { tint: [0.65, 0.6, 0.58] });
+    drawMesh(GEO.box, TEX.wood, 4.78, 0.22, -1.7, 0.05, 0.12, 7.3, 0, { tint: [0.65, 0.6, 0.58] });
+    drawMesh(GEO.box, TEX.wood, -4.78, 0.22, -1.7, 0.05, 0.12, 7.3, 0, { tint: [0.65, 0.6, 0.58] });
+    // Framed Pier-4 Painting on Back Wall
+    drawMesh(GEO.box, TEX.wood, 0.15, 1.82, -5.27, 1.48, 1.02, 0.06, 0, { spec: 0.35 });
+    drawMesh(GEO.box, TEX.painting, 0.15, 1.82, -5.23, 1.32, 0.86, 0.03, 0, { spec: 0.25, emissive: [0.03, 0.05, 0.08] });
+    // Wall Bookshelf above Desk + Colorful Books
+    drawMesh(GEO.box, TEX.wood, -3.15, 1.72, -5.14, 1.75, 0.05, 0.30, 0, { spec: 0.25 });
+    const bookColors = [[0.62,0.18,0.22],[0.20,0.36,0.58],[0.22,0.48,0.34],[0.72,0.52,0.22],[0.42,0.24,0.48],[0.25,0.42,0.50]];
+    for (let bi = 0; bi < 6; bi++) {
+      drawMesh(GEO.box, TEX.white, -3.82 + bi * 0.13, 1.86 + (bi % 2) * 0.02, -5.14, 0.09, 0.24 + (bi % 3) * 0.03, 0.22, 0, { tint: bookColors[bi] });
+    }
+    // Desk Mug & Open Notebook prop
+    drawMesh(GEO.cyl, TEX.white, -2.95, 0.94, -4.25, 0.08, 0.11, 0.08, 0, { tint: [0.78, 0.82, 0.86], spec: 0.7 });
+    drawMesh(GEO.box, TEX.white, -3.35, 0.885, -4.22, 0.32, 0.02, 0.24, 0.18, { tint: [0.85, 0.82, 0.74] });
+
+    // 6) REALISTIC 3D HUMAN KATYA ON THE RAINY PORCH (faces player!)
     if (state.solved.katyaArrived) {
       const kx = 0.10, kz = 3.05;
-      const breathe = Math.sin(sec * 2.5) * 0.015;
-      // Dark Raincoat Body
-      drawMesh(GEO.cone, TEX.fabric, kx, 0.78, kz, 0.54, 1.18, 0.46, 0, { tint: [0.5, 0.55, 0.7] });
-      // Head
-      drawMesh(GEO.box, TEX.white, kx, 1.50 + breathe, kz, 0.22, 0.26, 0.22, 0.1, { tint: [0.88, 0.74, 0.65] });
-      // Dark Hair
-      drawMesh(GEO.box, TEX.white, kx, 1.54 + breathe, kz + 0.04, 0.26, 0.30, 0.24, 0.1, { tint: [0.10, 0.12, 0.18] });
+      const breathe = Math.sin(sec * 2.4) * 0.012;
+      const shiver = Math.sin(sec * 8.5) * 0.004;
+      // Rotate Katya smoothly to face Andrey's position
+      const faceYaw = Math.atan2(state.cam.x - kx, state.cam.z - kz);
+      const cF = Math.cos(faceYaw), sF = Math.sin(faceYaw);
+      const localX = (lx, lz) => kx + cF * lx + sF * lz;
+      const localZ = (lx, lz) => kz - sF * lx + cF * lz;
+
+      // Boots & Lower Legs
+      drawMesh(GEO.cyl, TEX.white, localX(-0.09, 0), 0.28, localZ(-0.09, 0), 0.10, 0.42, 0.11, faceYaw, { tint: [0.10, 0.11, 0.15] });
+      drawMesh(GEO.cyl, TEX.white, localX( 0.09, 0), 0.28, localZ( 0.09, 0), 0.10, 0.42, 0.11, faceYaw, { tint: [0.10, 0.11, 0.15] });
+
+      // Dark Fitted Raincoat Skirt + Upper Torso + Collar
+      drawMesh(GEO.cone, TEX.fabric, kx, 0.72, kz, 0.48, 0.78, 0.38, faceYaw, { tint: [0.44, 0.50, 0.64], spec: 0.35 });
+      drawMesh(GEO.cyl, TEX.fabric, kx, 1.15 + breathe * 0.6, kz, 0.34, 0.40, 0.24, faceYaw, { tint: [0.48, 0.54, 0.68], spec: 0.35 });
+      // Sculpted Shoulders
+      drawMesh(GEO.sphere, TEX.fabric, localX(-0.18, 0), 1.30 + breathe, localZ(-0.18, 0), 0.15, 0.14, 0.15, faceYaw, { tint: [0.46, 0.52, 0.66] });
+      drawMesh(GEO.sphere, TEX.fabric, localX( 0.18, 0), 1.30 + breathe, localZ( 0.18, 0), 0.15, 0.14, 0.15, faceYaw, { tint: [0.46, 0.52, 0.66] });
+      // Scarf / Collar around neck
+      drawMesh(GEO.cyl, TEX.fabric, kx, 1.36 + breathe, kz, 0.19, 0.09, 0.19, faceYaw, { tint: [0.68, 0.28, 0.32] });
+
+      // Arms & Hands (slightly pulled inward from cold rain)
+      drawMesh(GEO.cyl, TEX.fabric, localX(-0.20, 0.04), 1.07 + breathe, localZ(-0.20, 0.04), 0.10, 0.42, 0.10, faceYaw, { tint: [0.44, 0.50, 0.64] });
+      drawMesh(GEO.cyl, TEX.fabric, localX( 0.20, 0.04), 1.07 + breathe, localZ( 0.20, 0.04), 0.10, 0.42, 0.10, faceYaw, { tint: [0.44, 0.50, 0.64] });
+      drawMesh(GEO.sphere, TEX.white, localX(-0.17, 0.10), 0.87 + breathe, localZ(-0.17, 0.10), 0.075, 0.08, 0.08, faceYaw, { tint: [0.88, 0.72, 0.62] });
+      drawMesh(GEO.sphere, TEX.white, localX( 0.17, 0.10), 0.87 + breathe, localZ( 0.17, 0.10), 0.075, 0.08, 0.08, faceYaw, { tint: [0.88, 0.72, 0.62] });
+
+      // Neck
+      drawMesh(GEO.cyl, TEX.white, kx, 1.42 + breathe, kz, 0.095, 0.11, 0.095, faceYaw, { tint: [0.84, 0.68, 0.58] });
+
+      // REALISTIC OVAL HUMAN HEAD WITH DETAILED FACE TEXTURE!
+      drawMesh(GEO.sphere, TEX.katyaFace, kx + shiver, 1.56 + breathe, kz, 0.225, 0.275, 0.235, faceYaw, {
+        spec: 0.28,
+        emissive: [0.06, 0.05, 0.05]
+      });
+
+      // Flowing Hair Volume (back & shoulders)
+      drawMesh(GEO.sphere, TEX.white, localX(0, -0.045), 1.55 + breathe, localZ(0, -0.045), 0.255, 0.28, 0.21, faceYaw, { tint: [0.10, 0.12, 0.18], spec: 0.35 });
+      drawMesh(GEO.cyl, TEX.white, localX(-0.10, -0.03), 1.38 + breathe, localZ(-0.10, -0.03), 0.08, 0.22, 0.08, faceYaw, { tint: [0.10, 0.12, 0.18] });
+      drawMesh(GEO.cyl, TEX.white, localX( 0.10, -0.03), 1.38 + breathe, localZ( 0.10, -0.03), 0.08, 0.22, 0.08, faceYaw, { tint: [0.10, 0.12, 0.18] });
     }
 
     // --- D. TRANSLUCENT PASS: WINDOW GLASS & 3D FALLING RAIN ---
@@ -2204,8 +2832,10 @@
     // Rain-streaked Window Glass
     drawMesh(GEO.box, TEX.white, -4.90, 1.66, -2.0, 0.02, 1.38, 2.36, 0, { tint: [0.50, 0.76, 0.98], emissive: [0.06, 0.08, 0.12], spec: 1.2, alpha: 0.24 });
 
-    // 3D Falling Rain Streaks outside the house
-    for (const r of RAIN_DROPS) {
+    // 3D Falling Rain Streaks outside the house (scaled by Graphics setting)
+    const rainLimit = settings.graphics === 'low' ? 55 : (settings.graphics === 'medium' ? 115 : RAIN_DROPS.length);
+    for (let ri = 0; ri < rainLimit; ri++) {
+      const r = RAIN_DROPS[ri];
       r.y -= r.spd * dt;
       if (r.y < 0.05) {
         r.y = 5.5 + Math.random() * 2.0;
@@ -2634,7 +3264,13 @@
         <div class="choice-card" id="cAlone"><h4>📻 Пойти одному с радио на 104.7 МГц</h4><p>Меньше риска предательства, но идти придётся вслепую по сигналу.</p></div>
       `;
       const done = ch => {
-        state.finalChoice = ch; saveState();
+        state.finalChoice = ch;
+        chaptersMeta.ch1Completed = true;
+        chaptersMeta.ch1Choice = ch;
+        chaptersMeta.ch1CompletedAt = formatClockNow();
+        chaptersMeta.ch1CluesMax = Math.max(chaptersMeta.ch1CluesMax, state.clues.length);
+        saveChaptersMeta();
+        saveState();
         body.innerHTML = `
           <div style="text-align:center;padding:12px">
             <div style="font-size:38px">🌒</div>
@@ -2697,11 +3333,49 @@
     e.currentTarget.classList.toggle('active', on);
     e.currentTarget.classList.toggle('off', !on);
   };
-  document.getElementById('btnVoiceMenu').onclick = () => { audio.init(); audio.sfx('click'); openVoiceSettingsModal(); };
-  document.getElementById('btnTitleVoiceMenu').onclick = () => { audio.init(); audio.sfx('click'); openVoiceSettingsModal(); };
+  document.getElementById('btnSaveQuick').onclick = () => { audio.init(); saveState(true); };
+  document.getElementById('btnPauseMenu').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('controls', true); };
+  document.getElementById('btnTitleSettings').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('controls', false); };
+  document.getElementById('btnTitleChapters').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('chapters', false); };
 
-  const hasSave = loadState();
-  if (hasSave && state.started) document.getElementById('btnContinue').style.display = 'block';
+  const btnCrouch = document.getElementById('btnCrouch');
+  const btnSprint = document.getElementById('btnSprint');
+  btnCrouch.onclick = () => {
+    audio.init(); audio.sfx('click');
+    isCrouching = !isCrouching;
+    if (isCrouching) { isSprinting = false; btnSprint.classList.remove('run-on'); }
+    btnCrouch.classList.toggle('on', isCrouching);
+    document.getElementById('vignette').classList.toggle('crouch', isCrouching);
+  };
+  btnSprint.onclick = () => {
+    audio.init(); audio.sfx('click');
+    isSprinting = !isSprinting;
+    if (isSprinting) { isCrouching = false; btnCrouch.classList.remove('on'); document.getElementById('vignette').classList.remove('crouch'); }
+    btnSprint.classList.toggle('run-on', isSprinting);
+  };
+
+  function refreshTitleScreen() {
+    const saved = loadStatePeek();
+    const btnC = document.getElementById('btnContinue');
+    const info = document.getElementById('titleSaveInfo');
+    if (saved) {
+      btnC.style.display = 'block';
+      info.style.display = 'block';
+      const chBadge = chaptersMeta.ch1Completed ? ' • Глава I пройдена ✅' : '';
+      info.textContent = `💾 Сохранение${saved.savedAt ? ' (' + saved.savedAt + ')' : ''}: Улик ${saved.clues ? saved.clues.length : 1}/11${chBadge}`;
+    } else {
+      btnC.style.display = 'none';
+      if (chaptersMeta.ch1Completed) {
+        info.style.display = 'block';
+        info.textContent = '✅ Глава I пройдена • Выбор сохранён для Главы II';
+      } else {
+        info.style.display = 'none';
+      }
+    }
+  }
+
+  loadState();
+  refreshTitleScreen();
 
   function beginGame(reset) {
     audio.init(); audio.sfx('click');
@@ -2709,12 +3383,24 @@
       state = JSON.parse(JSON.stringify(defaultState));
       state.started = true;
       saveState();
+    } else {
+      loadState();
+      state.started = true;
     }
+    isCrouching = false; isSprinting = false;
+    btnCrouch.classList.remove('on'); btnSprint.classList.remove('run-on');
+    document.getElementById('vignette').classList.remove('crouch');
     document.getElementById('titleScreen').classList.add('hidden');
+    resizeGL();
     advanceClock(0);
     updateHUD();
+    applyMusicVolume();
     audio.setEnvironment(state.cam.z > 2.0);
-    setDialogue('АНДРЕЙ', '21:14... Дождь не утихает. Странное СМС от Алисы с точкой в конце. Зайду в дом и проверю все ящики в её комнате.', 'andrey');
+    if (reset) {
+      setDialogue('АНДРЕЙ', '21:14... Дождь не утихает. Странное СМС от Алисы с точкой в конце. Зайду в дом и проверю все ящики в её комнате.', 'andrey');
+    } else {
+      showToast('▶ Расследование загружено');
+    }
   }
 
   document.getElementById('btnNewGame').onclick = () => beginGame(true);
