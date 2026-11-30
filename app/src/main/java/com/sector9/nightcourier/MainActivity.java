@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.Voice;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -16,12 +17,24 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
     private WebView webView;
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private final List<Voice> ruVoices = new ArrayList<>();
+    private int selectedVoiceIndex = 0;
+    private String preferredMaleVoice = null;
+    private String preferredFemaleVoice = null;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +50,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         tts = new TextToSpeech(this, this);
 
         webView = new WebView(this);
+        webView.setLayerType(View.LAYER_TYPE_HARDWARE, null);
+
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -51,7 +66,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         webView.addJavascriptInterface(new NativeBridge(this), "AndroidNative");
         webView.setWebViewClient(new WebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
-        webView.setBackgroundColor(0xFF070A10);
+        webView.setBackgroundColor(0xFF05080E);
 
         setContentView(webView);
         hideSystemUI();
@@ -65,8 +80,57 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             int res = tts.setLanguage(new Locale("ru", "RU"));
             if (res != TextToSpeech.LANG_MISSING_DATA && res != TextToSpeech.LANG_NOT_SUPPORTED) {
                 ttsReady = true;
+                loadRussianVoices();
             }
         }
+    }
+
+    private void loadRussianVoices() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || tts == null) return;
+        try {
+            Set<Voice> all = tts.getVoices();
+            if (all == null) return;
+            ruVoices.clear();
+            for (Voice v : all) {
+                if (v != null && v.getLocale() != null && "ru".equalsIgnoreCase(v.getLocale().getLanguage())) {
+                    ruVoices.add(v);
+                }
+            }
+            Collections.sort(ruVoices, new Comparator<Voice>() {
+                @Override
+                public int compare(Voice a, Voice b) {
+                    int netA = a.isNetworkConnectionRequired() ? 1 : 0;
+                    int netB = b.isNetworkConnectionRequired() ? 1 : 0;
+                    if (netA != netB) return netA - netB;
+                    return a.getName().compareToIgnoreCase(b.getName());
+                }
+            });
+
+            for (int i = 0; i < ruVoices.size(); i++) {
+                String n = ruVoices.get(i).getName().toLowerCase(Locale.ROOT);
+                if (preferredMaleVoice == null && (n.contains("rud") || n.contains("rue") || n.contains("male"))) {
+                    preferredMaleVoice = ruVoices.get(i).getName();
+                    selectedVoiceIndex = i;
+                }
+                if (preferredFemaleVoice == null && (n.contains("ruf") || n.contains("ruc") || n.contains("dfc") || n.contains("female"))) {
+                    preferredFemaleVoice = ruVoices.get(i).getName();
+                }
+            }
+            if (preferredMaleVoice == null && ruVoices.size() > 1) {
+                selectedVoiceIndex = 1;
+            }
+            if (!ruVoices.isEmpty()) {
+                tts.setVoice(ruVoices.get(selectedVoiceIndex));
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private Voice findVoiceByName(String name) {
+        if (name == null) return null;
+        for (Voice v : ruVoices) {
+            if (v.getName().equals(name)) return v;
+        }
+        return null;
     }
 
     public class NativeBridge {
@@ -82,10 +146,69 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
 
         @JavascriptInterface
+        public String getVoiceList() {
+            JSONArray arr = new JSONArray();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                for (int i = 0; i < ruVoices.size(); i++) {
+                    try {
+                        Voice v = ruVoices.get(i);
+                        String raw = v.getName().toLowerCase(Locale.ROOT);
+                        String tag = "Голос #" + (i + 1);
+                        if (raw.contains("rud")) tag = "Мужской глубокий (RUD)";
+                        else if (raw.contains("rue")) tag = "Мужской спокойный (RUE)";
+                        else if (raw.contains("ruc")) tag = "Женский мягкий (RUC)";
+                        else if (raw.contains("ruf")) tag = "Женский диктор (RUF)";
+                        else if (raw.contains("dfc")) tag = "Женский чистый (DFC)";
+                        else if (raw.contains("male")) tag = "Мужской (" + (i + 1) + ")";
+                        else if (raw.contains("female")) tag = "Женский (" + (i + 1) + ")";
+                        if (v.isNetworkConnectionRequired()) tag += " • Онлайн";
+
+                        JSONObject obj = new JSONObject();
+                        obj.put("index", i);
+                        obj.put("name", v.getName());
+                        obj.put("label", tag);
+                        obj.put("selected", i == selectedVoiceIndex);
+                        arr.put(obj);
+                    } catch (Exception ignored) {}
+                }
+            }
+            return arr.toString();
+        }
+
+        @JavascriptInterface
+        public void setVoiceIndex(int idx) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.LOLLIPOP || tts == null) return;
+            runOnUiThread(() -> {
+                try {
+                    if (idx >= 0 && idx < ruVoices.size()) {
+                        selectedVoiceIndex = idx;
+                        tts.setVoice(ruVoices.get(idx));
+                    }
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
         public void speak(String text, float pitch, float rate) {
+            speakWithRole(text, pitch, rate, "auto");
+        }
+
+        @JavascriptInterface
+        public void speakWithRole(String text, float pitch, float rate, String role) {
             if (!ttsReady || tts == null || text == null || text.isEmpty()) return;
             runOnUiThread(() -> {
                 try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && !ruVoices.isEmpty()) {
+                        Voice chosen = ruVoices.get(Math.min(selectedVoiceIndex, ruVoices.size() - 1));
+                        if ("female".equals(role) && preferredFemaleVoice != null) {
+                            Voice fv = findVoiceByName(preferredFemaleVoice);
+                            if (fv != null) chosen = fv;
+                        } else if ("male".equals(role) && preferredMaleVoice != null) {
+                            Voice mv = findVoiceByName(preferredMaleVoice);
+                            if (mv != null) chosen = mv;
+                        }
+                        tts.setVoice(chosen);
+                    }
                     tts.setPitch(pitch);
                     tts.setSpeechRate(rate);
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -153,4 +276,5 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         super.onDestroy();
     }
 }
+
 
