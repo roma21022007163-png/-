@@ -91,8 +91,8 @@
   }
   .hud-left, .hud-right { pointer-events: auto; display: flex; align-items: center; gap: 6px; }
   .loc-badge {
-    background: rgba(8, 13, 24, 0.78); border: 1px solid var(--border);
-    border-radius: 10px; padding: 5px 10px; backdrop-filter: blur(6px);
+    background: rgba(8, 13, 24, 0.88); border: 1px solid var(--border);
+    border-radius: 10px; padding: 5px 10px; 
   }
   .loc-ch { display: block; font-size: 8.5px; letter-spacing: 1px; color: var(--amber); font-weight: 800; text-transform: uppercase; }
   .loc-name { font-size: 12px; font-weight: 700; color: #fff; }
@@ -100,13 +100,13 @@
     font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
     padding: 6px 8px; border-radius: 9px;
     background: rgba(8, 13, 24, 0.8); border: 1px solid rgba(76,201,240,0.38);
-    color: var(--cyan); backdrop-filter: blur(6px);
+    color: var(--cyan); 
   }
   .icon-btn {
     width: 34px; height: 34px; border-radius: 9px;
-    border: 1px solid var(--border); background: rgba(8, 13, 24, 0.78);
+    border: 1px solid var(--border); background: rgba(8, 13, 24, 0.88);
     color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; backdrop-filter: blur(6px);
+    cursor: pointer; 
   }
   .icon-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(76,201,240,0.16); }
   .icon-btn.amber-on { border-color: var(--amber); color: var(--amber); background: rgba(232,168,56,0.18); }
@@ -120,7 +120,7 @@
   .obj-pill {
     background: rgba(6, 10, 18, 0.76); border: 1px solid rgba(232, 168, 56, 0.35);
     border-radius: 99px; padding: 4px 12px; font-size: 11px; color: #f4e6c8;
-    backdrop-filter: blur(6px); max-width: 94%; text-align: center;
+     max-width: 94%; text-align: center;
   }
   .obj-pill strong { color: var(--amber); }
 
@@ -182,9 +182,9 @@
   #btnInteract {
     min-width: 132px; height: 54px; padding: 0 15px; border-radius: 16px;
     border: 1.5px solid rgba(255,255,255,0.2);
-    background: rgba(10, 16, 28, 0.72); color: var(--muted);
+    background: rgba(10, 16, 28, 0.86); color: var(--muted);
     font-size: 12.5px; font-weight: 800; letter-spacing: 0.4px;
-    cursor: pointer; backdrop-filter: blur(6px);
+    cursor: pointer; 
     display: flex; align-items: center; justify-content: center; gap: 6px;
     transition: transform 0.1s, border-color 0.15s, background 0.15s;
   }
@@ -341,9 +341,9 @@
   .mini-pad-btn {
     width: 46px; height: 46px; border-radius: 14px;
     border: 1.5px solid rgba(150, 190, 235, 0.28);
-    background: rgba(10, 16, 28, 0.72); color: var(--text);
+    background: rgba(10, 16, 28, 0.86); color: var(--text);
     font-size: 18px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; backdrop-filter: blur(6px);
+    cursor: pointer; 
     transition: transform 0.1s, border-color 0.15s, background 0.15s;
   }
   .mini-pad-btn:active { transform: scale(0.92); }
@@ -1302,42 +1302,45 @@
   // =========================================================================
   // 3. COMPACT 3D MATRIX MATH & GEOMETRY BUILDERS
   // =========================================================================
+  const _mProj = new Float32Array(16);
+  const _mView = new Float32Array(16);
+  const _mModel = new Float32Array(16);
+  const _mIdent = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]);
   const M4 = {
-    identity() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); },
+    identity() { return _mIdent; },
     perspective(fovRad, aspect, near, far) {
       const f = 1.0 / Math.tan(fovRad * 0.5);
       const nf = 1 / (near - far);
-      return new Float32Array([
-        f / aspect, 0, 0, 0,
-        0, f, 0, 0,
-        0, 0, (far + near) * nf, -1,
-        0, 0, 2 * far * near * nf, 0
-      ]);
+      _mProj.fill(0);
+      _mProj[0] = f / aspect;
+      _mProj[5] = f;
+      _mProj[10] = (far + near) * nf;
+      _mProj[11] = -1;
+      _mProj[14] = 2 * far * near * nf;
+      return _mProj;
     },
-    lookAt(eye, target, up) {
-      let zx = eye[0] - target[0], zy = eye[1] - target[1], zz = eye[2] - target[2];
+    lookAt(ex, ey, ez, tx, ty, tz) {
+      let zx = ex - tx, zy = ey - ty, zz = ez - tz;
       let len = Math.hypot(zx, zy, zz) || 1; zx /= len; zy /= len; zz /= len;
-      let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
-      len = Math.hypot(xx, xy, xz) || 1; xx /= len; xy /= len; xz /= len;
-      const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
-      return new Float32Array([
-        xx, yx, zx, 0,
-        xy, yy, zy, 0,
-        xz, yz, zz, 0,
-        -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
-        -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
-        -(zx * eye[0] + zy * eye[1] + zz * eye[2]),
-        1
-      ]);
+      let xx = zz, xy = 0, xz = -zx;
+      len = Math.hypot(xx, xy, xz) || 1; xx /= len; xz /= len;
+      const yx = zy * xz, yy = zz * xx - zx * xz, yz = -zy * xx;
+      _mView[0] = xx; _mView[1] = yx; _mView[2] = zx; _mView[3] = 0;
+      _mView[4] = 0;  _mView[5] = yy; _mView[6] = zy; _mView[7] = 0;
+      _mView[8] = xz; _mView[9] = yz; _mView[10] = zz; _mView[11] = 0;
+      _mView[12] = -(xx * ex + xz * ez);
+      _mView[13] = -(yx * ex + yy * ey + yz * ez);
+      _mView[14] = -(zx * ex + zy * ey + zz * ez);
+      _mView[15] = 1;
+      return _mView;
     },
     compose(tx, ty, tz, ry, sx, sy, sz) {
       const c = Math.cos(ry), s = Math.sin(ry);
-      return new Float32Array([
-        c * sx, 0, -s * sx, 0,
-        0, sy, 0, 0,
-        s * sz, 0, c * sz, 0,
-        tx, ty, tz, 1
-      ]);
+      _mModel[0] = c * sx;  _mModel[1] = 0;  _mModel[2] = -s * sx; _mModel[3] = 0;
+      _mModel[4] = 0;       _mModel[5] = sy; _mModel[6] = 0;       _mModel[7] = 0;
+      _mModel[8] = s * sz;  _mModel[9] = 0;  _mModel[10] = c * sz; _mModel[11] = 0;
+      _mModel[12] = tx;     _mModel[13] = ty; _mModel[14] = tz;    _mModel[15] = 1;
+      return _mModel;
     }
   };
 
@@ -2047,6 +2050,9 @@
       sphere: buildSphereGeo(gl, 16, 22)
     };
 
+    rainBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, rainBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, RAIN_VERTS.byteLength, gl.DYNAMIC_DRAW);
     gl.enable(gl.DEPTH_TEST);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -2064,10 +2070,17 @@
   window.addEventListener('resize', resizeGL);
 
   let currentBuf = null;
-  function drawMesh(geo, tex, x, y, z, sx, sy, sz, ry = 0, opts = {}) {
-    if (currentBuf !== geo.buf) {
-      currentBuf = geo.buf;
-      gl.bindBuffer(gl.ARRAY_BUFFER, geo.buf);
+  let currentTex = null;
+  let rainBuf = null;
+  const RAIN_VERTS = new Float32Array(160 * 6 * 8); // 160 drops * 2 tris * 8 floats
+  const _uLightPos = new Float32Array([1.15, 2.38, 2.55, -3.55, 1.32, -4.45, 4.30, 1.62, -2.10, -5.00, 12.0, 11.0]);
+  const _uLightCol = new Float32Array(12);
+  const _uLightRad = new Float32Array([4.2, 3.8, 3.6, 22.0]);
+
+  function bindGeoBuf(buf) {
+    if (currentBuf !== buf) {
+      currentBuf = buf;
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
       gl.enableVertexAttribArray(A.pos);
       gl.vertexAttribPointer(A.pos, 3, gl.FLOAT, false, 32, 0);
       gl.enableVertexAttribArray(A.norm);
@@ -2075,18 +2088,37 @@
       gl.enableVertexAttribArray(A.uv);
       gl.vertexAttribPointer(A.uv, 2, gl.FLOAT, false, 32, 24);
     }
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.uniform1i(U.tex, 0);
+  }
+
+  function bindTex(tex) {
+    if (currentTex !== tex) {
+      currentTex = tex;
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.uniform1i(U.tex, 0);
+    }
+  }
+
+  function drawMesh(geo, tex, x, y, z, sx, sy, sz, ry = 0, opts = null) {
+    bindGeoBuf(geo.buf);
+    bindTex(tex);
     gl.uniformMatrix4fv(U.model, false, M4.compose(x, y, z, ry, sx, sy, sz));
-    const uv = opts.uv || [1, 1];
-    gl.uniform2f(U.uvScale, uv[0], uv[1]);
-    const tint = opts.tint || [1, 1, 1];
-    gl.uniform3f(U.tint, tint[0], tint[1], tint[2]);
-    const em = opts.emissive || [0, 0, 0];
-    gl.uniform3f(U.emissive, em[0], em[1], em[2]);
-    gl.uniform1f(U.spec, opts.spec !== undefined ? opts.spec : 0.15);
-    gl.uniform1f(U.alpha, opts.alpha !== undefined ? opts.alpha : 1.0);
+    if (opts) {
+      const uv = opts.uv;
+      gl.uniform2f(U.uvScale, uv ? uv[0] : 1, uv ? uv[1] : 1);
+      const t = opts.tint;
+      gl.uniform3f(U.tint, t ? t[0] : 1, t ? t[1] : 1, t ? t[2] : 1);
+      const e = opts.emissive;
+      gl.uniform3f(U.emissive, e ? e[0] : 0, e ? e[1] : 0, e ? e[2] : 0);
+      gl.uniform1f(U.spec, opts.spec !== undefined ? opts.spec : 0.15);
+      gl.uniform1f(U.alpha, opts.alpha !== undefined ? opts.alpha : 1.0);
+    } else {
+      gl.uniform2f(U.uvScale, 1, 1);
+      gl.uniform3f(U.tint, 1, 1, 1);
+      gl.uniform3f(U.emissive, 0, 0, 0);
+      gl.uniform1f(U.spec, 0.15);
+      gl.uniform1f(U.alpha, 1.0);
+    }
     gl.drawArrays(gl.TRIANGLES, 0, geo.count);
   }
 
@@ -2409,7 +2441,8 @@
   joyZone.addEventListener('pointerup', endJoy);
   joyZone.addEventListener('pointercancel', endJoy);
 
-  // Right-Side / Canvas Look Drag (360° Camera Look)
+  // Right-Side / Canvas Look Drag (Smoothed 360° Camera Look — No Finger Micro-Jitter!)
+  const camTarget = { yaw: 0.0, pitch: -0.04 };
   const look = { active: false, id: null, lastX: 0, lastY: 0 };
   canvas.addEventListener('pointerdown', e => {
     if (document.getElementById('modalBackdrop').classList.contains('open')) return;
@@ -2423,10 +2456,12 @@
     const dx = e.clientX - look.lastX;
     const dy = e.clientY - look.lastY;
     look.lastX = e.clientX; look.lastY = e.clientY;
+    // Ignore tiny sub-pixel touch noise
+    if (Math.abs(dx) < 0.4 && Math.abs(dy) < 0.4) return;
     const sens = settings.sensitivity;
     const inv = settings.invertY ? -1 : 1;
-    state.cam.yaw += dx * 0.0046 * sens;
-    state.cam.pitch = Math.max(-1.18, Math.min(1.12, state.cam.pitch - dy * 0.0042 * sens * inv));
+    camTarget.yaw += dx * 0.0046 * sens;
+    camTarget.pitch = Math.max(-1.18, Math.min(1.12, camTarget.pitch - dy * 0.0042 * sens * inv));
   });
   const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
   canvas.addEventListener('pointerup', endLook);
@@ -2441,22 +2476,33 @@
   // 11. RENDERING THE 3D WORLD
   // =========================================================================
   let walkBob = 0;
+  let bobAmp = 0;
   let isCrouching = false;
   let isSprinting = false;
   let lastStepAt = 0;
   let lightning = 0;
   let currentTarget = null;
+  let lastTargetKey = '';
   let wasOutside = true;
+  const elModal = document.getElementById('modalBackdrop');
+  const elCh = document.getElementById('crosshair');
+  const elTl = document.getElementById('targetLabel');
+  const elBi = document.getElementById('btnInteract');
+  const elLoc = document.getElementById('locName');
 
   function renderFrame(dt, nowMs) {
     const sec = nowMs * 0.001;
-    const modalOpen = document.getElementById('modalBackdrop').classList.contains('open');
+    const modalOpen = elModal.classList.contains('open');
 
     // Animate drawers & door smoothly!
-    for (const k of Object.keys(state.drawers)) {
-      state.drawers[k] += (state.drawerTarget[k] - state.drawers[k]) * Math.min(1, dt * 8.5);
-    }
-    state.doorAngle += (state.doorTarget - state.doorAngle) * Math.min(1, dt * 6.5);
+    const dLerp = 1 - Math.exp(-9.0 * dt);
+    state.drawers.desk_top += (state.drawerTarget.desk_top - state.drawers.desk_top) * dLerp;
+    state.drawers.desk_mid += (state.drawerTarget.desk_mid - state.drawers.desk_mid) * dLerp;
+    state.drawers.desk_bot += (state.drawerTarget.desk_bot - state.drawers.desk_bot) * dLerp;
+    state.drawers.night_top += (state.drawerTarget.night_top - state.drawers.night_top) * dLerp;
+    state.drawers.night_bot += (state.drawerTarget.night_bot - state.drawers.night_bot) * dLerp;
+    state.drawers.radio_cab += (state.drawerTarget.radio_cab - state.drawers.radio_cab) * dLerp;
+    state.doorAngle += (state.doorTarget - state.doorAngle) * (1 - Math.exp(-7.0 * dt));
 
     // Random atmospheric lightning & distant thunder
     if (Math.random() < 0.0018 && lightning <= 0 && state.started) {
@@ -2465,7 +2511,7 @@
     }
     if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.4);
 
-    // Player Movement
+    // Player Movement & Smooth Camera Look
     if (state.started && !modalOpen) {
       let strafe = joy.dx;
       let fwd = -joy.dy;
@@ -2473,8 +2519,13 @@
       if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
       if (keys.has('d')) strafe += 1;
       if (keys.has('a')) strafe -= 1;
-      if (keys.has('arrowleft')) state.cam.yaw -= dt * 1.9;
-      if (keys.has('arrowright')) state.cam.yaw += dt * 1.9;
+      if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
+      if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
+
+      // Exponential smoothing removes raw touch micro-jitter
+      const camLerp = 1 - Math.exp(-26.0 * dt);
+      state.cam.yaw += (camTarget.yaw - state.cam.yaw) * camLerp;
+      state.cam.pitch += (camTarget.pitch - state.cam.pitch) * camLerp;
 
       const mag = Math.hypot(strafe, fwd);
       if (mag > 0.08) {
@@ -2487,47 +2538,52 @@
         if (!hitsWall(state.cam.x + mx, state.cam.z)) state.cam.x += mx;
         if (!hitsWall(state.cam.x, state.cam.z + mz)) state.cam.z += mz;
 
-        walkBob += dt * 10.5;
-        if (nowMs - lastStepAt > 410) {
+        walkBob += dt * (isSprinting ? 12.5 : 9.5);
+        bobAmp += (1.0 - bobAmp) * (1 - Math.exp(-10.0 * dt));
+        const stepInterval = isSprinting ? 310 : (isCrouching ? 540 : 410);
+        if (nowMs - lastStepAt > stepInterval) {
           lastStepAt = nowMs;
           audio.sfx(state.cam.z > 3.6 ? 'step_grass' : 'step_wood');
         }
       } else {
-        walkBob *= 0.85;
+        // Smoothly fade bob amplitude to 0 instead of shaking phase!
+        bobAmp *= Math.exp(-12.0 * dt);
+        if (bobAmp < 0.002) bobAmp = 0;
       }
 
       // Smooth step-up onto porch/house floor + crouch height offset
       const standEyeY = (state.cam.z < 3.85 && Math.abs(state.cam.x) < 5.0) ? 1.72 : 1.60;
       const targetEyeY = standEyeY - (isCrouching ? 0.58 : 0.0);
-      state.cam.y += (targetEyeY - state.cam.y) * Math.min(1, dt * 9);
+      state.cam.y += (targetEyeY - state.cam.y) * (1 - Math.exp(-10.0 * dt));
 
       const isOutside = state.cam.z > 2.0;
       if (isOutside !== wasOutside) {
         wasOutside = isOutside;
         audio.setEnvironment(isOutside);
-        document.getElementById('locName').textContent = isOutside ? 'Ночной двор и крыльцо' : 'Комната Алисы';
+        elLoc.textContent = isOutside ? 'Ночной двор и крыльцо' : 'Комната Алисы';
         updateHUD();
       }
 
-      // Raycast look target
+      // Raycast look target — only mutate DOM when target actually changes!
       currentTarget = findLookTarget();
-      const ch = document.getElementById('crosshair');
-      const tl = document.getElementById('targetLabel');
-      const bi = document.getElementById('btnInteract');
-      if (currentTarget) {
-        ch.classList.add('target');
-        ch.classList.toggle('mystic', !!currentTarget.mystic);
-        tl.textContent = currentTarget.label;
-        tl.classList.add('show');
-        tl.classList.toggle('mystic', !!currentTarget.mystic);
-        bi.classList.add('ready');
-        bi.classList.toggle('mystic', !!currentTarget.mystic);
-        bi.textContent = currentTarget.btnText;
-      } else {
-        ch.classList.remove('target', 'mystic');
-        tl.classList.remove('show', 'mystic');
-        bi.classList.remove('ready', 'mystic');
-        bi.textContent = '👁️ Осмотреть';
+      const tKey = currentTarget ? (currentTarget.id + '|' + currentTarget.label) : '';
+      if (tKey !== lastTargetKey) {
+        lastTargetKey = tKey;
+        if (currentTarget) {
+          elCh.classList.add('target');
+          elCh.classList.toggle('mystic', !!currentTarget.mystic);
+          elTl.textContent = currentTarget.label;
+          elTl.classList.add('show');
+          elTl.classList.toggle('mystic', !!currentTarget.mystic);
+          elBi.classList.add('ready');
+          elBi.classList.toggle('mystic', !!currentTarget.mystic);
+          elBi.textContent = currentTarget.btnText;
+        } else {
+          elCh.classList.remove('target', 'mystic');
+          elTl.classList.remove('show', 'mystic');
+          elBi.classList.remove('ready', 'mystic');
+          elBi.textContent = '👁️ Осмотреть';
+        }
       }
     }
 
@@ -2540,14 +2596,14 @@
     gl.clearColor(fogR, fogG, fogB, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    const eyeY = state.cam.y + Math.sin(walkBob) * 0.042;
+    const eyeY = state.cam.y + Math.sin(walkBob) * 0.032 * bobAmp;
     const cp = Math.cos(state.cam.pitch);
     const dirX = Math.sin(state.cam.yaw) * cp;
     const dirY = Math.sin(state.cam.pitch);
     const dirZ = -Math.cos(state.cam.yaw) * cp;
 
     const proj = M4.perspective(66 * Math.PI / 180, canvas.width / Math.max(1, canvas.height), 0.08, 55.0);
-    const view = M4.lookAt([state.cam.x, eyeY, state.cam.z], [state.cam.x + dirX, eyeY + dirY, state.cam.z + dirZ], [0, 1, 0]);
+    const view = M4.lookAt(state.cam.x, eyeY, state.cam.z, state.cam.x + dirX, eyeY + dirY, state.cam.z + dirZ);
 
     gl.uniformMatrix4fv(U.proj, false, proj);
     gl.uniformMatrix4fv(U.view, false, view);
@@ -2555,22 +2611,16 @@
     gl.uniform3f(U.camDir, dirX, dirY, dirZ);
     gl.uniform1f(U.flashOn, state.flashlightOn ? 1.0 : 0.0);
 
-    // 4 Point Lights: Porch Lantern, Desk Lamp, Mystic Mirror, Moon/Lightning
-    const lampFlicker = 0.94 + Math.sin(sec * 15) * 0.04;
-    const mirrorPulse = 0.78 + Math.sin(sec * 2.6) * 0.22;
-    gl.uniform3fv(U.lightPos, new Float32Array([
-      1.15, 2.38, 2.55,    // Porch lantern
-     -3.55, 1.32, -4.45,   // Desk lamp
-      4.30, 1.62, -2.10,   // Frosted mirror
-     -5.00, 12.0, 11.0     // Moonlight + lightning
-    ]));
-    gl.uniform3fv(U.lightCol, new Float32Array([
-      1.35, 0.85, 0.38,
-      1.30 * lampFlicker, 0.86 * lampFlicker, 0.36 * lampFlicker,
-      0.26 * mirrorPulse, 0.95 * mirrorPulse, 1.35 * mirrorPulse,
-      0.34 + lightning * 1.9, 0.48 + lightning * 2.1, 0.78 + lightning * 2.5
-    ]));
-    gl.uniform1fv(U.lightRad, new Float32Array([4.2, 3.8, 3.6, 22.0]));
+    // 4 Point Lights (zero per-frame array allocations)
+    const lampFlicker = 0.96 + Math.sin(sec * 7.5) * 0.025;
+    const mirrorPulse = 0.80 + Math.sin(sec * 2.4) * 0.20;
+    _uLightCol[0] = 1.35; _uLightCol[1] = 0.85; _uLightCol[2] = 0.38;
+    _uLightCol[3] = 1.30 * lampFlicker; _uLightCol[4] = 0.86 * lampFlicker; _uLightCol[5] = 0.36 * lampFlicker;
+    _uLightCol[6] = 0.26 * mirrorPulse; _uLightCol[7] = 0.95 * mirrorPulse; _uLightCol[8] = 1.35 * mirrorPulse;
+    _uLightCol[9] = 0.34 + lightning * 1.9; _uLightCol[10] = 0.48 + lightning * 2.1; _uLightCol[11] = 0.78 + lightning * 2.5;
+    gl.uniform3fv(U.lightPos, _uLightPos);
+    gl.uniform3fv(U.lightCol, _uLightCol);
+    gl.uniform1fv(U.lightRad, _uLightRad);
     gl.uniform3f(U.fogCol, fogR, fogG, fogB);
     gl.uniform1f(U.fogDensity, state.cam.z > 2.0 ? 0.048 : 0.032);
     gl.uniform1f(U.ambientBoost, 1.0 + lightning * 1.5);
@@ -2832,8 +2882,11 @@
     // Rain-streaked Window Glass
     drawMesh(GEO.box, TEX.white, -4.90, 1.66, -2.0, 0.02, 1.38, 2.36, 0, { tint: [0.50, 0.76, 0.98], emissive: [0.06, 0.08, 0.12], spec: 1.2, alpha: 0.24 });
 
-    // 3D Falling Rain Streaks outside the house (scaled by Graphics setting)
-    const rainLimit = settings.graphics === 'low' ? 55 : (settings.graphics === 'medium' ? 115 : RAIN_DROPS.length);
+    // Batched 3D Rain Streaks — 1 single WebGL draw call instead of 160!
+    const rainLimit = settings.graphics === 'low' ? 45 : (settings.graphics === 'medium' ? 95 : RAIN_DROPS.length);
+    const rxOff = Math.cos(state.cam.yaw) * 0.011;
+    const rzOff = Math.sin(state.cam.yaw) * 0.011;
+    let ptr = 0;
     for (let ri = 0; ri < rainLimit; ri++) {
       const r = RAIN_DROPS[ri];
       r.y -= r.spd * dt;
@@ -2842,12 +2895,28 @@
         r.x = state.cam.x + (Math.random() - 0.5) * 16;
         r.z = Math.max(2.35, state.cam.z + (Math.random() - 0.5) * 14);
       }
-      drawMesh(GEO.box, TEX.white, r.x, r.y, r.z, 0.014, 0.32, 0.014, 0, {
-        tint: [0.65, 0.85, 1.0],
-        emissive: [0.15 + lightning * 0.4, 0.22 + lightning * 0.45, 0.34 + lightning * 0.5],
-        alpha: 0.42
-      });
+      const x0 = r.x - rxOff, z0 = r.z - rzOff;
+      const x1 = r.x + rxOff, z1 = r.z + rzOff;
+      const y0 = r.y - 0.16, y1 = r.y + 0.16;
+      // Tri 1
+      RAIN_VERTS[ptr++] = x0; RAIN_VERTS[ptr++] = y0; RAIN_VERTS[ptr++] = z0; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1;
+      RAIN_VERTS[ptr++] = x1; RAIN_VERTS[ptr++] = y0; RAIN_VERTS[ptr++] = z1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 1;
+      RAIN_VERTS[ptr++] = x1; RAIN_VERTS[ptr++] = y1; RAIN_VERTS[ptr++] = z1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0;
+      // Tri 2
+      RAIN_VERTS[ptr++] = x0; RAIN_VERTS[ptr++] = y0; RAIN_VERTS[ptr++] = z0; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1;
+      RAIN_VERTS[ptr++] = x1; RAIN_VERTS[ptr++] = y1; RAIN_VERTS[ptr++] = z1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0;
+      RAIN_VERTS[ptr++] = x0; RAIN_VERTS[ptr++] = y1; RAIN_VERTS[ptr++] = z0; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 1; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 0; RAIN_VERTS[ptr++] = 0;
     }
+    bindGeoBuf(rainBuf);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, RAIN_VERTS.subarray(0, ptr));
+    bindTex(TEX.white);
+    gl.uniformMatrix4fv(U.model, false, _mIdent);
+    gl.uniform2f(U.uvScale, 1, 1);
+    gl.uniform3f(U.tint, 0.65, 0.85, 1.0);
+    gl.uniform3f(U.emissive, 0.15 + lightning * 0.4, 0.22 + lightning * 0.45, 0.34 + lightning * 0.5);
+    gl.uniform1f(U.spec, 0.0);
+    gl.uniform1f(U.alpha, 0.40);
+    gl.drawArrays(gl.TRIANGLES, 0, rainLimit * 6);
     gl.depthMask(true);
   }
 
@@ -3375,6 +3444,8 @@
   }
 
   loadState();
+  camTarget.yaw = state.cam.yaw;
+  camTarget.pitch = state.cam.pitch;
   refreshTitleScreen();
 
   function beginGame(reset) {
@@ -3387,6 +3458,9 @@
       loadState();
       state.started = true;
     }
+    camTarget.yaw = state.cam.yaw;
+    camTarget.pitch = state.cam.pitch;
+    bobAmp = 0;
     isCrouching = false; isSprinting = false;
     btnCrouch.classList.remove('on'); btnSprint.classList.remove('run-on');
     document.getElementById('vignette').classList.remove('crouch');
@@ -3410,10 +3484,12 @@
   initWebGL();
 
   let prevMs = performance.now();
+  let smoothDt = 0.016;
   function loop(nowMs) {
-    const dt = Math.min(0.05, (nowMs - prevMs) / 1000);
+    const rawDt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs) / 1000));
     prevMs = nowMs;
-    renderFrame(dt, nowMs);
+    smoothDt = smoothDt * 0.75 + rawDt * 0.25;
+    renderFrame(smoothDt, nowMs);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);
