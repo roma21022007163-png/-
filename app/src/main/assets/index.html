@@ -4,19 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#070a10">
-<title>СЛЕД В ТИШИНЕ — Глава 1</title>
+<title>СЛЕД В ТИШИНЕ — Глава I (Исследование)</title>
 <style>
   :root {
     --bg: #070a10;
     --bg2: #0d1320;
-    --panel: rgba(13, 19, 32, 0.94);
-    --card: rgba(20, 29, 46, 0.92);
-    --border: rgba(130, 165, 210, 0.22);
+    --panel: rgba(12, 18, 30, 0.94);
+    --border: rgba(130, 165, 210, 0.24);
     --amber: #e8a838;
     --cyan: #4cc9f0;
     --crimson: #e63946;
     --green: #2ec4b6;
-    --text: #e4ecf7;
+    --text: #e6effa;
     --muted: #8b9bb4;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
@@ -37,46 +36,46 @@
   /* Title Screen */
   #titleScreen {
     position: fixed; inset: 0; z-index: 50;
-    background: radial-gradient(circle at 50% 25%, #162238 0%, #070a10 72%);
+    background: radial-gradient(circle at 50% 25%, #17243b 0%, #070a10 74%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 24px; text-align: center;
-    transition: opacity 0.6s ease;
+    transition: opacity 0.45s ease;
   }
   #titleScreen.hidden { opacity: 0; pointer-events: none; }
   .title-emblem {
-    width: 88px; height: 88px; margin-bottom: 18px;
+    width: 84px; height: 84px; margin-bottom: 16px;
     border-radius: 50%;
-    border: 1.5px solid rgba(76, 201, 240, 0.45);
-    box-shadow: 0 0 36px rgba(76, 201, 240, 0.2), inset 0 0 24px rgba(232, 168, 56, 0.18);
+    border: 1.5px solid rgba(76, 201, 240, 0.5);
+    box-shadow: 0 0 34px rgba(76, 201, 240, 0.22), inset 0 0 22px rgba(232, 168, 56, 0.2);
     display: flex; align-items: center; justify-content: center;
-    font-size: 38px;
-    animation: pulseGlow 3.5s ease-in-out infinite;
+    font-size: 36px;
+    animation: pulseGlow 3.2s ease-in-out infinite;
   }
   @keyframes pulseGlow {
     0%, 100% { box-shadow: 0 0 24px rgba(76, 201, 240, 0.2), inset 0 0 18px rgba(232, 168, 56, 0.15); transform: scale(1); }
-    50% { box-shadow: 0 0 42px rgba(76, 201, 240, 0.42), inset 0 0 28px rgba(232, 168, 56, 0.28); transform: scale(1.03); }
+    50% { box-shadow: 0 0 40px rgba(76, 201, 240, 0.42), inset 0 0 28px rgba(232, 168, 56, 0.28); transform: scale(1.03); }
   }
   .game-title {
-    font-size: clamp(26px, 7vw, 38px);
+    font-size: clamp(25px, 7vw, 36px);
     font-weight: 900; letter-spacing: 3px;
     background: linear-gradient(180deg, #ffffff 0%, #9ac7e8 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     margin-bottom: 6px;
   }
   .game-subtitle {
-    font-size: 12px; letter-spacing: 2.2px; text-transform: uppercase;
-    color: var(--amber); margin-bottom: 18px; font-weight: 700;
+    font-size: 11.5px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 16px; font-weight: 800;
   }
   .title-desc {
-    max-width: 380px; font-size: 13.5px; line-height: 1.55; color: var(--muted);
-    margin-bottom: 26px;
+    max-width: 390px; font-size: 13px; line-height: 1.55; color: var(--muted);
+    margin-bottom: 22px;
   }
-  .title-btns { display: flex; flex-direction: column; gap: 10px; width: min(280px, 85vw); }
+  .title-btns { display: flex; flex-direction: column; gap: 10px; width: min(290px, 86vw); }
   .btn-main {
     padding: 13px 18px; border-radius: 12px; border: 1px solid var(--amber);
-    background: linear-gradient(135deg, rgba(232,168,56,0.22), rgba(232,168,56,0.08));
-    color: #fff; font-size: 14px; font-weight: 800; letter-spacing: 1px;
-    cursor: pointer; transition: all 0.2s;
+    background: linear-gradient(135deg, rgba(232,168,56,0.24), rgba(232,168,56,0.08));
+    color: #fff; font-size: 13.5px; font-weight: 800; letter-spacing: 0.9px;
+    cursor: pointer; transition: all 0.15s;
   }
   .btn-main:active { transform: scale(0.97); background: var(--amber); color: #070a10; }
   .btn-sec {
@@ -84,148 +83,167 @@
     background: rgba(255,255,255,0.04); color: var(--text);
     font-size: 13px; font-weight: 600; cursor: pointer;
   }
-  .btn-sec:active { background: rgba(76,201,240,0.14); }
-  .audio-note { margin-top: 18px; font-size: 11px; color: var(--muted); opacity: 0.8; }
+  .audio-note { margin-top: 16px; font-size: 11px; color: var(--muted); opacity: 0.85; }
 
   /* Top HUD */
   .topbar {
     flex-shrink: 0;
-    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
-    background: linear-gradient(180deg, rgba(7,10,16,0.98) 0%, rgba(13,19,32,0.92) 100%);
+    padding: max(7px, env(safe-area-inset-top)) 10px 7px;
+    background: linear-gradient(180deg, rgba(7,10,16,0.98) 0%, rgba(13,19,32,0.94) 100%);
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     z-index: 20;
   }
   .top-left { display: flex; flex-direction: column; min-width: 0; }
-  .top-chapter { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--amber); font-weight: 800; }
-  .top-loc { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .top-chapter { font-size: 9px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--amber); font-weight: 800; }
+  .top-loc { font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .clock-pill {
-    font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums;
-    padding: 5px 8px; border-radius: 8px;
-    background: rgba(76,201,240,0.1); border: 1px solid rgba(76,201,240,0.3);
+    font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 5px 7px; border-radius: 8px;
+    background: rgba(76,201,240,0.12); border: 1px solid rgba(76,201,240,0.32);
     color: var(--cyan);
   }
   .icon-btn {
-    width: 34px; height: 34px; border-radius: 9px;
+    width: 32px; height: 32px; border-radius: 8px;
     border: 1px solid var(--border); background: rgba(255,255,255,0.05);
-    color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center;
-    cursor: pointer; position: relative;
+    color: var(--text); font-size: 14px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
   }
   .icon-btn.active { border-color: var(--cyan); background: rgba(76,201,240,0.16); color: var(--cyan); }
-  .icon-btn.off { opacity: 0.5; }
-  .badge-dot {
-    position: absolute; top: -4px; right: -4px;
-    min-width: 16px; height: 16px; padding: 0 4px;
-    border-radius: 99px; background: var(--crimson); color: #fff;
-    font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
-  }
+  .icon-btn.off { opacity: 0.45; }
 
-  /* Main Scene Viewport */
+  /* Main Exploration Viewport */
   .viewport {
     position: relative; flex: 1; min-height: 0; overflow: hidden;
-    background: #06090f;
+    background: #05080e;
   }
-  #sceneCanvas { display: block; width: 100%; height: 100%; }
+  #worldCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-  /* Hotspots overlay */
-  #hotspotLayer {
-    position: absolute; inset: 0; pointer-events: none; z-index: 8;
-  }
-  .hotspot {
-    position: absolute; transform: translate(-50%, -50%);
-    pointer-events: auto; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
-    transition: transform 0.15s;
-  }
-  .hotspot:active { transform: translate(-50%, -50%) scale(0.92); }
-  .hs-ring {
-    width: 44px; height: 44px; border-radius: 50%;
-    background: rgba(10, 16, 28, 0.72);
-    border: 2px solid var(--amber);
-    box-shadow: 0 0 18px rgba(232, 168, 56, 0.45);
-    display: flex; align-items: center; justify-content: center;
-    font-size: 19px;
-    animation: hsPulse 2.4s ease-in-out infinite;
-  }
-  .hotspot.mystic .hs-ring {
-    border-color: var(--cyan);
-    box-shadow: 0 0 20px rgba(76, 201, 240, 0.55);
-  }
-  .hotspot.done .hs-ring {
-    border-color: var(--green);
-    box-shadow: 0 0 12px rgba(46, 196, 182, 0.35);
-    animation: none;
-  }
-  @keyframes hsPulse {
-    0%, 100% { transform: scale(1); opacity: 0.92; }
-    50% { transform: scale(1.09); opacity: 1; }
-  }
-  .hs-label {
-    font-size: 10.5px; font-weight: 700; color: #fff;
-    background: rgba(7, 10, 16, 0.86); border: 1px solid rgba(255,255,255,0.16);
-    padding: 2px 7px; border-radius: 6px; white-space: nowrap;
-    text-shadow: 0 1px 3px #000;
-  }
-
-  /* Objective Pill */
   .obj-bar {
     position: absolute; top: 8px; left: 10px; right: 10px; z-index: 9;
     pointer-events: none; display: flex; justify-content: center;
   }
   .obj-pill {
-    background: rgba(7, 10, 16, 0.84);
-    border: 1px solid rgba(232, 168, 56, 0.35);
+    background: rgba(7, 10, 16, 0.86);
+    border: 1px solid rgba(232, 168, 56, 0.36);
     border-radius: 99px; padding: 5px 12px;
-    font-size: 11px; color: #f3e5c8;
+    font-size: 11px; color: #f4e7cb;
     max-width: 96%; text-align: center;
     backdrop-filter: blur(6px);
   }
   .obj-pill strong { color: var(--amber); }
 
-  /* Dialogue Box */
+  /* Virtual Joystick (Bottom-Left of Viewport) */
+  #joyZone {
+    position: absolute; left: 16px; bottom: 16px;
+    width: 116px; height: 116px;
+    z-index: 10; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyBase {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(13, 20, 34, 0.62);
+    border: 1.5px solid rgba(130, 165, 210, 0.32);
+    box-shadow: inset 0 0 18px rgba(0,0,0,0.65);
+    position: relative;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyKnob {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #6cd8fa, #257ea0);
+    border: 1.5px solid rgba(255,255,255,0.55);
+    box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+    transform: translate(0px, 0px);
+    transition: transform 0.05s linear;
+  }
+
+  /* Action & Flashlight Cluster (Bottom-Right of Viewport) */
+  .pad-right {
+    position: absolute; right: 14px; bottom: 16px;
+    z-index: 10;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  }
+  .pad-btn {
+    border-radius: 16px;
+    border: 1.5px solid var(--border);
+    background: rgba(12, 19, 32, 0.82);
+    color: var(--text);
+    font-weight: 800;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; backdrop-filter: blur(6px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.55);
+    transition: transform 0.1s, background 0.15s, border-color 0.15s;
+  }
+  .pad-btn:active { transform: scale(0.94); }
+  #btnFlashlight {
+    width: 48px; height: 48px; border-radius: 50%;
+    font-size: 20px;
+    border-color: rgba(232, 168, 56, 0.55);
+    color: var(--amber);
+  }
+  #btnFlashlight.active {
+    background: rgba(232, 168, 56, 0.24);
+    box-shadow: 0 0 18px rgba(232, 168, 56, 0.4);
+  }
+  #btnInteract {
+    padding: 0 16px; height: 54px; min-width: 122px;
+    font-size: 12.5px; letter-spacing: 0.4px;
+    border-color: rgba(255,255,255,0.2);
+    color: var(--muted);
+  }
+  #btnInteract.ready {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.3), rgba(232,168,56,0.12));
+    color: #fff;
+    box-shadow: 0 0 22px rgba(232,168,56,0.35);
+    animation: readyPulse 1.5s ease-in-out infinite;
+  }
+  #btnInteract.ready.mystic {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(76,201,240,0.28), rgba(76,201,240,0.1));
+    box-shadow: 0 0 22px rgba(76,201,240,0.4);
+  }
+  @keyframes readyPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  /* Dialogue & Quick Bar */
   .dialogue-wrap {
     flex-shrink: 0;
-    background: linear-gradient(180deg, rgba(11,17,28,0.97) 0%, #070a10 100%);
+    background: linear-gradient(180deg, rgba(11,17,28,0.98) 0%, #070a10 100%);
     border-top: 1px solid var(--border);
-    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    padding: 8px 12px max(9px, env(safe-area-inset-bottom));
     z-index: 15;
-    display: flex; flex-direction: column; gap: 8px;
+    display: flex; flex-direction: column; gap: 6px;
   }
-  .dlg-header {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  }
+  .dlg-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .speaker-tag {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 11.5px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
     color: var(--amber);
   }
   .speaker-tag.cyan { color: var(--cyan); }
   .speaker-tag.crimson { color: var(--crimson); }
   .speaker-tag.green { color: var(--green); }
   .dlg-text {
-    font-size: 13.5px; line-height: 1.48; color: #ebf2fc;
-    min-height: 54px; max-height: 108px; overflow-y: auto;
+    font-size: 13px; line-height: 1.42; color: #ebf2fc;
+    min-height: 38px; max-height: 76px; overflow-y: auto;
   }
-  .dlg-actions {
-    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between;
-  }
-  .nav-tabs { display: flex; gap: 6px; flex: 1; }
+  .nav-tabs { display: flex; gap: 6px; }
   .tab-action {
-    flex: 1; padding: 9px 6px; border-radius: 10px;
+    flex: 1; padding: 8px 6px; border-radius: 9px;
     border: 1px solid var(--border); background: rgba(255,255,255,0.05);
-    color: var(--text); font-size: 11.5px; font-weight: 700;
+    color: var(--text); font-size: 11px; font-weight: 700;
     cursor: pointer; text-align: center; white-space: nowrap;
-    position: relative;
   }
-  .tab-action:active { transform: scale(0.97); }
   .tab-action.amber { border-color: rgba(232,168,56,0.55); background: rgba(232,168,56,0.14); color: #ffd68a; }
   .tab-action.cyan { border-color: rgba(76,201,240,0.55); background: rgba(76,201,240,0.14); color: #a7e8ff; }
-  .tab-action.crimson { border-color: rgba(230,57,70,0.7); background: rgba(230,57,70,0.2); color: #ff9ca4; }
-  .tab-action.pulse { animation: btnPulse 1.8s infinite; }
+  .tab-action.crimson { border-color: rgba(230,57,70,0.75); background: rgba(230,57,70,0.22); color: #ff9ca4; }
+  .tab-action.pulse { animation: btnPulse 1.7s infinite; }
   @keyframes btnPulse {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(232,168,56,0.45); }
-    50% { box-shadow: 0 0 0 6px rgba(232,168,56,0); }
+    0%, 100% { box-shadow: 0 0 0 0 rgba(230,57,70,0.45); }
+    50% { box-shadow: 0 0 0 5px rgba(230,57,70,0); }
   }
 
   /* Modal System */
@@ -252,7 +270,7 @@
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between;
   }
-  .modal-head h3 { font-size: 14px; font-weight: 800; letter-spacing: 0.6px; color: var(--amber); text-transform: uppercase; }
+  .modal-head h3 { font-size: 13.5px; font-weight: 800; letter-spacing: 0.6px; color: var(--amber); text-transform: uppercase; }
   .close-x {
     width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
     background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer;
@@ -262,7 +280,7 @@
     display: flex; flex-direction: column; gap: 12px;
   }
 
-  /* Puzzle: Frost Mirror */
+  /* Puzzle Canvases */
   .puzzle-canvas-wrap {
     position: relative; width: 100%; aspect-ratio: 4 / 3;
     border-radius: 12px; overflow: hidden;
@@ -273,131 +291,84 @@
   .puzzle-canvas-wrap canvas { width: 100%; height: 100%; display: block; touch-action: none; }
   .puzzle-hint { font-size: 12px; color: var(--muted); line-height: 1.45; text-align: center; }
 
-  /* Puzzle: Radio Tuner */
+  /* Radio */
   .radio-panel {
     background: #0a0f18; border: 1px solid rgba(232,168,56,0.35);
     border-radius: 14px; padding: 16px;
     display: flex; flex-direction: column; gap: 12px; align-items: center;
   }
   .freq-display {
-    font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums;
+    font-size: 30px; font-weight: 900; font-variant-numeric: tabular-nums;
     color: var(--amber); text-shadow: 0 0 16px rgba(232,168,56,0.5);
-    letter-spacing: 2px;
   }
   .signal-bars { display: flex; gap: 4px; height: 22px; align-items: flex-end; }
   .s-bar { width: 8px; background: rgba(255,255,255,0.12); border-radius: 2px; transition: background 0.15s; }
   .s-bar.lit { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
   .radio-slider { width: 100%; accent-color: var(--amber); height: 32px; }
   .radio-transcript {
-    width: 100%; min-height: 62px; padding: 10px; border-radius: 10px;
+    width: 100%; min-height: 60px; padding: 10px; border-radius: 10px;
     background: rgba(0,0,0,0.45); border: 1px solid var(--border);
     font-size: 12.5px; line-height: 1.45; color: #bfe8ff; text-align: center;
   }
 
-  /* Puzzle: Alice's Smartphone */
+  /* Smartphone */
   .phone-frame {
     background: #080c14; border: 2px solid #2b3a55; border-radius: 22px;
     padding: 14px; display: flex; flex-direction: column; gap: 12px;
   }
-  .phone-status {
-    display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
-    padding: 0 4px;
-  }
+  .phone-status { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); padding: 0 4px; }
   .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
-  .pin-dot {
-    width: 16px; height: 16px; border-radius: 50%;
-    border: 2px solid var(--cyan); background: transparent;
-    transition: all 0.15s;
-  }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cyan); background: transparent; }
   .pin-dot.filled { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
   .pin-dot.err { border-color: var(--crimson); background: var(--crimson); }
   .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
-  .pin-key {
-    height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14);
-    background: rgba(255,255,255,0.06); color: #fff; font-size: 19px; font-weight: 700;
-    cursor: pointer;
-  }
-  .pin-key:active { background: rgba(76,201,240,0.28); }
+  .pin-key { height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #fff; font-size: 19px; font-weight: 700; cursor: pointer; }
   .phone-tabs { display: flex; gap: 6px; }
-  .phone-tab {
-    flex: 1; padding: 8px 4px; border-radius: 9px; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer;
-  }
+  .phone-tab { flex: 1; padding: 8px 4px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer; }
   .phone-tab.active { border-color: var(--cyan); color: #fff; background: rgba(76,201,240,0.15); }
-  .chat-bubble {
-    padding: 9px 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.4; max-width: 88%;
-  }
+  .chat-bubble { padding: 9px 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.4; max-width: 88%; }
   .chat-in { background: rgba(255,255,255,0.08); align-self: flex-start; border-bottom-left-radius: 3px; }
   .chat-out { background: rgba(76,201,240,0.18); border: 1px solid rgba(76,201,240,0.3); align-self: flex-end; border-bottom-right-radius: 3px; }
   .chat-time { display: block; font-size: 9.5px; color: var(--muted); margin-top: 3px; text-align: right; }
-  .voice-player {
-    background: rgba(230,57,70,0.08); border: 1px solid rgba(230,57,70,0.35);
-    border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
-  }
-  .wave-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 36px; }
+  .voice-player { background: rgba(230,57,70,0.08); border: 1px solid rgba(230,57,70,0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .wave-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 34px; }
   .w-bar { width: 4px; height: 8px; background: var(--cyan); border-radius: 3px; transition: height 0.1s; }
 
   /* Evidence Board */
   .clue-grid { display: flex; flex-direction: column; gap: 8px; }
-  .clue-item {
-    padding: 10px 12px; border-radius: 11px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
-    cursor: pointer; transition: all 0.15s;
-    display: flex; gap: 10px; align-items: flex-start;
-  }
-  .clue-item.selected {
-    border-color: var(--amber); background: rgba(232,168,56,0.15);
-    box-shadow: 0 0 14px rgba(232,168,56,0.22);
-  }
-  .clue-item.deduction {
-    border-color: rgba(76,201,240,0.45); background: rgba(76,201,240,0.08);
-  }
-  .clue-ico { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .clue-item { padding: 10px 12px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); cursor: pointer; display: flex; gap: 10px; align-items: flex-start; }
+  .clue-item.selected { border-color: var(--amber); background: rgba(232,168,56,0.15); }
+  .clue-item.deduction { border-color: rgba(76,201,240,0.45); background: rgba(76,201,240,0.08); }
+  .clue-ico { font-size: 20px; flex-shrink: 0; }
   .clue-title { font-size: 12.5px; font-weight: 800; color: #fff; margin-bottom: 2px; }
   .clue-desc { font-size: 11.5px; color: var(--muted); line-height: 1.38; }
-  .deduce-bar {
-    position: sticky; bottom: 0; background: var(--bg2);
-    padding-top: 8px; border-top: 1px solid var(--border);
-    display: flex; gap: 8px;
-  }
+  .deduce-bar { position: sticky; bottom: 0; background: var(--bg2); padding-top: 8px; border-top: 1px solid var(--border); display: flex; gap: 8px; }
 
-  /* Interrogation View */
-  #interrogationOverlay {
-    position: absolute; inset: 0; z-index: 12;
-    background: radial-gradient(circle at 50% 30%, #1c1528 0%, #070a10 80%);
-    display: none; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: 44px 14px 12px;
-  }
-  #interrogationOverlay.open { display: flex; }
-  .trust-bar {
-    display: flex; align-items: center; gap: 8px;
-    background: rgba(0,0,0,0.55); border: 1px solid rgba(230,57,70,0.35);
-    padding: 5px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
-  }
-  .portrait-box {
-    width: min(220px, 52vw); aspect-ratio: 1 / 1;
-    border-radius: 18px; border: 1.5px solid rgba(232,168,56,0.4);
-    background: radial-gradient(circle at 50% 35%, #232d42, #090d16);
-    overflow: hidden; position: relative;
-    box-shadow: 0 12px 35px rgba(0,0,0,0.75);
+  /* Interrogation Card inside Modal */
+  .int-portrait-wrap {
+    width: 148px; height: 148px; margin: 0 auto;
+    border-radius: 16px; overflow: hidden;
+    border: 1.5px solid rgba(232,168,56,0.45);
+    background: #090d16;
   }
   .statement-card {
-    width: 100%; max-width: 440px;
-    background: rgba(14, 20, 34, 0.94);
+    background: rgba(14, 20, 34, 0.95);
     border: 1px solid rgba(230,57,70,0.45);
     border-left: 4px solid var(--crimson);
     border-radius: 12px; padding: 12px;
   }
   .stmt-step { font-size: 10px; font-weight: 800; color: var(--crimson); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
-  .stmt-quote { font-size: 14px; line-height: 1.45; color: #fff; font-style: italic; }
+  .stmt-quote { font-size: 13.5px; line-height: 1.45; color: #fff; font-style: italic; }
 
-  /* Flash FX */
-  #fxFlash {
-    position: fixed; inset: 0; z-index: 60; pointer-events: none;
-    opacity: 0; transition: opacity 0.25s ease;
-  }
+  /* Choice cards */
+  .choice-card { padding: 12px; border-radius: 12px; border: 1px solid rgba(232,168,56,0.45); background: rgba(232,168,56,0.08); cursor: pointer; text-align: left; }
+  .choice-card h4 { font-size: 13.5px; color: var(--amber); margin-bottom: 4px; }
+  .choice-card p { font-size: 12px; color: var(--text); line-height: 1.4; }
+
+  /* Flash & Toast */
+  #fxFlash { position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
   .toast {
-    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: 56px; left: 50%; transform: translateX(-50%);
     z-index: 55; background: rgba(12, 20, 34, 0.96);
     border: 1px solid var(--cyan); color: #fff;
     padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
@@ -406,42 +377,30 @@
     text-align: center; max-width: 90vw;
   }
   .toast.show { opacity: 1; }
-
-  /* Choice cards */
-  .choice-card {
-    padding: 12px; border-radius: 12px;
-    border: 1px solid rgba(232,168,56,0.45);
-    background: rgba(232,168,56,0.08);
-    cursor: pointer; text-align: left;
-  }
-  .choice-card:active { background: rgba(232,168,56,0.22); }
-  .choice-card h4 { font-size: 13.5px; color: var(--amber); margin-bottom: 4px; }
-  .choice-card p { font-size: 12px; color: var(--text); line-height: 1.4; }
 </style>
 </head>
 <body>
 <div id="app">
-  <!-- Flash FX & Toast -->
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
 
   <!-- Title Screen -->
   <div id="titleScreen">
-    <div class="title-emblem">🌒</div>
+    <div class="title-emblem">🔦</div>
     <div class="game-title">СЛЕД В ТИШИНЕ</div>
     <div class="game-subtitle">Мистический детектив • Глава I</div>
     <p class="title-desc">
-      21:14. Дочь присылает странное СМС и исчезает. В её комнате зеркало покрыто инеем изнутри, а диктофон хранит запись из завтрашнего дня. У тебя есть одна ночь, чтобы отличить правду от отражения.
+      21:14. Дочь присылает странное СМС и пропадает. Управляй Андреем по комнате в темноте, свети фонариком, подходи к предметам, разгадывай улики и допроси Катю на пороге.
     </p>
     <div class="title-btns">
       <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
       <button class="btn-main" id="btnNewGame">НАЧАТЬ ГЛАВУ I</button>
       <button class="btn-sec" id="btnTitleVoice">🗣️ Озвучка диалогов: ВКЛ</button>
     </div>
-    <div class="audio-note">Рекомендуется включить звук или надеть наушники</div>
+    <div class="audio-note">Джойстик слева — ходьба • Фонарик и «Осмотреть» справа</div>
   </div>
 
-  <!-- Top Bar -->
+  <!-- Top HUD -->
   <header class="topbar">
     <div class="top-left">
       <span class="top-chapter">ГЛАВА I • КОМНАТА БЕЗ ОТРАЖЕНИЯ</span>
@@ -454,40 +413,39 @@
     </div>
   </header>
 
-  <!-- Main Viewport -->
+  <!-- Main Exploration Viewport -->
   <main class="viewport">
-    <canvas id="sceneCanvas"></canvas>
-    <div class="obj-bar"><div class="obj-pill" id="objPill"><strong>Цель:</strong> Осмотри комнату Алисы и найди зацепки</div></div>
-    <div id="hotspotLayer"></div>
+    <canvas id="worldCanvas"></canvas>
+    <div class="obj-bar"><div class="obj-pill" id="objPill"><strong>Цель:</strong> Подойди джойстиком к объектам и нажми «Осмотреть»</div></div>
 
-    <!-- Interrogation Overlay -->
-    <div id="interrogationOverlay">
-      <div class="trust-bar" id="trustBar">ДОПРОС КАТИ • ТЕРПЕНИЕ: ❤️❤️❤️</div>
-      <div class="portrait-box" id="katyaPortraitBox"></div>
-      <div class="statement-card">
-        <div class="stmt-step" id="stmtStep">ПОКАЗАНИЕ 1 ИЗ 3</div>
-        <div class="stmt-quote" id="stmtQuote">«...»</div>
+    <!-- Virtual Joystick -->
+    <div id="joyZone">
+      <div id="joyBase">
+        <div id="joyKnob"></div>
       </div>
+    </div>
+
+    <!-- Right Controls: Flashlight + Interact -->
+    <div class="pad-right">
+      <button class="pad-btn active" id="btnFlashlight" title="Фонарик">🔦</button>
+      <button class="pad-btn" id="btnInteract">👁️ Осмотреть</button>
     </div>
   </main>
 
-  <!-- Dialogue & Bottom Action Bar -->
+  <!-- Dialogue & Bottom Bar -->
   <section class="dialogue-wrap">
     <div class="dlg-header">
-      <div class="speaker-tag" id="speakerTag">АВТОР</div>
-      <span style="font-size:10.5px;color:var(--muted)" id="clueCounter">Улик: 1/8</span>
+      <div class="speaker-tag" id="speakerTag">АНДРЕЙ</div>
+      <span style="font-size:10.5px;color:var(--muted)" id="clueCounter">Улик: 1/11</span>
     </div>
-    <div class="dlg-text" id="dlgText">Дождь барабанит по стеклу. В квартире подозрительно тихо...</div>
-    <div class="dlg-actions">
-      <div class="nav-tabs" id="navTabs">
-        <button class="tab-action amber" id="btnBoard">🧩 Доска улик <span id="boardBadge"></span></button>
-        <button class="tab-action cyan" id="btnPhoneOpen">📱 Смартфон</button>
-        <button class="tab-action crimson" id="btnKatyaCall" style="display:none">🚪 К Кате</button>
-      </div>
+    <div class="dlg-text" id="dlgText">Дождь бьёт по стеклу. Возьми джойстик слева и подойди к столу, зеркалу, подоконнику или радиоприёмнику.</div>
+    <div class="nav-tabs" id="navTabs">
+      <button class="tab-action amber" id="btnBoard">🧩 Доска улик (1)</button>
+      <button class="tab-action cyan" id="btnPhoneOpen">📱 Смартфон</button>
     </div>
   </section>
 
-  <!-- Universal Modal -->
+  <!-- Modal System -->
   <div class="modal-backdrop" id="modalBackdrop">
     <div class="modal-card">
       <div class="modal-head">
@@ -517,15 +475,14 @@
   }
 
   // =========================================================================
-  // 1. AUDIO & VOICE ENGINE (Adaptive Web Audio Soundtrack + Android TTS)
+  // 1. AUDIO & VOICE ENGINE
   // =========================================================================
   class AudioManager {
     constructor() {
       this.ctx = null;
       this.musicEnabled = true;
       this.voiceEnabled = true;
-      this.mode = 'room'; // 'room' | 'mystic' | 'interrogation'
-      this.rainNode = null;
+      this.mode = 'room';
       this.rainGain = null;
       this.droneOsc = null;
       this.droneGain = null;
@@ -544,7 +501,6 @@
       if (!AC) return;
       this.ctx = new AC();
 
-      // Continuous Rain Noise Buffer
       const bufSize = this.ctx.sampleRate * 2;
       const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
@@ -556,33 +512,30 @@
 
       const rainFilter = this.ctx.createBiquadFilter();
       rainFilter.type = 'bandpass';
-      rainFilter.frequency.value = 950;
+      rainFilter.frequency.value = 920;
       rainFilter.Q.value = 0.7;
 
       this.rainGain = this.ctx.createGain();
-      this.rainGain.gain.value = this.musicEnabled ? 0.032 : 0;
+      this.rainGain.gain.value = this.musicEnabled ? 0.028 : 0;
 
       rainSrc.connect(rainFilter);
       rainFilter.connect(this.rainGain);
       this.rainGain.connect(this.ctx.destination);
       rainSrc.start();
-      this.rainNode = rainSrc;
 
-      // Deep Atmospheric Drone
       this.droneOsc = this.ctx.createOscillator();
       this.droneOsc.type = 'triangle';
-      this.droneOsc.frequency.value = 55; // A1
+      this.droneOsc.frequency.value = 55;
       const droneFilter = this.ctx.createBiquadFilter();
       droneFilter.type = 'lowpass';
       droneFilter.frequency.value = 140;
       this.droneGain = this.ctx.createGain();
-      this.droneGain.gain.value = this.musicEnabled ? 0.045 : 0;
+      this.droneGain.gain.value = this.musicEnabled ? 0.042 : 0;
       this.droneOsc.connect(droneFilter);
       droneFilter.connect(this.droneGain);
       this.droneGain.connect(this.ctx.destination);
       this.droneOsc.start();
 
-      // Sequencer for Dark Minor Piano / Heartbeat
       this.seqTimer = setInterval(() => this.tickMusic(), 950);
     }
 
@@ -595,7 +548,7 @@
         this.droneOsc.frequency.setTargetAtTime(freq, now, 0.5);
       }
       if (this.droneGain) {
-        const vol = !this.musicEnabled ? 0 : (m === 'mystic' ? 0.075 : 0.04);
+        const vol = !this.musicEnabled ? 0 : (m === 'mystic' ? 0.07 : 0.04);
         this.droneGain.gain.setTargetAtTime(vol, now, 0.4);
       }
     }
@@ -604,8 +557,8 @@
       this.musicEnabled = !this.musicEnabled;
       if (this.ctx) {
         const now = this.ctx.currentTime;
-        if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.musicEnabled ? 0.032 : 0, now, 0.2);
-        if (this.droneGain) this.droneGain.gain.setTargetAtTime(this.musicEnabled ? 0.045 : 0, now, 0.2);
+        if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.musicEnabled ? 0.028 : 0, now, 0.2);
+        if (this.droneGain) this.droneGain.gain.setTargetAtTime(this.musicEnabled ? 0.042 : 0, now, 0.2);
       }
       return this.musicEnabled;
     }
@@ -620,20 +573,16 @@
       if (!this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
       this.stepIdx++;
       if (this.mode === 'interrogation') {
-        // Tense heartbeat pulse
-        this.playNote(58, 0.16, 'sine', 0.11);
-        setTimeout(() => { if (this.musicEnabled && this.mode === 'interrogation') this.playNote(52, 0.18, 'sine', 0.08); }, 210);
-        if (this.stepIdx % 4 === 0) this.playNote(233.08, 0.65, 'triangle', 0.03);
+        this.playNote(58, 0.16, 'sine', 0.1);
+        setTimeout(() => { if (this.musicEnabled && this.mode === 'interrogation') this.playNote(52, 0.18, 'sine', 0.07); }, 210);
       } else if (this.mode === 'mystic') {
-        // Eerie glass harmonics (A minor / Phrygian)
         const notes = [440, 466.16, 523.25, 659.25, 329.63, 0, 587.33, 0];
         const n = notes[this.stepIdx % notes.length];
-        if (n > 0) this.playNote(n, 1.8, 'sine', 0.035);
+        if (n > 0) this.playNote(n, 1.8, 'sine', 0.032);
       } else {
-        // Noir minor electric piano arpeggio
         const notes = [220, 0, 261.63, 329.63, 0, 246.94, 196, 0, 174.61, 0, 220, 261.63];
         const n = notes[this.stepIdx % notes.length];
-        if (n > 0) this.playNote(n, 1.5, 'triangle', 0.042);
+        if (n > 0) this.playNote(n, 1.5, 'triangle', 0.04);
       }
     }
 
@@ -647,10 +596,8 @@
       g.gain.setValueAtTime(0.0001, now);
       g.gain.linearRampToValueAtTime(vol, now + 0.03);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      osc.connect(g);
-      g.connect(this.ctx.destination);
-      osc.start(now);
-      osc.stop(now + dur + 0.05);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + dur + 0.05);
     }
 
     sfx(kind) {
@@ -668,21 +615,15 @@
         o.connect(g); g.connect(this.ctx.destination);
         o.start(now); o.stop(now + dur + 0.02);
       };
-      if (kind === 'click') tone(520, 320, 0.06, 'sine', 0.06);
-      else if (kind === 'clue') { tone(440, 660, 0.25, 'triangle', 0.12); setTimeout(() => tone(660, 880, 0.35, 'sine', 0.1), 120); }
-      else if (kind === 'mystic') { tone(190, 95, 0.9, 'sawtooth', 0.08); tone(740, 710, 1.1, 'sine', 0.05); }
+      if (kind === 'step') tone(115 + Math.random() * 25, 65, 0.055, 'triangle', 0.045);
+      else if (kind === 'click') tone(520, 320, 0.06, 'sine', 0.06);
+      else if (kind === 'clue') { tone(440, 660, 0.24, 'triangle', 0.11); setTimeout(() => tone(660, 880, 0.34, 'sine', 0.09), 120); }
+      else if (kind === 'mystic') { tone(190, 95, 0.85, 'sawtooth', 0.075); tone(740, 710, 1.0, 'sine', 0.05); }
       else if (kind === 'pin') tone(880, 880, 0.05, 'sine', 0.07);
-      else if (kind === 'error') tone(170, 110, 0.28, 'sawtooth', 0.12);
-      else if (kind === 'unlock') { tone(523, 659, 0.15, 'triangle', 0.12); setTimeout(() => tone(784, 1046, 0.28, 'triangle', 0.13), 130); }
-      else if (kind === 'objection') {
-        tone(110, 42, 0.55, 'sawtooth', 0.22);
-        tone(440, 220, 0.4, 'square', 0.08);
-        this.vibrate(90);
-      }
-      else if (kind === 'bell') {
-        tone(220, 218, 2.2, 'sine', 0.14);
-        tone(441, 438, 1.8, 'triangle', 0.06);
-      }
+      else if (kind === 'error') tone(170, 110, 0.26, 'sawtooth', 0.11);
+      else if (kind === 'unlock') { tone(523, 659, 0.14, 'triangle', 0.11); setTimeout(() => tone(784, 1046, 0.26, 'triangle', 0.12), 130); }
+      else if (kind === 'objection') { tone(110, 42, 0.52, 'sawtooth', 0.2); tone(440, 220, 0.38, 'square', 0.08); this.vibrate(90); }
+      else if (kind === 'bell') { tone(220, 218, 2.0, 'sine', 0.13); tone(441, 438, 1.6, 'triangle', 0.05); }
       else if (kind === 'wipe') tone(1200, 700, 0.05, 'sine', 0.025);
     }
 
@@ -705,8 +646,7 @@
         this.radioNoise = src;
       }
       if (this.radioGain) {
-        const vol = Math.max(0.008, (1 - clarity) * 0.07);
-        this.radioGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.06);
+        this.radioGain.gain.setTargetAtTime(Math.max(0.008, (1 - clarity) * 0.07), this.ctx.currentTime, 0.06);
       }
     }
 
@@ -735,130 +675,136 @@
         narrator: { pitch: 0.92, rate: 1.00 }
       };
       const p = profiles[character] || profiles.narrator;
-
       try {
         if (window.AndroidNative && window.AndroidNative.speak) {
           window.AndroidNative.speak(clean, p.pitch, p.rate);
           return;
         }
       } catch (_) {}
-
       try {
         if ('speechSynthesis' in window) {
           window.speechSynthesis.cancel();
           const u = new SpeechSynthesisUtterance(clean);
-          u.lang = 'ru-RU';
-          u.pitch = p.pitch;
-          u.rate = p.rate;
+          u.lang = 'ru-RU'; u.pitch = p.pitch; u.rate = p.rate;
           window.speechSynthesis.speak(u);
         }
       } catch (_) {}
     }
 
     stopSpeak() {
-      try {
-        if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak();
-      } catch (_) {}
-      try {
-        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      } catch (_) {}
+      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     }
   }
 
   const audio = new AudioManager();
 
   // =========================================================================
-  // 2. GAME DATA: CLUES, DEDUCTIONS, INTERROGATION
+  // 2. CLUES, DEDUCTIONS & INTERROGATION DATA
   // =========================================================================
   const CLUES_DB = {
-    sms_2114: {
-      id: 'sms_2114', icon: '💬', title: 'СМС в 21:14',
-      desc: '«Задержусь у Кати, не волнуйся.» — Сухое сообщение с точкой в конце и именем «Катя» вместо привычного «Катька».'
-    },
-    diary_note: {
-      id: 'diary_note', icon: '📓', title: 'Отпечаток в дневнике',
-      desc: 'Запись Алисы: «Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: 104.7».'
-    },
-    mirror_mark: {
-      id: 'mirror_mark', icon: '🪞', title: 'Иней на зеркале: 71:30',
-      desc: 'Стекло обледенело изнутри при +23°C. Под инеем — три перекрещённых полумесяца и зеркальные цифры «71:30» (обратно: 03:17).'
-    },
-    radio_whisper: {
-      id: 'radio_whisper', icon: '📻', title: 'Сигнал 104.7 МГц',
-      desc: 'Сквозь помехи слышен звон колокола старой башни на Причале-4 и шёпот Алисы: «Не смотри в воду...».'
-    },
-    photo_pier: {
-      id: 'photo_pier', icon: '📷', title: 'Фото у Причала-4',
-      desc: 'Снимок Алисы и Кати у заброшенного Причала-4. На запястье Кати видна чёрная метка из трёх полумесяцев.'
-    },
-    katya_chat: {
-      id: 'katya_chat', icon: '📱', title: 'Чат с Катей (20:40)',
-      desc: 'В 20:40 Катя писала Алисе: «Ты уже ушла? Не заходи в туман у четвёртого причала, он уже проснулся!».'
-    },
-    future_voice: {
-      id: 'future_voice', icon: '🎙️', title: 'Диктофон: Запись из будущего',
-      desc: 'Файл датирован завтрашним числом. Алиса шепчет: «Папа, он за стеклом. Часы на причале пробьют 03:17...».'
-    },
-    ritual_note: {
-      id: 'ritual_note', icon: '🕯️', title: 'Заметка «Хранитель Тени»',
-      desc: '«Тот, кто назвал своё имя в зеркале Причала, получает чёрную метку. До 03:17 его отражение можно вернуть».'
-    },
-    // Deductions (unlocked by pairing clues)
-    ded_fake_sms: {
-      id: 'ded_fake_sms', icon: '⚡', isDeduction: true, title: 'ВЫВОД: СМС — подделка',
-      desc: 'Алиса заранее предупредила в дневнике о точке в конце. СМС в 21:14 отправил кто-то (или что-то) другой, чтобы выиграть время.'
-    },
-    ded_rift_time: {
-      id: 'ded_rift_time', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Разлом в 03:17 на Причале-4',
-      desc: 'Зеркальное «71:30» и запись из будущего сходятся: в 03:17 на Причале-4 откроется окно, после которого Алису не вернуть.'
-    },
-    ded_katya_lies: {
-      id: 'ded_katya_lies', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Катя участница ритуала',
-      desc: 'Катя сама предупреждала Алису о тумане на Причале-4 в 20:40 и носит на запястье ту же чёрную метку из заметок.'
-    }
+    sms_2114: { id: 'sms_2114', icon: '💬', title: 'СМС в 21:14', desc: '«Задержусь у Кати, не волнуйся.» — Сухое сообщение с точкой в конце и «Катя» вместо привычного «Катька».' },
+    diary_note: { id: 'diary_note', icon: '📓', title: 'Отпечаток в дневнике', desc: 'Запись Алисы: «Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: 104.7».' },
+    mirror_mark: { id: 'mirror_mark', icon: '🪞', title: 'Иней на зеркале: 71:30', desc: 'Стекло обледенело изнутри. Под инеем — три полумесяца и зеркальные цифры «71:30» (обратно: 03:17).' },
+    radio_whisper: { id: 'radio_whisper', icon: '📻', title: 'Сигнал 104.7 МГц', desc: 'Сквозь помехи слышен звон колокола старой башни на Причале-4 и шёпот Алисы: «Не смотри в воду...».' },
+    photo_pier: { id: 'photo_pier', icon: '📷', title: 'Фото у Причала-4', desc: 'Снимок Алисы и Кати у заброшенного Причала-4. На запястье Кати видна чёрная метка из трёх полумесяцев.' },
+    katya_chat: { id: 'katya_chat', icon: '📱', title: 'Чат с Катей (20:40)', desc: 'В 20:40 Катя писала Алисе: «Ты уже ушла? Не заходи в туман у четвёртого причала, он уже проснулся!».' },
+    future_voice: { id: 'future_voice', icon: '🎙️', title: 'Диктофон: Запись из будущего', desc: 'Файл датирован завтрашним числом. Алиса шепчет: «Папа, он за стеклом. Часы на причале пробьют 03:17...».' },
+    ritual_note: { id: 'ritual_note', icon: '🕯️', title: 'Заметка «Хранитель Тени»', desc: '«Тот, кто назвал своё имя в зеркале Причала, получает чёрную метку. До 03:17 его отражение можно вернуть».' },
+    ded_fake_sms: { id: 'ded_fake_sms', icon: '⚡', isDeduction: true, title: 'ВЫВОД: СМС — подделка', desc: 'Алиса предупредила в дневнике о точке в конце. СМС в 21:14 отправил кто-то другой.' },
+    ded_rift_time: { id: 'ded_rift_time', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Разлом в 03:17 на Причале-4', desc: 'Зеркальное «71:30» и запись из будущего сходятся: в 03:17 окно закроется.' },
+    ded_katya_lies: { id: 'ded_katya_lies', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Катя участница ритуала', desc: 'Катя предупреждала Алису о тумане у Причала-4 в 20:40 и носит метку на запястье.' }
   };
 
   const DEDUCTION_RECIPES = [
-    { a: 'sms_2114', b: 'diary_note', result: 'ded_fake_sms', msg: 'СМС отправила не Алиса! Кто-то хотел, чтобы ты спокойно лёг спать.' },
+    { a: 'sms_2114', b: 'diary_note', result: 'ded_fake_sms', msg: 'СМС отправила не Алиса! Кто-то хотел отвлечь тебя на всю ночь.' },
     { a: 'mirror_mark', b: 'future_voice', result: 'ded_rift_time', msg: 'Зеркальные цифры 71:30 — это 03:17! У нас время только до трёх семнадцати.' },
-    { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит ту же метку. Она точно знает, что там случилось!' }
+    { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит ту же метку. Она точно знает, что там произошло!' }
   ];
 
   const INTERROGATION_STEPS = [
     {
       stepTitle: 'ПОКАЗАНИЕ 1 ИЗ 3 • ВРЕМЯ ПРОПАЖИ',
-      quote: '«Андрей Сергеевич, я правда ничего не знаю! Мы с Алисой разошлись ещё в семь вечера у метро. Потом она пошла домой, а я даже не писала ей!»',
+      quote: '«Андрей Сергеевич, я правда ничего не знаю! Мы с Алисой разошлись ещё в семь вечера у метро. Я ей даже не писала!»',
       validIds: ['katya_chat', 'ded_katya_lies'],
       katyaMood: 'calm',
-      hitReaction: 'Катя резко отшатывается, глядя на экран смартфона: «Откуда у вас её второй телефон?! Ладно... да, я писала ей в 20:40! Я пыталась её остановить!»',
-      missReaction: 'Катя пожимает плечами: «И при чём тут это? Это никак не доказывает, что я общалась с ней после семи...»'
+      hitReaction: 'Катя вздрагивает, глядя на экран: «Откуда у вас её второй телефон?! Ладно... я писала ей в 20:40! Пыталась остановить...»',
+      missReaction: 'Катя качает головой: «И при чём тут это? Это никак не опровергает мои слова...»'
     },
     {
       stepTitle: 'ПОКАЗАНИЕ 2 ИЗ 3 • ЗАБРОШЕННЫЙ ПРИЧАЛ',
-      quote: '«Ну да, я слышала слухи про Причал-4, но я сама там никогда в жизни не была! Никаких ритуалов и меток — это всё городские страшилки!»',
+      quote: '«Ну да, я слышала слухи про Причал-4, но я сама там никогда не была! Никаких ритуалов и меток — это выдумки!»',
       validIds: ['photo_pier', 'ritual_note', 'ded_katya_lies'],
       katyaMood: 'nervous',
-      hitReaction: 'Катя инстинктивно прижимает рукав кофты к груди. Из-под ткани проступает чёрный знак трёх полумесяцев: «Нет... вы не понимаете! Он сказал, что если мы проведём обряд, он исполнит желание. А потом забрал её отражение!»',
-      missReaction: 'Катя отводит глаза: «Вы меня запутываете! Покажите хоть что-то, что связывает меня с тем местом!»'
+      hitReaction: 'Катя прижимает рукав к запястью, где виден знак трёх полумесяцев: «Он забрал её отражение после обряда у зеркала...»',
+      missReaction: 'Катя отводит взгляд: «Покажите хоть что-то, что связывает меня с Причалом-4!»'
     },
     {
       stepTitle: 'ПОКАЗАНИЕ 3 ИЗ 3 • ПОСЛЕДНИЙ ШАНС',
-      quote: '«Уже поздно, Андрей Сергеевич! Если он забрал её, мы ничего не сделаем... Давайте просто дождёмся утра и пойдём в полицию!»',
+      quote: '«Уже поздно, Андрей Сергеевич! Мы ничего не успеем... Давайте просто дождёмся утра!»',
       validIds: ['ded_rift_time', 'future_voice', 'mirror_mark', 'ritual_note'],
       katyaMood: 'scared',
-      hitReaction: 'По щеке Кати катится слеза: «Три семнадцать... Значит, у нас ещё есть время! Пока часы на башне не пробили 03:17, зеркало на Причале-4 открыто. Только... у него есть одна слабость — серебряный оберег и частота 104.7...»',
-      missReaction: 'Катя трясёт головой: «Какой смысл идти в ночь?! Вы даже не знаете, сколько у нас времени и открыто ли ещё стекло!»'
+      hitReaction: 'Катя всхлипывает: «03:17... Значит, у нас ещё есть время! Пока часы не пробьют 03:17, стекло на Причале открыто. Помогут серебряный оберег и частота 104.7...»',
+      missReaction: 'Катя смотрит на часы: «Какой смысл идти в ночь, если вы даже не знаете, сколько у нас времени?»'
     }
   ];
 
   // =========================================================================
-  // 3. GAME STATE & PERSISTENCE
+  // 3. GAME STATE & WORLD ENTITIES (TOP-DOWN WALKABLE ROOM)
   // =========================================================================
-  const SAVE_KEY = 'sled_v_tishine_ch1_v1';
+  const SAVE_KEY = 'sled_v_tishine_walk_ch1_v1';
+
+  // Logical room coordinates (1000 x 700 world units)
+  const WORLD_W = 1000;
+  const WORLD_H = 700;
+  const WALK_BOUNDS = { minX: 110, maxX: 890, minY: 235, maxY: 625 };
+
+  // Solid obstacles (x, y, w, h) in world units
+  const OBSTACLES = [
+    { x: 140, y: 270, w: 230, h: 95 }, // Desk (top-left)
+    { x: 640, y: 265, w: 220, h: 75 }  // Cabinet / Radio shelf (top-right)
+  ];
+
+  // Interactive objects in the room
+  const INTERACTABLES = [
+    {
+      id: 'desk', label: 'Стол и дневник', icon: '📓', mystic: false,
+      x: 255, y: 372, radius: 96,
+      done: () => state.solved.desk,
+      act: () => openDeskPuzzle()
+    },
+    {
+      id: 'stash', label: 'Подоконник и горшок', icon: '🪴', mystic: false,
+      x: 495, y: 252, radius: 96,
+      done: () => state.solved.phoneFound,
+      act: () => inspectWindowStash()
+    },
+    {
+      id: 'mirror', label: 'Зеркало в инее', icon: '🪞', mystic: true,
+      x: 510, y: 245, radius: 96,
+      done: () => state.solved.mirror,
+      act: () => openMirrorPuzzle()
+    },
+    {
+      id: 'radio', label: 'Радиоприёмник', icon: '📻', mystic: true,
+      x: 750, y: 348, radius: 96,
+      done: () => state.solved.radio,
+      act: () => openRadioPuzzle()
+    },
+    {
+      id: 'door', label: 'Дверь (Катя)', icon: '🚪', mystic: true,
+      x: 878, y: 465, radius: 102,
+      visible: () => state.solved.katyaArrived,
+      done: () => state.solved.interrogationDone,
+      act: () => startInterrogation()
+    }
+  ];
 
   const defaultState = {
     started: false,
-    timeMin: 21 * 60 + 30, // 21:30
+    timeMin: 21 * 60 + 30,
+    player: { x: 470, y: 470, angle: -Math.PI / 2, walkPhase: 0 },
+    flashlightOn: true,
     clues: ['sms_2114'],
     solved: {
       desk: false,
@@ -872,7 +818,6 @@
     },
     interrogationIdx: 0,
     trust: 3,
-    inInterrogation: false,
     finalChoice: null
   };
 
@@ -886,11 +831,12 @@
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw);
+        const p = JSON.parse(raw);
         state = {
           ...defaultState,
-          ...parsed,
-          solved: { ...defaultState.solved, ...(parsed.solved || {}) }
+          ...p,
+          player: { ...defaultState.player, ...(p.player || {}) },
+          solved: { ...defaultState.solved, ...(p.solved || {}) }
         };
         return true;
       }
@@ -906,42 +852,38 @@
         audio.vibrate(40);
         showToast(`🔎 Новая улика: ${CLUES_DB[id].title}`);
       }
-      advanceClock(6);
-      checkStoryTriggers();
+      advanceClock(5);
+      checkKatyaArrival();
       saveState();
       updateUI();
-      return true;
     }
-    return false;
   }
 
   function advanceClock(mins) {
     state.timeMin += mins;
     const h = Math.floor(state.timeMin / 60) % 24;
     const m = state.timeMin % 60;
-    document.getElementById('clockPill').textContent =
-      `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
-  function checkStoryTriggers() {
-    // Once player unlocks phone AND finds at least 5 clues (including mirror & chat), Katya rings the doorbell!
-    const hasCore = state.solved.phoneUnlocked && state.clues.includes('mirror_mark') && state.clues.includes('katya_chat');
-    if (hasCore && !state.solved.katyaArrived) {
+  function checkKatyaArrival() {
+    const ready = state.solved.phoneUnlocked && state.clues.includes('mirror_mark') && state.clues.includes('katya_chat');
+    if (ready && !state.solved.katyaArrived) {
       state.solved.katyaArrived = true;
       saveState();
       setTimeout(() => {
         audio.sfx('bell');
         audio.vibrate(120);
         flashScreen('rgba(232,168,56,0.22)');
-        setDialogue('АВТОР', 'Звонок в входную дверь разрезает тишину. На пороге стоит Катя — лучшая подруга Алисы. Она бледная, насквозь мокрая и нервно прячет левую руку в рукав.', 'narrator');
-        showToast('🚪 Пришла Катя! Нажми «К Кате» внизу, когда будешь готов к допросу.');
+        setDialogue('АВТОР', 'Звонок в дверь! Подойди к двери в правой части комнаты и нажми «Поговорить» — на пороге стоит Катя.', 'narrator');
+        showToast('🚪 Катя у двери! Подойди направо к двери.');
         updateUI();
-      }, 650);
+      }, 600);
     }
   }
 
   // =========================================================================
-  // 4. UI HELPERS
+  // 4. UI & MODAL HELPERS
   // =========================================================================
   let toastTimer = null;
   function showToast(msg) {
@@ -949,7 +891,7 @@
     el.textContent = msg;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3400);
   }
 
   function flashScreen(color) {
@@ -978,7 +920,7 @@
   function closeModal() {
     audio.stopRadioStatic();
     document.getElementById('modalBackdrop').classList.remove('open');
-    if (!state.inInterrogation) audio.setMode('room');
+    audio.setMode('room');
   }
 
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
@@ -987,275 +929,407 @@
   });
 
   // =========================================================================
-  // 5. ANIMATED ROOM SCENE CANVAS + INTERACTIVE HOTSPOTS
+  // 5. JOYSTICK & KEYBOARD CONTROLS
   // =========================================================================
-  const canvas = document.getElementById('sceneCanvas');
+  const joy = { active: false, pointerId: null, dx: 0, dy: 0, maxR: 34 };
+  const joyZone = document.getElementById('joyZone');
+  const joyKnob = document.getElementById('joyKnob');
+
+  function updateJoystick(clientX, clientY) {
+    const rect = joyZone.getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    let vx = clientX - cx;
+    let vy = clientY - cy;
+    const dist = Math.hypot(vx, vy);
+    if (dist > joy.maxR) {
+      vx = (vx / dist) * joy.maxR;
+      vy = (vy / dist) * joy.maxR;
+    }
+    joyKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
+    joy.dx = vx / joy.maxR;
+    joy.dy = vy / joy.maxR;
+  }
+
+  function resetJoystick() {
+    joy.active = false;
+    joy.pointerId = null;
+    joy.dx = 0;
+    joy.dy = 0;
+    joyKnob.style.transform = 'translate(0px, 0px)';
+  }
+
+  joyZone.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    audio.init();
+    joy.active = true;
+    joy.pointerId = e.pointerId;
+    joyZone.setPointerCapture(e.pointerId);
+    updateJoystick(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', e => {
+    if (joy.active && e.pointerId === joy.pointerId) updateJoystick(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointerup', e => { if (e.pointerId === joy.pointerId) resetJoystick(); });
+  joyZone.addEventListener('pointercancel', e => { if (e.pointerId === joy.pointerId) resetJoystick(); });
+
+  const keysPressed = new Set();
+  window.addEventListener('keydown', e => { keysPressed.add(e.key.toLowerCase()); });
+  window.addEventListener('keyup', e => { keysPressed.delete(e.key.toLowerCase()); });
+
+  // Flashlight toggle
+  const btnFlash = document.getElementById('btnFlashlight');
+  btnFlash.onclick = () => {
+    audio.init();
+    audio.sfx('click');
+    state.flashlightOn = !state.flashlightOn;
+    btnFlash.classList.toggle('active', state.flashlightOn);
+    saveState();
+    showToast(state.flashlightOn ? '🔦 Фонарик включён' : '🌑 Фонарик выключен');
+  };
+
+  // Closest interactable finder
+  let activeTarget = null;
+  const btnInteract = document.getElementById('btnInteract');
+
+  function findClosestInteractable() {
+    let best = null;
+    let bestD = Infinity;
+    for (const item of INTERACTABLES) {
+      if (item.visible && !item.visible()) continue;
+      const d = Math.hypot(state.player.x - item.x, state.player.y - item.y);
+      if (d <= item.radius && d < bestD) {
+        best = item;
+        bestD = d;
+      }
+    }
+    return best;
+  }
+
+  btnInteract.onclick = () => {
+    audio.init();
+    if (!activeTarget) {
+      audio.sfx('error');
+      showToast('Подойди ближе к предмету с помощью джойстика');
+      return;
+    }
+    audio.sfx('click');
+    activeTarget.act();
+  };
+
+  // =========================================================================
+  // 6. WORLD SIMULATION & TOP-DOWN CANVAS RENDERER WITH FLASHLIGHT LIGHTING
+  // =========================================================================
+  const canvas = document.getElementById('worldCanvas');
   const ctx = canvas.getContext('2d');
-  let cw = 360, ch = 500;
-  const rain = [];
-  const dust = [];
-  let lightning = 0;
+  // Offscreen lighting buffer for true dark room + flashlight beam
+  const lightCanvas = document.createElement('canvas');
+  const lctx = lightCanvas.getContext('2d');
 
-  for (let i = 0; i < 65; i++) rain.push({ x: Math.random(), y: Math.random(), l: 0.03 + Math.random() * 0.05, s: 0.5 + Math.random() * 0.6 });
-  for (let i = 0; i < 32; i++) dust.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, vx: (Math.random() - 0.5) * 0.015, vy: -0.008 - Math.random() * 0.015, a: Math.random() });
+  let viewW = 360, viewH = 500;
+  let lastStepSound = 0;
 
-  function resizeCanvas() {
-    const rect = canvas.parentElement.getBoundingClientRect();
-    cw = canvas.width = Math.max(300, Math.floor(rect.width));
-    ch = canvas.height = Math.max(260, Math.floor(rect.height));
+  function resizeView() {
+    const r = canvas.parentElement.getBoundingClientRect();
+    viewW = canvas.width = Math.max(300, Math.floor(r.width));
+    viewH = canvas.height = Math.max(260, Math.floor(r.height));
+    lightCanvas.width = viewW;
+    lightCanvas.height = viewH;
   }
-  window.addEventListener('resize', resizeCanvas);
+  window.addEventListener('resize', resizeView);
 
-  function renderRoom(t) {
-    const sec = t * 0.001;
-    // Occasional distant lightning
-    if (Math.random() < 0.0035 && lightning <= 0) lightning = 1;
-    if (lightning > 0) lightning = Math.max(0, lightning - 0.045);
+  function collidesObstacle(nx, ny, pr = 22) {
+    for (const ob of OBSTACLES) {
+      if (nx + pr > ob.x && nx - pr < ob.x + ob.w && ny + pr > ob.y && ny - pr < ob.y + ob.h) {
+        return true;
+      }
+    }
+    return false;
+  }
 
-    // Room wall gradient (deep nocturnal indigo)
-    const wallGrad = ctx.createLinearGradient(0, 0, 0, ch);
-    wallGrad.addColorStop(0, '#0a101d');
-    wallGrad.addColorStop(0.62, '#11192a');
-    wallGrad.addColorStop(1, '#070a10');
-    ctx.fillStyle = wallGrad;
-    ctx.fillRect(0, 0, cw, ch);
+  function stepMovement(dt) {
+    let mx = joy.dx;
+    let my = joy.dy;
+    if (keysPressed.has('arrowleft') || keysPressed.has('a')) mx -= 1;
+    if (keysPressed.has('arrowright') || keysPressed.has('d')) mx += 1;
+    if (keysPressed.has('arrowup') || keysPressed.has('w')) my -= 1;
+    if (keysPressed.has('arrowdown') || keysPressed.has('s')) my += 1;
 
-    // Floor perspective trapezoid
-    ctx.fillStyle = '#090d16';
-    ctx.beginPath();
-    ctx.moveTo(0, ch * 0.72);
-    ctx.lineTo(cw, ch * 0.72);
-    ctx.lineTo(cw, ch);
-    ctx.lineTo(0, ch);
-    ctx.closePath();
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(130,165,210,0.12)';
+    const mag = Math.hypot(mx, my);
+    if (mag > 0.08) {
+      const nx = mx / Math.max(1, mag);
+      const ny = my / Math.max(1, mag);
+      const speed = 265 * Math.min(1, mag); // world units per sec
+
+      const nextX = Math.max(WALK_BOUNDS.minX, Math.min(WALK_BOUNDS.maxX, state.player.x + nx * speed * dt));
+      if (!collidesObstacle(nextX, state.player.y)) state.player.x = nextX;
+
+      const nextY = Math.max(WALK_BOUNDS.minY, Math.min(WALK_BOUNDS.maxY, state.player.y + ny * speed * dt));
+      if (!collidesObstacle(state.player.x, nextY)) state.player.y = nextY;
+
+      state.player.angle = Math.atan2(ny, nx);
+      state.player.walkPhase += dt * 11;
+
+      const now = performance.now();
+      if (now - lastStepSound > 340) {
+        lastStepSound = now;
+        audio.sfx('step');
+      }
+    }
+
+    activeTarget = findClosestInteractable();
+    if (activeTarget) {
+      btnInteract.classList.add('ready');
+      btnInteract.classList.toggle('mystic', !!activeTarget.mystic);
+      btnInteract.textContent = activeTarget.id === 'door' ? '🚪 Поговорить' : `🔍 ${activeTarget.label.split(' ')[0]}`;
+    } else {
+      btnInteract.classList.remove('ready', 'mystic');
+      btnInteract.textContent = '👁️ Осмотреть';
+    }
+  }
+
+  function renderWorld(nowMs) {
+    const sec = nowMs * 0.001;
+    // Scale logical 1000x700 room to fit viewport cleanly with camera pan if narrow
+    const scale = Math.max(viewW / 820, viewH / WORLD_H);
+    const camX = Math.max(0, Math.min(WORLD_W * scale - viewW, state.player.x * scale - viewW * 0.5));
+    const camY = Math.max(0, Math.min(WORLD_H * scale - viewH, state.player.y * scale - viewH * 0.52));
+
+    ctx.save();
+    ctx.fillStyle = '#05080e';
+    ctx.fillRect(0, 0, viewW, viewH);
+    ctx.translate(-camX, -camY);
+    ctx.scale(scale, scale);
+
+    // 1. Wooden Floor Planks
+    ctx.fillStyle = '#111827';
+    ctx.fillRect(70, 210, 860, 450);
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
     ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(0, ch * 0.72);
-    ctx.lineTo(cw, ch * 0.72);
-    ctx.stroke();
+    for (let y = 230; y < 650; y += 26) {
+      ctx.beginPath(); ctx.moveTo(70, y); ctx.lineTo(930, y); ctx.stroke();
+    }
 
-    // --- WINDOW (Left-Center) ---
-    const wx = cw * 0.10, wy = ch * 0.14, ww = cw * 0.34, wh = ch * 0.38;
-    // Night sky through window
-    const skyG = ctx.createLinearGradient(wx, wy, wx, wy + wh);
-    skyG.addColorStop(0, lightning > 0.3 ? '#3b5882' : '#081224');
-    skyG.addColorStop(1, lightning > 0.3 ? '#263d5e' : '#12223a');
-    ctx.fillStyle = skyG;
-    ctx.fillRect(wx, wy, ww, wh);
-
-    // Distant foggy city silhouettes
-    ctx.fillStyle = '#060c17';
-    const bld = [0.05, 0.22, 0.44, 0.68, 0.84];
-    const bH = [0.35, 0.52, 0.28, 0.46, 0.32];
-    bld.forEach((bx, idx) => {
-      ctx.fillRect(wx + ww * bx, wy + wh * (1 - bH[idx]), ww * 0.16, wh * bH[idx]);
-    });
-
-    // Animated rain on window glass
-    ctx.save();
-    ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
-    ctx.strokeStyle = 'rgba(155, 215, 255, 0.38)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    rain.forEach(r => {
-      r.y += r.s * 0.016;
-      r.x -= 0.004;
-      if (r.y > 1) { r.y = -0.05; r.x = Math.random(); }
-      if (r.x < 0) r.x = 1;
-      const rx = wx + r.x * ww, ry = wy + r.y * wh;
-      ctx.moveTo(rx, ry);
-      ctx.lineTo(rx - 3, ry + r.l * wh);
-    });
-    ctx.stroke();
-    ctx.restore();
-
-    // Window frame & sill
-    ctx.strokeStyle = '#1d293e';
-    ctx.lineWidth = 5;
-    ctx.strokeRect(wx, wy, ww, wh);
+    // 2. Back & Side Walls
+    ctx.fillStyle = '#0b101b';
+    ctx.fillRect(60, 70, 880, 145);
+    ctx.fillRect(60, 70, 24, 590);
+    ctx.fillRect(916, 70, 24, 590);
+    ctx.strokeStyle = '#25344d';
     ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
-    ctx.moveTo(wx, wy + wh * 0.52); ctx.lineTo(wx + ww, wy + wh * 0.52);
-    ctx.stroke();
-    // Windowsill + dead flower pot (stash!)
-    ctx.fillStyle = '#1f2b40';
-    ctx.fillRect(wx - 8, wy + wh, ww + 16, 10);
-    // Flower pot
-    ctx.fillStyle = '#5c3b28';
-    ctx.beginPath();
-    ctx.moveTo(wx + ww * 0.65, wy + wh);
-    ctx.lineTo(wx + ww * 0.85, wy + wh);
-    ctx.lineTo(wx + ww * 0.81, wy + wh - 22);
-    ctx.lineTo(wx + ww * 0.69, wy + wh - 22);
-    ctx.closePath();
-    ctx.fill();
+    ctx.strokeRect(72, 82, 856, 568);
 
-    // Moonlight beam across floor
-    const beam = ctx.createLinearGradient(wx, wy + wh, wx + ww * 1.1, ch);
-    beam.addColorStop(0, `rgba(76, 201, 240, ${0.11 + lightning * 0.16})`);
-    beam.addColorStop(1, 'rgba(76, 201, 240, 0)');
-    ctx.fillStyle = beam;
-    ctx.beginPath();
-    ctx.moveTo(wx, wy + wh);
-    ctx.lineTo(wx + ww, wy + wh);
-    ctx.lineTo(wx + ww * 1.4, ch);
-    ctx.lineTo(wx - 20, ch);
-    ctx.closePath();
-    ctx.fill();
-
-    // --- MYSTICAL FROSTED MIRROR (Right-Center) ---
-    const mx = cw * 0.60, my = ch * 0.15, mw = cw * 0.28, mh = ch * 0.42;
-    // Eerie cyan frost halo
-    const halo = ctx.createRadialGradient(mx + mw / 2, my + mh / 2, 10, mx + mw / 2, my + mh / 2, mw * 0.95);
-    halo.addColorStop(0, `rgba(76, 201, 240, ${0.24 + Math.sin(sec * 2) * 0.06})`);
-    halo.addColorStop(1, 'rgba(76, 201, 240, 0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(mx - mw * 0.4, my - mh * 0.2, mw * 1.8, mh * 1.4);
-
-    // Mirror glass
-    const mg = ctx.createLinearGradient(mx, my, mx + mw, my + mh);
-    mg.addColorStop(0, '#13283d');
-    mg.addColorStop(0.5, '#1d3c57');
-    mg.addColorStop(1, '#0c1a29');
-    ctx.fillStyle = mg;
-    ctx.beginPath();
-    ctx.roundRect(mx, my, mw, mh, 14);
-    ctx.fill();
+    // 3. Window & Windowsill with Flower Pot Stash (top-center-left)
+    ctx.fillStyle = '#0c2036';
+    ctx.fillRect(420, 84, 150, 96);
     ctx.strokeStyle = '#4cc9f0';
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.strokeRect(420, 84, 150, 96);
+    // Rain streaks in window
+    ctx.strokeStyle = 'rgba(155, 220, 255, 0.35)';
+    for (let i = 0; i < 12; i++) {
+      const rx = 432 + ((i * 19 + sec * 35) % 126);
+      const ry = 92 + ((i * 23 + sec * 140) % 76);
+      ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 2, ry + 12); ctx.stroke();
+    }
+    // Windowsill + Pot marker at (495, 252)
+    ctx.fillStyle = '#1d293d';
+    ctx.fillRect(410, 180, 170, 22);
+    ctx.fillStyle = state.solved.phoneFound ? '#2ec4b6' : '#7a4b32';
+    ctx.beginPath(); ctx.arc(495, 212, 16, 0, Math.PI * 2); ctx.fill();
 
-    // Subtle ghostly glyph inside mirror
-    ctx.save();
-    ctx.fillStyle = `rgba(180, 238, 255, ${state.solved.mirror ? 0.65 : 0.22 + Math.sin(sec * 3) * 0.08})`;
-    ctx.font = `bold ${Math.max(14, Math.floor(mw * 0.2))}px monospace`;
+    // 4. Desk + Diary (top-left)
+    const desk = OBSTACLES[0];
+    ctx.fillStyle = '#1d2536';
+    ctx.beginPath(); ctx.roundRect(desk.x, desk.y, desk.w, desk.h, 8); ctx.fill();
+    ctx.strokeStyle = '#384966'; ctx.lineWidth = 2; ctx.stroke();
+    // Diary & lamp on desk
+    ctx.fillStyle = state.solved.desk ? '#2ec4b6' : '#e8a838';
+    ctx.fillRect(desk.x + 32, desk.y + 24, 34, 24);
+    ctx.fillStyle = '#4cc9f0';
+    ctx.beginPath(); ctx.arc(desk.x + 175, desk.y + 42, 11, 0, Math.PI * 2); ctx.fill();
+
+    // 5. Radio Shelf (top-right)
+    const cab = OBSTACLES[1];
+    ctx.fillStyle = '#1b2333';
+    ctx.beginPath(); ctx.roundRect(cab.x, cab.y, cab.w, cab.h, 8); ctx.fill();
+    ctx.strokeStyle = '#384966'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = state.solved.radio ? '#2ec4b6' : '#e8a838';
+    ctx.fillRect(cab.x + 85, cab.y + 22, 46, 22);
+
+    // 6. Mystical Mirror on back wall (above stash/window right)
+    ctx.fillStyle = '#10283d';
+    ctx.beginPath(); ctx.roundRect(620, 92, 110, 86, 10); ctx.fill();
+    ctx.strokeStyle = state.solved.mirror ? '#2ec4b6' : '#4cc9f0';
+    ctx.lineWidth = 2.5; ctx.stroke();
+    ctx.fillStyle = 'rgba(180,242,255,0.75)';
+    ctx.font = 'bold 14px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(state.solved.mirror ? '71:30' : '☾ ☽', mx + mw / 2, my + mh * 0.54);
+    ctx.fillText(state.solved.mirror ? '71:30' : '☾ ☽', 675, 140);
+
+    // 7. Door on Right Wall (when Katya arrives)
+    if (state.solved.katyaArrived) {
+      ctx.fillStyle = '#261a24';
+      ctx.fillRect(906, 405, 18, 120);
+      ctx.strokeStyle = '#e63946';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(906, 405, 18, 120);
+      // Katya silhouette standing by the door
+      ctx.fillStyle = '#e8a838';
+      ctx.beginPath(); ctx.arc(882, 465, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1d2b3f';
+      ctx.beginPath(); ctx.arc(882, 465, 10, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // 8. World Interaction Prompts / Markers
+    for (const item of INTERACTABLES) {
+      if (item.visible && !item.visible()) continue;
+      const isNear = activeTarget && activeTarget.id === item.id;
+      const done = item.done();
+      const pulse = 0.65 + Math.sin(sec * 4) * 0.25;
+
+      ctx.save();
+      ctx.strokeStyle = done ? 'rgba(46,196,182,0.5)' : (item.mystic ? `rgba(76,201,240,${pulse})` : `rgba(232,168,56,${pulse})`);
+      ctx.lineWidth = isNear ? 3 : 1.5;
+      ctx.setLineDash(done ? [] : [5, 4]);
+      ctx.beginPath();
+      ctx.arc(item.x, item.y, isNear ? 28 : 22, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (isNear) {
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#070a10';
+        ctx.fillRect(item.x - 74, item.y - 52, 148, 22);
+        ctx.strokeStyle = item.mystic ? '#4cc9f0' : '#e8a838';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(item.x - 74, item.y - 52, 148, 22);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(done ? `✓ ${item.label}` : item.label, item.x, item.y - 36);
+      }
+      ctx.restore();
+    }
+
+    // 9. Draw Player (Andrey) Top-Down with Animated Footsteps & Flashlight Beam
+    const px = state.player.x;
+    const py = state.player.y;
+    const ang = state.player.angle;
+    const bob = Math.sin(state.player.walkPhase) * 2.2;
+
+    // Flashlight cone on floor
+    if (state.flashlightOn) {
+      const coneLen = 330;
+      const halfSpread = 0.44;
+      const grad = ctx.createRadialGradient(px, py, 10, px + Math.cos(ang) * 140, py + Math.sin(ang) * 140, coneLen);
+      grad.addColorStop(0, 'rgba(255, 232, 175, 0.36)');
+      grad.addColorStop(0.65, 'rgba(232, 195, 120, 0.14)');
+      grad.addColorStop(1, 'rgba(232, 195, 120, 0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.arc(px, py, coneLen, ang - halfSpread, ang + halfSpread);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Shoulders & Head
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(ang);
+    // Coat / Shoulders
+    ctx.fillStyle = '#1f2e47';
+    ctx.beginPath(); ctx.ellipse(-2, 0, 14, 21, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#5c78a6'; ctx.lineWidth = 1.5; ctx.stroke();
+    // Flashlight held forward
+    if (state.flashlightOn) {
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(10, 6, 11, 5);
+    }
+    // Head
+    ctx.fillStyle = '#e3bfa6';
+    ctx.beginPath(); ctx.arc(1 + bob * 0.3, 0, 10.5, 0, Math.PI * 2); ctx.fill();
+    // Hair
+    ctx.fillStyle = '#262b38';
+    ctx.beginPath(); ctx.arc(-1, 0, 10.5, Math.PI * 0.55, Math.PI * 1.45); ctx.fill();
     ctx.restore();
 
-    // --- DESK & FLICKERING LAMP (Bottom-Left) ---
-    const dx = cw * 0.07, dy = ch * 0.66, dw = cw * 0.44, dh = ch * 0.22;
-    const flicker = 0.85 + Math.sin(sec * 17) * 0.04 + (Math.random() < 0.03 ? -0.18 : 0);
-    // Warm amber lamp glow
-    const lg = ctx.createRadialGradient(dx + dw * 0.22, dy - 18, 6, dx + dw * 0.22, dy, dw * 0.85);
-    lg.addColorStop(0, `rgba(232, 168, 56, ${0.38 * flicker})`);
-    lg.addColorStop(1, 'rgba(232, 168, 56, 0)');
-    ctx.fillStyle = lg;
-    ctx.fillRect(0, dy - 120, cw * 0.75, 240);
+    ctx.restore();
 
-    // Desk top & legs
-    ctx.fillStyle = '#1b2130';
-    ctx.fillRect(dx, dy, dw, 14);
-    ctx.fillStyle = '#121722';
-    ctx.fillRect(dx + 10, dy + 14, 10, dh);
-    ctx.fillRect(dx + dw - 20, dy + 14, 10, dh);
+    // 10. Atmospheric Darkness Mask (punches hole around player & flashlight)
+    lctx.globalCompositeOperation = 'source-over';
+    lctx.clearRect(0, 0, viewW, viewH);
+    lctx.fillStyle = state.flashlightOn ? 'rgba(4, 7, 13, 0.72)' : 'rgba(4, 7, 13, 0.89)';
+    lctx.fillRect(0, 0, viewW, viewH);
 
-    // Desk lamp silhouette
-    ctx.strokeStyle = '#9aa8bd';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(dx + dw * 0.16, dy);
-    ctx.lineTo(dx + dw * 0.12, dy - 36);
-    ctx.lineTo(dx + dw * 0.25, dy - 42);
-    ctx.stroke();
-    ctx.fillStyle = '#e8a838';
-    ctx.beginPath();
-    ctx.arc(dx + dw * 0.26, dy - 38, 6, 0, Math.PI * 2);
-    ctx.fill();
+    const spx = px * scale - camX;
+    const spy = py * scale - camY;
 
-    // Notebook on desk
-    ctx.fillStyle = '#2d3a54';
-    ctx.fillRect(dx + dw * 0.46, dy - 6, 36, 7);
+    lctx.globalCompositeOperation = 'destination-out';
+    // Ambient halo around Andrey
+    const ambR = (state.flashlightOn ? 95 : 68) * scale;
+    const ambG = lctx.createRadialGradient(spx, spy, 8, spx, spy, ambR);
+    ambG.addColorStop(0, 'rgba(0,0,0,1)');
+    ambG.addColorStop(1, 'rgba(0,0,0,0)');
+    lctx.fillStyle = ambG;
+    lctx.beginPath(); lctx.arc(spx, spy, ambR, 0, Math.PI * 2); lctx.fill();
 
-    // --- SHELF & OLD RADIO (Bottom-Right) ---
-    const rx = cw * 0.60, ry = ch * 0.68, rw = cw * 0.30, rh = 38;
-    ctx.fillStyle = '#171f2e';
-    ctx.fillRect(rx - 6, ry + rh, rw + 12, 10);
-    ctx.fillStyle = '#232c3d';
-    ctx.beginPath();
-    ctx.roundRect(rx, ry, rw, rh, 6);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(232,168,56,0.45)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    // Glowing radio dial
-    ctx.fillStyle = `rgba(232, 168, 56, ${0.5 + Math.sin(sec * 5) * 0.2})`;
-    ctx.fillRect(rx + 10, ry + 11, rw * 0.52, 10);
+    // Flashlight beam cutout
+    if (state.flashlightOn) {
+      const beamR = 320 * scale;
+      const spread = 0.44;
+      const bG = lctx.createRadialGradient(spx, spy, 10, spx, spy, beamR);
+      bG.addColorStop(0, 'rgba(0,0,0,1)');
+      bG.addColorStop(0.75, 'rgba(0,0,0,0.85)');
+      bG.addColorStop(1, 'rgba(0,0,0,0)');
+      lctx.fillStyle = bG;
+      lctx.beginPath();
+      lctx.moveTo(spx, spy);
+      lctx.arc(spx, spy, beamR, ang - spread, ang + spread);
+      lctx.closePath();
+      lctx.fill();
+    }
 
-    // Floating dust / frost particles
-    dust.forEach(p => {
-      p.x += p.vx * 0.08;
-      p.y += p.vy * 0.08;
-      if (p.y < 0) { p.y = 1; p.x = Math.random(); }
-      if (p.x < 0) p.x = 1;
-      if (p.x > 1) p.x = 0;
-      ctx.fillStyle = p.x > 0.5 ? `rgba(76,201,240,${0.18 + Math.sin(sec + p.a * 6) * 0.12})` : `rgba(232,168,56,${0.14 + Math.sin(sec + p.a * 6) * 0.1})`;
-      ctx.beginPath();
-      ctx.arc(p.x * cw, p.y * ch, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    });
+    ctx.drawImage(lightCanvas, 0, 0);
   }
 
-  function animate(t) {
-    renderRoom(t);
-    requestAnimationFrame(animate);
-  }
-
-  // Hotspots Definition
-  const HOTSPOTS = [
-    { id: 'desk',   x: '28%', y: '67%', icon: '📓', label: 'Стол и дневник', mystic: false, done: () => state.solved.desk, onClick: openDeskPuzzle },
-    { id: 'stash',  x: '36%', y: '48%', icon: '🪴', label: 'Подоконник',     mystic: false, done: () => state.solved.phoneFound, onClick: inspectWindowStash },
-    { id: 'mirror', x: '74%', y: '35%', icon: '🪞', label: 'Зеркало в инее', mystic: true,  done: () => state.solved.mirror, onClick: openMirrorPuzzle },
-    { id: 'radio',  x: '75%', y: '71%', icon: '📻', label: 'Радиоприёмник',  mystic: true,  done: () => state.solved.radio, onClick: openRadioPuzzle }
-  ];
-
-  function renderHotspots() {
-    const layer = document.getElementById('hotspotLayer');
-    layer.innerHTML = '';
-    if (state.inInterrogation) return;
-    HOTSPOTS.forEach(h => {
-      const btn = document.createElement('div');
-      btn.className = 'hotspot' + (h.mystic ? ' mystic' : '') + (h.done() ? ' done' : '');
-      btn.style.left = h.x;
-      btn.style.top = h.y;
-      btn.innerHTML = `<div class="hs-ring">${h.done() ? '✓' : h.icon}</div><div class="hs-label">${h.label}</div>`;
-      btn.onclick = () => { audio.sfx('click'); h.onClick(); };
-      layer.appendChild(btn);
-    });
+  let lastFrame = performance.now();
+  function gameLoop(nowMs) {
+    const dt = Math.min(0.05, (nowMs - lastFrame) / 1000);
+    lastFrame = nowMs;
+    if (state.started && !document.getElementById('modalBackdrop').classList.contains('open')) {
+      stepMovement(dt);
+    }
+    renderWorld(nowMs);
+    requestAnimationFrame(gameLoop);
   }
 
   // =========================================================================
-  // 6. INTERACTIVE PUZZLES
+  // 7. PUZZLES: DIARY, STASH, FROST MIRROR, RADIO, SMARTPHONE
   // =========================================================================
-
-  // --- PUZZLE A: Desk, Photo & Torn Diary Imprint ---
   function openDeskPuzzle() {
-    openModal('РАБОЧИЙ СТОЛ АЛИСЫ', body => {
-      if (state.solved.desk) {
+    if (state.solved.desk) {
+      openModal('СТОЛ И ДНЕВНИК', body => {
         body.innerHTML = `
           <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:10px;font-size:13px;line-height:1.5">
-            <p style="color:var(--amber);font-weight:800;margin-bottom:6px">📓 Проявленная запись в дневнике:</p>
-            <p>«Если я не вернусь — <strong>не верь СМС с точкой</strong>. Зеркало врёт: читай цифры с другой стороны. Частота маяка — <strong>104.7</strong>».</p>
-            <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
-            <p style="color:var(--cyan);font-weight:800;margin-bottom:4px">📷 Найденное фото:</p>
-            <p>Алиса и Катя на заброшенном Причале-4. На левом запястье Кати видна чёрная метка.</p>
+            <p style="color:var(--amber);font-weight:800;margin-bottom:6px">📓 Запись в дневнике:</p>
+            <p>«Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: <strong>104.7</strong>».</p>
+            <p style="color:var(--cyan);font-weight:800;margin-top:10px;margin-bottom:4px">📷 Фото у Причала-4:</p>
+            <p>Алиса и Катя у заброшенного причала. На запястье Кати — чёрная метка из трёх полумесяцев.</p>
           </div>`;
-        return;
-      }
+      });
+      return;
+    }
 
-      setDialogue('АНДРЕЙ', 'Из дневника вырвана последняя страница, но на следующем листе остался продавленный след от ручки. Если провести по нему грифелем карандаша, текст проявится.', 'andrey');
-
-      const info = document.createElement('div');
-      info.className = 'puzzle-hint';
-      info.textContent = 'Води пальцем по листку ниже, чтобы заштриховать его карандашом и проявить скрытый текст.';
-      body.appendChild(info);
+    openModal('ДНЕВНИК АЛИСЫ', body => {
+      setDialogue('АНДРЕЙ', 'На листке остался продавленный след. Проведу карандашом — проявлю надпись.', 'andrey');
+      const hint = document.createElement('div');
+      hint.className = 'puzzle-hint';
+      hint.textContent = 'Води пальцем по листку, чтобы заштриховать его грифелем.';
+      body.appendChild(hint);
 
       const wrap = document.createElement('div');
       wrap.className = 'puzzle-canvas-wrap';
-      wrap.style.borderColor = 'rgba(232,168,56,0.5)';
       const c = document.createElement('canvas');
       c.width = 400; c.height = 300;
       wrap.appendChild(c);
@@ -1267,35 +1341,20 @@
       body.appendChild(prog);
 
       const pctx = c.getContext('2d');
-      // Paper texture
-      pctx.fillStyle = '#dcd4c0';
-      pctx.fillRect(0, 0, 400, 300);
-      pctx.strokeStyle = 'rgba(80,100,140,0.22)';
-      for (let y = 36; y < 290; y += 26) {
-        pctx.beginPath(); pctx.moveTo(0, y); pctx.lineTo(400, y); pctx.stroke();
-      }
-
-      // Offscreen mask to reveal text when shaded
       const mask = document.createElement('canvas');
       mask.width = 400; mask.height = 300;
       const mctx = mask.getContext('2d');
+      const cells = new Set();
+      let done = false;
 
-      const gridCols = 10, gridRows = 6;
-      const hitCells = new Set();
-      let revealed = false;
-
-      function redrawDiary() {
-        // Redraw paper
+      function drawDiary() {
         pctx.fillStyle = '#d6cdb8';
         pctx.fillRect(0, 0, 400, 300);
         pctx.strokeStyle = 'rgba(70,95,135,0.25)';
         for (let y = 38; y < 290; y += 28) {
           pctx.beginPath(); pctx.moveTo(0, y); pctx.lineTo(400, y); pctx.stroke();
         }
-        // Draw graphite shading from mask
         pctx.drawImage(mask, 0, 0);
-
-        // Draw embossed text ONLY where graphite is present
         pctx.save();
         pctx.globalCompositeOperation = 'source-atop';
         pctx.fillStyle = '#f5eedc';
@@ -1308,84 +1367,71 @@
         pctx.fillText('ЧАСТОТА МАЯКА: 104.7', 42, 212);
         pctx.restore();
       }
+      drawDiary();
 
-      function shadeAt(clientX, clientY) {
-        const rect = c.getBoundingClientRect();
-        const x = (clientX - rect.left) * (c.width / rect.width);
-        const y = (clientY - rect.top) * (c.height / rect.height);
-        mctx.fillStyle = 'rgba(42, 46, 56, 0.35)';
-        for (let k = 0; k < 4; k++) {
+      function shade(cx, cy) {
+        const r = c.getBoundingClientRect();
+        const x = (cx - r.left) * (400 / r.width);
+        const y = (cy - r.top) * (300 / r.height);
+        mctx.fillStyle = 'rgba(42,46,56,0.36)';
+        for (let i = 0; i < 4; i++) {
           mctx.beginPath();
-          mctx.arc(x + (Math.random() - 0.5) * 18, y + (Math.random() - 0.5) * 12, 16, 0, Math.PI * 2);
+          mctx.arc(x + (Math.random() - 0.5) * 16, y + (Math.random() - 0.5) * 12, 15, 0, Math.PI * 2);
           mctx.fill();
         }
-        const gx = Math.floor((x / c.width) * gridCols);
-        const gy = Math.floor((y / c.height) * gridRows);
-        if (gx >= 1 && gx <= 8 && gy >= 1 && gy <= 4) hitCells.add(`${gx}_${gy}`);
-        const pct = Math.min(100, Math.round((hitCells.size / 18) * 100));
+        const gx = Math.floor((x / 400) * 10);
+        const gy = Math.floor((y / 300) * 6);
+        if (gx >= 1 && gx <= 8 && gy >= 1 && gy <= 4) cells.add(`${gx}_${gy}`);
+        const pct = Math.min(100, Math.round((cells.size / 16) * 100));
         prog.textContent = `Проявлено: ${pct}%`;
-        redrawDiary();
-
-        if (pct >= 100 && !revealed) {
-          revealed = true;
+        drawDiary();
+        if (pct >= 100 && !done) {
+          done = true;
           state.solved.desk = true;
-          // Fill clean graphite so text is 100% readable
-          mctx.fillStyle = 'rgba(38, 42, 52, 0.88)';
+          mctx.fillStyle = 'rgba(38,42,52,0.88)';
           mctx.fillRect(16, 32, 368, 220);
-          redrawDiary();
+          drawDiary();
           addClue('diary_note');
           addClue('photo_pier', true);
           showToast('🔎 Найдено: Отпечаток в дневнике + Фото у Причала-4!');
-          setDialogue('АНДРЕЙ', '«Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: 104.7». А под обложкой лежала фотография Алисы и Кати у Причала-4... Что это за чёрный знак у Кати на запястье?', 'andrey');
-          renderHotspots();
+          setDialogue('АНДРЕЙ', '«Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: 104.7». А рядом лежало фото Алисы и Кати у Причала-4...', 'andrey');
         }
       }
 
       let down = false;
-      c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); shadeAt(e.clientX, e.clientY); audio.sfx('wipe'); });
-      c.addEventListener('pointermove', e => { if (down) shadeAt(e.clientX, e.clientY); });
+      c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); shade(e.clientX, e.clientY); audio.sfx('wipe'); });
+      c.addEventListener('pointermove', e => { if (down) shade(e.clientX, e.clientY); });
       c.addEventListener('pointerup', () => { down = false; });
       c.addEventListener('pointercancel', () => { down = false; });
     });
   }
 
-  // --- PUZZLE B: Windowsill Stash ---
   function inspectWindowStash() {
     if (!state.solved.phoneFound) {
       state.solved.phoneFound = true;
       audio.sfx('clue');
       audio.vibrate(50);
       saveState();
-      renderHotspots();
       updateUI();
-      setDialogue('АНДРЕЙ', 'Под старым цветочным горшком спрятан второй смартфон Алисы! Экран заблокирован 4-значным PIN-кодом. Нажми «Смартфон» внизу, когда узнаешь код.', 'andrey');
+      setDialogue('АНДРЕЙ', 'Под цветочным горшком на подоконнике спрятан второй смартфон Алисы! Нажми «Смартфон» внизу.', 'andrey');
       showToast('📱 Найден резервный смартфон Алисы!');
     } else {
-      setDialogue('АНДРЕЙ', 'Смартфон уже у меня в руках. За окном стена дождя, а со стороны порта поднимается неестественно густой туман.', 'andrey');
       openPhoneModal();
     }
   }
 
-  // --- PUZZLE C: Frosted Mirror (Touch Wipe!) ---
   function openMirrorPuzzle() {
     audio.setMode('mystic');
     audio.sfx('mystic');
     openModal('ЗЕРКАЛО В ИНЕЕ', body => {
       if (state.solved.mirror) {
-        body.innerHTML = `
-          <div style="text-align:center;padding:18px;background:#081524;border:1px solid var(--cyan);border-radius:12px">
-            <div style="font-size:28px;color:var(--cyan);letter-spacing:6px;margin-bottom:8px">☾ ☽ ☾</div>
-            <div style="font-size:44px;font-weight:900;font-family:monospace;color:#d6f5ff;text-shadow:0 0 18px var(--cyan);letter-spacing:6px">71:30</div>
-            <p style="font-size:12.5px;color:var(--muted);margin-top:12px">Стекло ледяное. В дневнике Алисы было сказано: «Зеркало врёт — читай цифры с другой стороны».</p>
-          </div>`;
+        body.innerHTML = `<div style="text-align:center;padding:18px;background:#081524;border:1px solid var(--cyan);border-radius:12px"><div style="font-size:26px;color:var(--cyan);margin-bottom:8px">☾ ☽ ☾</div><div style="font-size:42px;font-weight:900;font-family:monospace;color:#d6f5ff">71:30</div></div>`;
         return;
       }
-
-      setDialogue('АНДРЕЙ', 'От зеркала тянет могильным холодом. Лёд нарос прямо изнутри стекла... Сквозь иней что-то светится. Попробую стереть налёт рукой.', 'andrey');
-
+      setDialogue('АНДРЕЙ', 'Стекло покрыто инеем изнутри. Сотру лёд пальцем...', 'andrey');
       const hint = document.createElement('div');
       hint.className = 'puzzle-hint';
-      hint.textContent = 'Проводи пальцем по замерзшему стеклу, чтобы растопить иней.';
+      hint.textContent = 'Проводи пальцем по замерзшему стеклу, чтобы стереть иней.';
       body.appendChild(hint);
 
       const wrap = document.createElement('div');
@@ -1401,74 +1447,53 @@
       body.appendChild(status);
 
       const mctx = c.getContext('2d');
-      // Frost overlay canvas
       const frost = document.createElement('canvas');
       frost.width = 400; frost.height = 300;
       const fctx = frost.getContext('2d');
 
-      // Generate icy frost layer
       const fg = fctx.createLinearGradient(0, 0, 400, 300);
-      fg.addColorStop(0, '#c2e8f7');
-      fg.addColorStop(0.5, '#9ad0e8');
-      fg.addColorStop(1, '#b6dff0');
-      fctx.fillStyle = fg;
-      fctx.fillRect(0, 0, 400, 300);
-      for (let i = 0; i < 400; i++) {
+      fg.addColorStop(0, '#c2e8f7'); fg.addColorStop(0.5, '#9ad0e8'); fg.addColorStop(1, '#b6dff0');
+      fctx.fillStyle = fg; fctx.fillRect(0, 0, 400, 300);
+      for (let i = 0; i < 350; i++) {
         fctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.45})`;
-        fctx.fillRect(Math.random() * 400, Math.random() * 300, 2 + Math.random() * 8, 2 + Math.random() * 6);
+        fctx.fillRect(Math.random() * 400, Math.random() * 300, 4, 4);
       }
 
       const cells = new Set();
       let done = false;
 
-      function drawMirrorScene() {
-        // Dark ghostly reflection base
+      function drawMirror() {
         const bg = mctx.createRadialGradient(200, 150, 20, 200, 150, 220);
-        bg.addColorStop(0, '#132a42');
-        bg.addColorStop(1, '#050a12');
-        mctx.fillStyle = bg;
-        mctx.fillRect(0, 0, 400, 300);
+        bg.addColorStop(0, '#132a42'); bg.addColorStop(1, '#050a12');
+        mctx.fillStyle = bg; mctx.fillRect(0, 0, 400, 300);
 
-        // Creepy silhouette behind the glass
-        mctx.fillStyle = 'rgba(4, 9, 18, 0.72)';
-        mctx.beginPath();
-        mctx.arc(200, 108, 36, 0, Math.PI * 2);
-        mctx.fill();
-        mctx.beginPath();
-        mctx.ellipse(200, 240, 76, 95, 0, Math.PI, 0);
-        mctx.fill();
+        mctx.fillStyle = 'rgba(4,9,18,0.72)';
+        mctx.beginPath(); mctx.arc(200, 108, 36, 0, Math.PI * 2); mctx.fill();
+        mctx.beginPath(); mctx.ellipse(200, 240, 76, 95, 0, Math.PI, 0); mctx.fill();
 
-        // Glowing cyan reversed time & symbol
         mctx.save();
-        mctx.shadowColor = '#4cc9f0';
-        mctx.shadowBlur = 18;
+        mctx.shadowColor = '#4cc9f0'; mctx.shadowBlur = 18;
         mctx.fillStyle = '#c8f4ff';
-        mctx.font = 'bold 26px serif';
-        mctx.textAlign = 'center';
+        mctx.font = 'bold 26px serif'; mctx.textAlign = 'center';
         mctx.fillText('☾   ☽   ☾', 200, 86);
         mctx.font = '900 62px monospace';
         mctx.fillText('71:30', 200, 182);
         mctx.restore();
 
-        // Frost layer on top
         mctx.drawImage(frost, 0, 0);
       }
+      drawMirror();
 
-      drawMirrorScene();
-
-      function wipe(clientX, clientY) {
-        const rect = c.getBoundingClientRect();
-        const x = (clientX - rect.left) * (c.width / rect.width);
-        const y = (clientY - rect.top) * (c.height / rect.height);
+      function wipe(cx, cy) {
+        const r = c.getBoundingClientRect();
+        const x = (cx - r.left) * (400 / r.width);
+        const y = (cy - r.top) * (300 / r.height);
         fctx.save();
         fctx.globalCompositeOperation = 'destination-out';
         const rad = fctx.createRadialGradient(x, y, 6, x, y, 30);
-        rad.addColorStop(0, 'rgba(0,0,0,1)');
-        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        rad.addColorStop(0, 'rgba(0,0,0,1)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
         fctx.fillStyle = rad;
-        fctx.beginPath();
-        fctx.arc(x, y, 30, 0, Math.PI * 2);
-        fctx.fill();
+        fctx.beginPath(); fctx.arc(x, y, 30, 0, Math.PI * 2); fctx.fill();
         fctx.restore();
 
         const gx = Math.floor((x / 400) * 8);
@@ -1476,18 +1501,16 @@
         if (gx >= 1 && gx <= 6 && gy >= 1 && gy <= 4) cells.add(`${gx}_${gy}`);
         const pct = Math.min(100, Math.round((cells.size / 14) * 100));
         status.textContent = `Очищено: ${pct}%`;
-        drawMirrorScene();
-
+        drawMirror();
         if (pct >= 100 && !done) {
           done = true;
           state.solved.mirror = true;
           fctx.clearRect(0, 0, 400, 300);
-          drawMirrorScene();
+          drawMirror();
           audio.sfx('mystic');
           flashScreen('rgba(76,201,240,0.28)');
           addClue('mirror_mark');
-          setDialogue('АНДРЕЙ', 'Чёрт возьми... В отражении нет меня, только тень за стеклом и перевёрнутые цифры: 71:30! Если прочитать их задом наперёд, как писала Алиса — это 03:17. Может, 0317 — это PIN-код её телефона?', 'andrey', 'cyan');
-          renderHotspots();
+          setDialogue('АНДРЕЙ', 'Перевёрнутые цифры «71:30» — задом наперёд это 03:17! Может, это код от телефона Алисы?', 'andrey', 'cyan');
         }
       }
 
@@ -1499,13 +1522,11 @@
     });
   }
 
-  // --- PUZZLE D: Analog Radio Frequency Tuner (104.7 MHz) ---
   function openRadioPuzzle() {
     audio.setMode('mystic');
     openModal('СТАРЫЙ РАДИОПРИЁМНИК', body => {
       const panel = document.createElement('div');
       panel.className = 'radio-panel';
-
       const freqEl = document.createElement('div');
       freqEl.className = 'freq-display';
       freqEl.textContent = state.solved.radio ? '104.7 МГц' : '96.2 МГц';
@@ -1522,126 +1543,81 @@
       }
 
       const slider = document.createElement('input');
-      slider.type = 'range';
-      slider.className = 'radio-slider';
-      slider.min = '880';
-      slider.max = '1080';
-      slider.step = '1';
+      slider.type = 'range'; slider.className = 'radio-slider';
+      slider.min = '880'; slider.max = '1080'; slider.step = '1';
       slider.value = state.solved.radio ? '1047' : '962';
 
       const transcript = document.createElement('div');
       transcript.className = 'radio-transcript';
       transcript.textContent = state.solved.radio
         ? '«...звон башни на Причале-4... Папа, не смотри в воду...»'
-        : 'Белый шум... Настрой нужную частоту (подсказка есть в дневнике Алисы).';
+        : 'Настрой частоту по подсказке из дневника.';
 
       panel.append(freqEl, barsWrap, slider, transcript);
       body.appendChild(panel);
 
       let locked = state.solved.radio;
-
       function updateFreq() {
         const val = parseInt(slider.value, 10) / 10;
         freqEl.textContent = `${val.toFixed(1)} МГц`;
         const dist = Math.abs(val - 104.7);
         const clarity = Math.max(0, 1 - dist / 4.5);
         audio.startRadioStatic(clarity);
-
-        const litCount = Math.round(clarity * 10);
-        bars.forEach((b, idx) => b.classList.toggle('lit', idx < litCount));
-
+        const lit = Math.round(clarity * 10);
+        bars.forEach((b, idx) => b.classList.toggle('lit', idx < lit));
         if (dist <= 0.15) {
-          transcript.innerHTML = '<strong style="color:var(--cyan)">📡 ЧИСТЫЙ СИГНАЛ:</strong><br><em>*глухой бой часов на старой башне*</em><br>«Папа... я у четвёртого причала... Не верь её глазам и не смотри в воду!»';
+          transcript.innerHTML = '<strong style="color:var(--cyan)">📡 СИГНАЛ ПОЙМАН:</strong><br>«Папа... я у четвёртого причала... Не верь её глазам и не смотри в воду!»';
           if (!locked) {
-            locked = true;
-            state.solved.radio = true;
-            audio.stopRadioStatic();
-            audio.sfx('bell');
+            locked = true; state.solved.radio = true;
+            audio.stopRadioStatic(); audio.sfx('bell');
             flashScreen('rgba(76,201,240,0.22)');
             addClue('radio_whisper');
             setDialogue('ШЁПОТ ИЗ РАДИО', 'Папа... я у четвёртого причала... Не верь её глазам и не смотри в воду!', 'alice', 'cyan');
-            renderHotspots();
           }
-        } else if (dist < 1.2) {
-          transcript.textContent = '...шшш... причал... *звон колокола* ...папа... шшш... (почти поймал волну!)';
-        } else {
-          transcript.textContent = 'Шшш... только пустые помехи эфира...';
         }
       }
-
       slider.oninput = updateFreq;
       if (!state.solved.radio) audio.startRadioStatic(0.1);
       else updateFreq();
     });
   }
 
-  // --- PUZZLE E: Alice's Smartphone (PIN 0317 + Chats + Voice + Notes) ---
   function openPhoneModal() {
     if (!state.solved.phoneFound) {
       audio.sfx('error');
-      setDialogue('АНДРЕЙ', 'У меня пока только мой телефон с тем странным СМС. У Алисы был резервный смартфон — она обычно прятала важные вещи у окна или под подоконником.', 'andrey');
-      showToast('Сначала найди смартфон Алисы в комнате!');
+      showToast('Сначала подойди к подоконнику и осмотри горшок');
       return;
     }
-
-    openModal('РЕЗЕРВНЫЙ СМАРТФОН АЛИСЫ', body => {
+    openModal('СМАРТФОН АЛИСЫ', body => {
       if (!state.solved.phoneUnlocked) {
         let entered = '';
         const frame = document.createElement('div');
         frame.className = 'phone-frame';
         frame.innerHTML = `
-          <div class="phone-status"><span>🔒 ЗАБЛОКИРОВАН</span><span>🔋 14%</span></div>
-          <div style="text-align:center;font-size:12px;color:var(--muted)">Введи 4-значный PIN-код<br><small>(Подсказка: дневник + зеркало)</small></div>
-          <div class="pin-dots" id="pinDots">
-            <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
-          </div>
+          <div class="phone-status"><span>🔒 PIN</span><span>🔋 14%</span></div>
+          <div style="text-align:center;font-size:12px;color:var(--muted)">Введи 4-значный PIN-код<br><small>(Зеркальные цифры: 0317)</small></div>
+          <div class="pin-dots" id="pinDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
           <div class="pin-grid" id="pinGrid"></div>
         `;
         body.appendChild(frame);
-
         const dots = frame.querySelectorAll('.pin-dot');
         const grid = frame.querySelector('#pinGrid');
-        const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
-
         function refreshDots(err = false) {
-          dots.forEach((d, i) => {
-            d.className = 'pin-dot' + (i < entered.length ? ' filled' : '') + (err ? ' err' : '');
-          });
+          dots.forEach((d, i) => { d.className = 'pin-dot' + (i < entered.length ? ' filled' : '') + (err ? ' err' : ''); });
         }
-
-        keys.forEach(k => {
+        ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
           const b = document.createElement('button');
-          b.className = 'pin-key';
-          b.textContent = k;
+          b.className = 'pin-key'; b.textContent = k;
           b.onclick = () => {
-            if (k === '⌫') {
-              entered = entered.slice(0, -1);
-              audio.sfx('pin');
-              refreshDots();
-              return;
-            }
-            if (k === '✓' || entered.length < 4) {
-              if (k !== '✓') {
-                entered += k;
-                audio.sfx('pin');
-                refreshDots();
-              }
-              if (entered.length === 4) {
-                if (entered === '0317') {
-                  state.solved.phoneUnlocked = true;
-                  audio.sfx('unlock');
-                  audio.vibrate(60);
-                  saveState();
-                  showToast('🔓 Смартфон разблокирован!');
-                  setDialogue('АНДРЕЙ', 'Подошло! 0317 — ровно перевёрнутые цифры с зеркала. Посмотрим её переписки, диктофон и заметки.', 'andrey');
-                  closeModal();
-                  setTimeout(openPhoneModal, 120);
-                } else {
-                  audio.sfx('error');
-                  audio.vibrate(80);
-                  refreshDots(true);
-                  setTimeout(() => { entered = ''; refreshDots(false); }, 450);
-                }
+            if (k === '⌫') { entered = entered.slice(0, -1); audio.sfx('pin'); refreshDots(); return; }
+            if (k !== '✓' && entered.length < 4) { entered += k; audio.sfx('pin'); refreshDots(); }
+            if (entered.length === 4) {
+              if (entered === '0317') {
+                state.solved.phoneUnlocked = true; audio.sfx('unlock'); saveState();
+                closeModal(); setTimeout(openPhoneModal, 100);
+              } else {
+                audio.sfx('error'); refreshDots(true);
+                setTimeout(() => { entered = ''; refreshDots(false); }, 400);
               }
             }
           };
@@ -1650,7 +1626,6 @@
         return;
       }
 
-      // UNLOCKED PHONE UI
       const frame = document.createElement('div');
       frame.className = 'phone-frame';
       frame.innerHTML = `
@@ -1660,131 +1635,83 @@
           <button class="phone-tab" data-t="voice">🎙️ Диктофон</button>
           <button class="phone-tab" data-t="notes">📝 Заметки</button>
         </div>
-        <div id="phoneScreen" style="display:flex;flex-direction:column;gap:8px;min-height:220px"></div>
+        <div id="phoneScreen" style="display:flex;flex-direction:column;gap:8px;min-height:200px"></div>
       `;
       body.appendChild(frame);
-
       const screen = frame.querySelector('#phoneScreen');
       const tabs = frame.querySelectorAll('.phone-tab');
 
       function showTab(tab) {
         tabs.forEach(t => t.classList.toggle('active', t.dataset.t === tab));
         screen.innerHTML = '';
-
         if (tab === 'chat') {
           addClue('katya_chat');
           screen.innerHTML = `
-            <div style="font-size:11px;color:var(--amber);font-weight:800;margin-bottom:2px">Переписка: Катька</div>
-            <div class="chat-bubble chat-in">Алис, ты серьёзно туда пошла?? После того, как мы сфоткались у башни, у меня рука горит!<span class="chat-time">20:32</span></div>
-            <div class="chat-bubble chat-out">Я оставила там браслет, вернусь через 15 минут. Не паникуй<span class="chat-time">20:35</span></div>
-            <div class="chat-bubble chat-in">Ты уже ушла со станции? Не заходи в туман у четвёртого причала, ОН УЖЕ ПРОСНУЛСЯ!<span class="chat-time">20:40</span></div>
-            <div class="chat-bubble chat-in">Алиса, ответь!!<span class="chat-time">20:51</span></div>
+            <div class="chat-bubble chat-in">Алис, ты серьёзно туда пошла?? После фото у башни у меня рука горит!<span class="chat-time">20:32</span></div>
+            <div class="chat-bubble chat-out">Я оставила там браслет, вернусь через 15 минут.<span class="chat-time">20:35</span></div>
+            <div class="chat-bubble chat-in">Не заходи в туман у четвёртого причала, ОН УЖЕ ПРОСНУЛСЯ!<span class="chat-time">20:40</span></div>
           `;
         } else if (tab === 'voice') {
           screen.innerHTML = `
             <div class="voice-player">
-              <div style="display:flex;justify-content:space-between;font-size:12px">
-                <strong style="color:var(--crimson)">ЗАПИСЬ_ЗАВТРА.WAV</strong>
-                <span style="color:var(--muted)">Дата: ЗАВТРА, 03:17</span>
-              </div>
+              <strong style="color:var(--crimson);font-size:12px">ЗАПИСЬ_ЗАВТРА.WAV (03:17)</strong>
               <div class="wave-bars" id="waveBars"></div>
-              <div style="font-size:12px;color:#d6e9ff;line-height:1.45" id="voiceSub">Нажми «Воспроизвести», чтобы прослушать файл.</div>
-              <button class="btn-main" id="btnPlayVoice" style="padding:10px;font-size:12.5px">▶ ВОСПРОИЗВЕСТИ ЗАПИСЬ</button>
+              <button class="btn-main" id="btnPlayVoice" style="padding:9px;font-size:12px">▶ ВОСПРОИЗВЕСТИ</button>
             </div>
           `;
           const wb = screen.querySelector('#waveBars');
           const bars = [];
-          for (let i = 0; i < 20; i++) {
-            const b = document.createElement('div');
-            b.className = 'w-bar';
-            wb.appendChild(b);
-            bars.push(b);
-          }
+          for (let i = 0; i < 18; i++) { const b = document.createElement('div'); b.className = 'w-bar'; wb.appendChild(b); bars.push(b); }
           screen.querySelector('#btnPlayVoice').onclick = () => {
-            audio.setMode('mystic');
-            audio.sfx('bell');
-            state.solved.voicePlayed = true;
+            audio.setMode('mystic'); audio.sfx('bell');
             addClue('future_voice');
-            const line = 'Папа... если ты это слышишь, значит стекло уже замерзло. Он стоит прямо за мной. Часы на Причале-4 пробьют три семнадцать — и я останусь по ту сторону навсегда!';
-            screen.querySelector('#voiceSub').innerHTML = `<em>«${line}»</em>`;
-            setDialogue('ЗАПИСЬ АЛИСЫ (03:17)', line, 'alice', 'crimson');
-            let ticks = 0;
+            const line = 'Папа... если ты слышишь это, стекло уже замерзло. Часы на Причале-4 пробьют три семнадцать — и я останусь по ту сторону!';
+            setDialogue('ЗАПИСЬ АЛИСЫ', line, 'alice', 'crimson');
+            let t = 0;
             const iv = setInterval(() => {
-              ticks++;
-              bars.forEach(b => b.style.height = `${6 + Math.random() * 28}px`);
-              if (ticks > 36) {
-                clearInterval(iv);
-                bars.forEach(b => b.style.height = '8px');
-              }
+              t++; bars.forEach(b => b.style.height = `${6 + Math.random() * 26}px`);
+              if (t > 32) { clearInterval(iv); bars.forEach(b => b.style.height = '8px'); }
             }, 120);
           };
-        } else if (tab === 'notes') {
+        } else {
           addClue('ritual_note');
-          screen.innerHTML = `
-            <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5">
-              <div style="color:var(--cyan);font-weight:800;margin-bottom:6px">🕯️ Заметка: «Хранитель Причала»</div>
-              <p>«Старая легенда портовых смотрителей: если в туманную ночь назвать своё имя перед зеркалом на четвёртом причале, Хранитель оставит на запястье метку из трёх полумесяцев.</p>
-              <p style="margin-top:8px">Он забирает отражение, а вместо человека присылает ложный знак. Но пока старые часы не пробьют <strong>03:17</strong>, стекло можно разбить с внешней стороны».</p>
-            </div>
-          `;
+          screen.innerHTML = `<div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5">«Кто назовёт своё имя перед зеркалом на Причале-4, получит метку трёх полумесяцев. Пока часы не пробьют <strong>03:17</strong>, отражение можно вернуть».</div>`;
         }
       }
-
       tabs.forEach(t => t.onclick = () => { audio.sfx('click'); showTab(t.dataset.t); });
       showTab('chat');
     });
   }
 
   // =========================================================================
-  // 7. EVIDENCE BOARD (DEDUCTION PAIRING)
+  // 8. EVIDENCE BOARD & INTERROGATION
   // =========================================================================
-  function openEvidenceBoard(onPickForInterrogation = null) {
-    const title = onPickForInterrogation ? 'ВЫБЕРИ УЛИКУ ДЛЯ РАЗОБЛАЧЕНИЯ' : 'ДОСКА УЛИК И ДЕДУКЦИЯ';
-    openModal(title, body => {
+  function openEvidenceBoard(onPick = null) {
+    openModal(onPick ? 'ВЫБЕРИ УЛИКУ ДЛЯ РАЗОБЛАЧЕНИЯ' : 'ДОСКА УЛИК', body => {
       let selected = [];
-
-      const hint = document.createElement('div');
-      hint.className = 'puzzle-hint';
-      hint.textContent = onPickForInterrogation
-        ? 'Нажми на улику или дедуктивный вывод, который прямо опровергает слова Кати!'
-        : 'Выбери 2 связанные улики и нажми «Сопоставить», чтобы получить новый дедуктивный вывод.';
-      body.appendChild(hint);
-
       const grid = document.createElement('div');
       grid.className = 'clue-grid';
       body.appendChild(grid);
 
       let deduceBtn = null;
-      if (!onPickForInterrogation) {
+      if (!onPick) {
         const bar = document.createElement('div');
         bar.className = 'deduce-bar';
         deduceBtn = document.createElement('button');
-        deduceBtn.className = 'btn-main';
-        deduceBtn.style.flex = '1';
+        deduceBtn.className = 'btn-main'; deduceBtn.style.flex = '1';
         deduceBtn.textContent = '⚡ СОПОСТАВИТЬ (0/2)';
         deduceBtn.onclick = () => {
-          if (selected.length !== 2) {
-            audio.sfx('error');
-            showToast('Выбери ровно 2 улики для сопоставления');
-            return;
-          }
-          const [x, y] = selected;
-          const match = DEDUCTION_RECIPES.find(r => (r.a === x && r.b === y) || (r.a === y && r.b === x));
-          if (match) {
-            if (state.clues.includes(match.result)) {
-              showToast('Этот вывод уже есть на доске!');
-            } else {
-              addClue(match.result);
-              flashScreen('rgba(76,201,240,0.22)');
-              setDialogue('ДЕДУКЦИЯ АНДРЕЯ', match.msg, 'andrey', 'cyan');
-              selected = [];
-              renderList();
-            }
+          if (selected.length !== 2) { showToast('Выбери ровно 2 улики'); return; }
+          const [a, b] = selected;
+          const m = DEDUCTION_RECIPES.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
+          if (m && !state.clues.includes(m.result)) {
+            addClue(m.result);
+            setDialogue('ДЕДУКЦИЯ', m.msg, 'andrey', 'cyan');
+            selected = []; renderList();
           } else {
             audio.sfx('error');
-            showToast('Эти две улики не дают нового вывода. Попробуй другую пару.');
-            selected = [];
-            renderList();
+            showToast('Попробуй другую пару улик');
+            selected = []; renderList();
           }
         };
         bar.appendChild(deduceBtn);
@@ -1794,269 +1721,125 @@
       function renderList() {
         grid.innerHTML = '';
         state.clues.forEach(id => {
-          const c = CLUES_DB[id];
-          if (!c) return;
-          const item = document.createElement('div');
-          item.className = 'clue-item' + (c.isDeduction ? ' deduction' : '') + (selected.includes(id) ? ' selected' : '');
-          item.innerHTML = `
-            <div class="clue-ico">${c.icon}</div>
-            <div>
-              <div class="clue-title">${c.title}</div>
-              <div class="clue-desc">${c.desc}</div>
-            </div>
-          `;
-          item.onclick = () => {
+          const c = CLUES_DB[id]; if (!c) return;
+          const el = document.createElement('div');
+          el.className = 'clue-item' + (c.isDeduction ? ' deduction' : '') + (selected.includes(id) ? ' selected' : '');
+          el.innerHTML = `<div class="clue-ico">${c.icon}</div><div><div class="clue-title">${c.title}</div><div class="clue-desc">${c.desc}</div></div>`;
+          el.onclick = () => {
             audio.sfx('click');
-            if (onPickForInterrogation) {
-              closeModal();
-              onPickForInterrogation(id);
-              return;
-            }
+            if (onPick) { closeModal(); onPick(id); return; }
             if (selected.includes(id)) selected = selected.filter(s => s !== id);
-            else {
-              if (selected.length >= 2) selected.shift();
-              selected.push(id);
-            }
+            else { if (selected.length >= 2) selected.shift(); selected.push(id); }
             renderList();
           };
-          grid.appendChild(item);
+          grid.appendChild(el);
         });
         if (deduceBtn) deduceBtn.textContent = `⚡ СОПОСТАВИТЬ (${selected.length}/2)`;
       }
-
       renderList();
     });
   }
 
-  // =========================================================================
-  // 8. INTERROGATION SCENE (KATYA + EXPRESSIVE PORTRAIT)
-  // =========================================================================
-  function renderKatyaPortrait(mood = 'calm', showMark = false) {
-    const box = document.getElementById('katyaPortraitBox');
-    const eyeH = mood === 'scared' ? 11 : (mood === 'nervous' ? 8 : 6);
-    const browShift = mood === 'calm' ? 0 : (mood === 'nervous' ? -5 : -9);
-    const mouthPath = mood === 'calm'
-      ? 'M 86 138 Q 100 141 114 138'
-      : (mood === 'nervous' ? 'M 86 142 Q 100 135 114 142' : 'M 88 144 Q 100 132 112 144');
-
-    box.innerHTML = `
-      <svg viewBox="0 0 200 200" width="100%" height="100%">
-        <defs>
-          <radialGradient id="kBg" cx="50%" cy="35%" r="65%">
-            <stop offset="0%" stop-color="${mood === 'scared' ? '#3a1a2a' : '#1f2b42'}"/>
-            <stop offset="100%" stop-color="#080c14"/>
-          </radialGradient>
-        </defs>
-        <rect width="200" height="200" fill="url(#kBg)"/>
-        <!-- Hair Back -->
-        <path d="M 48 92 Q 46 32 100 28 Q 154 32 152 92 L 158 178 L 42 178 Z" fill="#181c29"/>
-        <!-- Jacket -->
-        <path d="M 35 200 Q 48 158 100 156 Q 152 158 165 200 Z" fill="#1d2b3f" stroke="#364c6b" stroke-width="2"/>
-        <!-- Neck & Face -->
-        <rect x="88" y="138" width="24" height="26" rx="8" fill="#d9b49c"/>
-        <ellipse cx="100" cy="96" rx="40" ry="48" fill="#e5c3ac"/>
-        <!-- Hair Bangs -->
-        <path d="M 58 84 Q 72 42 100 44 Q 132 44 142 84 Q 124 62 104 66 Q 82 60 58 84 Z" fill="#1d2233"/>
-        <!-- Eyebrows -->
-        <path d="M 72 ${82 + browShift} Q 82 ${78} 91 ${83}" stroke="#1c202e" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <path d="M 109 ${83} Q 118 ${78} 128 ${82 + browShift}" stroke="#1c202e" stroke-width="3" fill="none" stroke-linecap="round"/>
-        <!-- Eyes -->
-        <ellipse cx="82" cy="98" rx="8" ry="${eyeH}" fill="#fff"/>
-        <ellipse cx="118" cy="98" rx="8" ry="${eyeH}" fill="#fff"/>
-        <circle cx="82" cy="98" r="4" fill="#1a2638"/>
-        <circle cx="118" cy="98" r="4" fill="#1a2638"/>
-        <circle cx="84" cy="96" r="1.4" fill="#fff"/>
-        <circle cx="120" cy="96" r="1.4" fill="#fff"/>
-        ${mood === 'scared' ? '<path d="M 80 112 Q 78 122 81 126" stroke="#4cc9f0" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : ''}
-        <!-- Mouth -->
-        <path d="${mouthPath}" stroke="#7c4747" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-        <!-- Wrist with mystical mark when exposed -->
-        ${showMark ? `
-          <rect x="128" y="162" width="38" height="20" rx="8" fill="#e5c3ac" transform="rotate(-18 147 172)"/>
-          <text x="147" y="176" text-anchor="middle" font-size="11" fill="#090d16" font-weight="bold" transform="rotate(-18 147 172)">☾☽☾</text>
-        ` : ''}
-      </svg>
-    `;
-  }
-
   function startInterrogation() {
-    state.inInterrogation = true;
     audio.setMode('interrogation');
-    document.getElementById('interrogationOverlay').classList.add('open');
-    document.getElementById('topLoc').textContent = 'Прихожая • Допрос Кати';
-    renderHotspots();
-    updateInterrogationView();
-    updateUI();
-  }
-
-  function exitInterrogation() {
-    state.inInterrogation = false;
-    audio.setMode('room');
-    document.getElementById('interrogationOverlay').classList.remove('open');
-    document.getElementById('topLoc').textContent = 'Комната Алисы';
-    renderHotspots();
-    updateUI();
-  }
-
-  function updateInterrogationView() {
-    const step = INTERROGATION_STEPS[state.interrogationIdx];
-    const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
-    document.getElementById('trustBar').textContent = `ДОПРОС КАТИ • ТЕРПЕНИЕ: ${hearts}`;
-    document.getElementById('stmtStep').textContent = step.stepTitle;
-    document.getElementById('stmtQuote').textContent = step.quote;
-    renderKatyaPortrait(step.katyaMood, state.interrogationIdx >= 2);
-    setDialogue('КАТЯ', step.quote, 'katya', 'amber');
-  }
-
-  function presentEvidenceToKatya(clueId) {
-    const step = INTERROGATION_STEPS[state.interrogationIdx];
-    if (step.validIds.includes(clueId)) {
-      audio.sfx('objection');
-      flashScreen('rgba(76,201,240,0.35)');
-      renderKatyaPortrait('scared', state.interrogationIdx >= 1);
-      setDialogue('РАЗОБЛАЧЕНИЕ!', step.hitReaction, 'katya', 'cyan');
-      showToast('⚡ ЛОЖЬ РАЗОБЛАЧЕНА!');
-      advanceClock(8);
-
-      state.interrogationIdx++;
-      saveState();
-
-      if (state.interrogationIdx >= INTERROGATION_STEPS.length) {
-        state.solved.interrogationDone = true;
-        saveState();
-        setTimeout(openChapterFinalChoice, 2800);
-      } else {
-        setTimeout(() => {
-          if (state.inInterrogation) updateInterrogationView();
-        }, 3200);
-      }
-    } else {
-      audio.sfx('error');
-      audio.vibrate(100);
-      flashScreen('rgba(230,57,70,0.32)');
-      state.trust = Math.max(1, state.trust - 1);
-      setDialogue('КАТЯ', step.missReaction, 'katya', 'crimson');
-      showToast('❌ Не та улика! Попробуй сопоставить зацепки на доске.');
+    openModal('ДОПРОС КАТИ У ДВЕРИ', body => {
+      const step = INTERROGATION_STEPS[state.interrogationIdx];
       const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
-      document.getElementById('trustBar').textContent = `ДОПРОС КАТИ • ТЕРПЕНИЕ: ${hearts}`;
-      saveState();
-    }
-  }
-
-  // =========================================================================
-  // 9. CHAPTER 1 FINALE & BRANCHING CHOICE
-  // =========================================================================
-  function openChapterFinalChoice() {
-    audio.setMode('mystic');
-    openModal('ФИНАЛЬНЫЙ ВЫБОР ГЛАВЫ I', body => {
       body.innerHTML = `
-        <p style="font-size:13px;line-height:1.5;color:var(--text)">
-          Катя сломлена и готова провести тебя к заброшенному <strong>Причалу-4</strong>. На часах уже почти полночь — до <strong>03:17</strong> остаётся меньше трёх часов.
-          Но ты помнишь шёпот Алисы из радио: <em>«Не верь её глазам...»</em>
-        </p>
-        <div class="choice-card" id="chTakeKatya">
-          <h4>🤝 Взять Катю с собой и серебряный оберег</h4>
-          <p>Она знает дорогу сквозь туман Причала-4, но её метка на запястье может привлечь Хранителя быстрее.</p>
+        <div style="text-align:center;font-size:12px;font-weight:700">ТЕРПЕНИЕ: ${hearts}</div>
+        <div class="int-portrait-wrap">
+          <svg viewBox="0 0 200 200" width="100%" height="100%">
+            <rect width="200" height="200" fill="#121c2e"/>
+            <path d="M 48 92 Q 46 32 100 28 Q 154 32 152 92 L 158 178 L 42 178 Z" fill="#181c29"/>
+            <path d="M 35 200 Q 48 158 100 156 Q 152 158 165 200 Z" fill="#1d2b3f"/>
+            <ellipse cx="100" cy="96" rx="40" ry="48" fill="#e5c3ac"/>
+            <ellipse cx="82" cy="98" rx="8" ry="${step.katyaMood === 'scared' ? 11 : 7}" fill="#fff"/>
+            <ellipse cx="118" cy="98" rx="8" ry="${step.katyaMood === 'scared' ? 11 : 7}" fill="#fff"/>
+            <circle cx="82" cy="98" r="4" fill="#1a2638"/><circle cx="118" cy="98" r="4" fill="#1a2638"/>
+            <path d="M 86 140 Q 100 135 114 140" stroke="#7c4747" stroke-width="2.5" fill="none"/>
+          </svg>
         </div>
-        <div class="choice-card" id="chGoAlone">
-          <h4>📻 Оставить Катю дома и пойти одному с радио</h4>
-          <p>Меньше риска предательства, но ориентироваться в тумане Причала придётся только по сигналу 104.7 МГц.</p>
+        <div class="statement-card">
+          <div class="stmt-step">${step.stepTitle}</div>
+          <div class="stmt-quote">${step.quote}</div>
         </div>
+        <button class="btn-main" id="btnPickLie">⚡ ПРЕДЪЯВИТЬ УЛИКУ</button>
       `;
-
-      body.querySelector('#chTakeKatya').onclick = () => finishChapter('with_katya');
-      body.querySelector('#chGoAlone').onclick = () => finishChapter('alone_radio');
-    });
-  }
-
-  function finishChapter(choice) {
-    state.finalChoice = choice;
-    saveState();
-    audio.sfx('unlock');
-    const branchText = choice === 'with_katya'
-      ? 'Вы с Катей выходите в ночной ливень. В твоём кармане лежит её серебряный оберег, а на часах тикает обратный отсчёт до 03:17...'
-      : 'Ты запираешь дверь, забираешь радиоприёмник, настроенный на 104.7 МГц, и шаг за шагом уходишь в густой портовый туман...';
-
-    openModal('ГЛАВА I ЗАВЕРШЕНА', body => {
-      const deductionsCount = state.clues.filter(c => CLUES_DB[c] && CLUES_DB[c].isDeduction).length;
-      body.innerHTML = `
-        <div style="text-align:center;padding:8px 0">
-          <div style="font-size:38px;margin-bottom:6px">🌒</div>
-          <h2 style="font-size:18px;color:var(--amber);letter-spacing:1.2px;margin-bottom:8px">КОМНАТА БЕЗ ОТРАЖЕНИЯ — ПРОЙДЕНА</h2>
-          <p style="font-size:13px;line-height:1.5;color:var(--text);margin-bottom:14px">${branchText}</p>
-        </div>
-        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12.5px;display:flex;flex-direction:column;gap:6px">
-          <div>🔎 Собрано улик и выводов: <strong style="color:var(--cyan)">${state.clues.length} / ${Object.keys(CLUES_DB).length}</strong></div>
-          <div>⚡ Дедуктивных прорывов: <strong style="color:var(--amber)">${deductionsCount} / 3</strong></div>
-          <div>🧭 Выбор для Главы II: <strong style="color:var(--green)">${choice === 'with_katya' ? 'Пойти с Катей (+Оберег)' : 'Пойти одному (+Радио 104.7)'}</strong></div>
-        </div>
-        <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px">
-          Твой выбор сохранён в памяти устройства для <strong>Главы II: «Причал-4»</strong>.
-        </p>
-        <button class="btn-main" id="btnReplayCh1">↺ СЫГРАТЬ ГЛАВУ I ЗАНОВО</button>
-      `;
-      body.querySelector('#btnReplayCh1').onclick = () => {
-        localStorage.removeItem(SAVE_KEY);
-        location.reload();
+      setDialogue('КАТЯ', step.quote, 'katya', 'amber');
+      body.querySelector('#btnPickLie').onclick = () => {
+        closeModal();
+        openEvidenceBoard(clueId => {
+          if (step.validIds.includes(clueId)) {
+            audio.sfx('objection');
+            flashScreen('rgba(76,201,240,0.35)');
+            setDialogue('РАЗОБЛАЧЕНИЕ!', step.hitReaction, 'katya', 'cyan');
+            state.interrogationIdx++;
+            saveState();
+            if (state.interrogationIdx >= INTERROGATION_STEPS.length) {
+              state.solved.interrogationDone = true;
+              saveState();
+              setTimeout(openFinalChoice, 1200);
+            } else {
+              setTimeout(startInterrogation, 1400);
+            }
+          } else {
+            audio.sfx('error');
+            state.trust = Math.max(1, state.trust - 1);
+            saveState();
+            setDialogue('КАТЯ', step.missReaction, 'katya', 'crimson');
+            showToast('❌ Не та улика!');
+            setTimeout(startInterrogation, 1000);
+          }
+        });
       };
     });
   }
 
+  function openFinalChoice() {
+    openModal('ФИНАЛ ГЛАВЫ I', body => {
+      body.innerHTML = `
+        <p style="font-size:13px;line-height:1.5">До <strong>03:17</strong> остаётся время. Куда отправишься искать Алису?</p>
+        <div class="choice-card" id="cKatya"><h4>🤝 Взять Катю и оберег</h4><p>Она знает путь через туман Причала-4.</p></div>
+        <div class="choice-card" id="cAlone"><h4>📻 Пойти одному с радио 104.7</h4><p>Опираться только на сигнал маяка.</p></div>
+      `;
+      const finish = ch => {
+        state.finalChoice = ch; saveState();
+        body.innerHTML = `<div style="text-align:center;padding:14px"><div style="font-size:36px">🌒</div><h4 style="color:var(--amber);margin:8px 0">ГЛАВА I ПРОЙДЕНА</h4><p style="font-size:12.5px;color:var(--muted)">Выбор сохранён для Главы II: «Причал-4».</p><button class="btn-main" style="margin-top:14px;width:100%" id="rBtn">↺ НАЧАТЬ ЗАНОВО</button></div>`;
+        body.querySelector('#rBtn').onclick = () => { localStorage.removeItem(SAVE_KEY); location.reload(); };
+      };
+      body.querySelector('#cKatya').onclick = () => finish('with_katya');
+      body.querySelector('#cAlone').onclick = () => finish('alone_radio');
+    });
+  }
+
   // =========================================================================
-  // 10. HUD & NAVIGATION SYNC
+  // 9. HUD & BOOTSTRAP
   // =========================================================================
   function updateUI() {
-    const totalClues = Object.keys(CLUES_DB).length;
-    document.getElementById('clueCounter').textContent = `Улик: ${state.clues.length}/${totalClues}`;
-
+    document.getElementById('clueCounter').textContent = `Улик: ${state.clues.length}/${Object.keys(CLUES_DB).length}`;
     const nav = document.getElementById('navTabs');
-    if (state.inInterrogation) {
-      nav.innerHTML = `
-        <button class="tab-action crimson pulse" id="btnPresentLie">⚡ УЛИЧИТЬ ВО ЛЖИ</button>
-        <button class="tab-action amber" id="btnBoardInInt">🧩 Доска улик</button>
-        <button class="tab-action" id="btnBackRoom">← В комнату</button>
-      `;
-      document.getElementById('btnPresentLie').onclick = () => { audio.sfx('click'); openEvidenceBoard(presentEvidenceToKatya); };
-      document.getElementById('btnBoardInInt').onclick = () => { audio.sfx('click'); openEvidenceBoard(); };
-      document.getElementById('btnBackRoom').onclick = () => { audio.sfx('click'); exitInterrogation(); };
-    } else {
-      nav.innerHTML = `
-        <button class="tab-action amber" id="btnBoard">🧩 Доска улик (${state.clues.length})</button>
-        <button class="tab-action cyan" id="btnPhoneOpen">📱 Смартфон</button>
-        ${state.solved.katyaArrived ? `<button class="tab-action crimson pulse" id="btnKatyaCall">🚪 Допрос Кати</button>` : ''}
-      `;
-      document.getElementById('btnBoard').onclick = () => { audio.sfx('click'); openEvidenceBoard(); };
-      document.getElementById('btnPhoneOpen').onclick = () => { audio.sfx('click'); openPhoneModal(); };
-      const kBtn = document.getElementById('btnKatyaCall');
-      if (kBtn) kBtn.onclick = () => { audio.sfx('click'); startInterrogation(); };
-    }
+    nav.innerHTML = `
+      <button class="tab-action amber" id="btnBoard">🧩 Доска улик (${state.clues.length})</button>
+      <button class="tab-action cyan" id="btnPhoneOpen">📱 Смартфон</button>
+      ${state.solved.katyaArrived ? `<button class="tab-action crimson pulse" id="btnDoorQuick">🚪 Допрос Кати</button>` : ''}
+    `;
+    document.getElementById('btnBoard').onclick = () => { audio.sfx('click'); openEvidenceBoard(); };
+    document.getElementById('btnPhoneOpen').onclick = () => { audio.sfx('click'); openPhoneModal(); };
+    const dq = document.getElementById('btnDoorQuick');
+    if (dq) dq.onclick = () => { audio.sfx('click'); startInterrogation(); };
 
-    // Dynamic Objective Hint
     const obj = document.getElementById('objPill');
-    if (state.solved.interrogationDone) {
-      obj.innerHTML = '<strong>Цель:</strong> Глава I пройдена — прими финальное решение';
-    } else if (state.inInterrogation) {
-      obj.innerHTML = '<strong>Цель:</strong> Поймай Катю на лжи, предъявив точную улику';
-    } else if (state.solved.katyaArrived) {
-      obj.innerHTML = '<strong>Цель:</strong> Собери выводы на Доске улик и выйди на допрос Кати';
-    } else if (!state.solved.phoneFound) {
-      obj.innerHTML = '<strong>Цель:</strong> Осмотри комнату Алисы (стол, зеркало, подоконник, радио)';
-    } else if (!state.solved.phoneUnlocked) {
-      obj.innerHTML = '<strong>Цель:</strong> Разгадай PIN-код смартфона Алисы (дневник + зеркало)';
-    } else {
-      obj.innerHTML = '<strong>Цель:</strong> Изучи чат, диктофон и заметки в смартфоне Алисы';
-    }
+    if (state.solved.interrogationDone) obj.innerHTML = '<strong>Цель:</strong> Глава I пройдена';
+    else if (state.solved.katyaArrived) obj.innerHTML = '<strong>Цель:</strong> Подойди к двери справа или нажми «Допрос Кати»';
+    else if (!state.solved.phoneFound) obj.innerHTML = '<strong>Цель:</strong> Походи по комнате и осмотри стол, зеркало, горшок и радио';
+    else if (!state.solved.phoneUnlocked) obj.innerHTML = '<strong>Цель:</strong> Открой смартфон и введи PIN-код (0317)';
+    else obj.innerHTML = '<strong>Цель:</strong> Изучи чаты, диктофон и заметки в смартфоне';
   }
 
-  // =========================================================================
-  // 11. BOOTSTRAP & EVENT WIRING
-  // =========================================================================
   const hasSave = loadState();
-  if (hasSave && state.started) {
-    document.getElementById('btnContinue').style.display = 'block';
-  }
+  if (hasSave && state.started) document.getElementById('btnContinue').style.display = 'block';
 
-  function enterGame(reset = false) {
+  function startPlay(reset) {
     audio.init();
     audio.sfx('click');
     if (reset) {
@@ -2065,28 +1848,14 @@
       saveState();
     }
     document.getElementById('titleScreen').classList.add('hidden');
-    resizeCanvas();
+    resizeView();
     advanceClock(0);
-    renderHotspots();
     updateUI();
-    if (reset || state.clues.length <= 1) {
-      setDialogue(
-        'АНДРЕЙ',
-        '21:14... Алиса прислала СМС: «Задержусь у Кати, не волнуйся.» Точка в конце. Она никогда так не пишет. Нужно срочно осмотреть её комнату.',
-        'andrey'
-      );
-    } else if (state.solved.interrogationDone) {
-      if (state.finalChoice) finishChapter(state.finalChoice);
-      else openChapterFinalChoice();
-    } else if (state.inInterrogation) {
-      startInterrogation();
-    } else {
-      setDialogue('АНДРЕЙ', 'Продолжаем расследование. Времени до рассвета всё меньше...', 'andrey');
-    }
+    setDialogue('АНДРЕЙ', '21:14... Странное СМС от Алисы. Управляй джойстиком слева, свети фонариком и подходи к предметам.', 'andrey');
   }
 
-  document.getElementById('btnNewGame').onclick = () => enterGame(true);
-  document.getElementById('btnContinue').onclick = () => enterGame(false);
+  document.getElementById('btnNewGame').onclick = () => startPlay(true);
+  document.getElementById('btnContinue').onclick = () => startPlay(false);
 
   document.getElementById('btnTitleVoice').onclick = e => {
     const on = audio.toggleVoice();
@@ -2094,24 +1863,20 @@
     document.getElementById('btnVoice').classList.toggle('active', on);
     document.getElementById('btnVoice').classList.toggle('off', !on);
   };
-
   document.getElementById('btnMusic').onclick = e => {
     audio.init();
     const on = audio.toggleMusic();
     e.currentTarget.classList.toggle('active', on);
     e.currentTarget.classList.toggle('off', !on);
-    showToast(on ? '🎵 Музыка и дождь: ВКЛ' : '🔇 Музыка: ВЫКЛ');
   };
-
   document.getElementById('btnVoice').onclick = e => {
     const on = audio.toggleVoice();
     e.currentTarget.classList.toggle('active', on);
     e.currentTarget.classList.toggle('off', !on);
-    showToast(on ? '🗣️ Озвучка диалогов: ВКЛ' : '🔇 Озвучка: ВЫКЛ');
   };
 
-  resizeCanvas();
-  requestAnimationFrame(animate);
+  resizeView();
+  requestAnimationFrame(gameLoop);
 })();
 </script>
 </body>
