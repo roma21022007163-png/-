@@ -3,1504 +3,2115 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="theme-color" content="#07090f">
-<title>НОЧНОЙ КУРЬЕР: СЕКТОР-9</title>
+<meta name="theme-color" content="#070a10">
+<title>СЛЕД В ТИШИНЕ — Глава 1</title>
 <style>
   :root {
-    --bg: #07090f;
-    --panel: rgba(12, 17, 29, 0.92);
-    --border: rgba(0, 240, 255, 0.28);
-    --cyan: #00f0ff;
-    --pink: #ff2a85;
-    --gold: #ffcc00;
-    --green: #00ff88;
-    --text: #e6f1ff;
-    --muted: #8899b4;
+    --bg: #070a10;
+    --bg2: #0d1320;
+    --panel: rgba(13, 19, 32, 0.94);
+    --card: rgba(20, 29, 46, 0.92);
+    --border: rgba(130, 165, 210, 0.22);
+    --amber: #e8a838;
+    --cyan: #4cc9f0;
+    --crimson: #e63946;
+    --green: #2ec4b6;
+    --text: #e4ecf7;
+    --muted: #8b9bb4;
   }
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
     width: 100%; height: 100%;
     background: var(--bg);
     color: var(--text);
-    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     overflow: hidden;
   }
-  #gameCanvas {
-    display: block;
-    width: 100vw;
-    height: 100vh;
+  #app {
+    position: relative;
+    width: 100%; height: 100%;
+    display: flex; flex-direction: column;
+    overflow: hidden;
   }
 
-  /* Top HUD */
-  .hud-top {
-    position: fixed;
-    top: max(10px, env(safe-area-inset-top));
-    left: max(12px, env(safe-area-inset-left));
-    right: max(12px, env(safe-area-inset-right));
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    pointer-events: none;
-    z-index: 10;
-    gap: 8px;
+  /* Title Screen */
+  #titleScreen {
+    position: fixed; inset: 0; z-index: 50;
+    background: radial-gradient(circle at 50% 25%, #162238 0%, #070a10 72%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 24px; text-align: center;
+    transition: opacity 0.6s ease;
   }
-  .hud-card {
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 8px 12px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.55);
-    pointer-events: auto;
-  }
-  .hud-stats {
-    display: flex;
-    gap: 14px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .stat-box { display: flex; flex-direction: column; min-width: 62px; }
-  .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--muted); }
-  .stat-val { font-size: 16px; font-weight: 800; font-variant-numeric: tabular-nums; color: #fff; }
-  .stat-val.cyan { color: var(--cyan); text-shadow: 0 0 10px rgba(0,240,255,0.45); }
-  .stat-val.gold { color: var(--gold); text-shadow: 0 0 10px rgba(255,204,0,0.45); }
-  .stat-val.pink { color: var(--pink); text-shadow: 0 0 10px rgba(255,42,133,0.45); }
-
-  .bars { display: flex; flex-direction: column; gap: 5px; min-width: 125px; }
-  .bar-row { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 700; }
-  .bar-track {
-    flex: 1; height: 7px; background: rgba(255,255,255,0.1);
-    border-radius: 99px; overflow: hidden; border: 1px solid rgba(255,255,255,0.12);
-  }
-  .bar-fill { height: 100%; width: 100%; transition: width 0.1s linear; }
-  #hpFill { background: linear-gradient(90deg, #ff2a55, #00ff88); }
-  #nitroFill { background: linear-gradient(90deg, #0088ff, #00f0ff); }
-
-  .hud-actions { display: flex; gap: 6px; align-items: center; }
-  .btn {
-    background: rgba(0, 240, 255, 0.12);
-    border: 1px solid var(--cyan);
-    color: var(--cyan);
-    padding: 7px 11px;
-    border-radius: 10px;
-    font-weight: 700;
-    font-size: 12px;
-    cursor: pointer;
-    transition: all 0.15s ease;
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-  .btn:hover { background: var(--cyan); color: #050811; box-shadow: 0 0 16px rgba(0,240,255,0.5); }
-  .btn:active { transform: scale(0.96); }
-  .btn.pink { border-color: var(--pink); color: var(--pink); background: rgba(255,42,133,0.12); }
-  .btn.pink:hover { background: var(--pink); color: #fff; }
-  .btn.gold { border-color: var(--gold); color: var(--gold); background: rgba(255,204,0,0.12); }
-  .btn.gold:hover { background: var(--gold); color: #050811; }
-  .btn.green { border-color: var(--green); color: var(--green); background: rgba(0,255,136,0.12); }
-  .btn.green:hover { background: var(--green); color: #050811; }
-
-  /* Progress Bar for Contract */
-  .contract-progress-wrap {
-    position: fixed;
-    top: 74px; left: 50%; transform: translateX(-50%);
-    width: min(420px, 84vw);
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 6px 10px;
-    z-index: 9;
-    pointer-events: none;
-  }
-  .cp-header { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 3px; color: var(--muted); }
-  .cp-header strong { color: var(--cyan); }
-  .cp-track { height: 5px; background: rgba(255,255,255,0.08); border-radius: 99px; overflow: hidden; }
-  .cp-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--pink), var(--cyan)); }
-
-  /* Radio Toast */
-  #radioBanner {
-    position: fixed;
-    bottom: 92px; left: 50%; transform: translateX(-50%);
-    width: min(520px, 88vw);
-    background: rgba(10, 14, 24, 0.94);
-    border-left: 4px solid var(--cyan);
-    border-top: 1px solid var(--border);
-    border-right: 1px solid var(--border);
-    border-bottom: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 10px 14px;
-    z-index: 12;
-    box-shadow: 0 10px 30px rgba(0,0,0,0.7);
-    transition: opacity 0.3s ease, transform 0.3s ease;
-    pointer-events: none;
-  }
-  #radioBanner.hidden { opacity: 0; transform: translate(-50%, 16px); }
-  .radio-tag { font-size: 9.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--cyan); text-transform: uppercase; margin-bottom: 2px; }
-  .radio-msg { font-size: 12.5px; line-height: 1.35; color: #eef5ff; }
-
-  /* Admin Control Panel ("Пульт Руководителя") */
-  #adminDrawer {
-    position: fixed;
-    top: 68px; right: 12px;
-    width: min(380px, calc(100vw - 24px));
-    max-height: calc(100vh - 84px);
-    overflow-y: auto;
-    background: rgba(9, 13, 23, 0.97);
-    border: 1px solid var(--cyan);
-    border-radius: 14px;
-    padding: 14px;
-    z-index: 25;
-    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.85), 0 0 24px rgba(0, 240, 255, 0.2);
-    backdrop-filter: blur(14px);
-    display: none;
-  }
-  #adminDrawer.open { display: block; }
-  .admin-title {
-    display: flex; justify-content: space-between; align-items: center;
-    border-bottom: 1px solid rgba(255,255,255,0.1);
-    padding-bottom: 8px; margin-bottom: 10px;
-  }
-  .admin-title h2 { font-size: 14px; letter-spacing: 0.8px; color: var(--cyan); text-transform: uppercase; }
-  .admin-tabs { display: flex; gap: 6px; margin-bottom: 12px; }
-  .tab-btn {
-    flex: 1; padding: 7px 6px; font-size: 11px; font-weight: 700;
-    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12);
-    color: var(--muted); border-radius: 8px; cursor: pointer;
-  }
-  .tab-btn.active { background: rgba(0,240,255,0.16); border-color: var(--cyan); color: #fff; }
-  .tab-pane { display: none; flex-direction: column; gap: 10px; }
-  .tab-pane.active { display: flex; }
-
-  .ctrl-group { display: flex; flex-direction: column; gap: 4px; }
-  .ctrl-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
-  .ctrl-row span.val { color: var(--cyan); font-weight: 700; font-variant-numeric: tabular-nums; }
-  input[type="range"] { width: 100%; accent-color: var(--cyan); cursor: pointer; }
-  input[type="text"], input[type="number"], textarea {
-    width: 100%; background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.16); border-radius: 8px;
-    padding: 7px 10px; color: #fff; font-size: 12.5px; font-family: inherit;
-  }
-  .toggle-line {
-    display: flex; justify-content: space-between; align-items: center;
-    background: rgba(255,255,255,0.04); padding: 8px 10px; border-radius: 8px; font-size: 12px;
-  }
-  .toggle-line input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--cyan); cursor: pointer; }
-  .swatches { display: flex; gap: 8px; }
-  .swatch {
-    width: 28px; height: 28px; border-radius: 50%; cursor: pointer;
-    border: 2px solid transparent; transition: transform 0.15s;
-  }
-  .swatch.active { border-color: #fff; transform: scale(1.15); }
-  .event-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .event-grid .btn { justify-content: center; font-size: 11px; padding: 8px 6px; text-align: center; }
-
-  /* Center Modals */
-  .overlay-modal {
-    position: fixed; inset: 0;
-    background: rgba(5, 8, 16, 0.86);
-    backdrop-filter: blur(8px);
+  #titleScreen.hidden { opacity: 0; pointer-events: none; }
+  .title-emblem {
+    width: 88px; height: 88px; margin-bottom: 18px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(76, 201, 240, 0.45);
+    box-shadow: 0 0 36px rgba(76, 201, 240, 0.2), inset 0 0 24px rgba(232, 168, 56, 0.18);
     display: flex; align-items: center; justify-content: center;
-    z-index: 30; padding: 12px;
-    overflow-y: auto;
+    font-size: 38px;
+    animation: pulseGlow 3.5s ease-in-out infinite;
   }
-  .overlay-modal.hidden { display: none; }
-  .modal-box {
-    width: min(540px, 96vw);
-    max-height: 92vh;
-    overflow-y: auto;
-    background: #0c1220;
-    border: 1px solid var(--cyan);
-    border-radius: 16px;
-    padding: 18px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.85), 0 0 30px rgba(0,240,255,0.18);
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 24px rgba(76, 201, 240, 0.2), inset 0 0 18px rgba(232, 168, 56, 0.15); transform: scale(1); }
+    50% { box-shadow: 0 0 42px rgba(76, 201, 240, 0.42), inset 0 0 28px rgba(232, 168, 56, 0.28); transform: scale(1.03); }
   }
-  .modal-box h1 {
-    font-size: 22px; font-weight: 900; letter-spacing: 1.2px;
-    background: linear-gradient(90deg, #fff, var(--cyan));
+  .game-title {
+    font-size: clamp(26px, 7vw, 38px);
+    font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(180deg, #ffffff 0%, #9ac7e8 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
     margin-bottom: 6px;
   }
-  .modal-sub { font-size: 12.5px; color: var(--muted); margin-bottom: 14px; line-height: 1.4; }
-  .mission-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
-  .mission-card {
-    background: rgba(255,255,255,0.04);
-    border: 1px solid rgba(255,255,255,0.12);
-    border-radius: 12px;
-    padding: 10px 12px;
-    cursor: pointer;
-    transition: all 0.15s;
-    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  .game-subtitle {
+    font-size: 12px; letter-spacing: 2.2px; text-transform: uppercase;
+    color: var(--amber); margin-bottom: 18px; font-weight: 700;
   }
-  .mission-card:hover, .mission-card:active { border-color: var(--cyan); background: rgba(0,240,255,0.1); }
-  .mission-card h3 { font-size: 13.5px; color: #fff; margin-bottom: 2px; }
-  .mission-card p { font-size: 11.5px; color: var(--muted); }
-  .mission-badge {
-    font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 99px;
-    background: rgba(0,240,255,0.14); color: var(--cyan); white-space: nowrap;
+  .title-desc {
+    max-width: 380px; font-size: 13.5px; line-height: 1.55; color: var(--muted);
+    margin-bottom: 26px;
   }
-  .controls-hint {
-    display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted);
-    border-top: 1px solid rgba(255,255,255,0.08); padding-top: 10px;
+  .title-btns { display: flex; flex-direction: column; gap: 10px; width: min(280px, 85vw); }
+  .btn-main {
+    padding: 13px 18px; border-radius: 12px; border: 1px solid var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.22), rgba(232,168,56,0.08));
+    color: #fff; font-size: 14px; font-weight: 800; letter-spacing: 1px;
+    cursor: pointer; transition: all 0.2s;
   }
-  .kbd {
-    background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
-    border-radius: 5px; padding: 1px 6px; color: #fff; font-weight: 700;
+  .btn-main:active { transform: scale(0.97); background: var(--amber); color: #070a10; }
+  .btn-sec {
+    padding: 11px 16px; border-radius: 12px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--text);
+    font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .btn-sec:active { background: rgba(76,201,240,0.14); }
+  .audio-note { margin-top: 18px; font-size: 11px; color: var(--muted); opacity: 0.8; }
+
+  /* Top HUD */
+  .topbar {
+    flex-shrink: 0;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: linear-gradient(180deg, rgba(7,10,16,0.98) 0%, rgba(13,19,32,0.92) 100%);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    z-index: 20;
+  }
+  .top-left { display: flex; flex-direction: column; min-width: 0; }
+  .top-chapter { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--amber); font-weight: 800; }
+  .top-loc { font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .clock-pill {
+    font-size: 11.5px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 5px 8px; border-radius: 8px;
+    background: rgba(76,201,240,0.1); border: 1px solid rgba(76,201,240,0.3);
+    color: var(--cyan);
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; position: relative;
+  }
+  .icon-btn.active { border-color: var(--cyan); background: rgba(76,201,240,0.16); color: var(--cyan); }
+  .icon-btn.off { opacity: 0.5; }
+  .badge-dot {
+    position: absolute; top: -4px; right: -4px;
+    min-width: 16px; height: 16px; padding: 0 4px;
+    border-radius: 99px; background: var(--crimson); color: #fff;
+    font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center;
   }
 
-  /* Multi-touch Controls for Mobile/Tablet */
-  .touch-controls {
-    position: fixed;
-    bottom: max(14px, env(safe-area-inset-bottom));
-    left: max(14px, env(safe-area-inset-left));
-    right: max(14px, env(safe-area-inset-right));
-    display: none;
-    justify-content: space-between;
-    z-index: 15;
-    pointer-events: none;
+  /* Main Scene Viewport */
+  .viewport {
+    position: relative; flex: 1; min-height: 0; overflow: hidden;
+    background: #06090f;
   }
-  @media (pointer: coarse), (max-width: 900px) {
-    .touch-controls { display: flex; }
+  #sceneCanvas { display: block; width: 100%; height: 100%; }
+
+  /* Hotspots overlay */
+  #hotspotLayer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 8;
   }
-  .touch-group { display: flex; gap: 10px; pointer-events: auto; }
-  .touch-btn {
-    width: 62px; height: 62px; border-radius: 16px;
-    background: rgba(12, 18, 32, 0.82); border: 1.5px solid var(--cyan);
-    color: var(--cyan); font-size: 22px; font-weight: 900;
+  .hotspot {
+    position: absolute; transform: translate(-50%, -50%);
+    pointer-events: auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: transform 0.15s;
+  }
+  .hotspot:active { transform: translate(-50%, -50%) scale(0.92); }
+  .hs-ring {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(10, 16, 28, 0.72);
+    border: 2px solid var(--amber);
+    box-shadow: 0 0 18px rgba(232, 168, 56, 0.45);
     display: flex; align-items: center; justify-content: center;
-    touch-action: none;
-    box-shadow: 0 4px 16px rgba(0,0,0,0.6);
+    font-size: 19px;
+    animation: hsPulse 2.4s ease-in-out infinite;
   }
-  .touch-btn.pressed { background: var(--cyan); color: #050811; transform: scale(0.95); }
-  .touch-btn.nitro-btn { border-color: var(--gold); color: var(--gold); }
-  .touch-btn.nitro-btn.pressed { background: var(--gold); color: #050811; }
+  .hotspot.mystic .hs-ring {
+    border-color: var(--cyan);
+    box-shadow: 0 0 20px rgba(76, 201, 240, 0.55);
+  }
+  .hotspot.done .hs-ring {
+    border-color: var(--green);
+    box-shadow: 0 0 12px rgba(46, 196, 182, 0.35);
+    animation: none;
+  }
+  @keyframes hsPulse {
+    0%, 100% { transform: scale(1); opacity: 0.92; }
+    50% { transform: scale(1.09); opacity: 1; }
+  }
+  .hs-label {
+    font-size: 10.5px; font-weight: 700; color: #fff;
+    background: rgba(7, 10, 16, 0.86); border: 1px solid rgba(255,255,255,0.16);
+    padding: 2px 7px; border-radius: 6px; white-space: nowrap;
+    text-shadow: 0 1px 3px #000;
+  }
 
-  @media (max-width: 600px) {
-    .stat-box { min-width: 48px; }
-    .stat-val { font-size: 13.5px; }
-    .bars { min-width: 95px; }
-    .contract-progress-wrap { top: 68px; }
+  /* Objective Pill */
+  .obj-bar {
+    position: absolute; top: 8px; left: 10px; right: 10px; z-index: 9;
+    pointer-events: none; display: flex; justify-content: center;
   }
+  .obj-pill {
+    background: rgba(7, 10, 16, 0.84);
+    border: 1px solid rgba(232, 168, 56, 0.35);
+    border-radius: 99px; padding: 5px 12px;
+    font-size: 11px; color: #f3e5c8;
+    max-width: 96%; text-align: center;
+    backdrop-filter: blur(6px);
+  }
+  .obj-pill strong { color: var(--amber); }
+
+  /* Dialogue Box */
+  .dialogue-wrap {
+    flex-shrink: 0;
+    background: linear-gradient(180deg, rgba(11,17,28,0.97) 0%, #070a10 100%);
+    border-top: 1px solid var(--border);
+    padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+    z-index: 15;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .dlg-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .speaker-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.7px; text-transform: uppercase;
+    color: var(--amber);
+  }
+  .speaker-tag.cyan { color: var(--cyan); }
+  .speaker-tag.crimson { color: var(--crimson); }
+  .speaker-tag.green { color: var(--green); }
+  .dlg-text {
+    font-size: 13.5px; line-height: 1.48; color: #ebf2fc;
+    min-height: 54px; max-height: 108px; overflow-y: auto;
+  }
+  .dlg-actions {
+    display: flex; gap: 6px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  }
+  .nav-tabs { display: flex; gap: 6px; flex: 1; }
+  .tab-action {
+    flex: 1; padding: 9px 6px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    color: var(--text); font-size: 11.5px; font-weight: 700;
+    cursor: pointer; text-align: center; white-space: nowrap;
+    position: relative;
+  }
+  .tab-action:active { transform: scale(0.97); }
+  .tab-action.amber { border-color: rgba(232,168,56,0.55); background: rgba(232,168,56,0.14); color: #ffd68a; }
+  .tab-action.cyan { border-color: rgba(76,201,240,0.55); background: rgba(76,201,240,0.14); color: #a7e8ff; }
+  .tab-action.crimson { border-color: rgba(230,57,70,0.7); background: rgba(230,57,70,0.2); color: #ff9ca4; }
+  .tab-action.pulse { animation: btnPulse 1.8s infinite; }
+  @keyframes btnPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(232,168,56,0.45); }
+    50% { box-shadow: 0 0 0 6px rgba(232,168,56,0); }
+  }
+
+  /* Modal System */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 40;
+    background: rgba(4, 7, 12, 0.88); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(440px, 100%);
+    max-height: 90vh;
+    background: var(--bg2);
+    border: 1px solid rgba(130, 165, 210, 0.32);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    box-shadow: 0 20px 55px rgba(0,0,0,0.85);
+  }
+  .modal-head {
+    padding: 12px 14px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 14px; font-weight: 800; letter-spacing: 0.6px; color: var(--amber); text-transform: uppercase; }
+  .close-x {
+    width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer;
+  }
+  .modal-body {
+    padding: 14px; overflow-y: auto; flex: 1;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+
+  /* Puzzle: Frost Mirror */
+  .puzzle-canvas-wrap {
+    position: relative; width: 100%; aspect-ratio: 4 / 3;
+    border-radius: 12px; overflow: hidden;
+    border: 2px solid rgba(76, 201, 240, 0.45);
+    background: #060b14;
+    touch-action: none;
+  }
+  .puzzle-canvas-wrap canvas { width: 100%; height: 100%; display: block; touch-action: none; }
+  .puzzle-hint { font-size: 12px; color: var(--muted); line-height: 1.45; text-align: center; }
+
+  /* Puzzle: Radio Tuner */
+  .radio-panel {
+    background: #0a0f18; border: 1px solid rgba(232,168,56,0.35);
+    border-radius: 14px; padding: 16px;
+    display: flex; flex-direction: column; gap: 12px; align-items: center;
+  }
+  .freq-display {
+    font-size: 32px; font-weight: 900; font-variant-numeric: tabular-nums;
+    color: var(--amber); text-shadow: 0 0 16px rgba(232,168,56,0.5);
+    letter-spacing: 2px;
+  }
+  .signal-bars { display: flex; gap: 4px; height: 22px; align-items: flex-end; }
+  .s-bar { width: 8px; background: rgba(255,255,255,0.12); border-radius: 2px; transition: background 0.15s; }
+  .s-bar.lit { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .radio-slider { width: 100%; accent-color: var(--amber); height: 32px; }
+  .radio-transcript {
+    width: 100%; min-height: 62px; padding: 10px; border-radius: 10px;
+    background: rgba(0,0,0,0.45); border: 1px solid var(--border);
+    font-size: 12.5px; line-height: 1.45; color: #bfe8ff; text-align: center;
+  }
+
+  /* Puzzle: Alice's Smartphone */
+  .phone-frame {
+    background: #080c14; border: 2px solid #2b3a55; border-radius: 22px;
+    padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  }
+  .phone-status {
+    display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);
+    padding: 0 4px;
+  }
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
+  .pin-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid var(--cyan); background: transparent;
+    transition: all 0.15s;
+  }
+  .pin-dot.filled { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .pin-dot.err { border-color: var(--crimson); background: var(--crimson); }
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
+  .pin-key {
+    height: 48px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06); color: #fff; font-size: 19px; font-weight: 700;
+    cursor: pointer;
+  }
+  .pin-key:active { background: rgba(76,201,240,0.28); }
+  .phone-tabs { display: flex; gap: 6px; }
+  .phone-tab {
+    flex: 1; padding: 8px 4px; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .phone-tab.active { border-color: var(--cyan); color: #fff; background: rgba(76,201,240,0.15); }
+  .chat-bubble {
+    padding: 9px 11px; border-radius: 12px; font-size: 12.5px; line-height: 1.4; max-width: 88%;
+  }
+  .chat-in { background: rgba(255,255,255,0.08); align-self: flex-start; border-bottom-left-radius: 3px; }
+  .chat-out { background: rgba(76,201,240,0.18); border: 1px solid rgba(76,201,240,0.3); align-self: flex-end; border-bottom-right-radius: 3px; }
+  .chat-time { display: block; font-size: 9.5px; color: var(--muted); margin-top: 3px; text-align: right; }
+  .voice-player {
+    background: rgba(230,57,70,0.08); border: 1px solid rgba(230,57,70,0.35);
+    border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .wave-bars { display: flex; align-items: center; justify-content: center; gap: 3px; height: 36px; }
+  .w-bar { width: 4px; height: 8px; background: var(--cyan); border-radius: 3px; transition: height 0.1s; }
+
+  /* Evidence Board */
+  .clue-grid { display: flex; flex-direction: column; gap: 8px; }
+  .clue-item {
+    padding: 10px 12px; border-radius: 11px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+    cursor: pointer; transition: all 0.15s;
+    display: flex; gap: 10px; align-items: flex-start;
+  }
+  .clue-item.selected {
+    border-color: var(--amber); background: rgba(232,168,56,0.15);
+    box-shadow: 0 0 14px rgba(232,168,56,0.22);
+  }
+  .clue-item.deduction {
+    border-color: rgba(76,201,240,0.45); background: rgba(76,201,240,0.08);
+  }
+  .clue-ico { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
+  .clue-title { font-size: 12.5px; font-weight: 800; color: #fff; margin-bottom: 2px; }
+  .clue-desc { font-size: 11.5px; color: var(--muted); line-height: 1.38; }
+  .deduce-bar {
+    position: sticky; bottom: 0; background: var(--bg2);
+    padding-top: 8px; border-top: 1px solid var(--border);
+    display: flex; gap: 8px;
+  }
+
+  /* Interrogation View */
+  #interrogationOverlay {
+    position: absolute; inset: 0; z-index: 12;
+    background: radial-gradient(circle at 50% 30%, #1c1528 0%, #070a10 80%);
+    display: none; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 44px 14px 12px;
+  }
+  #interrogationOverlay.open { display: flex; }
+  .trust-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(0,0,0,0.55); border: 1px solid rgba(230,57,70,0.35);
+    padding: 5px 12px; border-radius: 99px; font-size: 11.5px; font-weight: 700;
+  }
+  .portrait-box {
+    width: min(220px, 52vw); aspect-ratio: 1 / 1;
+    border-radius: 18px; border: 1.5px solid rgba(232,168,56,0.4);
+    background: radial-gradient(circle at 50% 35%, #232d42, #090d16);
+    overflow: hidden; position: relative;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.75);
+  }
+  .statement-card {
+    width: 100%; max-width: 440px;
+    background: rgba(14, 20, 34, 0.94);
+    border: 1px solid rgba(230,57,70,0.45);
+    border-left: 4px solid var(--crimson);
+    border-radius: 12px; padding: 12px;
+  }
+  .stmt-step { font-size: 10px; font-weight: 800; color: var(--crimson); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+  .stmt-quote { font-size: 14px; line-height: 1.45; color: #fff; font-style: italic; }
+
+  /* Flash FX */
+  #fxFlash {
+    position: fixed; inset: 0; z-index: 60; pointer-events: none;
+    opacity: 0; transition: opacity 0.25s ease;
+  }
+  .toast {
+    position: fixed; top: 60px; left: 50%; transform: translateX(-50%);
+    z-index: 55; background: rgba(12, 20, 34, 0.96);
+    border: 1px solid var(--cyan); color: #fff;
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.7);
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    text-align: center; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Choice cards */
+  .choice-card {
+    padding: 12px; border-radius: 12px;
+    border: 1px solid rgba(232,168,56,0.45);
+    background: rgba(232,168,56,0.08);
+    cursor: pointer; text-align: left;
+  }
+  .choice-card:active { background: rgba(232,168,56,0.22); }
+  .choice-card h4 { font-size: 13.5px; color: var(--amber); margin-bottom: 4px; }
+  .choice-card p { font-size: 12px; color: var(--text); line-height: 1.4; }
 </style>
 </head>
 <body>
+<div id="app">
+  <!-- Flash FX & Toast -->
+  <div id="fxFlash"></div>
+  <div id="toast" class="toast"></div>
 
-<canvas id="gameCanvas"></canvas>
-
-<!-- Top HUD -->
-<div class="hud-top">
-  <div class="hud-card hud-stats">
-    <div class="stat-box">
-      <span class="stat-label">Скорость</span>
-      <span class="stat-val cyan" id="hudSpeed">0 км/ч</span>
-    </div>
-    <div class="stat-box">
-      <span class="stat-label">Счёт</span>
-      <span class="stat-val gold" id="hudScore">0</span>
-    </div>
-    <div class="stat-box">
-      <span class="stat-label">Комбо</span>
-      <span class="stat-val pink" id="hudCombo">x1</span>
-    </div>
-    <div class="bars">
-      <div class="bar-row">
-        <span style="width:40px;color:#00ff88">БРОНЯ</span>
-        <div class="bar-track"><div class="bar-fill" id="hpFill"></div></div>
-      </div>
-      <div class="bar-row">
-        <span style="width:40px;color:#00f0ff">НИТРО</span>
-        <div class="bar-track"><div class="bar-fill" id="nitroFill"></div></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="hud-card hud-actions">
-    <button class="btn" id="btnAudio" title="Звук">🔊</button>
-    <button class="btn" id="btnMissions">Миссии</button>
-    <button class="btn gold" id="btnAdmin">⚙️ Пульт</button>
-  </div>
-</div>
-
-<!-- Contract Distance Bar -->
-<div class="contract-progress-wrap" id="contractBar">
-  <div class="cp-header">
-    <span id="cpTitle">КОНТРАКТ: <strong>СЕКТОР ДОКОВ</strong></span>
-    <span id="cpDist">0 / 1500 м</span>
-  </div>
-  <div class="cp-track"><div class="cp-fill" id="cpFill"></div></div>
-</div>
-
-<!-- Radio Banner -->
-<div id="radioBanner" class="hidden">
-  <div class="radio-tag" id="radioSender">📡 ЦЕНТР СВЯЗИ // СЕКТОР-9</div>
-  <div class="radio-msg" id="radioText">Канал защищён. Доставь груз до рассвета.</div>
-</div>
-
-<!-- Admin Control Panel ("Пульт Руководителя") -->
-<aside id="adminDrawer">
-  <div class="admin-title">
-    <h2>⚙️ Пульт Руководителя</h2>
-    <button class="btn pink" style="padding:4px 10px;font-size:12px" id="btnCloseAdmin">✕</button>
-  </div>
-
-  <div class="admin-tabs">
-    <button class="tab-btn active" data-tab="tabPhysics">Физика</button>
-    <button class="tab-btn" data-tab="tabWorld">Мир и События</button>
-    <button class="tab-btn" data-tab="tabQuest">Свой Контракт</button>
-  </div>
-
-  <!-- Tab 1: Physics -->
-  <div class="tab-pane active" id="tabPhysics">
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Макс. скорость болида</span><span class="val" id="valMaxSpeed">320 км/ч</span></div>
-      <input type="range" id="rngMaxSpeed" min="180" max="600" step="10" value="320">
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Чувствительность руля</span><span class="val" id="valHandling">100%</span></div>
-      <input type="range" id="rngHandling" min="50" max="200" step="5" value="100">
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Плотность трафика</span><span class="val" id="valTraffic">45%</span></div>
-      <input type="range" id="rngTraffic" min="0" max="100" step="5" value="45">
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Агрессия перехватчиков</span><span class="val" id="valPolice">30%</span></div>
-      <input type="range" id="rngPolice" min="0" max="100" step="5" value="30">
-    </div>
-    <label class="toggle-line">
-      <span>🛡️ Режим бессмертия (God Mode)</span>
-      <input type="checkbox" id="chkGodMode">
-    </label>
-    <label class="toggle-line">
-      <span>⚡ Бесконечное нитро</span>
-      <input type="checkbox" id="chkInfNitro">
-    </label>
-    <label class="toggle-line">
-      <span>🧲 Магнит бонусов</span>
-      <input type="checkbox" id="chkMagnet">
-    </label>
-    <label class="toggle-line">
-      <span>⏸️ Пауза при открытом пульте</span>
-      <input type="checkbox" id="chkPauseAdmin">
-    </label>
-  </div>
-
-  <!-- Tab 2: World & Live Events -->
-  <div class="tab-pane" id="tabWorld">
-    <label class="toggle-line">
-      <span>🌧️ Ночной ливень и мокрый асфальт</span>
-      <input type="checkbox" id="chkRain">
-    </label>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Цвет неона и корпуса болида</span></div>
-      <div class="swatches" id="colorSwatches">
-        <div class="swatch active" data-color="#00f0ff" style="background:#00f0ff"></div>
-        <div class="swatch" data-color="#ff2a85" style="background:#ff2a85"></div>
-        <div class="swatch" data-color="#00ff88" style="background:#00ff88"></div>
-        <div class="swatch" data-color="#ffcc00" style="background:#ffcc00"></div>
-        <div class="swatch" data-color="#b84dff" style="background:#b84dff"></div>
-      </div>
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Мгновенные события на трассе</span></div>
-      <div class="event-grid">
-        <button class="btn pink" id="evPoliceWave">🚨 Волна полиции</button>
-        <button class="btn green" id="evDropLoot">📦 Сброс бонусов</button>
-        <button class="btn" id="evEmpBlast">💥 ЭМИ-разряд</button>
-        <button class="btn gold" id="evFullRepair">❤️ Полный ремонт</button>
-      </div>
-    </div>
-    <div style="display:flex;gap:8px;margin-top:4px">
-      <button class="btn green" style="flex:1;justify-content:center" id="btnSaveCfg">💾 Сохранить</button>
-      <button class="btn" style="flex:1;justify-content:center" id="btnResetCfg">↺ Сброс</button>
-    </div>
-  </div>
-
-  <!-- Tab 3: Custom Contract Builder -->
-  <div class="tab-pane" id="tabQuest">
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Название контракта</span></div>
-      <input type="text" id="custTitle" value="СЕКРЕТНЫЙ ГРУЗ ОМЕГА">
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Радиосообщение на старте</span></div>
-      <textarea id="custBrief" rows="2">Корпорация перекрыла трассу. Прорвись через кордон на максимальной скорости!</textarea>
-    </div>
-    <div class="ctrl-group">
-      <div class="ctrl-row"><span>Дистанция финиша (метры)</span></div>
-      <input type="number" id="custDist" min="500" max="20000" step="250" value="3000">
-    </div>
-    <button class="btn gold" style="justify-content:center;width:100%" id="btnLaunchCustom">🚀 Запустить свой контракт</button>
-  </div>
-</aside>
-
-<!-- Start / Mission Selection Modal -->
-<div class="overlay-modal" id="mainModal">
-  <div class="modal-box">
-    <h1 id="modalTitle">НОЧНОЙ КУРЬЕР: СЕКТОР-9</h1>
-    <p class="modal-sub" id="modalDesc">
-      Нелегальные ночные перевозки по неоновой магистрали мегаполиса. Обгоняй трафик вплотную для заряда нитро, уходи от перехватчиков и управляй законами трассы через <strong>Пульт Руководителя</strong>.
+  <!-- Title Screen -->
+  <div id="titleScreen">
+    <div class="title-emblem">🌒</div>
+    <div class="game-title">СЛЕД В ТИШИНЕ</div>
+    <div class="game-subtitle">Мистический детектив • Глава I</div>
+    <p class="title-desc">
+      21:14. Дочь присылает странное СМС и исчезает. В её комнате зеркало покрыто инеем изнутри, а диктофон хранит запись из завтрашнего дня. У тебя есть одна ночь, чтобы отличить правду от отражения.
     </p>
-    <div class="mission-list" id="missionList"></div>
-    <div class="controls-hint">
-      <span><span class="kbd">W A S D</span> / <span class="kbd">↑ ← ↓ →</span> Управление</span>
-      <span><span class="kbd">Space</span> / <span class="kbd">⚡</span> Нитро</span>
-      <span><span class="kbd">Tab</span> / <span class="kbd">⚙️ Пульт</span> Настройки</span>
+    <div class="title-btns">
+      <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
+      <button class="btn-main" id="btnNewGame">НАЧАТЬ ГЛАВУ I</button>
+      <button class="btn-sec" id="btnTitleVoice">🗣️ Озвучка диалогов: ВКЛ</button>
     </div>
+    <div class="audio-note">Рекомендуется включить звук или надеть наушники</div>
   </div>
-</div>
 
-<!-- Multi-Touch Controls for Mobile/Tablet -->
-<div class="touch-controls">
-  <div class="touch-group">
-    <button class="touch-btn" id="tLeft">◀</button>
-    <button class="touch-btn" id="tRight">▶</button>
-  </div>
-  <div class="touch-group">
-    <button class="touch-btn" id="tBrake">▼</button>
-    <button class="touch-btn" id="tGas">▲</button>
-    <button class="touch-btn nitro-btn" id="tNitro">⚡</button>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="top-left">
+      <span class="top-chapter">ГЛАВА I • КОМНАТА БЕЗ ОТРАЖЕНИЯ</span>
+      <span class="top-loc" id="topLoc">Комната Алисы</span>
+    </div>
+    <div class="top-right">
+      <div class="clock-pill" id="clockPill">21:30</div>
+      <button class="icon-btn active" id="btnMusic" title="Музыка">🎵</button>
+      <button class="icon-btn active" id="btnVoice" title="Озвучка">🗣️</button>
+    </div>
+  </header>
+
+  <!-- Main Viewport -->
+  <main class="viewport">
+    <canvas id="sceneCanvas"></canvas>
+    <div class="obj-bar"><div class="obj-pill" id="objPill"><strong>Цель:</strong> Осмотри комнату Алисы и найди зацепки</div></div>
+    <div id="hotspotLayer"></div>
+
+    <!-- Interrogation Overlay -->
+    <div id="interrogationOverlay">
+      <div class="trust-bar" id="trustBar">ДОПРОС КАТИ • ТЕРПЕНИЕ: ❤️❤️❤️</div>
+      <div class="portrait-box" id="katyaPortraitBox"></div>
+      <div class="statement-card">
+        <div class="stmt-step" id="stmtStep">ПОКАЗАНИЕ 1 ИЗ 3</div>
+        <div class="stmt-quote" id="stmtQuote">«...»</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Dialogue & Bottom Action Bar -->
+  <section class="dialogue-wrap">
+    <div class="dlg-header">
+      <div class="speaker-tag" id="speakerTag">АВТОР</div>
+      <span style="font-size:10.5px;color:var(--muted)" id="clueCounter">Улик: 1/8</span>
+    </div>
+    <div class="dlg-text" id="dlgText">Дождь барабанит по стеклу. В квартире подозрительно тихо...</div>
+    <div class="dlg-actions">
+      <div class="nav-tabs" id="navTabs">
+        <button class="tab-action amber" id="btnBoard">🧩 Доска улик <span id="boardBadge"></span></button>
+        <button class="tab-action cyan" id="btnPhoneOpen">📱 Смартфон</button>
+        <button class="tab-action crimson" id="btnKatyaCall" style="display:none">🚪 К Кате</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Universal Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">ОСМОТР</h3>
+        <button class="close-x" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
   </div>
 </div>
 
 <script>
 (() => {
-  const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
+  'use strict';
+  if (!CanvasRenderingContext2D.prototype.roundRect) {
+    CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h, r) {
+      r = Math.min(r, w / 2, h / 2);
+      this.beginPath();
+      this.moveTo(x + r, y);
+      this.arcTo(x + w, y, x + w, y + h, r);
+      this.arcTo(x + w, y + h, x, y + h, r);
+      this.arcTo(x, y + h, x, y, r);
+      this.arcTo(x, y, x + w, y, r);
+      this.closePath();
+      return this;
+    };
+  }
 
-  // --- Audio Synthesizer (100% Offline Web Audio API) ---
-  class SoundEngine {
+  // =========================================================================
+  // 1. AUDIO & VOICE ENGINE (Adaptive Web Audio Soundtrack + Android TTS)
+  // =========================================================================
+  class AudioManager {
     constructor() {
       this.ctx = null;
-      this.muted = false;
-      this.engineOsc = null;
-      this.engineGain = null;
+      this.musicEnabled = true;
+      this.voiceEnabled = true;
+      this.mode = 'room'; // 'room' | 'mystic' | 'interrogation'
+      this.rainNode = null;
+      this.rainGain = null;
+      this.droneOsc = null;
+      this.droneGain = null;
+      this.seqTimer = null;
+      this.stepIdx = 0;
+      this.radioNoise = null;
+      this.radioGain = null;
     }
+
     init() {
-      if (this.ctx) return;
-      const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.engineOsc = this.ctx.createOscillator();
-      this.engineGain = this.ctx.createGain();
-      this.engineOsc.type = 'sawtooth';
-      this.engineOsc.frequency.value = 55;
-      this.engineGain.gain.value = 0.0;
-
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = 220;
-
-      this.engineOsc.connect(filter);
-      filter.connect(this.engineGain);
-      this.engineGain.connect(this.ctx.destination);
-      this.engineOsc.start();
-    }
-    updateEngine(speedRatio, nitroActive, active) {
-      if (!this.ctx || !this.engineGain) return;
-      if (this.muted || !active) {
-        this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.08);
+      if (this.ctx) {
+        if (this.ctx.state === 'suspended') this.ctx.resume();
         return;
       }
-      const freq = 48 + speedRatio * 95 + (nitroActive ? 35 : 0);
-      this.engineOsc.frequency.setTargetAtTime(freq, this.ctx.currentTime, 0.05);
-      this.engineGain.gain.setTargetAtTime(0.045 + speedRatio * 0.03, this.ctx.currentTime, 0.08);
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+
+      // Continuous Rain Noise Buffer
+      const bufSize = this.ctx.sampleRate * 2;
+      const noiseBuf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+      const data = noiseBuf.getChannelData(0);
+      for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+
+      const rainSrc = this.ctx.createBufferSource();
+      rainSrc.buffer = noiseBuf;
+      rainSrc.loop = true;
+
+      const rainFilter = this.ctx.createBiquadFilter();
+      rainFilter.type = 'bandpass';
+      rainFilter.frequency.value = 950;
+      rainFilter.Q.value = 0.7;
+
+      this.rainGain = this.ctx.createGain();
+      this.rainGain.gain.value = this.musicEnabled ? 0.032 : 0;
+
+      rainSrc.connect(rainFilter);
+      rainFilter.connect(this.rainGain);
+      this.rainGain.connect(this.ctx.destination);
+      rainSrc.start();
+      this.rainNode = rainSrc;
+
+      // Deep Atmospheric Drone
+      this.droneOsc = this.ctx.createOscillator();
+      this.droneOsc.type = 'triangle';
+      this.droneOsc.frequency.value = 55; // A1
+      const droneFilter = this.ctx.createBiquadFilter();
+      droneFilter.type = 'lowpass';
+      droneFilter.frequency.value = 140;
+      this.droneGain = this.ctx.createGain();
+      this.droneGain.gain.value = this.musicEnabled ? 0.045 : 0;
+      this.droneOsc.connect(droneFilter);
+      droneFilter.connect(this.droneGain);
+      this.droneGain.connect(this.ctx.destination);
+      this.droneOsc.start();
+
+      // Sequencer for Dark Minor Piano / Heartbeat
+      this.seqTimer = setInterval(() => this.tickMusic(), 950);
     }
-    tone(freq, dur, type = 'sine', vol = 0.14, slideTo = null) {
-      if (this.muted) return;
-      this.init();
-      if (this.ctx.state === 'suspended') this.ctx.resume();
+
+    setMode(m) {
+      this.mode = m;
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      if (this.droneOsc) {
+        const freq = m === 'mystic' ? 49 : (m === 'interrogation' ? 61.74 : 55);
+        this.droneOsc.frequency.setTargetAtTime(freq, now, 0.5);
+      }
+      if (this.droneGain) {
+        const vol = !this.musicEnabled ? 0 : (m === 'mystic' ? 0.075 : 0.04);
+        this.droneGain.gain.setTargetAtTime(vol, now, 0.4);
+      }
+    }
+
+    toggleMusic() {
+      this.musicEnabled = !this.musicEnabled;
+      if (this.ctx) {
+        const now = this.ctx.currentTime;
+        if (this.rainGain) this.rainGain.gain.setTargetAtTime(this.musicEnabled ? 0.032 : 0, now, 0.2);
+        if (this.droneGain) this.droneGain.gain.setTargetAtTime(this.musicEnabled ? 0.045 : 0, now, 0.2);
+      }
+      return this.musicEnabled;
+    }
+
+    toggleVoice() {
+      this.voiceEnabled = !this.voiceEnabled;
+      if (!this.voiceEnabled) this.stopSpeak();
+      return this.voiceEnabled;
+    }
+
+    tickMusic() {
+      if (!this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
+      this.stepIdx++;
+      if (this.mode === 'interrogation') {
+        // Tense heartbeat pulse
+        this.playNote(58, 0.16, 'sine', 0.11);
+        setTimeout(() => { if (this.musicEnabled && this.mode === 'interrogation') this.playNote(52, 0.18, 'sine', 0.08); }, 210);
+        if (this.stepIdx % 4 === 0) this.playNote(233.08, 0.65, 'triangle', 0.03);
+      } else if (this.mode === 'mystic') {
+        // Eerie glass harmonics (A minor / Phrygian)
+        const notes = [440, 466.16, 523.25, 659.25, 329.63, 0, 587.33, 0];
+        const n = notes[this.stepIdx % notes.length];
+        if (n > 0) this.playNote(n, 1.8, 'sine', 0.035);
+      } else {
+        // Noir minor electric piano arpeggio
+        const notes = [220, 0, 261.63, 329.63, 0, 246.94, 196, 0, 174.61, 0, 220, 261.63];
+        const n = notes[this.stepIdx % notes.length];
+        if (n > 0) this.playNote(n, 1.5, 'triangle', 0.042);
+      }
+    }
+
+    playNote(freq, dur, type = 'sine', vol = 0.08) {
+      if (!this.ctx || !this.musicEnabled) return;
+      const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = type;
-      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-      if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + dur);
-      g.gain.setValueAtTime(vol, this.ctx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(g);
       g.connect(this.ctx.destination);
-      osc.start();
-      osc.stop(this.ctx.currentTime + dur);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
     }
-    nearMiss() { this.tone(620, 0.16, 'triangle', 0.14, 980); }
-    pickup() { this.tone(520, 0.22, 'sine', 0.16, 1040); }
-    crash() { this.tone(130, 0.35, 'sawtooth', 0.24, 32); }
-    emp() { this.tone(320, 0.55, 'sawtooth', 0.22, 40); }
-    win() {
-      this.tone(523, 0.15, 'triangle', 0.16);
-      setTimeout(() => this.tone(659, 0.15, 'triangle', 0.16), 130);
-      setTimeout(() => this.tone(784, 0.3, 'triangle', 0.18), 260);
+
+    sfx(kind) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const tone = (f1, f2, dur, type, vol) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = type;
+        o.frequency.setValueAtTime(f1, now);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + dur);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + dur + 0.02);
+      };
+      if (kind === 'click') tone(520, 320, 0.06, 'sine', 0.06);
+      else if (kind === 'clue') { tone(440, 660, 0.25, 'triangle', 0.12); setTimeout(() => tone(660, 880, 0.35, 'sine', 0.1), 120); }
+      else if (kind === 'mystic') { tone(190, 95, 0.9, 'sawtooth', 0.08); tone(740, 710, 1.1, 'sine', 0.05); }
+      else if (kind === 'pin') tone(880, 880, 0.05, 'sine', 0.07);
+      else if (kind === 'error') tone(170, 110, 0.28, 'sawtooth', 0.12);
+      else if (kind === 'unlock') { tone(523, 659, 0.15, 'triangle', 0.12); setTimeout(() => tone(784, 1046, 0.28, 'triangle', 0.13), 130); }
+      else if (kind === 'objection') {
+        tone(110, 42, 0.55, 'sawtooth', 0.22);
+        tone(440, 220, 0.4, 'square', 0.08);
+        this.vibrate(90);
+      }
+      else if (kind === 'bell') {
+        tone(220, 218, 2.2, 'sine', 0.14);
+        tone(441, 438, 1.8, 'triangle', 0.06);
+      }
+      else if (kind === 'wipe') tone(1200, 700, 0.05, 'sine', 0.025);
+    }
+
+    startRadioStatic(clarity = 0) {
+      this.init();
+      if (!this.ctx) return;
+      if (!this.radioNoise) {
+        const bufSize = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < bufSize; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource();
+        src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter();
+        flt.type = 'bandpass'; flt.frequency.value = 1800;
+        this.radioGain = this.ctx.createGain();
+        this.radioGain.gain.value = 0.05;
+        src.connect(flt); flt.connect(this.radioGain); this.radioGain.connect(this.ctx.destination);
+        src.start();
+        this.radioNoise = src;
+      }
+      if (this.radioGain) {
+        const vol = Math.max(0.008, (1 - clarity) * 0.07);
+        this.radioGain.gain.setTargetAtTime(vol, this.ctx.currentTime, 0.06);
+      }
+    }
+
+    stopRadioStatic() {
+      if (this.radioNoise) {
+        try { this.radioNoise.stop(); } catch (_) {}
+        this.radioNoise = null;
+        this.radioGain = null;
+      }
+    }
+
+    vibrate(ms) {
+      try {
+        if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms);
+        else if (navigator.vibrate) navigator.vibrate(ms);
+      } catch (_) {}
+    }
+
+    speak(text, character = 'narrator') {
+      if (!this.voiceEnabled || !text) return;
+      const clean = text.replace(/[«»*"']/g, '').trim();
+      const profiles = {
+        andrey:   { pitch: 0.78, rate: 0.98 },
+        katya:    { pitch: 1.24, rate: 1.06 },
+        alice:    { pitch: 1.32, rate: 0.84 },
+        narrator: { pitch: 0.92, rate: 1.00 }
+      };
+      const p = profiles[character] || profiles.narrator;
+
+      try {
+        if (window.AndroidNative && window.AndroidNative.speak) {
+          window.AndroidNative.speak(clean, p.pitch, p.rate);
+          return;
+        }
+      } catch (_) {}
+
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = 'ru-RU';
+          u.pitch = p.pitch;
+          u.rate = p.rate;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+
+    stopSpeak() {
+      try {
+        if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak();
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      } catch (_) {}
     }
   }
-  const sfx = new SoundEngine();
 
-  // --- Built-in Story Contracts ---
-  const MISSIONS = [
+  const audio = new AudioManager();
+
+  // =========================================================================
+  // 2. GAME DATA: CLUES, DEDUCTIONS, INTERROGATION
+  // =========================================================================
+  const CLUES_DB = {
+    sms_2114: {
+      id: 'sms_2114', icon: '💬', title: 'СМС в 21:14',
+      desc: '«Задержусь у Кати, не волнуйся.» — Сухое сообщение с точкой в конце и именем «Катя» вместо привычного «Катька».'
+    },
+    diary_note: {
+      id: 'diary_note', icon: '📓', title: 'Отпечаток в дневнике',
+      desc: 'Запись Алисы: «Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: 104.7».'
+    },
+    mirror_mark: {
+      id: 'mirror_mark', icon: '🪞', title: 'Иней на зеркале: 71:30',
+      desc: 'Стекло обледенело изнутри при +23°C. Под инеем — три перекрещённых полумесяца и зеркальные цифры «71:30» (обратно: 03:17).'
+    },
+    radio_whisper: {
+      id: 'radio_whisper', icon: '📻', title: 'Сигнал 104.7 МГц',
+      desc: 'Сквозь помехи слышен звон колокола старой башни на Причале-4 и шёпот Алисы: «Не смотри в воду...».'
+    },
+    photo_pier: {
+      id: 'photo_pier', icon: '📷', title: 'Фото у Причала-4',
+      desc: 'Снимок Алисы и Кати у заброшенного Причала-4. На запястье Кати видна чёрная метка из трёх полумесяцев.'
+    },
+    katya_chat: {
+      id: 'katya_chat', icon: '📱', title: 'Чат с Катей (20:40)',
+      desc: 'В 20:40 Катя писала Алисе: «Ты уже ушла? Не заходи в туман у четвёртого причала, он уже проснулся!».'
+    },
+    future_voice: {
+      id: 'future_voice', icon: '🎙️', title: 'Диктофон: Запись из будущего',
+      desc: 'Файл датирован завтрашним числом. Алиса шепчет: «Папа, он за стеклом. Часы на причале пробьют 03:17...».'
+    },
+    ritual_note: {
+      id: 'ritual_note', icon: '🕯️', title: 'Заметка «Хранитель Тени»',
+      desc: '«Тот, кто назвал своё имя в зеркале Причала, получает чёрную метку. До 03:17 его отражение можно вернуть».'
+    },
+    // Deductions (unlocked by pairing clues)
+    ded_fake_sms: {
+      id: 'ded_fake_sms', icon: '⚡', isDeduction: true, title: 'ВЫВОД: СМС — подделка',
+      desc: 'Алиса заранее предупредила в дневнике о точке в конце. СМС в 21:14 отправил кто-то (или что-то) другой, чтобы выиграть время.'
+    },
+    ded_rift_time: {
+      id: 'ded_rift_time', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Разлом в 03:17 на Причале-4',
+      desc: 'Зеркальное «71:30» и запись из будущего сходятся: в 03:17 на Причале-4 откроется окно, после которого Алису не вернуть.'
+    },
+    ded_katya_lies: {
+      id: 'ded_katya_lies', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Катя участница ритуала',
+      desc: 'Катя сама предупреждала Алису о тумане на Причале-4 в 20:40 и носит на запястье ту же чёрную метку из заметок.'
+    }
+  };
+
+  const DEDUCTION_RECIPES = [
+    { a: 'sms_2114', b: 'diary_note', result: 'ded_fake_sms', msg: 'СМС отправила не Алиса! Кто-то хотел, чтобы ты спокойно лёг спать.' },
+    { a: 'mirror_mark', b: 'future_voice', result: 'ded_rift_time', msg: 'Зеркальные цифры 71:30 — это 03:17! У нас время только до трёх семнадцати.' },
+    { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит ту же метку. Она точно знает, что там случилось!' }
+  ];
+
+  const INTERROGATION_STEPS = [
     {
-      id: 'docks',
-      title: 'Контракт 01: Сектор Доков',
-      desc: 'Доставь зашифрованный накопитель через вечерний трафик магистрали.',
-      badge: '1 500 м • Лёгкий',
-      targetDist: 1500,
-      traffic: 38,
-      police: 10,
-      rain: false,
-      brief: 'Связной ждёт на пирсе №9. Избегай столкновений и используй плотные обгоны для заряда нитро.'
+      stepTitle: 'ПОКАЗАНИЕ 1 ИЗ 3 • ВРЕМЯ ПРОПАЖИ',
+      quote: '«Андрей Сергеевич, я правда ничего не знаю! Мы с Алисой разошлись ещё в семь вечера у метро. Потом она пошла домой, а я даже не писала ей!»',
+      validIds: ['katya_chat', 'ded_katya_lies'],
+      katyaMood: 'calm',
+      hitReaction: 'Катя резко отшатывается, глядя на экран смартфона: «Откуда у вас её второй телефон?! Ладно... да, я писала ей в 20:40! Я пыталась её остановить!»',
+      missReaction: 'Катя пожимает плечами: «И при чём тут это? Это никак не доказывает, что я общалась с ней после семи...»'
     },
     {
-      id: 'intercept',
-      title: 'Контракт 02: Перехват',
-      desc: 'Патрульные перехватчики корпорации вышли на след. Уйди от тарана.',
-      badge: '2 500 м • Средний',
-      targetDist: 2500,
-      traffic: 50,
-      police: 48,
-      rain: false,
-      brief: 'Внимание! Перехватчики с мигалками будут пытаться подрезать тебя. Держи палец на кнопке нитро!'
+      stepTitle: 'ПОКАЗАНИЕ 2 ИЗ 3 • ЗАБРОШЕННЫЙ ПРИЧАЛ',
+      quote: '«Ну да, я слышала слухи про Причал-4, но я сама там никогда в жизни не была! Никаких ритуалов и меток — это всё городские страшилки!»',
+      validIds: ['photo_pier', 'ritual_note', 'ded_katya_lies'],
+      katyaMood: 'nervous',
+      hitReaction: 'Катя инстинктивно прижимает рукав кофты к груди. Из-под ткани проступает чёрный знак трёх полумесяцев: «Нет... вы не понимаете! Он сказал, что если мы проведём обряд, он исполнит желание. А потом забрал её отражение!»',
+      missReaction: 'Катя отводит глаза: «Вы меня запутываете! Покажите хоть что-то, что связывает меня с тем местом!»'
     },
     {
-      id: 'storm',
-      title: 'Контракт 03: Ночной Шторм',
-      desc: 'Проливной дождь, плотный поток и максимальная тревога в Секторе-9.',
-      badge: '3 500 м • Хардкор',
-      targetDist: 3500,
-      traffic: 65,
-      police: 70,
-      rain: true,
-      brief: 'Видимость падает, асфальт скользкий. Вся полиция сектора поднята по тревоге. Жми в пол!'
-    },
-    {
-      id: 'endless',
-      title: 'Свободный заезд: Бесконечная ночь',
-      desc: 'Без финишной черты. Набери максимум очков и экспериментируй с Пультом.',
-      badge: '∞ м • Аркада',
-      targetDist: 0,
-      traffic: 48,
-      police: 35,
-      rain: false,
-      brief: 'Свободный режим активирован. Открой Пульт Руководителя, чтобы менять законы трассы на лету.'
+      stepTitle: 'ПОКАЗАНИЕ 3 ИЗ 3 • ПОСЛЕДНИЙ ШАНС',
+      quote: '«Уже поздно, Андрей Сергеевич! Если он забрал её, мы ничего не сделаем... Давайте просто дождёмся утра и пойдём в полицию!»',
+      validIds: ['ded_rift_time', 'future_voice', 'mirror_mark', 'ritual_note'],
+      katyaMood: 'scared',
+      hitReaction: 'По щеке Кати катится слеза: «Три семнадцать... Значит, у нас ещё есть время! Пока часы на башне не пробили 03:17, зеркало на Причале-4 открыто. Только... у него есть одна слабость — серебряный оберег и частота 104.7...»',
+      missReaction: 'Катя трясёт головой: «Какой смысл идти в ночь?! Вы даже не знаете, сколько у нас времени и открыто ли ещё стекло!»'
     }
   ];
 
-  // --- Game Configuration (Controlled by Admin Panel) ---
-  const defaultConfig = {
-    maxSpeedKmh: 320,
-    handling: 1.0,
-    trafficDensity: 45,
-    policeRate: 30,
-    godMode: false,
-    infNitro: false,
-    magnet: false,
-    pauseOnAdmin: false,
-    rain: false,
-    carColor: '#00f0ff'
+  // =========================================================================
+  // 3. GAME STATE & PERSISTENCE
+  // =========================================================================
+  const SAVE_KEY = 'sled_v_tishine_ch1_v1';
+
+  const defaultState = {
+    started: false,
+    timeMin: 21 * 60 + 30, // 21:30
+    clues: ['sms_2114'],
+    solved: {
+      desk: false,
+      mirror: false,
+      radio: false,
+      phoneFound: false,
+      phoneUnlocked: false,
+      voicePlayed: false,
+      katyaArrived: false,
+      interrogationDone: false
+    },
+    interrogationIdx: 0,
+    trust: 3,
+    inInterrogation: false,
+    finalChoice: null
   };
 
-  let config = { ...defaultConfig };
-  try {
-    const saved = JSON.parse(localStorage.getItem('nc_sector9_cfg'));
-    if (saved) config = { ...defaultConfig, ...saved };
-  } catch (e) {}
+  let state = JSON.parse(JSON.stringify(defaultState));
 
-  // --- Runtime State ---
-  let W = 0, H = 0;
-  let roadLeft = 0, roadWidth = 0, laneWidth = 0;
-  const LANES = 4;
-
-  let state = {
-    running: false,
-    paused: false,
-    mission: MISSIONS[0],
-    distance: 0,
-    score: 0,
-    combo: 1,
-    comboTimer: 0,
-    roadOffset: 0,
-    shake: 0,
-    empWave: 0
-  };
-
-  const player = {
-    x: 0, y: 0,
-    w: 44, h: 82,
-    vx: 0,
-    speed: 0,
-    hp: 100,
-    nitro: 100,
-    nitroActive: false,
-    invuln: 0
-  };
-
-  let traffic = [];
-  let pickups = [];
-  let turboPads = [];
-  let particles = [];
-  let floatingTexts = [];
-  let raindrops = [];
-  let scenery = [];
-
-  const keys = {};
-
-  function resize() {
-    W = canvas.width = window.innerWidth;
-    H = canvas.height = window.innerHeight;
-    roadWidth = Math.min(460, W * 0.84);
-    roadLeft = (W - roadWidth) / 2;
-    laneWidth = roadWidth / LANES;
-    const playerY = H - (W < 900 ? 155 : 140);
-    if (!state.running) {
-      player.x = W / 2;
-      player.y = playerY;
-    } else {
-      player.x = Math.max(roadLeft + player.w * 0.6, Math.min(roadLeft + roadWidth - player.w * 0.6, player.x));
-      player.y = playerY;
-    }
-  }
-  window.addEventListener('resize', resize);
-  resize();
-
-  for (let i = 0; i < 130; i++) {
-    raindrops.push({ x: Math.random() * 2000, y: Math.random() * 1200, len: 12 + Math.random() * 16, spd: 650 + Math.random() * 400 });
-  }
-  for (let i = 0; i < 18; i++) {
-    scenery.push({
-      side: i % 2 === 0 ? -1 : 1,
-      y: i * 140,
-      h: 70 + Math.random() * 90,
-      w: 50 + Math.random() * 60,
-      neon: ['#00f0ff', '#ff2a85', '#ffcc00', '#00ff88'][i % 4]
-    });
+  function saveState() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (_) {}
   }
 
-  let radioTimeout = null;
-  function showRadio(text, sender = '📡 ЦЕНТР СВЯЗИ // СЕКТОР-9') {
-    const banner = document.getElementById('radioBanner');
-    document.getElementById('radioSender').textContent = sender;
-    document.getElementById('radioText').textContent = text;
-    banner.classList.remove('hidden');
-    clearTimeout(radioTimeout);
-    radioTimeout = setTimeout(() => banner.classList.add('hidden'), 5200);
-  }
-
-  function addFloatText(x, y, text, color = '#00f0ff') {
-    floatingTexts.push({ x, y, text, color, life: 1.0 });
-  }
-
-  function spawnParticles(x, y, color, count = 12, speed = 180) {
-    for (let i = 0; i < count; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const spd = (0.3 + Math.random() * 0.7) * speed;
-      particles.push({
-        x, y,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd,
-        life: 0.4 + Math.random() * 0.4,
-        maxLife: 0.8,
-        color,
-        size: 2 + Math.random() * 3.5
-      });
-    }
-  }
-
-  function renderMissionCards() {
-    const list = document.getElementById('missionList');
-    list.innerHTML = '';
-    MISSIONS.forEach(m => {
-      const div = document.createElement('div');
-      div.className = 'mission-card';
-      div.innerHTML = `
-        <div>
-          <h3>${m.title}</h3>
-          <p>${m.desc}</p>
-        </div>
-        <span class="mission-badge">${m.badge}</span>
-      `;
-      div.onclick = () => startMission(m);
-      list.appendChild(div);
-    });
-  }
-
-  function startMission(m) {
-    sfx.init();
-    if (sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume();
-
-    state.mission = m;
-    state.distance = 0;
-    state.score = 0;
-    state.combo = 1;
-    state.comboTimer = 0;
-    state.running = true;
-    state.paused = false;
-
-    if (!m.isCustom) {
-      config.trafficDensity = m.traffic;
-      config.policeRate = m.police;
-      config.rain = m.rain;
-      syncAdminUI();
-    }
-
-    player.x = W / 2;
-    player.y = H - (W < 900 ? 155 : 140);
-    player.vx = 0;
-    player.speed = 220;
-    player.hp = 100;
-    player.nitro = 100;
-    player.invuln = 1.5;
-
-    traffic = [];
-    pickups = [];
-    turboPads = [];
-    particles = [];
-    floatingTexts = [];
-
-    document.getElementById('mainModal').classList.add('hidden');
-    document.getElementById('cpTitle').innerHTML = `КОНТРАКТ: <strong>${m.title.toUpperCase()}</strong>`;
-    showRadio(m.brief);
-  }
-
-  function finishMission(victory) {
-    state.running = false;
-    sfx.updateEngine(0, false, false);
-    if (victory) sfx.win();
-
-    const modal = document.getElementById('mainModal');
-    document.getElementById('modalTitle').textContent = victory ? 'КОНТРАКТ ВЫПОЛНЕН!' : 'БОЛИД ВЫВЕДЕН ИЗ СТРОЯ';
-    document.getElementById('modalDesc').innerHTML = victory
-      ? `Груз доставлен! Итоговый счёт: <strong style="color:#ffcc00">${Math.floor(state.score)}</strong> очков. Выбери следующий контракт или настрой свой в Пульте Руководителя.`
-      : `Броня не выдержала перегрузок на дистанции <strong style="color:#00f0ff">${Math.floor(state.distance)} м</strong> (Счёт: <strong style="color:#ffcc00">${Math.floor(state.score)}</strong>). Попробуй снова или активируй поддержку в Пульте.`;
-    renderMissionCards();
-    modal.classList.remove('hidden');
-  }
-
-  function getLaneX(lane) {
-    return roadLeft + laneWidth * (lane + 0.5);
-  }
-
-  function spawnTrafficCar(forcePolice = false) {
-    const lane = Math.floor(Math.random() * LANES);
-    const x = getLaneX(lane);
-    for (const c of traffic) {
-      if (Math.abs(c.x - x) < 42 && c.y < 140) return;
-    }
-    const isPolice = forcePolice || (Math.random() * 100 < config.policeRate * 0.45);
-    const palette = ['#4b6584', '#778ca3', '#d1d8e0', '#eb3b5a', '#fa8231', '#20bf6b', '#3867d6'];
-    traffic.push({
-      x,
-      y: -110,
-      w: isPolice ? 44 : 40 + Math.random() * 6,
-      h: isPolice ? 82 : 74 + Math.random() * 14,
-      lane,
-      targetX: x,
-      speed: isPolice ? 240 + Math.random() * 70 : 140 + Math.random() * 110,
-      isPolice,
-      color: isPolice ? '#111827' : palette[Math.floor(Math.random() * palette.length)],
-      nearMissed: false,
-      aiTimer: 1.0 + Math.random() * 1.5,
-      blinker: 0
-    });
-  }
-
-  function spawnPickup(forceType = null) {
-    const lane = Math.floor(Math.random() * LANES);
-    const type = forceType || (Math.random() < 0.5 ? 'repair' : 'nitro');
-    pickups.push({
-      x: getLaneX(lane),
-      y: -60,
-      r: 16,
-      type,
-      pulse: 0
-    });
-  }
-
-  function spawnTurboPad() {
-    const lane = Math.floor(Math.random() * LANES);
-    turboPads.push({
-      x: getLaneX(lane),
-      y: -80,
-      w: laneWidth * 0.62,
-      h: 72
-    });
-  }
-
-  function triggerPoliceWave() {
-    for (let i = 0; i < LANES; i++) {
-      if (i !== Math.floor(Math.random() * LANES)) {
-        const x = getLaneX(i);
-        traffic.push({
-          x, y: -110 - i * 45, w: 44, h: 82, lane: i, targetX: x,
-          speed: 270, isPolice: true, color: '#111827', nearMissed: false, aiTimer: 1.2, blinker: 0
-        });
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = {
+          ...defaultState,
+          ...parsed,
+          solved: { ...defaultState.solved, ...(parsed.solved || {}) }
+        };
+        return true;
       }
-    }
-    showRadio('ВНИМАНИЕ: Руководитель сектора вызвал тактический заслон перехватчиков!', '🚨 ПУЛЬТ УПРАВЛЕНИЯ');
+    } catch (_) {}
+    return false;
   }
 
-  function triggerDropLoot() {
-    for (let i = 0; i < LANES; i++) {
-      pickups.push({
-        x: getLaneX(i),
-        y: -70 - i * 35,
-        r: 16,
-        type: i % 2 === 0 ? 'repair' : 'nitro',
-        pulse: 0
-      });
-    }
-    showRadio('Сброс контейнеров с ремкомплектами и нитро-ячейками на трассу.', '📦 ПУЛЬТ УПРАВЛЕНИЯ');
-  }
-
-  function triggerEmpBlast() {
-    state.empWave = 1.0;
-    state.shake = 14;
-    sfx.emp();
-    let cleared = 0;
-    traffic.forEach(c => {
-      if (c.y > -100 && c.y < H) {
-        spawnParticles(c.x, c.y, '#00f0ff', 18, 260);
-        cleared++;
+  function addClue(id, silent = false) {
+    if (!state.clues.includes(id)) {
+      state.clues.push(id);
+      if (!silent) {
+        audio.sfx('clue');
+        audio.vibrate(40);
+        showToast(`🔎 Новая улика: ${CLUES_DB[id].title}`);
       }
-    });
-    traffic = traffic.filter(c => c.y <= -100 || c.y >= H);
-    state.score += cleared * 100;
-    addFloatText(player.x, player.y - 60, `ЭМИ-РАЗРЯД! +${cleared * 100}`, '#00f0ff');
-    showRadio('Активирован ЭМИ-импульс: трафик в зоне видимости нейтрализован.', '💥 ПУЛЬТ УПРАВЛЕНИЯ');
-  }
-
-  // --- Keyboard & Multi-Touch Pointer Controls ---
-  window.addEventListener('keydown', e => {
-    keys[e.code] = true;
-    if (e.code === 'Tab') {
-      e.preventDefault();
-      toggleAdmin();
+      advanceClock(6);
+      checkStoryTriggers();
+      saveState();
+      updateUI();
+      return true;
     }
-  });
-  window.addEventListener('keyup', e => { keys[e.code] = false; });
-
-  function bindTouch(id, code) {
-    const el = document.getElementById(id);
-    const activePointers = new Set();
-    const press = e => {
-      e.preventDefault();
-      activePointers.add(e.pointerId);
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
-      keys[code] = true;
-      el.classList.add('pressed');
-    };
-    const release = e => {
-      activePointers.delete(e.pointerId);
-      if (activePointers.size === 0) {
-        keys[code] = false;
-        el.classList.remove('pressed');
-      }
-    };
-    el.addEventListener('pointerdown', press);
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('pointerleave', release);
+    return false;
   }
-  bindTouch('tLeft', 'ArrowLeft');
-  bindTouch('tRight', 'ArrowRight');
-  bindTouch('tBrake', 'ArrowDown');
-  bindTouch('tGas', 'ArrowUp');
-  bindTouch('tNitro', 'Space');
 
-  // --- Admin Panel Wiring ---
-  const adminDrawer = document.getElementById('adminDrawer');
-  function toggleAdmin(forceState = null) {
-    const open = forceState !== null ? forceState : !adminDrawer.classList.contains('open');
-    adminDrawer.classList.toggle('open', open);
-    if (config.pauseOnAdmin && state.running) {
-      state.paused = open;
-    } else {
-      state.paused = false;
+  function advanceClock(mins) {
+    state.timeMin += mins;
+    const h = Math.floor(state.timeMin / 60) % 24;
+    const m = state.timeMin % 60;
+    document.getElementById('clockPill').textContent =
+      `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function checkStoryTriggers() {
+    // Once player unlocks phone AND finds at least 5 clues (including mirror & chat), Katya rings the doorbell!
+    const hasCore = state.solved.phoneUnlocked && state.clues.includes('mirror_mark') && state.clues.includes('katya_chat');
+    if (hasCore && !state.solved.katyaArrived) {
+      state.solved.katyaArrived = true;
+      saveState();
+      setTimeout(() => {
+        audio.sfx('bell');
+        audio.vibrate(120);
+        flashScreen('rgba(232,168,56,0.22)');
+        setDialogue('АВТОР', 'Звонок в входную дверь разрезает тишину. На пороге стоит Катя — лучшая подруга Алисы. Она бледная, насквозь мокрая и нервно прячет левую руку в рукав.', 'narrator');
+        showToast('🚪 Пришла Катя! Нажми «К Кате» внизу, когда будешь готов к допросу.');
+        updateUI();
+      }, 650);
     }
   }
-  document.getElementById('btnAdmin').onclick = () => toggleAdmin();
-  document.getElementById('btnCloseAdmin').onclick = () => toggleAdmin(false);
-  document.getElementById('btnMissions').onclick = () => {
-    state.running = false;
-    sfx.updateEngine(0, false, false);
-    renderMissionCards();
-    document.getElementById('mainModal').classList.remove('hidden');
-  };
-  document.getElementById('btnAudio').onclick = () => {
-    sfx.init();
-    sfx.muted = !sfx.muted;
-    document.getElementById('btnAudio').textContent = sfx.muted ? '🔇' : '🔊';
-  };
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
-    btn.onclick = () => {
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.tab).classList.add('active');
-    };
+  // =========================================================================
+  // 4. UI HELPERS
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+  }
+
+  function flashScreen(color) {
+    const f = document.getElementById('fxFlash');
+    f.style.background = color;
+    f.style.opacity = '1';
+    setTimeout(() => { f.style.opacity = '0'; }, 240);
+  }
+
+  function setDialogue(speaker, text, voiceKey = 'narrator', colorClass = '') {
+    const tag = document.getElementById('speakerTag');
+    tag.textContent = speaker;
+    tag.className = 'speaker-tag ' + colorClass;
+    document.getElementById('dlgText').textContent = text;
+    audio.speak(text, voiceKey);
+  }
+
+  function openModal(title, renderFn) {
+    document.getElementById('modalTitle').textContent = title;
+    const body = document.getElementById('modalBody');
+    body.innerHTML = '';
+    renderFn(body);
+    document.getElementById('modalBackdrop').classList.add('open');
+  }
+
+  function closeModal() {
+    audio.stopRadioStatic();
+    document.getElementById('modalBackdrop').classList.remove('open');
+    if (!state.inInterrogation) audio.setMode('room');
+  }
+
+  document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
+  document.getElementById('modalBackdrop').addEventListener('click', e => {
+    if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); }
   });
 
-  function syncAdminUI() {
-    document.getElementById('rngMaxSpeed').value = config.maxSpeedKmh;
-    document.getElementById('valMaxSpeed').textContent = `${config.maxSpeedKmh} км/ч`;
+  // =========================================================================
+  // 5. ANIMATED ROOM SCENE CANVAS + INTERACTIVE HOTSPOTS
+  // =========================================================================
+  const canvas = document.getElementById('sceneCanvas');
+  const ctx = canvas.getContext('2d');
+  let cw = 360, ch = 500;
+  const rain = [];
+  const dust = [];
+  let lightning = 0;
 
-    document.getElementById('rngHandling').value = Math.round(config.handling * 100);
-    document.getElementById('valHandling').textContent = `${Math.round(config.handling * 100)}%`;
+  for (let i = 0; i < 65; i++) rain.push({ x: Math.random(), y: Math.random(), l: 0.03 + Math.random() * 0.05, s: 0.5 + Math.random() * 0.6 });
+  for (let i = 0; i < 32; i++) dust.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, vx: (Math.random() - 0.5) * 0.015, vy: -0.008 - Math.random() * 0.015, a: Math.random() });
 
-    document.getElementById('rngTraffic').value = config.trafficDensity;
-    document.getElementById('valTraffic').textContent = `${config.trafficDensity}%`;
-
-    document.getElementById('rngPolice').value = config.policeRate;
-    document.getElementById('valPolice').textContent = `${config.policeRate}%`;
-
-    document.getElementById('chkGodMode').checked = config.godMode;
-    document.getElementById('chkInfNitro').checked = config.infNitro;
-    document.getElementById('chkMagnet').checked = config.magnet;
-    document.getElementById('chkPauseAdmin').checked = config.pauseOnAdmin;
-    document.getElementById('chkRain').checked = config.rain;
-
-    document.querySelectorAll('.swatch').forEach(s => {
-      s.classList.toggle('active', s.dataset.color === config.carColor);
-    });
+  function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    cw = canvas.width = Math.max(300, Math.floor(rect.width));
+    ch = canvas.height = Math.max(260, Math.floor(rect.height));
   }
+  window.addEventListener('resize', resizeCanvas);
 
-  document.getElementById('rngMaxSpeed').oninput = e => {
-    config.maxSpeedKmh = +e.target.value;
-    document.getElementById('valMaxSpeed').textContent = `${config.maxSpeedKmh} км/ч`;
-  };
-  document.getElementById('rngHandling').oninput = e => {
-    config.handling = +e.target.value / 100;
-    document.getElementById('valHandling').textContent = `${e.target.value}%`;
-  };
-  document.getElementById('rngTraffic').oninput = e => {
-    config.trafficDensity = +e.target.value;
-    document.getElementById('valTraffic').textContent = `${config.trafficDensity}%`;
-  };
-  document.getElementById('rngPolice').oninput = e => {
-    config.policeRate = +e.target.value;
-    document.getElementById('valPolice').textContent = `${config.policeRate}%`;
-  };
-  document.getElementById('chkGodMode').onchange = e => { config.godMode = e.target.checked; };
-  document.getElementById('chkInfNitro').onchange = e => { config.infNitro = e.target.checked; };
-  document.getElementById('chkMagnet').onchange = e => { config.magnet = e.target.checked; };
-  document.getElementById('chkPauseAdmin').onchange = e => {
-    config.pauseOnAdmin = e.target.checked;
-    if (state.running) state.paused = config.pauseOnAdmin && adminDrawer.classList.contains('open');
-  };
-  document.getElementById('chkRain').onchange = e => { config.rain = e.target.checked; };
+  function renderRoom(t) {
+    const sec = t * 0.001;
+    // Occasional distant lightning
+    if (Math.random() < 0.0035 && lightning <= 0) lightning = 1;
+    if (lightning > 0) lightning = Math.max(0, lightning - 0.045);
 
-  document.querySelectorAll('.swatch').forEach(s => {
-    s.onclick = () => {
-      config.carColor = s.dataset.color;
-      syncAdminUI();
-    };
-  });
+    // Room wall gradient (deep nocturnal indigo)
+    const wallGrad = ctx.createLinearGradient(0, 0, 0, ch);
+    wallGrad.addColorStop(0, '#0a101d');
+    wallGrad.addColorStop(0.62, '#11192a');
+    wallGrad.addColorStop(1, '#070a10');
+    ctx.fillStyle = wallGrad;
+    ctx.fillRect(0, 0, cw, ch);
 
-  document.getElementById('evPoliceWave').onclick = triggerPoliceWave;
-  document.getElementById('evDropLoot').onclick = triggerDropLoot;
-  document.getElementById('evEmpBlast').onclick = triggerEmpBlast;
-  document.getElementById('evFullRepair').onclick = () => {
-    player.hp = 100;
-    spawnParticles(player.x, player.y, '#00ff88', 20, 160);
-    addFloatText(player.x, player.y - 50, 'БРОНЯ 100%', '#00ff88');
-  };
-
-  document.getElementById('btnSaveCfg').onclick = () => {
-    localStorage.setItem('nc_sector9_cfg', JSON.stringify(config));
-    showRadio('Конфигурация трассы сохранена в память устройства.', '💾 ПУЛЬТ УПРАВЛЕНИЯ');
-  };
-  document.getElementById('btnResetCfg').onclick = () => {
-    config = { ...defaultConfig };
-    localStorage.removeItem('nc_sector9_cfg');
-    syncAdminUI();
-    showRadio('Параметры трассы сброшены к заводским значениям.', '↺ ПУЛЬТ УПРАВЛЕНИЯ');
-  };
-
-  document.getElementById('btnLaunchCustom').onclick = () => {
-    const title = document.getElementById('custTitle').value.trim() || 'ПОЛЬЗОВАТЕЛЬСКИЙ ЗАЕЗД';
-    const brief = document.getElementById('custBrief').value.trim() || 'Удачи на ночной трассе!';
-    const targetDist = Math.max(500, parseInt(document.getElementById('custDist').value, 10) || 2500);
-    toggleAdmin(false);
-    startMission({
-      id: 'custom',
-      title,
-      desc: brief,
-      targetDist,
-      brief,
-      isCustom: true
-    });
-  };
-
-  // --- Main Simulation Update ---
-  let spawnTimer = 0;
-  let lootTimer = 0;
-  let padTimer = 0;
-
-  function update(dt) {
-    if (!state.running || state.paused) {
-      sfx.updateEngine(0, false, false);
-      return;
-    }
-
-    const left = keys['ArrowLeft'] || keys['KeyA'];
-    const right = keys['ArrowRight'] || keys['KeyD'];
-    const accel = keys['ArrowUp'] || keys['KeyW'];
-    const brake = keys['ArrowDown'] || keys['KeyS'];
-    const wantNitro = keys['Space'] || keys['ShiftLeft'] || keys['ShiftRight'];
-
-    const steerAcc = 1950 * config.handling;
-    if (left) player.vx -= steerAcc * dt;
-    if (right) player.vx += steerAcc * dt;
-    player.vx *= Math.pow(0.0012, dt);
-    player.x += player.vx * dt;
-
-    const minX = roadLeft + player.w * 0.56;
-    const maxX = roadLeft + roadWidth - player.w * 0.56;
-    if (player.x < minX) { player.x = minX; player.vx = 0; }
-    if (player.x > maxX) { player.x = maxX; player.vx = 0; }
-
-    if (config.infNitro) player.nitro = 100;
-    if (wantNitro && player.nitro > 4) {
-      player.nitroActive = true;
-      if (!config.infNitro) player.nitro = Math.max(0, player.nitro - 32 * dt);
-    } else {
-      player.nitroActive = false;
-      player.nitro = Math.min(100, player.nitro + 9 * dt);
-    }
-
-    const maxPxSpeed = config.maxSpeedKmh * 2.35;
-    let targetSpeed = maxPxSpeed * 0.68;
-    if (accel) targetSpeed = maxPxSpeed;
-    if (brake) targetSpeed = maxPxSpeed * 0.34;
-    if (player.nitroActive) targetSpeed = maxPxSpeed * 1.38;
-
-    player.speed += (targetSpeed - player.speed) * Math.min(1, dt * 4.2);
-
-    if (player.nitroActive && Math.random() < 0.75) {
-      particles.push({
-        x: player.x + (Math.random() - 0.5) * 18,
-        y: player.y + player.h * 0.5,
-        vx: (Math.random() - 0.5) * 40,
-        vy: 180 + Math.random() * 120,
-        life: 0.22,
-        maxLife: 0.22,
-        color: config.carColor,
-        size: 4 + Math.random() * 3
-      });
-    }
-
-    const metersDelta = (player.speed * dt) / 14;
-    state.distance += metersDelta;
-    state.score += metersDelta * state.combo * (player.nitroActive ? 1.5 : 1);
-    state.roadOffset = (state.roadOffset + player.speed * dt) % 80;
-
-    if (state.combo > 1) {
-      state.comboTimer -= dt;
-      if (state.comboTimer <= 0) state.combo = 1;
-    }
-    if (player.invuln > 0) player.invuln -= dt;
-    if (state.shake > 0) state.shake = Math.max(0, state.shake - 38 * dt);
-    if (state.empWave > 0) state.empWave = Math.max(0, state.empWave - 1.8 * dt);
-
-    if (state.mission.targetDist > 0 && state.distance >= state.mission.targetDist) {
-      finishMission(true);
-      return;
-    }
-
-    const densityFactor = config.trafficDensity / 100;
-    if (densityFactor > 0.01) {
-      spawnTimer -= dt * (0.5 + densityFactor * 2.4) * (player.speed / 450);
-      if (spawnTimer <= 0) {
-        spawnTrafficCar();
-        spawnTimer = 0.85;
-      }
-    }
-
-    lootTimer -= dt;
-    if (lootTimer <= 0) {
-      spawnPickup();
-      lootTimer = 4.5 + Math.random() * 3.5;
-    }
-
-    padTimer -= dt;
-    if (padTimer <= 0) {
-      spawnTurboPad();
-      padTimer = 6.0 + Math.random() * 4.0;
-    }
-
-    scenery.forEach(s => {
-      s.y += player.speed * 0.88 * dt;
-      if (s.y > H + 120) s.y = -140;
-    });
-
-    for (let i = turboPads.length - 1; i >= 0; i--) {
-      const p = turboPads[i];
-      p.y += player.speed * dt;
-      if (Math.abs(player.x - p.x) < (player.w + p.w) * 0.45 && Math.abs(player.y - p.y) < (player.h + p.h) * 0.45) {
-        player.nitro = Math.min(100, player.nitro + 35);
-        player.speed = Math.max(player.speed, maxPxSpeed * 1.45);
-        sfx.pickup();
-        addFloatText(player.x, player.y - 45, 'ТУРБО-УСКОРЕНИЕ!', '#00f0ff');
-        turboPads.splice(i, 1);
-        continue;
-      }
-      if (p.y > H + 100) turboPads.splice(i, 1);
-    }
-
-    for (let i = pickups.length - 1; i >= 0; i--) {
-      const pk = pickups[i];
-      pk.y += player.speed * 0.85 * dt;
-      pk.pulse += dt * 6;
-
-      if (config.magnet) {
-        const dx = player.x - pk.x;
-        const dy = player.y - pk.y;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 260 && dist > 1) {
-          pk.x += (dx / dist) * 420 * dt;
-          pk.y += (dy / dist) * 420 * dt;
-        }
-      }
-
-      if (Math.hypot(player.x - pk.x, player.y - pk.y) < player.w * 0.65 + pk.r) {
-        sfx.pickup();
-        if (pk.type === 'repair') {
-          player.hp = Math.min(100, player.hp + 30);
-          addFloatText(pk.x, pk.y, '+30 БРОНЯ', '#00ff88');
-          spawnParticles(pk.x, pk.y, '#00ff88', 14, 150);
-        } else {
-          player.nitro = Math.min(100, player.nitro + 50);
-          addFloatText(pk.x, pk.y, '+50 НИТРО', '#00f0ff');
-          spawnParticles(pk.x, pk.y, '#00f0ff', 14, 150);
-        }
-        pickups.splice(i, 1);
-        continue;
-      }
-      if (pk.y > H + 80) pickups.splice(i, 1);
-    }
-
-    for (let i = traffic.length - 1; i >= 0; i--) {
-      const c = traffic[i];
-      const relSpeed = player.speed - c.speed;
-      c.y += relSpeed * dt;
-
-      if (c.isPolice) {
-        c.aiTimer -= dt;
-        if (c.aiTimer <= 0 && c.y > 40 && c.y < player.y - 90) {
-          const desiredLane = Math.floor((player.x - roadLeft) / laneWidth);
-          const clampedLane = Math.max(0, Math.min(LANES - 1, desiredLane));
-          if (clampedLane !== c.lane) {
-            c.blinker = clampedLane > c.lane ? 1 : -1;
-            c.lane = clampedLane;
-            c.targetX = getLaneX(c.lane);
-          }
-          c.aiTimer = 1.35 - (config.policeRate / 100) * 0.55;
-        }
-      }
-
-      c.x += (c.targetX - c.x) * Math.min(1, dt * 6);
-
-      const dx = Math.abs(player.x - c.x);
-      const dy = Math.abs(player.y - c.y);
-      const hitW = (player.w + c.w) * 0.44;
-      const hitH = (player.h + c.h) * 0.45;
-
-      if (!c.nearMissed && dy < hitH + 14 && dx >= hitW && dx < hitW + 34 && player.speed > 320) {
-        c.nearMissed = true;
-        state.combo = Math.min(10, state.combo + 1);
-        state.comboTimer = 4.0;
-        const bonus = 150 * state.combo;
-        state.score += bonus;
-        player.nitro = Math.min(100, player.nitro + 14);
-        sfx.nearMiss();
-        addFloatText(player.x, player.y - 52, `ОПАСНЫЙ ОБГОН +${bonus}`, '#ffcc00');
-      }
-
-      if (dx < hitW && dy < hitH) {
-        if (player.invuln <= 0 && !config.godMode) {
-          player.hp -= c.isPolice ? 34 : 26;
-          player.invuln = 1.1;
-          state.combo = 1;
-          state.shake = 16;
-          player.speed *= 0.55;
-          sfx.crash();
-          spawnParticles((player.x + c.x) / 2, (player.y + c.y) / 2, '#ff2a55', 24, 260);
-          addFloatText(player.x, player.y - 45, 'УДАР!', '#ff2a55');
-
-          if (player.hp <= 0) {
-            player.hp = 0;
-            updateHUD();
-            finishMission(false);
-            return;
-          }
-        } else if (config.godMode) {
-          spawnParticles(c.x, c.y, config.carColor, 18, 220);
-        }
-        traffic.splice(i, 1);
-        continue;
-      }
-
-      if (c.y > H + 160 || c.y < -420) {
-        traffic.splice(i, 1);
-      }
-    }
-
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.life -= dt;
-      if (p.life <= 0) particles.splice(i, 1);
-    }
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      const ft = floatingTexts[i];
-      ft.y -= 55 * dt;
-      ft.life -= dt * 1.1;
-      if (ft.life <= 0) floatingTexts.splice(i, 1);
-    }
-
-    if (config.rain) {
-      raindrops.forEach(r => {
-        r.x -= 130 * dt;
-        r.y += (r.spd + player.speed * 0.5) * dt;
-        if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 200); }
-      });
-    }
-
-    sfx.updateEngine(player.speed / maxPxSpeed, player.nitroActive, true);
-    updateHUD();
-  }
-
-  function updateHUD() {
-    const kmh = Math.round(player.speed / 2.35);
-    document.getElementById('hudSpeed').textContent = `${kmh} км/ч`;
-    document.getElementById('hudScore').textContent = Math.floor(state.score).toLocaleString('ru-RU');
-    document.getElementById('hudCombo').textContent = `x${state.combo}`;
-    document.getElementById('hpFill').style.width = `${Math.max(0, player.hp)}%`;
-    document.getElementById('nitroFill').style.width = `${Math.max(0, player.nitro)}%`;
-
-    if (state.mission.targetDist > 0) {
-      const pct = Math.min(100, (state.distance / state.mission.targetDist) * 100);
-      document.getElementById('cpDist').textContent = `${Math.floor(state.distance)} / ${state.mission.targetDist} м`;
-      document.getElementById('cpFill').style.width = `${pct}%`;
-    } else {
-      document.getElementById('cpDist').textContent = `${Math.floor(state.distance)} м (∞)`;
-      document.getElementById('cpFill').style.width = `100%`;
-    }
-  }
-
-  function drawCar(x, y, w, h, bodyColor, isPlayer = false, isPolice = false, blinker = 0) {
-    ctx.save();
-    ctx.translate(x, y);
-
-    if (isPlayer) {
-      ctx.shadowColor = bodyColor;
-      ctx.shadowBlur = 22;
-    }
-
-    const coneGrad = ctx.createLinearGradient(0, -h * 0.45, 0, -h * 2.5);
-    coneGrad.addColorStop(0, isPlayer ? 'rgba(220, 248, 255, 0.34)' : 'rgba(255, 245, 200, 0.16)');
-    coneGrad.addColorStop(1, 'rgba(220, 248, 255, 0)');
-    ctx.fillStyle = coneGrad;
+    // Floor perspective trapezoid
+    ctx.fillStyle = '#090d16';
     ctx.beginPath();
-    ctx.moveTo(-w * 0.36, -h * 0.45);
-    ctx.lineTo(-w * 0.95, -h * 2.5);
-    ctx.lineTo(w * 0.95, -h * 2.5);
-    ctx.lineTo(w * 0.36, -h * 0.45);
+    ctx.moveTo(0, ch * 0.72);
+    ctx.lineTo(cw, ch * 0.72);
+    ctx.lineTo(cw, ch);
+    ctx.lineTo(0, ch);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(130,165,210,0.12)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(0, ch * 0.72);
+    ctx.lineTo(cw, ch * 0.72);
+    ctx.stroke();
+
+    // --- WINDOW (Left-Center) ---
+    const wx = cw * 0.10, wy = ch * 0.14, ww = cw * 0.34, wh = ch * 0.38;
+    // Night sky through window
+    const skyG = ctx.createLinearGradient(wx, wy, wx, wy + wh);
+    skyG.addColorStop(0, lightning > 0.3 ? '#3b5882' : '#081224');
+    skyG.addColorStop(1, lightning > 0.3 ? '#263d5e' : '#12223a');
+    ctx.fillStyle = skyG;
+    ctx.fillRect(wx, wy, ww, wh);
+
+    // Distant foggy city silhouettes
+    ctx.fillStyle = '#060c17';
+    const bld = [0.05, 0.22, 0.44, 0.68, 0.84];
+    const bH = [0.35, 0.52, 0.28, 0.46, 0.32];
+    bld.forEach((bx, idx) => {
+      ctx.fillRect(wx + ww * bx, wy + wh * (1 - bH[idx]), ww * 0.16, wh * bH[idx]);
+    });
+
+    // Animated rain on window glass
+    ctx.save();
+    ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+    ctx.strokeStyle = 'rgba(155, 215, 255, 0.38)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    rain.forEach(r => {
+      r.y += r.s * 0.016;
+      r.x -= 0.004;
+      if (r.y > 1) { r.y = -0.05; r.x = Math.random(); }
+      if (r.x < 0) r.x = 1;
+      const rx = wx + r.x * ww, ry = wy + r.y * wh;
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 3, ry + r.l * wh);
+    });
+    ctx.stroke();
+    ctx.restore();
+
+    // Window frame & sill
+    ctx.strokeStyle = '#1d293e';
+    ctx.lineWidth = 5;
+    ctx.strokeRect(wx, wy, ww, wh);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(wx + ww / 2, wy); ctx.lineTo(wx + ww / 2, wy + wh);
+    ctx.moveTo(wx, wy + wh * 0.52); ctx.lineTo(wx + ww, wy + wh * 0.52);
+    ctx.stroke();
+    // Windowsill + dead flower pot (stash!)
+    ctx.fillStyle = '#1f2b40';
+    ctx.fillRect(wx - 8, wy + wh, ww + 16, 10);
+    // Flower pot
+    ctx.fillStyle = '#5c3b28';
+    ctx.beginPath();
+    ctx.moveTo(wx + ww * 0.65, wy + wh);
+    ctx.lineTo(wx + ww * 0.85, wy + wh);
+    ctx.lineTo(wx + ww * 0.81, wy + wh - 22);
+    ctx.lineTo(wx + ww * 0.69, wy + wh - 22);
     ctx.closePath();
     ctx.fill();
 
-    ctx.fillStyle = isPlayer ? '#0f172a' : bodyColor;
-    ctx.strokeStyle = isPlayer ? bodyColor : 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = isPlayer ? 2.2 : 1.2;
+    // Moonlight beam across floor
+    const beam = ctx.createLinearGradient(wx, wy + wh, wx + ww * 1.1, ch);
+    beam.addColorStop(0, `rgba(76, 201, 240, ${0.11 + lightning * 0.16})`);
+    beam.addColorStop(1, 'rgba(76, 201, 240, 0)');
+    ctx.fillStyle = beam;
     ctx.beginPath();
-    ctx.roundRect(-w / 2, -h / 2, w, h, 8);
+    ctx.moveTo(wx, wy + wh);
+    ctx.lineTo(wx + ww, wy + wh);
+    ctx.lineTo(wx + ww * 1.4, ch);
+    ctx.lineTo(wx - 20, ch);
+    ctx.closePath();
     ctx.fill();
+
+    // --- MYSTICAL FROSTED MIRROR (Right-Center) ---
+    const mx = cw * 0.60, my = ch * 0.15, mw = cw * 0.28, mh = ch * 0.42;
+    // Eerie cyan frost halo
+    const halo = ctx.createRadialGradient(mx + mw / 2, my + mh / 2, 10, mx + mw / 2, my + mh / 2, mw * 0.95);
+    halo.addColorStop(0, `rgba(76, 201, 240, ${0.24 + Math.sin(sec * 2) * 0.06})`);
+    halo.addColorStop(1, 'rgba(76, 201, 240, 0)');
+    ctx.fillStyle = halo;
+    ctx.fillRect(mx - mw * 0.4, my - mh * 0.2, mw * 1.8, mh * 1.4);
+
+    // Mirror glass
+    const mg = ctx.createLinearGradient(mx, my, mx + mw, my + mh);
+    mg.addColorStop(0, '#13283d');
+    mg.addColorStop(0.5, '#1d3c57');
+    mg.addColorStop(1, '#0c1a29');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.roundRect(mx, my, mw, mh, 14);
+    ctx.fill();
+    ctx.strokeStyle = '#4cc9f0';
+    ctx.lineWidth = 2.5;
     ctx.stroke();
 
-    ctx.shadowBlur = 0;
+    // Subtle ghostly glyph inside mirror
+    ctx.save();
+    ctx.fillStyle = `rgba(180, 238, 255, ${state.solved.mirror ? 0.65 : 0.22 + Math.sin(sec * 3) * 0.08})`;
+    ctx.font = `bold ${Math.max(14, Math.floor(mw * 0.2))}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText(state.solved.mirror ? '71:30' : '☾ ☽', mx + mw / 2, my + mh * 0.54);
+    ctx.restore();
 
-    ctx.fillStyle = '#060a12';
+    // --- DESK & FLICKERING LAMP (Bottom-Left) ---
+    const dx = cw * 0.07, dy = ch * 0.66, dw = cw * 0.44, dh = ch * 0.22;
+    const flicker = 0.85 + Math.sin(sec * 17) * 0.04 + (Math.random() < 0.03 ? -0.18 : 0);
+    // Warm amber lamp glow
+    const lg = ctx.createRadialGradient(dx + dw * 0.22, dy - 18, 6, dx + dw * 0.22, dy, dw * 0.85);
+    lg.addColorStop(0, `rgba(232, 168, 56, ${0.38 * flicker})`);
+    lg.addColorStop(1, 'rgba(232, 168, 56, 0)');
+    ctx.fillStyle = lg;
+    ctx.fillRect(0, dy - 120, cw * 0.75, 240);
+
+    // Desk top & legs
+    ctx.fillStyle = '#1b2130';
+    ctx.fillRect(dx, dy, dw, 14);
+    ctx.fillStyle = '#121722';
+    ctx.fillRect(dx + 10, dy + 14, 10, dh);
+    ctx.fillRect(dx + dw - 20, dy + 14, 10, dh);
+
+    // Desk lamp silhouette
+    ctx.strokeStyle = '#9aa8bd';
+    ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.roundRect(-w * 0.36, -h * 0.22, w * 0.72, h * 0.44, 5);
+    ctx.moveTo(dx + dw * 0.16, dy);
+    ctx.lineTo(dx + dw * 0.12, dy - 36);
+    ctx.lineTo(dx + dw * 0.25, dy - 42);
+    ctx.stroke();
+    ctx.fillStyle = '#e8a838';
+    ctx.beginPath();
+    ctx.arc(dx + dw * 0.26, dy - 38, 6, 0, Math.PI * 2);
     ctx.fill();
 
-    if (isPlayer) {
-      ctx.fillStyle = bodyColor;
-      ctx.fillRect(-3, -h * 0.46, 6, h * 0.92);
-    }
+    // Notebook on desk
+    ctx.fillStyle = '#2d3a54';
+    ctx.fillRect(dx + dw * 0.46, dy - 6, 36, 7);
 
-    if (isPolice) {
-      const flash = Math.floor(Date.now() / 110) % 2 === 0;
-      ctx.fillStyle = flash ? '#ff1e56' : '#00a8ff';
-      ctx.shadowColor = flash ? '#ff1e56' : '#00a8ff';
-      ctx.shadowBlur = 16;
-      ctx.fillRect(-w * 0.34, -4, w * 0.32, 7);
-      ctx.fillStyle = !flash ? '#ff1e56' : '#00a8ff';
-      ctx.fillRect(w * 0.02, -4, w * 0.32, 7);
-      ctx.shadowBlur = 0;
-    }
+    // --- SHELF & OLD RADIO (Bottom-Right) ---
+    const rx = cw * 0.60, ry = ch * 0.68, rw = cw * 0.30, rh = 38;
+    ctx.fillStyle = '#171f2e';
+    ctx.fillRect(rx - 6, ry + rh, rw + 12, 10);
+    ctx.fillStyle = '#232c3d';
+    ctx.beginPath();
+    ctx.roundRect(rx, ry, rw, rh, 6);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(232,168,56,0.45)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    // Glowing radio dial
+    ctx.fillStyle = `rgba(232, 168, 56, ${0.5 + Math.sin(sec * 5) * 0.2})`;
+    ctx.fillRect(rx + 10, ry + 11, rw * 0.52, 10);
 
-    ctx.fillStyle = '#ff2a55';
-    ctx.fillRect(-w * 0.4, h * 0.43, w * 0.25, 4);
-    ctx.fillRect(w * 0.15, h * 0.43, w * 0.25, 4);
-
-    if (blinker !== 0 && Math.floor(Date.now() / 160) % 2 === 0) {
-      ctx.fillStyle = '#ffcc00';
-      const bx = blinker > 0 ? w * 0.42 : -w * 0.48;
-      ctx.fillRect(bx, -h * 0.35, 4, 8);
-    }
-
-    ctx.restore();
-  }
-
-  function render() {
-    ctx.save();
-    if (state.shake > 0) {
-      ctx.translate((Math.random() - 0.5) * state.shake, (Math.random() - 0.5) * state.shake);
-    }
-
-    ctx.fillStyle = '#06080e';
-    ctx.fillRect(0, 0, W, H);
-
-    scenery.forEach(s => {
-      const bx = s.side < 0 ? roadLeft - s.w - 28 : roadLeft + roadWidth + 28;
-      ctx.fillStyle = '#0b101d';
-      ctx.fillRect(bx, s.y, s.w, s.h);
-      ctx.strokeStyle = s.neon;
-      ctx.globalAlpha = 0.35;
-      ctx.strokeRect(bx, s.y, s.w, s.h);
-      ctx.globalAlpha = 1;
-    });
-
-    const roadGrad = ctx.createLinearGradient(roadLeft, 0, roadLeft + roadWidth, 0);
-    roadGrad.addColorStop(0, '#101522');
-    roadGrad.addColorStop(0.5, '#161d2e');
-    roadGrad.addColorStop(1, '#101522');
-    ctx.fillStyle = roadGrad;
-    ctx.fillRect(roadLeft, 0, roadWidth, H);
-
-    if (config.rain) {
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.035)';
-      ctx.fillRect(roadLeft, 0, roadWidth, H);
-    }
-
-    ctx.fillStyle = '#00f0ff';
-    ctx.shadowColor = '#00f0ff';
-    ctx.shadowBlur = 12;
-    ctx.fillRect(roadLeft - 4, 0, 4, H);
-    ctx.fillRect(roadLeft + roadWidth, 0, 4, H);
-    ctx.shadowBlur = 0;
-
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-    ctx.lineWidth = 3;
-    ctx.setLineDash([36, 44]);
-    ctx.lineDashOffset = -state.roadOffset;
-    for (let l = 1; l < LANES; l++) {
-      const lx = roadLeft + laneWidth * l;
+    // Floating dust / frost particles
+    dust.forEach(p => {
+      p.x += p.vx * 0.08;
+      p.y += p.vy * 0.08;
+      if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+      if (p.x < 0) p.x = 1;
+      if (p.x > 1) p.x = 0;
+      ctx.fillStyle = p.x > 0.5 ? `rgba(76,201,240,${0.18 + Math.sin(sec + p.a * 6) * 0.12})` : `rgba(232,168,56,${0.14 + Math.sin(sec + p.a * 6) * 0.1})`;
       ctx.beginPath();
-      ctx.moveTo(lx, -80);
-      ctx.lineTo(lx, H + 80);
-      ctx.stroke();
-    }
-    ctx.setLineDash([]);
-
-    turboPads.forEach(p => {
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.16)';
-      ctx.strokeStyle = '#00f0ff';
-      ctx.lineWidth = 2;
-      ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.strokeRect(-p.w / 2, -p.h / 2, p.w, p.h);
-      ctx.fillStyle = '#00f0ff';
-      ctx.font = 'bold 12px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('▲▲▲', 0, 4);
-      ctx.restore();
-    });
-
-    pickups.forEach(pk => {
-      const col = pk.type === 'repair' ? '#00ff88' : '#00f0ff';
-      const r = pk.r + Math.sin(pk.pulse) * 2.5;
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(pk.x, pk.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = col;
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 16;
-      ctx.fill();
-      ctx.fillStyle = '#050811';
-      ctx.font = '900 13px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(pk.type === 'repair' ? '+' : '⚡', pk.x, pk.y);
-      ctx.restore();
-    });
-
-    traffic.forEach(c => {
-      drawCar(c.x, c.y, c.w, c.h, c.color, false, c.isPolice, c.blinker);
-    });
-
-    if (player.invuln <= 0 || Math.floor(Date.now() / 70) % 2 === 0) {
-      drawCar(player.x, player.y, player.w, player.h, config.carColor, true, false, 0);
-    }
-
-    if (state.empWave > 0) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(player.x, player.y, (1 - state.empWave) * 520, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(0, 240, 255, ${state.empWave})`;
-      ctx.lineWidth = 6;
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    particles.forEach(p => {
-      ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.arc(p.x * cw, p.y * ch, p.r, 0, Math.PI * 2);
       ctx.fill();
     });
-    ctx.globalAlpha = 1;
+  }
 
-    if (config.rain) {
-      ctx.strokeStyle = 'rgba(170, 225, 255, 0.32)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      raindrops.forEach(r => {
-        ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - 4, r.y + r.len);
-      });
-      ctx.stroke();
+  function animate(t) {
+    renderRoom(t);
+    requestAnimationFrame(animate);
+  }
+
+  // Hotspots Definition
+  const HOTSPOTS = [
+    { id: 'desk',   x: '28%', y: '67%', icon: '📓', label: 'Стол и дневник', mystic: false, done: () => state.solved.desk, onClick: openDeskPuzzle },
+    { id: 'stash',  x: '36%', y: '48%', icon: '🪴', label: 'Подоконник',     mystic: false, done: () => state.solved.phoneFound, onClick: inspectWindowStash },
+    { id: 'mirror', x: '74%', y: '35%', icon: '🪞', label: 'Зеркало в инее', mystic: true,  done: () => state.solved.mirror, onClick: openMirrorPuzzle },
+    { id: 'radio',  x: '75%', y: '71%', icon: '📻', label: 'Радиоприёмник',  mystic: true,  done: () => state.solved.radio, onClick: openRadioPuzzle }
+  ];
+
+  function renderHotspots() {
+    const layer = document.getElementById('hotspotLayer');
+    layer.innerHTML = '';
+    if (state.inInterrogation) return;
+    HOTSPOTS.forEach(h => {
+      const btn = document.createElement('div');
+      btn.className = 'hotspot' + (h.mystic ? ' mystic' : '') + (h.done() ? ' done' : '');
+      btn.style.left = h.x;
+      btn.style.top = h.y;
+      btn.innerHTML = `<div class="hs-ring">${h.done() ? '✓' : h.icon}</div><div class="hs-label">${h.label}</div>`;
+      btn.onclick = () => { audio.sfx('click'); h.onClick(); };
+      layer.appendChild(btn);
+    });
+  }
+
+  // =========================================================================
+  // 6. INTERACTIVE PUZZLES
+  // =========================================================================
+
+  // --- PUZZLE A: Desk, Photo & Torn Diary Imprint ---
+  function openDeskPuzzle() {
+    openModal('РАБОЧИЙ СТОЛ АЛИСЫ', body => {
+      if (state.solved.desk) {
+        body.innerHTML = `
+          <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:10px;font-size:13px;line-height:1.5">
+            <p style="color:var(--amber);font-weight:800;margin-bottom:6px">📓 Проявленная запись в дневнике:</p>
+            <p>«Если я не вернусь — <strong>не верь СМС с точкой</strong>. Зеркало врёт: читай цифры с другой стороны. Частота маяка — <strong>104.7</strong>».</p>
+            <hr style="border:none;border-top:1px solid var(--border);margin:10px 0">
+            <p style="color:var(--cyan);font-weight:800;margin-bottom:4px">📷 Найденное фото:</p>
+            <p>Алиса и Катя на заброшенном Причале-4. На левом запястье Кати видна чёрная метка.</p>
+          </div>`;
+        return;
+      }
+
+      setDialogue('АНДРЕЙ', 'Из дневника вырвана последняя страница, но на следующем листе остался продавленный след от ручки. Если провести по нему грифелем карандаша, текст проявится.', 'andrey');
+
+      const info = document.createElement('div');
+      info.className = 'puzzle-hint';
+      info.textContent = 'Води пальцем по листку ниже, чтобы заштриховать его карандашом и проявить скрытый текст.';
+      body.appendChild(info);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'puzzle-canvas-wrap';
+      wrap.style.borderColor = 'rgba(232,168,56,0.5)';
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 300;
+      wrap.appendChild(c);
+      body.appendChild(wrap);
+
+      const prog = document.createElement('div');
+      prog.className = 'puzzle-hint';
+      prog.textContent = 'Проявлено: 0%';
+      body.appendChild(prog);
+
+      const pctx = c.getContext('2d');
+      // Paper texture
+      pctx.fillStyle = '#dcd4c0';
+      pctx.fillRect(0, 0, 400, 300);
+      pctx.strokeStyle = 'rgba(80,100,140,0.22)';
+      for (let y = 36; y < 290; y += 26) {
+        pctx.beginPath(); pctx.moveTo(0, y); pctx.lineTo(400, y); pctx.stroke();
+      }
+
+      // Offscreen mask to reveal text when shaded
+      const mask = document.createElement('canvas');
+      mask.width = 400; mask.height = 300;
+      const mctx = mask.getContext('2d');
+
+      const gridCols = 10, gridRows = 6;
+      const hitCells = new Set();
+      let revealed = false;
+
+      function redrawDiary() {
+        // Redraw paper
+        pctx.fillStyle = '#d6cdb8';
+        pctx.fillRect(0, 0, 400, 300);
+        pctx.strokeStyle = 'rgba(70,95,135,0.25)';
+        for (let y = 38; y < 290; y += 28) {
+          pctx.beginPath(); pctx.moveTo(0, y); pctx.lineTo(400, y); pctx.stroke();
+        }
+        // Draw graphite shading from mask
+        pctx.drawImage(mask, 0, 0);
+
+        // Draw embossed text ONLY where graphite is present
+        pctx.save();
+        pctx.globalCompositeOperation = 'source-atop';
+        pctx.fillStyle = '#f5eedc';
+        pctx.font = 'bold 17px Georgia, serif';
+        pctx.fillText('Не верь СМС с точкой.', 28, 72);
+        pctx.fillText('Зеркало врёт — читай', 28, 114);
+        pctx.fillText('цифры с другой стороны.', 28, 148);
+        pctx.fillStyle = '#fff8e7';
+        pctx.font = 'bold 21px monospace';
+        pctx.fillText('ЧАСТОТА МАЯКА: 104.7', 42, 212);
+        pctx.restore();
+      }
+
+      function shadeAt(clientX, clientY) {
+        const rect = c.getBoundingClientRect();
+        const x = (clientX - rect.left) * (c.width / rect.width);
+        const y = (clientY - rect.top) * (c.height / rect.height);
+        mctx.fillStyle = 'rgba(42, 46, 56, 0.35)';
+        for (let k = 0; k < 4; k++) {
+          mctx.beginPath();
+          mctx.arc(x + (Math.random() - 0.5) * 18, y + (Math.random() - 0.5) * 12, 16, 0, Math.PI * 2);
+          mctx.fill();
+        }
+        const gx = Math.floor((x / c.width) * gridCols);
+        const gy = Math.floor((y / c.height) * gridRows);
+        if (gx >= 1 && gx <= 8 && gy >= 1 && gy <= 4) hitCells.add(`${gx}_${gy}`);
+        const pct = Math.min(100, Math.round((hitCells.size / 18) * 100));
+        prog.textContent = `Проявлено: ${pct}%`;
+        redrawDiary();
+
+        if (pct >= 100 && !revealed) {
+          revealed = true;
+          state.solved.desk = true;
+          // Fill clean graphite so text is 100% readable
+          mctx.fillStyle = 'rgba(38, 42, 52, 0.88)';
+          mctx.fillRect(16, 32, 368, 220);
+          redrawDiary();
+          addClue('diary_note');
+          addClue('photo_pier', true);
+          showToast('🔎 Найдено: Отпечаток в дневнике + Фото у Причала-4!');
+          setDialogue('АНДРЕЙ', '«Не верь СМС с точкой. Зеркало врёт — читай цифры с другой стороны. Частота маяка: 104.7». А под обложкой лежала фотография Алисы и Кати у Причала-4... Что это за чёрный знак у Кати на запястье?', 'andrey');
+          renderHotspots();
+        }
+      }
+
+      let down = false;
+      c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); shadeAt(e.clientX, e.clientY); audio.sfx('wipe'); });
+      c.addEventListener('pointermove', e => { if (down) shadeAt(e.clientX, e.clientY); });
+      c.addEventListener('pointerup', () => { down = false; });
+      c.addEventListener('pointercancel', () => { down = false; });
+    });
+  }
+
+  // --- PUZZLE B: Windowsill Stash ---
+  function inspectWindowStash() {
+    if (!state.solved.phoneFound) {
+      state.solved.phoneFound = true;
+      audio.sfx('clue');
+      audio.vibrate(50);
+      saveState();
+      renderHotspots();
+      updateUI();
+      setDialogue('АНДРЕЙ', 'Под старым цветочным горшком спрятан второй смартфон Алисы! Экран заблокирован 4-значным PIN-кодом. Нажми «Смартфон» внизу, когда узнаешь код.', 'andrey');
+      showToast('📱 Найден резервный смартфон Алисы!');
+    } else {
+      setDialogue('АНДРЕЙ', 'Смартфон уже у меня в руках. За окном стена дождя, а со стороны порта поднимается неестественно густой туман.', 'andrey');
+      openPhoneModal();
+    }
+  }
+
+  // --- PUZZLE C: Frosted Mirror (Touch Wipe!) ---
+  function openMirrorPuzzle() {
+    audio.setMode('mystic');
+    audio.sfx('mystic');
+    openModal('ЗЕРКАЛО В ИНЕЕ', body => {
+      if (state.solved.mirror) {
+        body.innerHTML = `
+          <div style="text-align:center;padding:18px;background:#081524;border:1px solid var(--cyan);border-radius:12px">
+            <div style="font-size:28px;color:var(--cyan);letter-spacing:6px;margin-bottom:8px">☾ ☽ ☾</div>
+            <div style="font-size:44px;font-weight:900;font-family:monospace;color:#d6f5ff;text-shadow:0 0 18px var(--cyan);letter-spacing:6px">71:30</div>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:12px">Стекло ледяное. В дневнике Алисы было сказано: «Зеркало врёт — читай цифры с другой стороны».</p>
+          </div>`;
+        return;
+      }
+
+      setDialogue('АНДРЕЙ', 'От зеркала тянет могильным холодом. Лёд нарос прямо изнутри стекла... Сквозь иней что-то светится. Попробую стереть налёт рукой.', 'andrey');
+
+      const hint = document.createElement('div');
+      hint.className = 'puzzle-hint';
+      hint.textContent = 'Проводи пальцем по замерзшему стеклу, чтобы растопить иней.';
+      body.appendChild(hint);
+
+      const wrap = document.createElement('div');
+      wrap.className = 'puzzle-canvas-wrap';
+      const c = document.createElement('canvas');
+      c.width = 400; c.height = 300;
+      wrap.appendChild(c);
+      body.appendChild(wrap);
+
+      const status = document.createElement('div');
+      status.className = 'puzzle-hint';
+      status.textContent = 'Очищено: 0%';
+      body.appendChild(status);
+
+      const mctx = c.getContext('2d');
+      // Frost overlay canvas
+      const frost = document.createElement('canvas');
+      frost.width = 400; frost.height = 300;
+      const fctx = frost.getContext('2d');
+
+      // Generate icy frost layer
+      const fg = fctx.createLinearGradient(0, 0, 400, 300);
+      fg.addColorStop(0, '#c2e8f7');
+      fg.addColorStop(0.5, '#9ad0e8');
+      fg.addColorStop(1, '#b6dff0');
+      fctx.fillStyle = fg;
+      fctx.fillRect(0, 0, 400, 300);
+      for (let i = 0; i < 400; i++) {
+        fctx.fillStyle = `rgba(255,255,255,${Math.random() * 0.45})`;
+        fctx.fillRect(Math.random() * 400, Math.random() * 300, 2 + Math.random() * 8, 2 + Math.random() * 6);
+      }
+
+      const cells = new Set();
+      let done = false;
+
+      function drawMirrorScene() {
+        // Dark ghostly reflection base
+        const bg = mctx.createRadialGradient(200, 150, 20, 200, 150, 220);
+        bg.addColorStop(0, '#132a42');
+        bg.addColorStop(1, '#050a12');
+        mctx.fillStyle = bg;
+        mctx.fillRect(0, 0, 400, 300);
+
+        // Creepy silhouette behind the glass
+        mctx.fillStyle = 'rgba(4, 9, 18, 0.72)';
+        mctx.beginPath();
+        mctx.arc(200, 108, 36, 0, Math.PI * 2);
+        mctx.fill();
+        mctx.beginPath();
+        mctx.ellipse(200, 240, 76, 95, 0, Math.PI, 0);
+        mctx.fill();
+
+        // Glowing cyan reversed time & symbol
+        mctx.save();
+        mctx.shadowColor = '#4cc9f0';
+        mctx.shadowBlur = 18;
+        mctx.fillStyle = '#c8f4ff';
+        mctx.font = 'bold 26px serif';
+        mctx.textAlign = 'center';
+        mctx.fillText('☾   ☽   ☾', 200, 86);
+        mctx.font = '900 62px monospace';
+        mctx.fillText('71:30', 200, 182);
+        mctx.restore();
+
+        // Frost layer on top
+        mctx.drawImage(frost, 0, 0);
+      }
+
+      drawMirrorScene();
+
+      function wipe(clientX, clientY) {
+        const rect = c.getBoundingClientRect();
+        const x = (clientX - rect.left) * (c.width / rect.width);
+        const y = (clientY - rect.top) * (c.height / rect.height);
+        fctx.save();
+        fctx.globalCompositeOperation = 'destination-out';
+        const rad = fctx.createRadialGradient(x, y, 6, x, y, 30);
+        rad.addColorStop(0, 'rgba(0,0,0,1)');
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        fctx.fillStyle = rad;
+        fctx.beginPath();
+        fctx.arc(x, y, 30, 0, Math.PI * 2);
+        fctx.fill();
+        fctx.restore();
+
+        const gx = Math.floor((x / 400) * 8);
+        const gy = Math.floor((y / 300) * 6);
+        if (gx >= 1 && gx <= 6 && gy >= 1 && gy <= 4) cells.add(`${gx}_${gy}`);
+        const pct = Math.min(100, Math.round((cells.size / 14) * 100));
+        status.textContent = `Очищено: ${pct}%`;
+        drawMirrorScene();
+
+        if (pct >= 100 && !done) {
+          done = true;
+          state.solved.mirror = true;
+          fctx.clearRect(0, 0, 400, 300);
+          drawMirrorScene();
+          audio.sfx('mystic');
+          flashScreen('rgba(76,201,240,0.28)');
+          addClue('mirror_mark');
+          setDialogue('АНДРЕЙ', 'Чёрт возьми... В отражении нет меня, только тень за стеклом и перевёрнутые цифры: 71:30! Если прочитать их задом наперёд, как писала Алиса — это 03:17. Может, 0317 — это PIN-код её телефона?', 'andrey', 'cyan');
+          renderHotspots();
+        }
+      }
+
+      let down = false;
+      c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); wipe(e.clientX, e.clientY); audio.sfx('wipe'); });
+      c.addEventListener('pointermove', e => { if (down) wipe(e.clientX, e.clientY); });
+      c.addEventListener('pointerup', () => { down = false; });
+      c.addEventListener('pointercancel', () => { down = false; });
+    });
+  }
+
+  // --- PUZZLE D: Analog Radio Frequency Tuner (104.7 MHz) ---
+  function openRadioPuzzle() {
+    audio.setMode('mystic');
+    openModal('СТАРЫЙ РАДИОПРИЁМНИК', body => {
+      const panel = document.createElement('div');
+      panel.className = 'radio-panel';
+
+      const freqEl = document.createElement('div');
+      freqEl.className = 'freq-display';
+      freqEl.textContent = state.solved.radio ? '104.7 МГц' : '96.2 МГц';
+
+      const barsWrap = document.createElement('div');
+      barsWrap.className = 'signal-bars';
+      const bars = [];
+      for (let i = 0; i < 10; i++) {
+        const b = document.createElement('div');
+        b.className = 's-bar';
+        b.style.height = `${8 + i * 1.6}px`;
+        barsWrap.appendChild(b);
+        bars.push(b);
+      }
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.className = 'radio-slider';
+      slider.min = '880';
+      slider.max = '1080';
+      slider.step = '1';
+      slider.value = state.solved.radio ? '1047' : '962';
+
+      const transcript = document.createElement('div');
+      transcript.className = 'radio-transcript';
+      transcript.textContent = state.solved.radio
+        ? '«...звон башни на Причале-4... Папа, не смотри в воду...»'
+        : 'Белый шум... Настрой нужную частоту (подсказка есть в дневнике Алисы).';
+
+      panel.append(freqEl, barsWrap, slider, transcript);
+      body.appendChild(panel);
+
+      let locked = state.solved.radio;
+
+      function updateFreq() {
+        const val = parseInt(slider.value, 10) / 10;
+        freqEl.textContent = `${val.toFixed(1)} МГц`;
+        const dist = Math.abs(val - 104.7);
+        const clarity = Math.max(0, 1 - dist / 4.5);
+        audio.startRadioStatic(clarity);
+
+        const litCount = Math.round(clarity * 10);
+        bars.forEach((b, idx) => b.classList.toggle('lit', idx < litCount));
+
+        if (dist <= 0.15) {
+          transcript.innerHTML = '<strong style="color:var(--cyan)">📡 ЧИСТЫЙ СИГНАЛ:</strong><br><em>*глухой бой часов на старой башне*</em><br>«Папа... я у четвёртого причала... Не верь её глазам и не смотри в воду!»';
+          if (!locked) {
+            locked = true;
+            state.solved.radio = true;
+            audio.stopRadioStatic();
+            audio.sfx('bell');
+            flashScreen('rgba(76,201,240,0.22)');
+            addClue('radio_whisper');
+            setDialogue('ШЁПОТ ИЗ РАДИО', 'Папа... я у четвёртого причала... Не верь её глазам и не смотри в воду!', 'alice', 'cyan');
+            renderHotspots();
+          }
+        } else if (dist < 1.2) {
+          transcript.textContent = '...шшш... причал... *звон колокола* ...папа... шшш... (почти поймал волну!)';
+        } else {
+          transcript.textContent = 'Шшш... только пустые помехи эфира...';
+        }
+      }
+
+      slider.oninput = updateFreq;
+      if (!state.solved.radio) audio.startRadioStatic(0.1);
+      else updateFreq();
+    });
+  }
+
+  // --- PUZZLE E: Alice's Smartphone (PIN 0317 + Chats + Voice + Notes) ---
+  function openPhoneModal() {
+    if (!state.solved.phoneFound) {
+      audio.sfx('error');
+      setDialogue('АНДРЕЙ', 'У меня пока только мой телефон с тем странным СМС. У Алисы был резервный смартфон — она обычно прятала важные вещи у окна или под подоконником.', 'andrey');
+      showToast('Сначала найди смартфон Алисы в комнате!');
+      return;
     }
 
-    floatingTexts.forEach(ft => {
-      ctx.save();
-      ctx.globalAlpha = Math.max(0, ft.life);
-      ctx.font = '800 14px Segoe UI, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = ft.color;
-      ctx.shadowColor = '#000';
-      ctx.shadowBlur = 6;
-      ctx.fillText(ft.text, ft.x, ft.y);
-      ctx.restore();
+    openModal('РЕЗЕРВНЫЙ СМАРТФОН АЛИСЫ', body => {
+      if (!state.solved.phoneUnlocked) {
+        let entered = '';
+        const frame = document.createElement('div');
+        frame.className = 'phone-frame';
+        frame.innerHTML = `
+          <div class="phone-status"><span>🔒 ЗАБЛОКИРОВАН</span><span>🔋 14%</span></div>
+          <div style="text-align:center;font-size:12px;color:var(--muted)">Введи 4-значный PIN-код<br><small>(Подсказка: дневник + зеркало)</small></div>
+          <div class="pin-dots" id="pinDots">
+            <div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div>
+          </div>
+          <div class="pin-grid" id="pinGrid"></div>
+        `;
+        body.appendChild(frame);
+
+        const dots = frame.querySelectorAll('.pin-dot');
+        const grid = frame.querySelector('#pinGrid');
+        const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+
+        function refreshDots(err = false) {
+          dots.forEach((d, i) => {
+            d.className = 'pin-dot' + (i < entered.length ? ' filled' : '') + (err ? ' err' : '');
+          });
+        }
+
+        keys.forEach(k => {
+          const b = document.createElement('button');
+          b.className = 'pin-key';
+          b.textContent = k;
+          b.onclick = () => {
+            if (k === '⌫') {
+              entered = entered.slice(0, -1);
+              audio.sfx('pin');
+              refreshDots();
+              return;
+            }
+            if (k === '✓' || entered.length < 4) {
+              if (k !== '✓') {
+                entered += k;
+                audio.sfx('pin');
+                refreshDots();
+              }
+              if (entered.length === 4) {
+                if (entered === '0317') {
+                  state.solved.phoneUnlocked = true;
+                  audio.sfx('unlock');
+                  audio.vibrate(60);
+                  saveState();
+                  showToast('🔓 Смартфон разблокирован!');
+                  setDialogue('АНДРЕЙ', 'Подошло! 0317 — ровно перевёрнутые цифры с зеркала. Посмотрим её переписки, диктофон и заметки.', 'andrey');
+                  closeModal();
+                  setTimeout(openPhoneModal, 120);
+                } else {
+                  audio.sfx('error');
+                  audio.vibrate(80);
+                  refreshDots(true);
+                  setTimeout(() => { entered = ''; refreshDots(false); }, 450);
+                }
+              }
+            }
+          };
+          grid.appendChild(b);
+        });
+        return;
+      }
+
+      // UNLOCKED PHONE UI
+      const frame = document.createElement('div');
+      frame.className = 'phone-frame';
+      frame.innerHTML = `
+        <div class="phone-status"><span>📶 НЕТ СЕТИ</span><span>🔋 13%</span></div>
+        <div class="phone-tabs">
+          <button class="phone-tab active" data-t="chat">💬 Чаты</button>
+          <button class="phone-tab" data-t="voice">🎙️ Диктофон</button>
+          <button class="phone-tab" data-t="notes">📝 Заметки</button>
+        </div>
+        <div id="phoneScreen" style="display:flex;flex-direction:column;gap:8px;min-height:220px"></div>
+      `;
+      body.appendChild(frame);
+
+      const screen = frame.querySelector('#phoneScreen');
+      const tabs = frame.querySelectorAll('.phone-tab');
+
+      function showTab(tab) {
+        tabs.forEach(t => t.classList.toggle('active', t.dataset.t === tab));
+        screen.innerHTML = '';
+
+        if (tab === 'chat') {
+          addClue('katya_chat');
+          screen.innerHTML = `
+            <div style="font-size:11px;color:var(--amber);font-weight:800;margin-bottom:2px">Переписка: Катька</div>
+            <div class="chat-bubble chat-in">Алис, ты серьёзно туда пошла?? После того, как мы сфоткались у башни, у меня рука горит!<span class="chat-time">20:32</span></div>
+            <div class="chat-bubble chat-out">Я оставила там браслет, вернусь через 15 минут. Не паникуй<span class="chat-time">20:35</span></div>
+            <div class="chat-bubble chat-in">Ты уже ушла со станции? Не заходи в туман у четвёртого причала, ОН УЖЕ ПРОСНУЛСЯ!<span class="chat-time">20:40</span></div>
+            <div class="chat-bubble chat-in">Алиса, ответь!!<span class="chat-time">20:51</span></div>
+          `;
+        } else if (tab === 'voice') {
+          screen.innerHTML = `
+            <div class="voice-player">
+              <div style="display:flex;justify-content:space-between;font-size:12px">
+                <strong style="color:var(--crimson)">ЗАПИСЬ_ЗАВТРА.WAV</strong>
+                <span style="color:var(--muted)">Дата: ЗАВТРА, 03:17</span>
+              </div>
+              <div class="wave-bars" id="waveBars"></div>
+              <div style="font-size:12px;color:#d6e9ff;line-height:1.45" id="voiceSub">Нажми «Воспроизвести», чтобы прослушать файл.</div>
+              <button class="btn-main" id="btnPlayVoice" style="padding:10px;font-size:12.5px">▶ ВОСПРОИЗВЕСТИ ЗАПИСЬ</button>
+            </div>
+          `;
+          const wb = screen.querySelector('#waveBars');
+          const bars = [];
+          for (let i = 0; i < 20; i++) {
+            const b = document.createElement('div');
+            b.className = 'w-bar';
+            wb.appendChild(b);
+            bars.push(b);
+          }
+          screen.querySelector('#btnPlayVoice').onclick = () => {
+            audio.setMode('mystic');
+            audio.sfx('bell');
+            state.solved.voicePlayed = true;
+            addClue('future_voice');
+            const line = 'Папа... если ты это слышишь, значит стекло уже замерзло. Он стоит прямо за мной. Часы на Причале-4 пробьют три семнадцать — и я останусь по ту сторону навсегда!';
+            screen.querySelector('#voiceSub').innerHTML = `<em>«${line}»</em>`;
+            setDialogue('ЗАПИСЬ АЛИСЫ (03:17)', line, 'alice', 'crimson');
+            let ticks = 0;
+            const iv = setInterval(() => {
+              ticks++;
+              bars.forEach(b => b.style.height = `${6 + Math.random() * 28}px`);
+              if (ticks > 36) {
+                clearInterval(iv);
+                bars.forEach(b => b.style.height = '8px');
+              }
+            }, 120);
+          };
+        } else if (tab === 'notes') {
+          addClue('ritual_note');
+          screen.innerHTML = `
+            <div style="background:rgba(255,255,255,0.04);padding:12px;border-radius:10px;font-size:12.5px;line-height:1.5">
+              <div style="color:var(--cyan);font-weight:800;margin-bottom:6px">🕯️ Заметка: «Хранитель Причала»</div>
+              <p>«Старая легенда портовых смотрителей: если в туманную ночь назвать своё имя перед зеркалом на четвёртом причале, Хранитель оставит на запястье метку из трёх полумесяцев.</p>
+              <p style="margin-top:8px">Он забирает отражение, а вместо человека присылает ложный знак. Но пока старые часы не пробьют <strong>03:17</strong>, стекло можно разбить с внешней стороны».</p>
+            </div>
+          `;
+        }
+      }
+
+      tabs.forEach(t => t.onclick = () => { audio.sfx('click'); showTab(t.dataset.t); });
+      showTab('chat');
     });
-
-    ctx.restore();
   }
 
-  let lastTime = performance.now();
-  function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
-    lastTime = now;
-    update(dt);
-    render();
-    requestAnimationFrame(loop);
+  // =========================================================================
+  // 7. EVIDENCE BOARD (DEDUCTION PAIRING)
+  // =========================================================================
+  function openEvidenceBoard(onPickForInterrogation = null) {
+    const title = onPickForInterrogation ? 'ВЫБЕРИ УЛИКУ ДЛЯ РАЗОБЛАЧЕНИЯ' : 'ДОСКА УЛИК И ДЕДУКЦИЯ';
+    openModal(title, body => {
+      let selected = [];
+
+      const hint = document.createElement('div');
+      hint.className = 'puzzle-hint';
+      hint.textContent = onPickForInterrogation
+        ? 'Нажми на улику или дедуктивный вывод, который прямо опровергает слова Кати!'
+        : 'Выбери 2 связанные улики и нажми «Сопоставить», чтобы получить новый дедуктивный вывод.';
+      body.appendChild(hint);
+
+      const grid = document.createElement('div');
+      grid.className = 'clue-grid';
+      body.appendChild(grid);
+
+      let deduceBtn = null;
+      if (!onPickForInterrogation) {
+        const bar = document.createElement('div');
+        bar.className = 'deduce-bar';
+        deduceBtn = document.createElement('button');
+        deduceBtn.className = 'btn-main';
+        deduceBtn.style.flex = '1';
+        deduceBtn.textContent = '⚡ СОПОСТАВИТЬ (0/2)';
+        deduceBtn.onclick = () => {
+          if (selected.length !== 2) {
+            audio.sfx('error');
+            showToast('Выбери ровно 2 улики для сопоставления');
+            return;
+          }
+          const [x, y] = selected;
+          const match = DEDUCTION_RECIPES.find(r => (r.a === x && r.b === y) || (r.a === y && r.b === x));
+          if (match) {
+            if (state.clues.includes(match.result)) {
+              showToast('Этот вывод уже есть на доске!');
+            } else {
+              addClue(match.result);
+              flashScreen('rgba(76,201,240,0.22)');
+              setDialogue('ДЕДУКЦИЯ АНДРЕЯ', match.msg, 'andrey', 'cyan');
+              selected = [];
+              renderList();
+            }
+          } else {
+            audio.sfx('error');
+            showToast('Эти две улики не дают нового вывода. Попробуй другую пару.');
+            selected = [];
+            renderList();
+          }
+        };
+        bar.appendChild(deduceBtn);
+        body.appendChild(bar);
+      }
+
+      function renderList() {
+        grid.innerHTML = '';
+        state.clues.forEach(id => {
+          const c = CLUES_DB[id];
+          if (!c) return;
+          const item = document.createElement('div');
+          item.className = 'clue-item' + (c.isDeduction ? ' deduction' : '') + (selected.includes(id) ? ' selected' : '');
+          item.innerHTML = `
+            <div class="clue-ico">${c.icon}</div>
+            <div>
+              <div class="clue-title">${c.title}</div>
+              <div class="clue-desc">${c.desc}</div>
+            </div>
+          `;
+          item.onclick = () => {
+            audio.sfx('click');
+            if (onPickForInterrogation) {
+              closeModal();
+              onPickForInterrogation(id);
+              return;
+            }
+            if (selected.includes(id)) selected = selected.filter(s => s !== id);
+            else {
+              if (selected.length >= 2) selected.shift();
+              selected.push(id);
+            }
+            renderList();
+          };
+          grid.appendChild(item);
+        });
+        if (deduceBtn) deduceBtn.textContent = `⚡ СОПОСТАВИТЬ (${selected.length}/2)`;
+      }
+
+      renderList();
+    });
   }
 
-  syncAdminUI();
-  renderMissionCards();
-  requestAnimationFrame(loop);
+  // =========================================================================
+  // 8. INTERROGATION SCENE (KATYA + EXPRESSIVE PORTRAIT)
+  // =========================================================================
+  function renderKatyaPortrait(mood = 'calm', showMark = false) {
+    const box = document.getElementById('katyaPortraitBox');
+    const eyeH = mood === 'scared' ? 11 : (mood === 'nervous' ? 8 : 6);
+    const browShift = mood === 'calm' ? 0 : (mood === 'nervous' ? -5 : -9);
+    const mouthPath = mood === 'calm'
+      ? 'M 86 138 Q 100 141 114 138'
+      : (mood === 'nervous' ? 'M 86 142 Q 100 135 114 142' : 'M 88 144 Q 100 132 112 144');
+
+    box.innerHTML = `
+      <svg viewBox="0 0 200 200" width="100%" height="100%">
+        <defs>
+          <radialGradient id="kBg" cx="50%" cy="35%" r="65%">
+            <stop offset="0%" stop-color="${mood === 'scared' ? '#3a1a2a' : '#1f2b42'}"/>
+            <stop offset="100%" stop-color="#080c14"/>
+          </radialGradient>
+        </defs>
+        <rect width="200" height="200" fill="url(#kBg)"/>
+        <!-- Hair Back -->
+        <path d="M 48 92 Q 46 32 100 28 Q 154 32 152 92 L 158 178 L 42 178 Z" fill="#181c29"/>
+        <!-- Jacket -->
+        <path d="M 35 200 Q 48 158 100 156 Q 152 158 165 200 Z" fill="#1d2b3f" stroke="#364c6b" stroke-width="2"/>
+        <!-- Neck & Face -->
+        <rect x="88" y="138" width="24" height="26" rx="8" fill="#d9b49c"/>
+        <ellipse cx="100" cy="96" rx="40" ry="48" fill="#e5c3ac"/>
+        <!-- Hair Bangs -->
+        <path d="M 58 84 Q 72 42 100 44 Q 132 44 142 84 Q 124 62 104 66 Q 82 60 58 84 Z" fill="#1d2233"/>
+        <!-- Eyebrows -->
+        <path d="M 72 ${82 + browShift} Q 82 ${78} 91 ${83}" stroke="#1c202e" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M 109 ${83} Q 118 ${78} 128 ${82 + browShift}" stroke="#1c202e" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- Eyes -->
+        <ellipse cx="82" cy="98" rx="8" ry="${eyeH}" fill="#fff"/>
+        <ellipse cx="118" cy="98" rx="8" ry="${eyeH}" fill="#fff"/>
+        <circle cx="82" cy="98" r="4" fill="#1a2638"/>
+        <circle cx="118" cy="98" r="4" fill="#1a2638"/>
+        <circle cx="84" cy="96" r="1.4" fill="#fff"/>
+        <circle cx="120" cy="96" r="1.4" fill="#fff"/>
+        ${mood === 'scared' ? '<path d="M 80 112 Q 78 122 81 126" stroke="#4cc9f0" stroke-width="2.5" fill="none" stroke-linecap="round"/>' : ''}
+        <!-- Mouth -->
+        <path d="${mouthPath}" stroke="#7c4747" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <!-- Wrist with mystical mark when exposed -->
+        ${showMark ? `
+          <rect x="128" y="162" width="38" height="20" rx="8" fill="#e5c3ac" transform="rotate(-18 147 172)"/>
+          <text x="147" y="176" text-anchor="middle" font-size="11" fill="#090d16" font-weight="bold" transform="rotate(-18 147 172)">☾☽☾</text>
+        ` : ''}
+      </svg>
+    `;
+  }
+
+  function startInterrogation() {
+    state.inInterrogation = true;
+    audio.setMode('interrogation');
+    document.getElementById('interrogationOverlay').classList.add('open');
+    document.getElementById('topLoc').textContent = 'Прихожая • Допрос Кати';
+    renderHotspots();
+    updateInterrogationView();
+    updateUI();
+  }
+
+  function exitInterrogation() {
+    state.inInterrogation = false;
+    audio.setMode('room');
+    document.getElementById('interrogationOverlay').classList.remove('open');
+    document.getElementById('topLoc').textContent = 'Комната Алисы';
+    renderHotspots();
+    updateUI();
+  }
+
+  function updateInterrogationView() {
+    const step = INTERROGATION_STEPS[state.interrogationIdx];
+    const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
+    document.getElementById('trustBar').textContent = `ДОПРОС КАТИ • ТЕРПЕНИЕ: ${hearts}`;
+    document.getElementById('stmtStep').textContent = step.stepTitle;
+    document.getElementById('stmtQuote').textContent = step.quote;
+    renderKatyaPortrait(step.katyaMood, state.interrogationIdx >= 2);
+    setDialogue('КАТЯ', step.quote, 'katya', 'amber');
+  }
+
+  function presentEvidenceToKatya(clueId) {
+    const step = INTERROGATION_STEPS[state.interrogationIdx];
+    if (step.validIds.includes(clueId)) {
+      audio.sfx('objection');
+      flashScreen('rgba(76,201,240,0.35)');
+      renderKatyaPortrait('scared', state.interrogationIdx >= 1);
+      setDialogue('РАЗОБЛАЧЕНИЕ!', step.hitReaction, 'katya', 'cyan');
+      showToast('⚡ ЛОЖЬ РАЗОБЛАЧЕНА!');
+      advanceClock(8);
+
+      state.interrogationIdx++;
+      saveState();
+
+      if (state.interrogationIdx >= INTERROGATION_STEPS.length) {
+        state.solved.interrogationDone = true;
+        saveState();
+        setTimeout(openChapterFinalChoice, 2800);
+      } else {
+        setTimeout(() => {
+          if (state.inInterrogation) updateInterrogationView();
+        }, 3200);
+      }
+    } else {
+      audio.sfx('error');
+      audio.vibrate(100);
+      flashScreen('rgba(230,57,70,0.32)');
+      state.trust = Math.max(1, state.trust - 1);
+      setDialogue('КАТЯ', step.missReaction, 'katya', 'crimson');
+      showToast('❌ Не та улика! Попробуй сопоставить зацепки на доске.');
+      const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
+      document.getElementById('trustBar').textContent = `ДОПРОС КАТИ • ТЕРПЕНИЕ: ${hearts}`;
+      saveState();
+    }
+  }
+
+  // =========================================================================
+  // 9. CHAPTER 1 FINALE & BRANCHING CHOICE
+  // =========================================================================
+  function openChapterFinalChoice() {
+    audio.setMode('mystic');
+    openModal('ФИНАЛЬНЫЙ ВЫБОР ГЛАВЫ I', body => {
+      body.innerHTML = `
+        <p style="font-size:13px;line-height:1.5;color:var(--text)">
+          Катя сломлена и готова провести тебя к заброшенному <strong>Причалу-4</strong>. На часах уже почти полночь — до <strong>03:17</strong> остаётся меньше трёх часов.
+          Но ты помнишь шёпот Алисы из радио: <em>«Не верь её глазам...»</em>
+        </p>
+        <div class="choice-card" id="chTakeKatya">
+          <h4>🤝 Взять Катю с собой и серебряный оберег</h4>
+          <p>Она знает дорогу сквозь туман Причала-4, но её метка на запястье может привлечь Хранителя быстрее.</p>
+        </div>
+        <div class="choice-card" id="chGoAlone">
+          <h4>📻 Оставить Катю дома и пойти одному с радио</h4>
+          <p>Меньше риска предательства, но ориентироваться в тумане Причала придётся только по сигналу 104.7 МГц.</p>
+        </div>
+      `;
+
+      body.querySelector('#chTakeKatya').onclick = () => finishChapter('with_katya');
+      body.querySelector('#chGoAlone').onclick = () => finishChapter('alone_radio');
+    });
+  }
+
+  function finishChapter(choice) {
+    state.finalChoice = choice;
+    saveState();
+    audio.sfx('unlock');
+    const branchText = choice === 'with_katya'
+      ? 'Вы с Катей выходите в ночной ливень. В твоём кармане лежит её серебряный оберег, а на часах тикает обратный отсчёт до 03:17...'
+      : 'Ты запираешь дверь, забираешь радиоприёмник, настроенный на 104.7 МГц, и шаг за шагом уходишь в густой портовый туман...';
+
+    openModal('ГЛАВА I ЗАВЕРШЕНА', body => {
+      const deductionsCount = state.clues.filter(c => CLUES_DB[c] && CLUES_DB[c].isDeduction).length;
+      body.innerHTML = `
+        <div style="text-align:center;padding:8px 0">
+          <div style="font-size:38px;margin-bottom:6px">🌒</div>
+          <h2 style="font-size:18px;color:var(--amber);letter-spacing:1.2px;margin-bottom:8px">КОМНАТА БЕЗ ОТРАЖЕНИЯ — ПРОЙДЕНА</h2>
+          <p style="font-size:13px;line-height:1.5;color:var(--text);margin-bottom:14px">${branchText}</p>
+        </div>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:12.5px;display:flex;flex-direction:column;gap:6px">
+          <div>🔎 Собрано улик и выводов: <strong style="color:var(--cyan)">${state.clues.length} / ${Object.keys(CLUES_DB).length}</strong></div>
+          <div>⚡ Дедуктивных прорывов: <strong style="color:var(--amber)">${deductionsCount} / 3</strong></div>
+          <div>🧭 Выбор для Главы II: <strong style="color:var(--green)">${choice === 'with_katya' ? 'Пойти с Катей (+Оберег)' : 'Пойти одному (+Радио 104.7)'}</strong></div>
+        </div>
+        <p style="font-size:12px;color:var(--muted);text-align:center;margin-top:4px">
+          Твой выбор сохранён в памяти устройства для <strong>Главы II: «Причал-4»</strong>.
+        </p>
+        <button class="btn-main" id="btnReplayCh1">↺ СЫГРАТЬ ГЛАВУ I ЗАНОВО</button>
+      `;
+      body.querySelector('#btnReplayCh1').onclick = () => {
+        localStorage.removeItem(SAVE_KEY);
+        location.reload();
+      };
+    });
+  }
+
+  // =========================================================================
+  // 10. HUD & NAVIGATION SYNC
+  // =========================================================================
+  function updateUI() {
+    const totalClues = Object.keys(CLUES_DB).length;
+    document.getElementById('clueCounter').textContent = `Улик: ${state.clues.length}/${totalClues}`;
+
+    const nav = document.getElementById('navTabs');
+    if (state.inInterrogation) {
+      nav.innerHTML = `
+        <button class="tab-action crimson pulse" id="btnPresentLie">⚡ УЛИЧИТЬ ВО ЛЖИ</button>
+        <button class="tab-action amber" id="btnBoardInInt">🧩 Доска улик</button>
+        <button class="tab-action" id="btnBackRoom">← В комнату</button>
+      `;
+      document.getElementById('btnPresentLie').onclick = () => { audio.sfx('click'); openEvidenceBoard(presentEvidenceToKatya); };
+      document.getElementById('btnBoardInInt').onclick = () => { audio.sfx('click'); openEvidenceBoard(); };
+      document.getElementById('btnBackRoom').onclick = () => { audio.sfx('click'); exitInterrogation(); };
+    } else {
+      nav.innerHTML = `
+        <button class="tab-action amber" id="btnBoard">🧩 Доска улик (${state.clues.length})</button>
+        <button class="tab-action cyan" id="btnPhoneOpen">📱 Смартфон</button>
+        ${state.solved.katyaArrived ? `<button class="tab-action crimson pulse" id="btnKatyaCall">🚪 Допрос Кати</button>` : ''}
+      `;
+      document.getElementById('btnBoard').onclick = () => { audio.sfx('click'); openEvidenceBoard(); };
+      document.getElementById('btnPhoneOpen').onclick = () => { audio.sfx('click'); openPhoneModal(); };
+      const kBtn = document.getElementById('btnKatyaCall');
+      if (kBtn) kBtn.onclick = () => { audio.sfx('click'); startInterrogation(); };
+    }
+
+    // Dynamic Objective Hint
+    const obj = document.getElementById('objPill');
+    if (state.solved.interrogationDone) {
+      obj.innerHTML = '<strong>Цель:</strong> Глава I пройдена — прими финальное решение';
+    } else if (state.inInterrogation) {
+      obj.innerHTML = '<strong>Цель:</strong> Поймай Катю на лжи, предъявив точную улику';
+    } else if (state.solved.katyaArrived) {
+      obj.innerHTML = '<strong>Цель:</strong> Собери выводы на Доске улик и выйди на допрос Кати';
+    } else if (!state.solved.phoneFound) {
+      obj.innerHTML = '<strong>Цель:</strong> Осмотри комнату Алисы (стол, зеркало, подоконник, радио)';
+    } else if (!state.solved.phoneUnlocked) {
+      obj.innerHTML = '<strong>Цель:</strong> Разгадай PIN-код смартфона Алисы (дневник + зеркало)';
+    } else {
+      obj.innerHTML = '<strong>Цель:</strong> Изучи чат, диктофон и заметки в смартфоне Алисы';
+    }
+  }
+
+  // =========================================================================
+  // 11. BOOTSTRAP & EVENT WIRING
+  // =========================================================================
+  const hasSave = loadState();
+  if (hasSave && state.started) {
+    document.getElementById('btnContinue').style.display = 'block';
+  }
+
+  function enterGame(reset = false) {
+    audio.init();
+    audio.sfx('click');
+    if (reset) {
+      state = JSON.parse(JSON.stringify(defaultState));
+      state.started = true;
+      saveState();
+    }
+    document.getElementById('titleScreen').classList.add('hidden');
+    resizeCanvas();
+    advanceClock(0);
+    renderHotspots();
+    updateUI();
+    if (reset || state.clues.length <= 1) {
+      setDialogue(
+        'АНДРЕЙ',
+        '21:14... Алиса прислала СМС: «Задержусь у Кати, не волнуйся.» Точка в конце. Она никогда так не пишет. Нужно срочно осмотреть её комнату.',
+        'andrey'
+      );
+    } else if (state.solved.interrogationDone) {
+      if (state.finalChoice) finishChapter(state.finalChoice);
+      else openChapterFinalChoice();
+    } else if (state.inInterrogation) {
+      startInterrogation();
+    } else {
+      setDialogue('АНДРЕЙ', 'Продолжаем расследование. Времени до рассвета всё меньше...', 'andrey');
+    }
+  }
+
+  document.getElementById('btnNewGame').onclick = () => enterGame(true);
+  document.getElementById('btnContinue').onclick = () => enterGame(false);
+
+  document.getElementById('btnTitleVoice').onclick = e => {
+    const on = audio.toggleVoice();
+    e.target.textContent = `🗣️ Озвучка диалогов: ${on ? 'ВКЛ' : 'ВЫКЛ'}`;
+    document.getElementById('btnVoice').classList.toggle('active', on);
+    document.getElementById('btnVoice').classList.toggle('off', !on);
+  };
+
+  document.getElementById('btnMusic').onclick = e => {
+    audio.init();
+    const on = audio.toggleMusic();
+    e.currentTarget.classList.toggle('active', on);
+    e.currentTarget.classList.toggle('off', !on);
+    showToast(on ? '🎵 Музыка и дождь: ВКЛ' : '🔇 Музыка: ВЫКЛ');
+  };
+
+  document.getElementById('btnVoice').onclick = e => {
+    const on = audio.toggleVoice();
+    e.currentTarget.classList.toggle('active', on);
+    e.currentTarget.classList.toggle('off', !on);
+    showToast(on ? '🗣️ Озвучка диалогов: ВКЛ' : '🔇 Озвучка: ВЫКЛ');
+  };
+
+  resizeCanvas();
+  requestAnimationFrame(animate);
 })();
 </script>
 </body>
