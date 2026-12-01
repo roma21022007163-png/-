@@ -333,7 +333,7 @@
 
   /* Modals */
   .modal-backdrop {
-    position: fixed; inset: 0; z-index: 50;
+    position: fixed; inset: 0; z-index: 80;
     background: rgba(4, 7, 13, 0.88); backdrop-filter: blur(8px);
     display: none; align-items: center; justify-content: center; padding: 12px;
   }
@@ -439,10 +439,10 @@
   .choice-card h4 { font-size: 13.5px; color: var(--amber); margin-bottom: 4px; }
   .choice-card p { font-size: 12px; color: var(--text); line-height: 1.4; }
 
-  #fxFlash { position: fixed; inset: 0; z-index: 65; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+  #fxFlash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
   .toast {
     position: fixed; top: 86px; left: 50%; transform: translateX(-50%);
-    z-index: 62; background: rgba(10, 18, 32, 0.96); border: 1px solid var(--cyan); color: #fff;
+    z-index: 95; background: rgba(10, 18, 32, 0.96); border: 1px solid var(--cyan); color: #fff;
     padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
     box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
     text-align: center; max-width: 90vw;
@@ -932,7 +932,7 @@
       try { if (window.AndroidNative && window.AndroidNative.setVoiceIndex) window.AndroidNative.setVoiceIndex(idx); } catch (_) {}
     }
     init() {
-      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ctx = new AC();
@@ -3846,6 +3846,23 @@
   refreshTitleScreen();
   applyGraphicsQuality();
   syncFlashlightUI();
+
+  // Auto-start rain & noir ambient music immediately on launch (works automatically in Android WebView!)
+  function bootAudioNow() {
+    try {
+      audio.init();
+      audio.setEnvironment(true);
+      applyMusicVolume();
+      if (audio.ctx && audio.ctx.state === 'suspended') {
+        audio.ctx.resume().catch(() => {});
+      }
+    } catch (_) {}
+  }
+  bootAudioNow();
+  window.addEventListener('load', bootAudioNow, { once: true });
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
+    window.addEventListener(ev, bootAudioNow, { once: true, passive: true });
+  });
 
   // Animation loop
   let walkBob = 0, bobAmp = 0, lastStepAt = 0, lightning = 0;
