@@ -344,6 +344,7 @@
   .toast.show { opacity: 1; }
 </style>
 <script src="libs/three.min.js"></script>
+<script src="libs/GLTFLoader.js"></script>
 </head>
 <body>
 <div id="app">
@@ -962,11 +963,56 @@
     }
   }, 1, 3);
 
-  function addBox(w, h, d, mat, x, y, z, parent) {"
+  function addBox(w, h, d, mat, x, y, z, parent) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     parent.add(m);
     return m;
+  }
+
+  // Procedural Environment Reflection Map (adds subtle sunlit sheen to lockers, glass, brass & wet puddles!)
+  try {
+    if (THREE.PMREMGenerator) {
+      const envC = document.createElement('canvas');
+      envC.width = 256; envC.height = 128;
+      const eg = envC.getContext('2d');
+      const eGrad = eg.createLinearGradient(0, 0, 0, 128);
+      eGrad.addColorStop(0.0, '#1e3252');
+      eGrad.addColorStop(0.45, '#594a3c');
+      eGrad.addColorStop(0.55, '#2b2420');
+      eGrad.addColorStop(1.0, '#0d121c');
+      eg.fillStyle = eGrad; eg.fillRect(0, 0, 256, 128);
+      const sSp = eg.createRadialGradient(64, 38, 4, 64, 38, 34);
+      sSp.addColorStop(0, 'rgba(255,225,165,0.92)'); sSp.addColorStop(1, 'rgba(255,225,165,0)');
+      eg.fillStyle = sSp; eg.fillRect(24, 4, 80, 72);
+      const envTex = new THREE.CanvasTexture(envC);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.encoding = THREE.sRGBEncoding;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose();
+      pmrem.dispose();
+    }
+  } catch (_) {}
+
+  // Soft Contact Shadow (Fake Ambient Occlusion) Factory
+  const aoTex = makeTex(128, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 8, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(4, 6, 12, 0.68)');
+    gr.addColorStop(0.65, 'rgba(4, 6, 12, 0.30)');
+    gr.addColorStop(1, 'rgba(4, 6, 12, 0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  function addAO(w, d, x, y, z, opacity, parent) {
+    const sm = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity, depthWrite: false })
+    );
+    sm.rotation.x = -Math.PI / 2;
+    sm.position.set(x, y, z);
+    parent.add(sm);
+    return sm;
   }
 
   // Lighting
@@ -1098,6 +1144,32 @@
   const mBeam2 = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.2), sunBeamMat);
   mBeam2.position.set(-2.9, 1.25, -2.0); mBeam2.rotation.z = -0.38; mBeam2.rotation.x = 0.30; homeGroup.add(mBeam2);
 
+  // Extra Cozy Bedroom Details: Wall Clock, Framed Picture, Bedside Alarm & Rug Trim
+  const pClock = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.18, 0.04, 18),
+    new THREE.MeshStandardMaterial({ color: 0xe6dec8, roughness: 0.4 })
+  );
+  pClock.rotation.x = Math.PI / 2; pClock.rotation.z = Math.PI / 2;
+  pClock.position.set(4.78, 2.25, -4.1); homeGroup.add(pClock);
+  // Small alarm clock on nightstand
+  addBox(0.11, 0.09, 0.06, mBrass, -4.15, 0.87, -1.55, homeGroup);
+  // Gold rug border accent
+  addBox(3.56, 0.012, 0.04, mBrass, 0.2, 0.166, -0.35, homeGroup);
+  addBox(3.56, 0.012, 0.04, mBrass, 0.2, 0.166, -2.95, homeGroup);
+  // Lived-in Bedroom Extras: Slippers, Throw Blanket, Mug, Photo Collage & Contact Shadows!
+  const pSlipM = new THREE.MeshStandardMaterial({ color: 0x9c5264, roughness: 0.9 });
+  const pSl1 = addBox(0.11, 0.055, 0.24, pSlipM, -2.02, 0.19, 0.45, homeGroup); pSl1.rotation.y = 0.22;
+  const pSl2 = addBox(0.11, 0.055, 0.24, pSlipM, -1.84, 0.19, 0.56, homeGroup); pSl2.rotation.y = -0.16;
+  addBox(0.85, 0.08, 1.35, new THREE.MeshStandardMaterial({ color: 0x7c3846, roughness: 0.92 }), -2.62, 0.59, 0.45, homeGroup);
+  const pMug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.036, 0.10, 12), new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: 0.25 }));
+  pMug.position.set(-2.90, 0.93, -4.18); homeGroup.add(pMug);
+  // Contact AO Shadows under Bedroom Furniture
+  addAO(2.55, 1.25, -3.20, 0.165, -4.35, 0.72, homeGroup);
+  addAO(0.85, 0.85, -3.35, 0.166, -3.45, 0.55, homeGroup);
+  addAO(1.05, 1.15, -4.25, 0.165, -1.85, 0.68, homeGroup);
+  addAO(2.75, 2.35, -3.45, 0.165,  0.20, 0.75, homeGroup);
+  addAO(0.75, 0.65, -2.45, 0.166,  1.25, 0.55, homeGroup);
+
   // Floating Sunlit Dust Motes (Visual Effect!)
   const dustArr = new Float32Array(70 * 3);
   for (let di = 0; di < 70; di++) {
@@ -1203,6 +1275,14 @@
     bush.position.set(px, 0.54, pz); schoolGroup.add(bush);
   });
   addBox(0.14, 0.56, 0.36, new THREE.MeshStandardMaterial({ color: 0xb82e38, roughness: 0.4 }), 2.34, 1.42, 0.8, schoolGroup);
+  // Extra School Corridor Details: Wall Clock & Info Plaque
+  const sClock = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.20, 0.20, 0.04, 18),
+    new THREE.MeshStandardMaterial({ color: 0xede6d6, roughness: 0.45 })
+  );
+  sClock.rotation.x = Math.PI / 2; sClock.rotation.y = Math.PI / 2;
+  sClock.position.set(2.38, 2.45, -5.2); schoolGroup.add(sClock);
+
   // Volumetric Golden Sunset Shafts pouring down the School Corridor!
   const sunsetRayTex = makeTex(256, (g, s) => {
     const gr = g.createLinearGradient(0, 0, 0, s);
@@ -1292,17 +1372,61 @@
     return g;
   }
 
-  // Egor standing near the golden sunset window at far end of corridor
-  const egorNpc = makePersonMesh(0x2e4560, 0x3b2a1e, null, 1.74);
+  // School Corridor Contact Shadows (Lockers, Benches, Plants) + Classroom Trash Bin
+  addAO(0.85, 10.2, -2.05, 0.006, -5.4, 0.62, schoolGroup);
+  addAO(0.80, 1.85,  2.08, 0.006, -4.4, 0.58, schoolGroup);
+  addAO(0.80, 1.85,  2.08, 0.006, -8.5, 0.58, schoolGroup);
+  const binMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0x323b4a, roughness: 0.5, metalness: 0.5 }));
+  binMesh.position.set(2.05, 0.18, -2.4); schoolGroup.add(binMesh);
+  addAO(0.45, 0.45, 2.05, 0.006, -2.4, 0.55, schoolGroup);
+
+  // Warm Golden Sunset Rim Light behind Egor at the corridor window
+  const egorRimLight = new THREE.PointLight(0xffb566, 1.6, 5.5, 1.5);
+  egorRimLight.position.set(-0.35, 1.85, -12.35);
+  schoolGroup.add(egorRimLight);
+
+  // Egor Anchor (auto-loads models/egor.glb if uploaded, otherwise built-in fallback!)
+  const egorNpc = new THREE.Group();
   egorNpc.position.set(-0.45, 0, -11.4);
   egorNpc.rotation.y = 0.25;
+  const egorFallback = makePersonMesh(0x2e4560, 0x3b2a1e, null, 1.74);
+  egorNpc.add(egorFallback);
+  addAO(0.72, 0.72, 0, 0.008, 0, 0.68, egorNpc);
   schoolGroup.add(egorNpc);
 
-  // Katya watching silently from the shadow near the entrance stairs (disappears after cutscene!)
-  const katyaShadowNpc = makePersonMesh(0x222634, 0x151924, 0x8f3740, 1.66, true);
+  // Katya Anchor (auto-loads models/katya.glb if uploaded, otherwise built-in fallback!)
+  const katyaShadowNpc = new THREE.Group();
   katyaShadowNpc.position.set(1.75, 0, 1.2);
   katyaShadowNpc.rotation.y = Math.PI;
+  const katyaFallback = makePersonMesh(0x222634, 0x151924, 0x8f3740, 1.66, true);
+  katyaShadowNpc.add(katyaFallback);
+  addAO(0.72, 0.72, 0, 0.008, 0, 0.68, katyaShadowNpc);
   schoolGroup.add(katyaShadowNpc);
+
+  // Automatic GLTF/GLB Character Loader for Prologue (shares models/ folder with Chapter I!)
+  const pAnimMixers = [];
+  function tryLoadPrologueGlb(url, anchor, fallbackGrp, targetH) {
+    if (!THREE.GLTFLoader) return;
+    const loader = new THREE.GLTFLoader();
+    loader.load(url, gltf => {
+      const m = gltf.scene;
+      const box = new THREE.Box3().setFromObject(m);
+      const sz = new THREE.Vector3(); box.getSize(sz);
+      m.scale.setScalar(targetH / Math.max(0.001, sz.y));
+      const box2 = new THREE.Box3().setFromObject(m);
+      const ctr = new THREE.Vector3(); box2.getCenter(ctr);
+      m.position.set(-ctr.x, -box2.min.y, -ctr.z);
+      if (fallbackGrp) fallbackGrp.visible = false;
+      anchor.add(m);
+      if (gltf.animations && gltf.animations.length > 0) {
+        const mx = new THREE.AnimationMixer(m);
+        mx.clipAction(gltf.animations[0]).play();
+        pAnimMixers.push(mx);
+      }
+    }, undefined, () => {});
+  }
+  tryLoadPrologueGlb('models/egor.glb', egorNpc, egorFallback, 1.74);
+  tryLoadPrologueGlb('models/katya.glb', katyaShadowNpc, katyaFallback, 1.66);
 
   // --- ACT 3 GROUP: TWILIGHT FOREST PATH TO PIER-4 (17:45) ---
   const pathGroup = new THREE.Group();
@@ -1438,6 +1562,25 @@
     pathGroup.add(pm);
     pathMistLayers.push({ mesh: pm, baseX: pm.position.x, phase: mi * 1.1 });
   }
+  // Wet reflective puddles along the twilight forest path + Contact AO under branch & posts
+  const pPudTex = makeTex(128, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    const gr = g.createRadialGradient(s/2, s/2, 6, s/2, s/2, s * 0.45);
+    gr.addColorStop(0, 'rgba(32, 58, 86, 0.72)');
+    gr.addColorStop(0.7, 'rgba(18, 34, 52, 0.45)');
+    gr.addColorStop(1, 'rgba(10, 20, 32, 0.0)');
+    g.fillStyle = gr;
+    g.beginPath(); g.ellipse(s/2, s/2, s * 0.42, s * 0.30, 0.25, 0, Math.PI * 2); g.fill();
+  });
+  const pPudMat = new THREE.MeshStandardMaterial({ map: pPudTex, roughness: 0.12, metalness: 0.5, transparent: true, depthWrite: false });
+  [[-0.35, -2.6, 1.2], [0.42, -8.8, 1.45], [-0.25, -14.2, 1.3]].forEach(([px, pz, sc], pi) => {
+    const pm = new THREE.Mesh(new THREE.PlaneGeometry(1.1 * sc, 1.4 * sc), pPudMat);
+    pm.rotation.x = -Math.PI / 2; pm.rotation.z = pi * 0.8; pm.position.set(px, 0.036, pz);
+    pathGroup.add(pm);
+  });
+  addAO(3.6, 0.95, 0, -0.285, 0, 0.75, fallenBranch);
+  addAO(0.95, 0.95, -1.45, 0.034, -18.2, 0.75, pathGroup);
+  addAO(0.95, 0.95,  1.45, 0.034, -18.2, 0.75, pathGroup);
   let pCamShake = 0;
 
   // =========================================================================
@@ -2157,6 +2300,7 @@
     prevMs = nowMs;
     const sec = nowMs * 0.001;
 
+    for (let mi = 0; mi < pAnimMixers.length; mi++) pAnimMixers[mi].update(dt);
     braceletMesh.rotation.z = sec * 1.4;
     if (pState.act === 'home') {
       const mDist = Math.hypot(4.73 - pState.cam.x, -2.1 - pState.cam.z);

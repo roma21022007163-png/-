@@ -1986,8 +1986,43 @@
   };
 
   // --- LIGHTING ---
+  // Procedural Environment Reflection Map (makes wet stone, puddles, brass & glass gleam realistically!)
+  try {
+    if (THREE.PMREMGenerator) {
+      const envC = document.createElement('canvas');
+      envC.width = 256; envC.height = 128;
+      const eg = envC.getContext('2d');
+      const eGrad = eg.createLinearGradient(0, 0, 0, 128);
+      eGrad.addColorStop(0.0, '#0a162b');
+      eGrad.addColorStop(0.45, '#193152');
+      eGrad.addColorStop(0.55, '#2b241c');
+      eGrad.addColorStop(1.0, '#070b12');
+      eg.fillStyle = eGrad; eg.fillRect(0, 0, 256, 128);
+      // Moonlight & warm lantern specular hotspots in environment map
+      const mSp = eg.createRadialGradient(54, 30, 2, 54, 30, 26);
+      mSp.addColorStop(0, 'rgba(180,220,255,0.95)'); mSp.addColorStop(1, 'rgba(180,220,255,0)');
+      eg.fillStyle = mSp; eg.fillRect(20, 4, 68, 56);
+      const lSp = eg.createRadialGradient(186, 62, 2, 186, 62, 28);
+      lSp.addColorStop(0, 'rgba(255,190,100,0.85)'); lSp.addColorStop(1, 'rgba(255,190,100,0)');
+      eg.fillStyle = lSp; eg.fillRect(150, 30, 72, 64);
+      const envTex = new THREE.CanvasTexture(envC);
+      envTex.mapping = THREE.EquirectangularReflectionMapping;
+      envTex.encoding = THREE.sRGBEncoding;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      pmrem.compileEquirectangularShader();
+      scene.environment = pmrem.fromEquirectangular(envTex).texture;
+      envTex.dispose();
+      pmrem.dispose();
+    }
+  } catch (_) {}
+
   const hemiLight = new THREE.HemisphereLight(0x5273a8, 0x1a1512, 0.55);
   scene.add(hemiLight);
+
+  // Subtle Cyan Rim Light behind Katya on the porch so her silhouette pops from the dark night!
+  const katyaRimLight = new THREE.PointLight(0x6bd4ff, 0.0, 4.5, 1.8);
+  katyaRimLight.position.set(0.10, 1.72, 3.65);
+  scene.add(katyaRimLight);
 
   const moonLight = new THREE.DirectionalLight(0x8bb6ff, 0.65);
   moonLight.position.set(-10, 16, 12);
@@ -2066,6 +2101,25 @@
   puddle1.rotation.x = -Math.PI / 2; puddle1.rotation.z = 0.35; puddle1.position.set(-0.32, 0.034, 6.35); scene.add(puddle1);
   const puddle2 = new THREE.Mesh(puddleGeo, MAT.puddle);
   puddle2.rotation.x = -Math.PI / 2; puddle2.rotation.z = -0.5; puddle2.scale.set(1.15, 1.15, 1); puddle2.position.set(0.38, 0.034, 9.75); scene.add(puddle2);
+
+  // Animated Expanding Raindrop Ripples on the Outdoor Puddles!
+  const rippleTex = makeTex(128, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.strokeStyle = 'rgba(185, 228, 255, 0.72)'; g.lineWidth = 3;
+    g.beginPath(); g.arc(s/2, s/2, s * 0.42, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(185, 228, 255, 0.30)'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(s/2, s/2, s * 0.30, 0, Math.PI * 2); g.stroke();
+  });
+  const puddleRipples = [];
+  const ripGeo = new THREE.PlaneGeometry(0.45, 0.45);
+  [[-0.36, 6.28], [-0.18, 6.52], [0.28, 9.65], [0.52, 9.88], [-0.42, 6.42], [0.35, 9.80]].forEach(([rx, rz], ri) => {
+    const rMat = new THREE.MeshBasicMaterial({ map: rippleTex, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending });
+    const rMesh = new THREE.Mesh(ripGeo, rMat);
+    rMesh.rotation.x = -Math.PI / 2;
+    rMesh.position.set(rx, 0.038, rz);
+    scene.add(rMesh);
+    puddleRipples.push({ mesh: rMesh, mat: rMat, phase: ri * 0.37, spd: 0.95 + (ri % 3) * 0.22 });
+  });
 
   // Full Moon
   const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1.45, 20, 20), new THREE.MeshBasicMaterial({ map: TEX.moon, fog: false }));
@@ -2383,6 +2437,120 @@
   addBox(0.42, 0.09, 0.34, new THREE.MeshStandardMaterial({ color: 0x2d5866, roughness: 0.9 }), 0.36, 0.05, -0.08, packGrp);
   scene.add(packGrp);
 
+  // --- FAKE AMBIENT OCCLUSION (Contact Shadows under Furniture & Corners) ---
+  const aoTex = makeTex(128, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 8, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(2, 4, 8, 0.72)');
+    gr.addColorStop(0.65, 'rgba(2, 4, 8, 0.34)');
+    gr.addColorStop(1, 'rgba(2, 4, 8, 0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const aoEdgeTex = makeTex(128, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0, 'rgba(2, 4, 8, 0.56)');
+    gr.addColorStop(1, 'rgba(2, 4, 8, 0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  function addContactShadow(w, d, x, y, z, opacity = 0.78, parent = scene) {
+    const sm = new THREE.Mesh(
+      new THREE.PlaneGeometry(w, d),
+      new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, opacity, depthWrite: false })
+    );
+    sm.rotation.x = -Math.PI / 2;
+    sm.position.set(x, y, z);
+    parent.add(sm);
+    return sm;
+  }
+  // Ground every piece of furniture with soft contact AO shadows
+  addContactShadow(2.55, 1.25, -3.20, 0.165, -4.35, 0.80); // Desk
+  addContactShadow(0.85, 0.85, -3.55, 0.166, -3.48, 0.62); // Chair
+  addContactShadow(1.05, 1.15, -4.25, 0.165, -1.85, 0.74); // Nightstand
+  addContactShadow(2.75, 2.35, -3.45, 0.165,  0.20, 0.82); // Bed
+  addContactShadow(1.90, 1.10,  3.45, 0.165, -4.55, 0.78); // Radio cabinet
+  addContactShadow(1.05, 0.85, -2.35, 0.166,  1.30, 0.60); // Backpack & jacket
+  // Wall-Floor Ambient Occlusion Gradient Strips around room perimeter
+  const aoEdgeMat = new THREE.MeshBasicMaterial({ map: aoEdgeTex, transparent: true, opacity: 0.72, depthWrite: false });
+  const aoBack = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 0.65), aoEdgeMat);
+  aoBack.rotation.x = -Math.PI / 2; aoBack.position.set(0, 0.164, -4.98); scene.add(aoBack);
+  const aoRight = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.65), aoEdgeMat);
+  aoRight.rotation.x = -Math.PI / 2; aoRight.rotation.z = -Math.PI / 2; aoRight.position.set(4.48, 0.164, -1.7); scene.add(aoRight);
+  const aoLeft = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 0.65), aoEdgeMat);
+  aoLeft.rotation.x = -Math.PI / 2; aoLeft.rotation.z = Math.PI / 2; aoLeft.position.set(-4.48, 0.164, -1.7); scene.add(aoLeft);
+
+  // --- LIVED-IN TEEN ROOM DETAILS (Breaks Sterile Geometry!) ---
+  // 1) Cozy slippers casually left near Alice's bed
+  const slipMat = new THREE.MeshStandardMaterial({ color: 0x8f4c5c, roughness: 0.92 });
+  const sl1 = addBox(0.11, 0.055, 0.24, slipMat, -2.02, 0.19, 0.45); sl1.rotation.y = 0.25;
+  const sl2 = addBox(0.11, 0.055, 0.24, slipMat, -1.84, 0.19, 0.56); sl2.rotation.y = -0.18;
+  // 2) Draped throw blanket on bed corner
+  addBox(0.85, 0.08, 1.35, new THREE.MeshStandardMaterial({ color: 0x6b2f3c, roughness: 0.94 }), -2.62, 0.59, 0.45);
+  // 3) Wall photo collage & corkboard above Alice's desk
+  const collageTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#5c4028'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#825d3c'; g.fillRect(10, 10, s - 20, s - 20);
+    const drawMini = (x, y, w, h, rot, col) => {
+      g.save(); g.translate(x, y); g.rotate(rot);
+      g.fillStyle = '#ede6d8'; g.fillRect(-w/2, -h/2, w, h);
+      g.fillStyle = col; g.fillRect(-w/2 + 5, -h/2 + 5, w - 10, h - 14);
+      g.fillStyle = '#e63946'; g.beginPath(); g.arc(0, -h/2 + 4, 3.5, 0, Math.PI * 2); g.fill();
+      g.restore();
+    };
+    drawMini(68, 72, 62, 74, -0.08, '#26466b');
+    drawMini(144, 78, 68, 56, 0.07, '#5c3c2e');
+    drawMini(198, 145, 58, 70, -0.05, '#1d3c47');
+    drawMini(82, 168, 74, 62, 0.06, '#3b2d47');
+    // Red yarn string connecting photos
+    g.strokeStyle = 'rgba(230,57,70,0.75)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(68, 42); g.lineTo(144, 54); g.lineTo(198, 114); g.stroke();
+  });
+  addBox(1.15, 0.72, 0.035, new THREE.MeshStandardMaterial({ map: collageTex, roughness: 0.78 }), -3.15, 2.38, -5.28, scene, false);
+  // 4) Scattered loose pages, pen & lamp cord on desk + wall socket
+  const paperMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.9 });
+  const pg1 = addBox(0.21, 0.008, 0.28, paperMat, -3.72, 0.88, -4.18, scene, false); pg1.rotation.y = -0.22;
+  const pg2 = addBox(0.18, 0.008, 0.24, paperMat, -2.55, 0.88, -4.20, scene, false); pg2.rotation.y = 0.38;
+  const penM = addBox(0.15, 0.014, 0.014, new THREE.MeshStandardMaterial({ color: 0x265c99, roughness: 0.35 }), -3.48, 0.89, -4.10, scene, false); penM.rotation.y = 0.65;
+  addBox(0.02, 0.56, 0.02, new THREE.MeshStandardMaterial({ color: 0x16181f, roughness: 0.8 }), -3.92, 0.56, -5.26, scene, false); // Lamp cord down wall
+  addBox(0.10, 0.10, 0.025, new THREE.MeshStandardMaterial({ color: 0xd4dae3, roughness: 0.45 }), -3.92, 0.34, -5.28, scene, false); // Wall outlet
+  // 5) Wet muddy rain-boot prints decal right inside front entrance door!
+  const wetDoorTex = makeTex(128, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.fillStyle = 'rgba(10, 14, 22, 0.45)';
+    g.beginPath(); g.ellipse(46, 52, 16, 28, 0.14, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(84, 72, 16, 28, -0.10, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(20, 34, 52, 0.22)';
+    g.beginPath(); g.ellipse(64, 64, 48, 42, 0, 0, Math.PI * 2); g.fill();
+  });
+  const doorMatWet = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.95, 0.85),
+    new THREE.MeshStandardMaterial({ map: wetDoorTex, transparent: true, roughness: 0.15, metalness: 0.35, depthWrite: false })
+  );
+  doorMatWet.rotation.x = -Math.PI / 2; doorMatWet.position.set(0.02, 0.168, 1.48); scene.add(doorMatWet);
+
+  // 6) Optional real PBR Texture Pack Auto-Override from assets/textures/ (silent fallback if not uploaded)
+  (function tryLoadExternalPbr() {
+    const tl = new THREE.TextureLoader();
+    const bindPbr = (mat, baseName, rx, ry) => {
+      tl.load(`textures/${baseName}_color.webp`, t => {
+        t.encoding = THREE.sRGBEncoding;
+        if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+        mat.map = t; mat.needsUpdate = true;
+      }, undefined, () => {});
+      tl.load(`textures/${baseName}_normal.webp`, t => {
+        if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+        mat.normalMap = t; mat.bumpMap = null; mat.needsUpdate = true;
+      }, undefined, () => {});
+      tl.load(`textures/${baseName}_roughness.webp`, t => {
+        if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+        mat.roughnessMap = t; mat.needsUpdate = true;
+      }, undefined, () => {});
+    };
+    bindPbr(MAT.floor, 'floor', 5, 4);
+    bindPbr(MAT.wallpaper, 'wallpaper', 4, 2);
+    bindPbr(MAT.wood, 'wood', 1, 1);
+    bindPbr(MAT.stone, 'stone', 2, 8);
+    bindPbr(MAT.grass, 'grass', 14, 14);
+  })();
+
   // Volumetric Moonlight God-Rays streaming through Alice's Rainy Bedroom Window!
   const godRayTex = makeTex(256, (g, s) => {
     const gr = g.createLinearGradient(0, 0, s, 0);
@@ -2610,6 +2778,19 @@
       // Silent fallback to built-in procedural 3D model when .glb is not yet uploaded
     });
   }
+
+  // Contact Shadow under Katya's boots + Cold Rain Breath Vapor Sprite!
+  addContactShadow(0.75, 0.75, 0, 0.008, 0, 0.75, katyaAnchor);
+  const breathTex = makeTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(210, 235, 255, 0.42)');
+    gr.addColorStop(1, 'rgba(210, 235, 255, 0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const katyaBreath = new THREE.Sprite(new THREE.SpriteMaterial({ map: breathTex, transparent: true, opacity: 0.0, depthWrite: false }));
+  katyaBreath.position.set(0, 1.42, 0.16);
+  katyaBreath.scale.set(0.24, 0.18, 1);
+  katyaAnchor.add(katyaBreath);
 
   tryLoadGlb('models/katya.glb', katyaAnchor, katyaFallback, 1.66, 'katya', 0);
   tryLoadGlb('models/radio.glb', radioAnchor, radioFallback, 0.36, 'radio', 0);
@@ -4079,6 +4260,28 @@
 
     // Animated raindrops sliding down the bedroom window glass!
     TEX.windowRain.offset.y = (sec * 0.22) % 1;
+
+    // Animate Raindrop Ripples on Outdoor Puddles
+    for (let ri = 0; ri < puddleRipples.length; ri++) {
+      const rp = puddleRipples[ri];
+      const cyc = (sec * rp.spd + rp.phase) % 1.0;
+      rp.mesh.scale.setScalar(0.25 + cyc * 1.45);
+      rp.mat.opacity = Math.sin(cyc * Math.PI) * 0.42;
+    }
+
+    // Katya Rim Light & Cold Breath Exhale Cycle on Porch
+    katyaRimLight.intensity = state.solved.katyaArrived ? (1.15 + Math.sin(sec * 2.0) * 0.12) : 0.0;
+    if (state.solved.katyaArrived) {
+      const bCyc = (sec * 0.36) % 1.0;
+      if (bCyc < 0.45) {
+        const u = bCyc / 0.45;
+        katyaBreath.position.set(0, 1.42 + u * 0.14, 0.16 + u * 0.18);
+        katyaBreath.scale.set(0.16 + u * 0.26, 0.14 + u * 0.22, 1);
+        katyaBreath.material.opacity = Math.sin(u * Math.PI) * 0.45;
+      } else {
+        katyaBreath.material.opacity = 0;
+      }
+    }
 
     // Animate Volumetric Ground Mist & Window God-Rays
     for (let mi = 0; mi < yardMistLayers.length; mi++) {
