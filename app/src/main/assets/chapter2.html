@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05080e">
+<title>СЛЕД В ТИШИНЕ — Глава II: Тропа и дом смотрителя</title>
+<style>
+  :root {
+    --bg: #05080e;
+    --bg2: #0c1322;
+    --border: rgba(135, 175, 225, 0.25);
+    --amber: #e8a838;
+    --cyan: #4cc9f0;
+    --crimson: #e63946;
+    --green: #2ec4b6;
+    --text: #eaf2fc;
+    --muted: #8ea1bd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #glCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 52%, rgba(3,6,12,0.62) 100%);
+    transition: background 0.3s ease;
+  }
+  #vignette.crouch {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 36%, rgba(2,5,10,0.84) 100%);
+  }
+  #vignette.danger {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 34%, rgba(160,18,32,0.68) 100%);
+  }
+  #uvVignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(124,77,255,0) 44%, rgba(78,34,175,0.28) 100%);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #uvVignette.show { opacity: 1; }
+  #fxFlash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+
+  /* Curtain */
+  #sceneFade {
+    position: fixed; inset: 0; z-index: 75;
+    background: #04070d;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 20px;
+    opacity: 1; pointer-events: auto;
+    transition: opacity 0.8s ease;
+  }
+  #sceneFade.hidden { opacity: 0; pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
+  .fade-title { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2.5px; color: #fff; }
+  .fade-sub { font-size: 12.5px; color: var(--muted); max-width: 380px; line-height: 1.45; }
+
+  /* Top HUD */
+  .top-hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: linear-gradient(180deg, rgba(5,8,14,0.88) 0%, rgba(5,8,14,0) 100%);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .hud-left, .hud-right { pointer-events: auto; display: flex; align-items: center; gap: 6px; }
+  .loc-badge {
+    background: rgba(8, 13, 24, 0.88); border: 1px solid var(--border);
+    border-radius: 10px; padding: 5px 10px;
+  }
+  .loc-ch { display: block; font-size: 8.5px; letter-spacing: 1px; color: var(--amber); font-weight: 800; text-transform: uppercase; }
+  .loc-name { font-size: 12px; font-weight: 700; color: #fff; }
+  .clock-pill {
+    font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 6px 8px; border-radius: 9px;
+    background: rgba(8, 13, 24, 0.88); border: 1px solid rgba(76,201,240,0.38);
+    color: var(--cyan);
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(8, 13, 24, 0.88);
+    color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(76,201,240,0.16); }
+  .icon-btn.amber-on { border-color: var(--amber); color: var(--amber); background: rgba(232,168,56,0.18); }
+  .icon-btn.uv-on { border-color: #a855f7; color: #e9d5ff; background: rgba(139,92,246,0.32); box-shadow: 0 0 14px rgba(168,85,247,0.7); }
+  .icon-btn.off { opacity: 0.45; }
+
+  .obj-wrap {
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top) + 50px)); left: 12px; right: 12px;
+    z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  }
+  .obj-pill {
+    background: linear-gradient(90deg, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.25) 100%);
+    border-left: 2.5px solid var(--amber);
+    border-radius: 0 8px 8px 0; padding: 4px 10px; font-size: 11px; color: #f4e6c8;
+    max-width: min(370px, 88%); text-align: left;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  .obj-pill strong { color: var(--amber); }
+
+  /* Stealth Threat / Signal Meter */
+  #threatBarWrap {
+    display: none; align-items: center; gap: 8px;
+    background: rgba(24, 8, 14, 0.92); border: 1px solid var(--crimson);
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 800; color: #ff9ca4;
+    box-shadow: 0 0 18px rgba(230,57,70,0.45);
+  }
+  #threatBarWrap.show { display: flex; }
+  .threat-track { width: 92px; height: 6px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; }
+  .threat-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--amber), var(--crimson)); transition: width 0.1s linear; }
+
+  /* Crosshair & Target */
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72); box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+    z-index: 12; pointer-events: none; transition: all 0.14s;
+  }
+  #crosshair.target { width: 22px; height: 22px; background: rgba(232,168,56,0.18); border: 2px solid var(--amber); box-shadow: 0 0 14px rgba(232,168,56,0.75); }
+  #crosshair.target.mystic { background: rgba(76,201,240,0.18); border-color: var(--cyan); box-shadow: 0 0 16px rgba(76,201,240,0.85); }
+  #targetLabel {
+    position: fixed; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+    z-index: 12; pointer-events: none;
+    background: rgba(6, 10, 18, 0.90); border: 1px solid rgba(232, 168, 56, 0.55);
+    color: #fff; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
+    white-space: nowrap; opacity: 0; transition: opacity 0.15s;
+  }
+  #targetLabel.show { opacity: 1; }
+  #targetLabel.mystic { border-color: var(--cyan); color: #ccf2ff; }
+
+  /* Controls */
+  #joyZone {
+    position: fixed; left: 16px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    width: 116px; height: 116px; z-index: 18; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyBase {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(10, 16, 28, 0.56); border: 1.5px solid rgba(150, 190, 235, 0.34);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyKnob {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7de0ff, #267c9e);
+    border: 1.5px solid rgba(255, 255, 255, 0.6); box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+  }
+  .right-pad {
+    position: fixed; right: 14px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    z-index: 18; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .mini-pad-row { display: flex; gap: 8px; }
+  .mini-pad-btn {
+    width: 46px; height: 46px; border-radius: 14px;
+    border: 1.5px solid rgba(150, 190, 235, 0.28); background: rgba(10, 16, 28, 0.86);
+    color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mini-pad-btn.on { border-color: var(--cyan); background: rgba(76,201,240,0.24); }
+  .mini-pad-btn.run-on { border-color: var(--amber); background: rgba(232,168,56,0.26); }
+  #btnInteract {
+    min-width: 132px; height: 54px; padding: 0 15px; border-radius: 16px;
+    border: 1.5px solid rgba(255,255,255,0.2); background: rgba(10, 16, 28, 0.86);
+    color: var(--muted); font-size: 12.5px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  #btnInteract.ready { border-color: var(--amber); color: #fff; background: linear-gradient(135deg, rgba(232,168,56,0.34), rgba(232,168,56,0.14)); box-shadow: 0 0 22px rgba(232,168,56,0.42); }
+  #btnInteract.ready.mystic { border-color: var(--cyan); background: linear-gradient(135deg, rgba(76,201,240,0.32), rgba(76,201,240,0.12)); }
+
+  /* Bottom Dock — Sleek Floating Cinematic Style */
+  .bottom-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.68) 45%, rgba(4,7,14,0.88) 100%);
+    padding: 10px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
+  }
+  .sub-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; min-height: 18px; max-width: 620px; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.98); }
+  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0; }
+  .spk.cyan { color: var(--cyan); }
+  .spk.crimson { color: var(--crimson); }
+  .sub-text { font-size: 12.4px; line-height: 1.35; color: #f0f5fc; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
+  .dock-btn {
+    flex: 1; padding: 7px 8px; border-radius: 99px;
+    border: 1px solid rgba(150,190,235,0.30); background: rgba(8,14,26,0.76);
+    color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; white-space: nowrap;
+  }
+  .dock-btn.amber { border-color: rgba(232,168,56,0.55); background: rgba(232,168,56,0.14); color: #ffd78c; }
+  .dock-btn.cyan { border-color: rgba(76,201,240,0.55); background: rgba(76,201,240,0.14); color: #a9e9ff; }
+
+  /* Modals & Puzzles */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(4, 7, 13, 0.88); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(440px, 100%); max-height: 89vh;
+    background: var(--bg2); border: 1px solid rgba(135, 175, 225, 0.34);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88);
+  }
+  .modal-head {
+    padding: 12px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 13.5px; font-weight: 800; color: var(--amber); letter-spacing: 0.6px; text-transform: uppercase; }
+  .close-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer; }
+  .modal-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 11px; }
+
+  .btn-main {
+    padding: 11px 14px; border-radius: 11px; border: 1px solid var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.34), rgba(232,168,56,0.14));
+    color: #fff; font-size: 12.8px; font-weight: 800; letter-spacing: 0.7px; cursor: pointer;
+  }
+  .btn-main:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .btn-sec {
+    padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text); font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cyan); }
+  .pin-dot.filled { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .pin-dot.err { border-color: var(--crimson); background: var(--crimson); }
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
+  .pin-key { height: 46px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .pin-hint-box {
+    background: rgba(232, 168, 56, 0.12); border: 1px solid rgba(232, 168, 56, 0.42);
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.42;
+    color: #ffe3ad; text-align: center; display: none;
+  }
+  .pin-hint-box.show { display: block; }
+  .sw-btn {
+    padding: 11px 6px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; text-align: center;
+  }
+  .sw-btn.on { border-color: var(--green); background: rgba(46,196,182,0.24); color: #fff; box-shadow: 0 0 12px rgba(46,196,182,0.35); }
+  .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 230px; margin: 4px auto; width: 100%; }
+  .m-cell {
+    aspect-ratio: 1/1; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.18);
+    background: rgba(15,22,36,0.9); color: var(--muted); font-size: 20px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .m-cell.lit { border-color: var(--cyan); background: rgba(76,201,240,0.30); color: #fff; box-shadow: 0 0 16px rgba(76,201,240,0.55); }
+  .paper-note {
+    background: #ece4d2; color: #1f242d; border-radius: 6px;
+    padding: 15px; font-family: Georgia, serif; line-height: 1.5; border: 1px solid #c9bea6;
+  }
+  .paper-note h4 { font-size: 11.5px; font-family: monospace; color: #7a2832; letter-spacing: 1px; margin-bottom: 8px; }
+  .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow-y: auto; }
+  .log-item { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid var(--border); font-size: 12px; line-height: 1.42; }
+  .log-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--amber); margin-bottom: 3px; }
+  .toast {
+    position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
+    z-index: 95; background: rgba(10, 18, 32, 0.96); border: 1px solid var(--cyan); color: #fff;
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    text-align: center; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Chapter II Ending Overlay */
+  #endOverlay {
+    position: fixed; inset: 0; z-index: 85; background: #03050a;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; gap: 12px;
+  }
+  #endOverlay.active { display: flex; }
+  .end-card {
+    max-width: 440px; width: 100%; background: rgba(12, 19, 34, 0.94);
+    border: 1px solid rgba(76, 201, 240, 0.42); border-radius: 14px;
+    padding: 14px; text-align: left; font-size: 12.2px; color: var(--muted); line-height: 1.5;
+  }
+  .end-card strong { color: #fff; }
+</style>
+<script src="libs/three.min.js"></script>
+<script src="libs/GLTFLoader.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="glCanvas"></canvas>
+  <div id="vignette"></div>
+  <div id="uvVignette"></div>
+  <div id="fxFlash"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- Transition Curtain -->
+  <div id="sceneFade">
+    <div class="fade-time" id="fadeTime">22:10 • ГЛАВА II</div>
+    <div class="fade-title" id="fadeTitle">ТРОПА И ДОМ СМОТРИТЕЛЯ</div>
+    <div class="fade-sub" id="fadeSub">Ночной шторм сгущается. До 03:17 остаётся всё меньше времени...</div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="hud-left">
+      <div class="loc-badge">
+        <span class="loc-ch">ГЛАВА II • АНДРЕЙ</span>
+        <span class="loc-name" id="locName">Ночная лесная тропа</span>
+      </div>
+      <div class="clock-pill" id="clockPill">22:10</div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn" id="btnUV" title="УФ-свет">🟣</button>
+      <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
+      <button class="icon-btn" id="btnLog" title="Журнал">📜</button>
+      <button class="icon-btn active" id="btnMusic" title="Звук">🎵</button>
+      <button class="icon-btn active" id="btnMenu" title="Меню">⚙️</button>
+    </div>
+  </div>
+
+  <div class="obj-wrap">
+    <div class="obj-pill" id="objPill"><strong>Цель:</strong> Иди по ночной тропе к воротам лесничества и сторожке Павла</div>
+    <div id="threatBarWrap">
+      <span id="threatLabel">👁️ ТЕНЬ РЯДОМ — ВЫКЛЮЧИ ФОНАРЬ И ПРИСЯДЬ!</span>
+      <div class="threat-track"><div class="threat-fill" id="threatFill"></div></div>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="targetLabel"></div>
+
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+
+  <div class="right-pad">
+    <div class="mini-pad-row">
+      <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
+      <button class="mini-pad-btn" id="btnCrouch" title="Присесть / Скрыться">⬇️</button>
+    </div>
+    <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="sub-row">
+      <span class="spk" id="speakerTag">АНДРЕЙ</span>
+      <span class="sub-text" id="dlgText">Ливень хлещет по деревьям. Нужно добраться до сторожки Павла раньше, чем туман сомкнётся окончательно.</span>
+    </div>
+    <div class="dock-btns">
+      <button class="dock-btn amber" id="btnInv">🎒 Предметы (0)</button>
+      <button class="dock-btn cyan" id="btnRadar">📡 Радио / Спутник</button>
+    </div>
+  </div>
+
+  <!-- Chapter II Ending Screen -->
+  <div id="endOverlay">
+    <div style="font-family:monospace;font-size:13px;font-weight:900;color:var(--cyan);letter-spacing:2px">02:40 • КОНЕЦ ГЛАВЫ II</div>
+    <div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2px;color:#fff">ДОРОГА К ПРИЧАЛУ-4 ОТКРЫТА</div>
+    <div style="max-width:440px;font-size:13px;color:#d6e4f5;line-height:1.5;font-style:italic">
+      «Впереди сквозь чёрный туман вспыхнул тусклый огонь часовой башни. Ключ от лодочной и ракетница в руках. До 03:17 осталось тридцать семь минут...»
+    </div>
+    <div class="end-card" id="endSummary"></div>
+    <div style="display:flex;gap:10px;width:min(340px,90vw)">
+      <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
+      <button class="btn-main" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">ОСМОТР</h3>
+        <button class="close-x" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. SHARED SETTINGS, SAVE STATE & CHAPTER I MEMORY
+  // =========================================================================
+  const SETTINGS_KEY = 'svt_settings_v2';
+  const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+  const CH2_SAVE_KEY = 'svt_ch2_save_v1';
+
+  let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
+  try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
+
+  let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: 'with_katya', ch1CluesMax: 1, ch2Completed: false };
+  try { const r = localStorage.getItem(CHAPTERS_KEY); if (r) chaptersMeta = { ...chaptersMeta, ...JSON.parse(r) }; } catch (_) {}
+  function saveChaptersMeta() { try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {} }
+
+  const withKatya = (chaptersMeta.ch1Choice !== 'alone_radio');
+  const hasBasementMap = (() => { try { return localStorage.getItem('svt_has_pier_map') === '1'; } catch (_) { return false; } })();
+
+  const st = {
+    cam: { x: 0.0, y: 1.60, z: 14.5, yaw: 0.0, pitch: -0.02 },
+    flashlightOn: true,
+    uvMode: false,
+    timeMin: 22 * 60 + 10,
+    gateUnlocked: false,
+    shadowSurvived: false,
+    fuelTaken: false,
+    genStarted: false,
+    cabinDoorOpen: false,
+    pavelTalked: false,
+    matrixSolved: false,
+    boathouseKey: false,
+    flareGun: false
+  };
+
+  function saveCh2() {
+    try { localStorage.setItem(CH2_SAVE_KEY, JSON.stringify(st)); } catch (_) {}
+  }
+  function loadCh2() {
+    try {
+      const r = localStorage.getItem(CH2_SAVE_KEY);
+      if (r) { const p = JSON.parse(r); Object.assign(st, p); if (p.cam) st.cam = { ...st.cam, ...p.cam }; return true; }
+    } catch (_) {}
+    return false;
+  }
+
+  // =========================================================================
+  // 2. STORM AUDIO & VOICE ENGINE
+  // =========================================================================
+  class AudioCh2 {
+    constructor() {
+      this.ctx = null; this.musicOn = true; this.voiceOn = true;
+      this.rainGain = null; this.rainFlt = null; this.droneOsc = null; this.droneGain = null;
+      this.step = 0; this.timer = null;
+      try { const vp = JSON.parse(localStorage.getItem('svt_voice_prefs_v2') || '{}'); if (typeof vp.voiceEnabled === 'boolean') this.voiceOn = vp.voiceEnabled; } catch (_) {}
+    }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      this.rainFlt = this.ctx.createBiquadFilter(); this.rainFlt.type = 'bandpass'; this.rainFlt.frequency.value = 1100; this.rainFlt.Q.value = 0.7;
+      this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = this.musicOn ? 0.05 * settings.musicVolume : 0;
+      src.connect(this.rainFlt); this.rainFlt.connect(this.rainGain); this.rainGain.connect(this.ctx.destination);
+      src.start();
+
+      this.droneOsc = this.ctx.createOscillator(); this.droneOsc.type = 'triangle'; this.droneOsc.frequency.value = 50;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 120;
+      this.droneGain = this.ctx.createGain(); this.droneGain.gain.value = this.musicOn ? 0.045 * settings.musicVolume : 0;
+      this.droneOsc.connect(flt); flt.connect(this.droneGain); this.droneGain.connect(this.ctx.destination);
+      this.droneOsc.start();
+
+      this.timer = setInterval(() => this.tick(), 1050);
+    }
+    setInside(inside) {
+      if (!this.ctx || !this.rainFlt || !this.rainGain) return;
+      const now = this.ctx.currentTime;
+      this.rainFlt.frequency.setTargetAtTime(inside ? 460 : 1180, now, 0.3);
+      if (this.musicOn) this.rainGain.gain.setTargetAtTime((inside ? 0.022 : 0.052) * settings.musicVolume, now, 0.3);
+    }
+    tick() {
+      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
+      this.step++;
+      const ns = [196, 0, 220, 0, 174.61, 0, 164.81, 0];
+      const f = ns[this.step % ns.length];
+      if (f) this.note(f, 1.9, 'sine', 0.036);
+    }
+    note(freq, dur, type = 'sine', vol = 0.05) {
+      if (!this.ctx || !this.musicOn) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
+    }
+    sfx(kind) {
+      this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const tone = (f1, f2, d, tp, v) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = tp; o.frequency.setValueAtTime(f1, now);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+        o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + d + 0.03);
+      };
+      if (kind === 'click') tone(520, 320, 0.05, 'sine', 0.055);
+      else if (kind === 'step_mud') tone(220 + Math.random() * 55, 75, 0.07, 'sawtooth', 0.028);
+      else if (kind === 'step_wood') tone(128 + Math.random() * 20, 62, 0.07, 'triangle', 0.055);
+      else if (kind === 'thunder') { tone(72, 26, 1.5, 'sawtooth', 0.14); tone(48, 22, 1.8, 'triangle', 0.14); }
+      else if (kind === 'unlock') { tone(523, 659, 0.14, 'triangle', 0.11); setTimeout(() => tone(784, 1046, 0.25, 'triangle', 0.12), 120); }
+      else if (kind === 'error') tone(165, 105, 0.25, 'sawtooth', 0.11);
+      else if (kind === 'door') { tone(210, 290, 0.24, 'sawtooth', 0.045); setTimeout(() => tone(280, 155, 0.28, 'sawtooth', 0.04), 190); }
+      else if (kind === 'heartbeat') { tone(62, 36, 0.14, 'sine', 0.18); setTimeout(() => tone(55, 32, 0.16, 'sine', 0.13), 210); }
+      else if (kind === 'gen_start') { tone(75, 140, 0.4, 'sawtooth', 0.08); setTimeout(() => tone(110, 95, 0.8, 'triangle', 0.09), 380); }
+      else if (kind === 'mystic') { tone(185, 88, 0.9, 'sawtooth', 0.08); tone(740, 690, 1.1, 'sine', 0.055); }
+      else if (kind === 'flash') tone(1350, 780, 0.035, 'square', 0.05);
+    }
+    vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+    speak(text, char = 'andrey') {
+      if (!this.voiceOn || !text) return;
+      const clean = text.replace(/[«»*"']/g, '').trim();
+      let pitch = 0.78, rate = 0.94, role = 'male';
+      if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.86; }
+      try {
+        if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
+        if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean); u.lang = 'ru-RU'; u.pitch = pitch; u.rate = rate;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+  }
+  const audio = new AudioCh2();
+
+  // =========================================================================
+  // 3. UI & DIALOGUE HELPERS
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3300);
+  }
+  function flashScreen(col) {
+    const f = document.getElementById('fxFlash');
+    f.style.background = col; f.style.opacity = '1';
+    setTimeout(() => f.style.opacity = '0', 260);
+  }
+  const dlgHistory = [];
+  let dlgTimer = null;
+  function setDialogue(spk, text, voice = 'andrey', col = '', silent = false) {
+    clearTimeout(dlgTimer);
+    const t = document.getElementById('clockPill').textContent;
+    const last = dlgHistory[dlgHistory.length - 1];
+    if (!last || last.text !== text) { dlgHistory.push({ spk, text, time: t }); if (dlgHistory.length > 45) dlgHistory.shift(); }
+    const tag = document.getElementById('speakerTag');
+    tag.textContent = spk; tag.className = 'spk ' + col;
+    document.getElementById('dlgText').textContent = text;
+    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 220);
+  }
+  const elModal = document.getElementById('modalBackdrop');
+  function openModal(title, fn) {
+    document.getElementById('modalTitle').textContent = title;
+    const b = document.getElementById('modalBody'); b.innerHTML = '';
+    fn(b); elModal.classList.add('open');
+  }
+  function closeModal() { elModal.classList.remove('open'); }
+  document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
+  elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
+
+  function advanceClock(mins) {
+    st.timeMin += mins;
+    const h = Math.floor(st.timeMin / 60) % 24, m = st.timeMin % 60;
+    document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function updateHUD() {
+    const invCnt = (st.fuelTaken ? 1 : 0) + (st.boathouseKey ? 1 : 0) + (st.flareGun ? 1 : 0) + (hasBasementMap ? 1 : 0);
+    document.getElementById('btnInv').textContent = `🎒 Предметы (${invCnt})`;
+    document.getElementById('btnRadar').textContent = withKatya ? '🤝 Катя (оберег)' : '📡 Радио 104.7';
+    const obj = document.getElementById('objPill');
+    if (!st.gateUnlocked) obj.innerHTML = '<strong>Цель:</strong> Разгадай шифр ворот лесничества (используй 🟣 УФ-свет у столба и таблички)';
+    else if (!st.shadowSurvived) obj.innerHTML = '<strong>Цель:</strong> Пройди мимо Хранителя Тени! Выключай фонарь и прячься (⬇️), когда Тень рядом';
+    else if (!st.genStarted) obj.innerHTML = '<strong>Цель:</strong> Найди канистру у поленницы и запусти дизель-генератор у сторожки Павла';
+    else if (!st.pavelTalked) obj.innerHTML = '<strong>Цель:</strong> Войди в сторожку и поговори со смотрителем Павлом о 1986 годе';
+    else if (!st.matrixSolved) obj.innerHTML = '<strong>Цель:</strong> Взломай матрицу маяка (3×3) на железной шкатулке Павла';
+    else obj.innerHTML = '<strong>Цель:</strong> Выйди к тропе на Причал-4 за сторожкой (до 03:17 остались минуты!)';
+  }
+
+  // =========================================================================
+  // 4. THREE.JS WORLD: STORMY FOREST TRAIL + WATCHMAN PAVEL'S 3D CABIN
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.10;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050a14);
+  const fog = new THREE.FogExp2(0x050a14, 0.056);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 65);
+  scene.add(camera);
+
+  function applyGraphics() {
+    const nd = window.devicePixelRatio || 1;
+    const dpr = settings.graphics === 'low' ? Math.min(nd, 0.7) : (settings.graphics === 'medium' ? Math.min(nd, 0.95) : Math.min(nd, 1.2));
+    renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / Math.max(1, window.innerHeight); camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', applyGraphics); applyGraphics();
+
+  function makeTex(size, drawFn, rx = 1, ry = 1) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const g = c.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+    drawFn(g, size);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+
+  const TEX = {
+    ground: makeTex(256, (g, s) => {
+      g.fillStyle = '#132418'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 2000; i++) { g.fillStyle = i % 2 === 0 ? '#1d3624' : '#0b1810'; g.fillRect(Math.random() * s, Math.random() * s, 3, 5); }
+    }, 14, 18),
+    mud: makeTex(256, (g, s) => {
+      g.fillStyle = '#2d2219'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 1800; i++) { g.fillStyle = i % 3 === 0 ? '#3d2f23' : '#1f1711'; g.fillRect(Math.random() * s, Math.random() * s, 3, 3); }
+    }, 2, 16),
+    wood: makeTex(256, (g, s) => {
+      g.fillStyle = '#4a311f'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 3) { g.fillStyle = `rgb(${68 + Math.sin(y*0.18)*10},${44 + Math.sin(y*0.18)*7},28)`; g.fillRect(0, y, s, 2); }
+    }),
+    logWall: makeTex(256, (g, s) => {
+      g.fillStyle = '#3b2618'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 32) {
+        const gr = g.createLinearGradient(0, y, 0, y + 32);
+        gr.addColorStop(0, '#523622'); gr.addColorStop(0.5, '#422a1a'); gr.addColorStop(1, '#1d120b');
+        g.fillStyle = gr; g.fillRect(0, y, s, 32);
+      }
+    }, 3, 2),
+    bark: makeTex(128, (g, s) => {
+      g.fillStyle = '#2b1d13'; g.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 3) { g.fillStyle = `rgba(${28 + Math.random()*28},18,12,0.85)`; g.fillRect(x, 0, 2, s); }
+    }),
+    pine: makeTex(256, (g, s) => {
+      g.fillStyle = '#0f2419'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 1400; i++) { g.strokeStyle = i % 2 === 0 ? '#1b3d2b' : '#091710'; g.beginPath(); const x = Math.random()*s, y = Math.random()*s; g.moveTo(x,y); g.lineTo(x+(Math.random()-0.5)*12,y+9); g.stroke(); }
+    }),
+    uvCode: makeTex(256, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      g.shadowColor = '#a855f7'; g.shadowBlur = 16;
+      g.fillStyle = '#c8f4ff'; g.textAlign = 'center';
+      g.font = 'bold 24px monospace'; g.fillText('03:17', s/2, 84);
+      g.fillStyle = '#e0b3ff'; g.font = '900 32px monospace'; g.fillText('КАЖДУЮ +1', s/2, 146);
+      g.font = 'bold 18px sans-serif'; g.fillText('(9 → 0)', s/2, 194);
+    })
+  };
+
+  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+  function addBox(w, h, d, mat, x, y, z, parent = scene) {
+    const m = new THREE.Mesh(UNIT_BOX, mat); m.scale.set(w, h, d); m.position.set(x, y, z); parent.add(m); return m;
+  }
+
+  function makeBump(srcTex, strength = 1.3) {
+    const img = srcTex && srcTex.image; if (!img) return null;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const id = g.getImageData(0, 0, c.width, c.height); const px = id.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const v = Math.min(255, Math.max(0, (px[i]*0.3 + px[i+1]*0.59 + px[i+2]*0.11) * strength));
+      px[i] = px[i+1] = px[i+2] = v;
+    }
+    g.putImageData(id, 0, 0);
+    const bt = new THREE.CanvasTexture(c); bt.wrapS = srcTex.wrapS; bt.wrapT = srcTex.wrapT; bt.repeat.copy(srcTex.repeat);
+    return bt;
+  }
+  const BUMP = { mud: makeBump(TEX.mud, 1.4), wood: makeBump(TEX.wood, 1.3), log: makeBump(TEX.logWall, 1.5), bark: makeBump(TEX.bark, 1.4) };
+  const M = {
+    ground: new THREE.MeshStandardMaterial({ map: TEX.ground, roughness: 0.94 }),
+    mud: new THREE.MeshStandardMaterial({ map: TEX.mud, bumpMap: BUMP.mud, bumpScale: 0.035, roughness: 0.72, metalness: 0.12 }),
+    wood: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.025, roughness: 0.74 }),
+    woodDark: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.028, color: 0x70655e, roughness: 0.86 }),
+    logWall: new THREE.MeshStandardMaterial({ map: TEX.logWall, bumpMap: BUMP.log, bumpScale: 0.045, roughness: 0.84 }),
+    bark: new THREE.MeshStandardMaterial({ map: TEX.bark, bumpMap: BUMP.bark, bumpScale: 0.04, roughness: 0.92 }),
+    pine: new THREE.MeshStandardMaterial({ map: TEX.pine, roughness: 0.88 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.45, metalness: 0.72 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.3, metalness: 0.85 }),
+    rock: new THREE.MeshStandardMaterial({ color: 0x2c3642, roughness: 0.55 }),
+    redFuel: new THREE.MeshStandardMaterial({ color: 0xb82936, roughness: 0.42, metalness: 0.25 })
+  };
+
+  // Lighting + Handheld Flashlight
+  const hemi = new THREE.HemisphereLight(0x3a6299, 0x101815, 0.42); scene.add(hemi);
+  const moonL = new THREE.DirectionalLight(0x74a4e8, 0.62); moonL.position.set(-10, 16, 10); scene.add(moonL);
+  const flashLight = new THREE.SpotLight(0xfff0d4, 2.7, 17.5, Math.PI / 5.2, 0.55, 1.35);
+  flashLight.position.set(0.18, -0.15, -0.15); flashLight.target.position.set(0, -0.05, -5.0);
+  camera.add(flashLight); camera.add(flashLight.target);
+
+  // 3D Flashlight Mesh
+  const flashRig = new THREE.Group();
+  flashRig.position.set(0.24, -0.22, -0.44); flashRig.rotation.set(0.05, 0.14, -0.06);
+  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.24, 12), M.iron); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
+  const fL = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), fLensMat); fL.position.z = -0.13; fL.rotation.y = Math.PI; flashRig.add(fL);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.75; flashRig.add(flashCone);
+  camera.add(flashRig);
+
+  // 3D Held Item 1: Red Diesel Fuel Can in Left Hand
+  const heldFuelRig = new THREE.Group();
+  heldFuelRig.position.set(-0.28, -0.26, -0.45); heldFuelRig.rotation.set(0.18, 0.42, -0.12);
+  addBox(0.14, 0.19, 0.09, M.redFuel, 0, 0, 0, heldFuelRig);
+  addBox(0.08, 0.03, 0.03, M.iron, 0, 0.11, 0, heldFuelRig);
+  heldFuelRig.visible = false;
+  camera.add(heldFuelRig);
+
+  // 3D Held Item 2: Pavel's Signal Flare Gun in Left Hand
+  const heldFlareRig = new THREE.Group();
+  heldFlareRig.position.set(-0.26, -0.22, -0.42); heldFlareRig.rotation.set(0.08, -0.15, 0.05);
+  const fgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xd9483b, roughness: 0.38, metalness: 0.45 }));
+  fgBarrel.rotation.x = Math.PI/2; fgBarrel.position.set(0, 0.02, -0.06); heldFlareRig.add(fgBarrel);
+  addBox(0.028, 0.085, 0.036, M.iron, 0, -0.035, 0.01, heldFlareRig);
+  heldFlareRig.visible = false;
+  camera.add(heldFlareRig);
+
+  // Ground & Mud Trail (Z: +18 down to -40)
+  addBox(36, 0.12, 64, M.ground, 0, -0.06, -12);
+  addBox(3.1, 0.04, 52, M.mud, 0, 0.015, -10);
+
+  // Dense Stormy Forest Pines
+  const tTrunk = new THREE.CylinderGeometry(0.12, 0.20, 1, 7);
+  const tCone = new THREE.ConeGeometry(0.55, 1, 8);
+  const pines = [];
+  for (let pz = 16; pz >= -36; pz -= 2.8) {
+    [-1, 1].forEach((side, si) => {
+      if (pz < -21 && pz > -34 && Math.abs(side * 3.5) < 5.2) return; // Clear space for Pavel's Cabin!
+      const grp = new THREE.Group();
+      const x = side * (2.8 + ((Math.abs(pz * 7) + si) % 4) * 0.45);
+      grp.position.set(x, 0, pz);
+      const h = 4.6 + ((Math.abs(pz * 13) + si) % 5) * 0.55;
+      const tr = new THREE.Mesh(tTrunk, M.bark); tr.scale.set(1, h * 0.45, 1); tr.position.y = h * 0.22; grp.add(tr);
+      const c1 = new THREE.Mesh(tCone, M.pine); c1.scale.set(2.3, h * 0.42, 2.3); c1.position.y = h * 0.48; grp.add(c1);
+      const c2 = new THREE.Mesh(tCone, M.pine); c2.scale.set(1.6, h * 0.36, 1.6); c2.position.y = h * 0.78; grp.add(c2);
+      scene.add(grp);
+      pines.push({ grp, phase: x + pz * 0.3 });
+    });
+  }
+
+  // --- SECTION 1: FORESTRY GATE (z = 4.0) + MILEPOST WITH UV RIDDLE ---
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(0, 0, 4.0);
+  addBox(0.24, 2.6, 0.24, M.woodDark, -1.7, 1.3, 0, gateGroup);
+  addBox(0.24, 2.6, 0.24, M.woodDark,  1.7, 1.3, 0, gateGroup);
+  addBox(3.7, 0.22, 0.22, M.woodDark, 0, 2.55, 0, gateGroup);
+  const gateDoorPivot = new THREE.Group();
+  gateDoorPivot.position.set(-1.55, 0, 0);
+  for (let gx = 0.2; gx <= 3.0; gx += 0.35) addBox(0.06, 2.1, 0.06, M.iron, gx, 1.1, 0, gateDoorPivot);
+  addBox(3.1, 0.08, 0.08, M.iron, 1.55, 1.85, 0, gateDoorPivot);
+  addBox(3.1, 0.08, 0.08, M.iron, 1.55, 0.45, 0, gateDoorPivot);
+  const gatePadlock = addBox(0.14, 0.18, 0.08, M.brass, 2.95, 1.15, 0.08, gateDoorPivot);
+  gateGroup.add(gateDoorPivot);
+  scene.add(gateGroup);
+
+  // Milepost at x = -1.65, z = 7.2 with hidden UV clue ("03:17 -> КАЖДУЮ +1")
+  addBox(0.16, 1.65, 0.16, M.wood, -1.65, 0.82, 7.2);
+  addBox(0.75, 0.42, 0.06, M.woodDark, -1.65, 1.42, 7.28);
+  const uvHintMat = new THREE.MeshBasicMaterial({ map: TEX.uvCode, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const uvHintMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.40), uvHintMat);
+  uvHintMesh.position.set(-1.65, 1.42, 7.32); scene.add(uvHintMesh);
+
+  // --- SECTION 2: STEALTH ZONE (z = 2 .. -14) WITH COVER BOULDERS & WATCHER SHADOW ---
+  const coverSpots = [
+    { x: -1.35, z: -2.5 },
+    { x:  1.35, z: -7.5 },
+    { x: -1.30, z: -12.0 }
+  ];
+  coverSpots.forEach(cs => {
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78, 1), M.rock);
+    rk.position.set(cs.x, 0.55, cs.z); rk.scale.set(1.15, 0.95, 1.0); scene.add(rk);
+  });
+
+  // The Watcher (Хранитель Тени) — Tall eerie shadowy stalker with pale glowing eyes!
+  const watcher = new THREE.Group();
+  const wMat = new THREE.MeshBasicMaterial({ color: 0x04070d, transparent: true, opacity: 0.92 });
+  const wBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.75, 10), wMat); wBody.position.y = 0.95; watcher.add(wBody);
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), wMat); wHead.position.y = 2.02; watcher.add(wHead);
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
+  const wEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), eyeM); wEyeL.position.set(-0.06, 2.04, 0.16); watcher.add(wEyeL);
+  const wEyeR = wEyeL.clone(); wEyeR.position.x = 0.06; watcher.add(wEyeR);
+  const watcherLight = new THREE.PointLight(0x4cc9f0, 1.4, 6.0, 1.6); watcherLight.position.y = 1.8; watcher.add(watcherLight);
+  watcher.position.set(0, 0, -6.5);
+  scene.add(watcher);
+
+  // Companion Katya (if player chose to bring Katya from Chapter I!)
+  const katyaNpc = new THREE.Group();
+  const kCoat = new THREE.MeshStandardMaterial({ color: 0x202736, roughness: 0.75 });
+  const kBody = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 1.15, 10), kCoat); kBody.position.y = 0.72; katyaNpc.add(kBody);
+  const kHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd9b098, roughness: 0.65 })); kHead.position.y = 1.46; katyaNpc.add(kHead);
+  const kHair = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0x151822, roughness: 0.8 })); kHair.position.set(0, 1.48, -0.02); katyaNpc.add(kHair);
+  const kLan = new THREE.PointLight(0xffbe66, 0.9, 5.0, 1.6); kLan.position.set(0.2, 1.1, 0.2); katyaNpc.add(kLan);
+  katyaNpc.position.set(0.95, 0, 13.5);
+  katyaNpc.visible = withKatya;
+  scene.add(katyaNpc);
+
+  // --- SECTION 3: WATCHMAN PAVEL'S 3D CABIN (Z: -21 .. -30) ---
+  const cab = new THREE.Group();
+  cab.position.set(0, 0, -26.0);
+  scene.add(cab);
+
+  // Floor, Ceiling, Timber Walls & Pitched Roof (Local X: -3.6..3.6, Z: -3.5..3.5)
+  addBox(7.4, 0.16, 7.2, M.woodDark, 0, 0.08, 0, cab);
+  addBox(7.6, 0.16, 7.4, M.woodDark, 0, 3.05, 0, cab);
+  const cRoofL = addBox(4.8, 0.18, 7.8, M.iron, -2.0, 3.85, 0, cab); cRoofL.rotation.z = 0.36;
+  const cRoofR = addBox(4.8, 0.18, 7.8, M.iron,  2.0, 3.85, 0, cab); cRoofR.rotation.z = -0.36;
+  addBox(7.4, 3.0, 0.18, M.logWall, 0, 1.55, -3.55, cab); // Back wall
+  addBox(0.18, 3.0, 7.2, M.logWall, -3.65, 1.55, 0, cab); // Left wall
+  addBox(0.18, 3.0, 7.2, M.logWall,  3.65, 1.55, 0, cab); // Right wall
+  // Front wall with doorway (X: -0.65..0.65) & glowing window
+  addBox(3.0, 3.0, 0.18, M.logWall, -2.18, 1.55, 3.55, cab);
+  addBox(3.0, 3.0, 0.18, M.logWall,  2.18, 1.55, 3.55, cab);
+  addBox(1.4, 0.78, 0.18, M.logWall, 0, 2.68, 3.55, cab);
+  addBox(1.2, 1.0, 0.06, new THREE.MeshBasicMaterial({ color: 0xffc670 }), -2.15, 1.65, 3.66, cab);
+  // Hinged Cabin Door
+  const cabDoorPivot = new THREE.Group();
+  cabDoorPivot.position.set(-0.62, 0.16, 3.55);
+  addBox(1.24, 2.15, 0.08, M.wood, 0.62, 1.07, 0, cabDoorPivot);
+  addBox(0.06, 0.06, 0.16, M.brass, 1.08, 0.96, 0, cabDoorPivot);
+  cab.add(cabDoorPivot);
+
+  // Outdoor Porch Lantern (turns bright when Generator starts!)
+  const cabPorchLight = new THREE.PointLight(0xffaa44, 0.4, 12.0, 1.4);
+  cabPorchLight.position.set(1.2, 2.3, 4.1); cab.add(cabPorchLight);
+  const cabInLight = new THREE.PointLight(0xff9b3c, 1.8, 9.0, 1.5);
+  cabInLight.position.set(0, 2.35, 0); cab.add(cabInLight);
+
+  // Outdoor Diesel Generator (right side of cabin) & Red Fuel Can by Woodpile (left side)
+  const genGrp = new THREE.Group(); genGrp.position.set(2.55, 0, 4.55);
+  addBox(0.88, 0.68, 0.56, new THREE.MeshStandardMaterial({ color: 0x3b4d3e, roughness: 0.55, metalness: 0.45 }), 0, 0.34, 0, genGrp);
+  const genLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.08, 0.08, 0.04, genLedMat, 0, 0.56, 0.29, genGrp);
+  cab.add(genGrp);
+
+  // Woodpile + Fuel Can on left side of cabin
+  addBox(1.2, 0.55, 0.55, M.bark, -2.85, 0.28, 4.55, cab);
+  const fuelCanMesh = addBox(0.28, 0.38, 0.18, M.redFuel, -2.25, 0.22, 4.75, cab);
+
+  // Cabin Interior: Wood Stove, Pavel's Desk, Iron Cipher Box (3x3 Matrix), Pier-4 Wall Map, Watchman Pavel 3D!
+  addBox(0.75, 1.15, 0.75, M.iron, -2.75, 0.68, -2.45, cab);
+  addBox(0.32, 0.28, 0.04, new THREE.MeshBasicMaterial({ color: 0xff6b24 }), -2.75, 0.52, -2.06, cab); // Glowing stove embers
+  // Desk & Iron Cipher Box
+  addBox(1.85, 0.07, 0.85, M.wood, 1.65, 0.84, -2.45, cab);
+  addBox(0.10, 0.76, 0.76, M.woodDark, 0.85, 0.46, -2.45, cab);
+  addBox(0.10, 0.76, 0.76, M.woodDark, 2.45, 0.46, -2.45, cab);
+  const cipherBoxMesh = addBox(0.46, 0.26, 0.36, M.iron, 1.85, 1.01, -2.40, cab);
+  const cipherLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
+  addBox(0.18, 0.06, 0.02, cipherLedMat, 1.85, 1.04, -2.21, cab);
+
+  // Watchman Pavel 3D NPC inside cabin
+  const pavelNpc = new THREE.Group();
+  pavelNpc.position.set(-0.55, 0.16, -1.65);
+  const pvCoat = new THREE.MeshStandardMaterial({ color: 0x3b3228, roughness: 0.88 });
+  const pvB = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.26, 1.25, 10), pvCoat); pvB.position.y = 0.75; pavelNpc.add(pvB);
+  const pvH = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc99c80, roughness: 0.7 })); pvH.position.y = 1.54; pavelNpc.add(pvH);
+  const pvBeard = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbcc4cf, roughness: 0.9 })); pvBeard.position.set(0, 1.46, 0.06); pavelNpc.add(pvBeard);
+  const pvCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), M.iron); pvCap.position.y = 1.66; pavelNpc.add(pvCap);
+  cab.add(pavelNpc);
+
+  // Final Exit Archway behind/beside cabin leading to Lake & Pier-4 (Chapter III)
+  addBox(0.22, 2.8, 0.22, M.woodDark, -4.8, 1.4, -29.5);
+  addBox(0.22, 2.8, 0.22, M.woodDark, -2.2, 1.4, -29.5);
+  const pierExitLight = new THREE.PointLight(0x4cc9f0, 1.8, 8.0, 1.5);
+  pierExitLight.position.set(-3.5, 2.2, -29.5); scene.add(pierExitLight);
+
+  // Batched 3D Storm Rain
+  const RAIN_N = 130;
+  const rDrops = Array.from({ length: RAIN_N }, () => ({ x: (Math.random()-0.5)*16, y: Math.random()*7, z: (Math.random()-0.5)*18, spd: 9.5 + Math.random()*3.5 }));
+  const rArr = new Float32Array(RAIN_N * 6);
+  const rGeo = new THREE.BufferGeometry(); const rAttr = new THREE.BufferAttribute(rArr, 3); rAttr.setUsage(THREE.DynamicDrawUsage); rGeo.setAttribute('position', rAttr);
+  const rainLines = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x99ccff, transparent: true, opacity: 0.44 }));
+  rainLines.frustumCulled = false; scene.add(rainLines);
+
+  // =========================================================================
+  // 5. HARDER, MULTI-STEP PUZZLES & BRANCHING DIALOGUE
+  // =========================================================================
+  function openGateCipherPuzzle() {
+    openModal('ВОРОТА ЛЕСНИЧЕСТВА • ШИФР СТОРОЖА', body => {
+      if (st.gateUnlocked) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">✅ Ворота открыты!</div>'; return; }
+      let code = '';
+      body.innerHTML = `
+        <div class="paper-note" style="padding:11px 13px">
+          <h4>ТАБЛИЧКА НА ЗАМКЕ</h4>
+          <p style="font-size:13px">«Введи 4 цифры. Подсказку я оставил невидимыми чернилами на дорожном столбе слева — посвети <strong>🟣 УФ-светом</strong>!»</p>
+        </div>
+        <div class="pin-dots" id="gDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
+        <div class="pin-grid" id="gGrid"></div>
+        <button class="btn-sec" id="gHint" style="font-size:11.5px">💡 Подумать</button>
+        <div class="pin-hint-box" id="gHintBox"></div>
+      `;
+      const dots = body.querySelectorAll('.pin-dot'), grid = body.querySelector('#gGrid');
+      const ref = (err = false) => dots.forEach((d, i) => d.className = 'pin-dot' + (i < code.length ? ' filled' : '') + (err ? ' err' : ''));
+      ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
+        const b = document.createElement('button'); b.className = 'pin-key'; b.textContent = k;
+        b.onclick = () => {
+          if (k === '⌫') { code = code.slice(0, -1); audio.sfx('click'); ref(); return; }
+          if (k !== '✓' && code.length < 4) { code += k; audio.sfx('click'); ref(); }
+          if (code.length === 4) {
+            if (code === '1428') {
+              st.gateUnlocked = true; gatePadlock.visible = false;
+              audio.sfx('unlock'); audio.vibrate(55); advanceClock(5); saveCh2(); closeModal(); updateHUD();
+              showToast('🔓 1428! Ворота лесничества со скрипом распахнулись.');
+              setDialogue('АНДРЕЙ', 'Ворота открыты! Осторожно — впереди густой туман. Если почувствуешь холод, сразу выключай фонарь и прячься за камнем!', 'andrey', 'cyan');
+            } else {
+              audio.sfx('error'); ref(true); setTimeout(() => { code = ''; ref(false); }, 400);
+            }
+          }
+        };
+        grid.appendChild(b);
+      });
+      body.querySelector('#gHint').onclick = () => {
+        audio.sfx('click');
+        const hb = body.querySelector('#gHintBox');
+        hb.textContent = '💡 На столбе в УФ-свете написано: «03:17 → КАЖДУЮ +1». Прибавь 1 к каждой цифре: 0+1=1, 3+1=4, 1+1=2, 7+1=8 → 1428!';
+        hb.classList.add('show');
+      };
+    });
+  }
+
+  function openGeneratorPuzzle() {
+    openModal('ДИЗЕЛЬ-ГЕНЕРАТОР СТОРОЖКИ', body => {
+      if (st.genStarted) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Генератор работает! Свет у сторожки включён.</div>'; return; }
+      if (!st.fuelTaken) {
+        body.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5">Бак генератора сухой! Сначала найди <strong style="color:var(--amber)">красную канистру с топливом</strong> у поленницы слева от сторожки.</div><button class="btn-main" id="genNoFuel">Пойду поищу канистру</button>`;
+        body.querySelector('#genNoFuel').onclick = () => { audio.sfx('click'); closeModal(); };
+        return;
+      }
+      // Harder pressure-balance puzzle: reach exact 12 BAR using [+5, +4, +7, -2, -3]
+      const vals = [5, 4, 7, -2, -3];
+      const on = [false, false, false, false, false];
+      const render = () => {
+        const bar = vals.reduce((a, v, idx) => a + (on[idx] ? v : 0), 0);
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted)">Топливо залито! Настрой давление ровно на <strong style="color:var(--amber)">12 БАР</strong> (можно комбинировать подачу и сброс), чтобы запустить мотор:</div>
+          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${bar === 12 ? 'var(--green)' : (bar > 12 || bar < 0 ? 'var(--crimson)' : 'var(--amber)')}">${bar} / 12 БАР</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+            ${vals.map((v, i) => `<button class="sw-btn ${on[i] ? 'on' : ''}" data-v="${i}">⚙️ Клапан ${i+1}<br><strong>${v > 0 ? '+' + v : v} БАР</strong></button>`).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-v]').forEach(b => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.v, 10);
+            on[idx] = !on[idx]; audio.sfx('click');
+            const newBar = vals.reduce((a, v, j) => a + (on[j] ? v : 0), 0);
+            if (newBar === 12) {
+              st.genStarted = true; genLedMat.color.setHex(0x2ec4b6);
+              audio.sfx('gen_start'); audio.vibrate(65); advanceClock(6); saveCh2(); closeModal(); updateHUD();
+              showToast('⚡ 12 БАР! Генератор загудел — прожектор сторожки разогнал туман.');
+              setDialogue('АНДРЕЙ', 'Есть! Свет заработал. Теперь можно войти в сторожку и поговорить с Павлом.', 'andrey', 'cyan');
+            } else {
+              render();
+            }
+          };
+        });
+      };
+      render();
+    });
+  }
+
+  function openPavelDialogue() {
+    openModal('СМОТРИТЕЛЬ ПАВЕЛ • ПРАВДА 1986 ГОДА', body => {
+      let step = 0;
+      const lines = [
+        {
+          spk: 'ПАВЕЛ', voice: 'pavel',
+          txt: withKatya
+            ? '«Андрей... И девчонка с меткой с тобой? Храбро, но опасно. Садись, времени почти нет — до трёх семнадцати туман сомкнётся.»'
+            : '«Андрей... Пришёл один, с моим старым радио? Значит, поймал частоту 104.7. Времени мало — до трёх семнадцати туман сомкнётся.»'
+        },
+        {
+          spk: 'ПАВЕЛ', voice: 'pavel',
+          txt: '«В июле восемьдесят шестого ты был мальчишкой, Андрей. Когда фонарь разбился, зеркало в башне забрало Максима не насовсем — оно заморозило ту минуту. И все сорок лет ждало, пока ты вернёшься.»'
+        },
+        {
+          spk: 'ПАВЕЛ', voice: 'pavel',
+          txt: '«Алиса сама пошла туда вместо тебя. Чтобы разбить чары и не потерять её, тебе нужны ключ от лодочной и сигнальная ракетница — они в моей железной шкатулке на столе. Взломай матрицу маяка 3×3: зажги все 9 огней!»'
+        }
+      ];
+      const render = () => {
+        const cur = lines[step];
+        setDialogue(cur.spk, cur.txt, cur.voice, 'amber');
+        body.innerHTML = `
+          <div style="background:rgba(232,168,56,0.10);border:1px solid rgba(232,168,56,0.38);border-radius:12px;padding:13px;font-size:13.2px;line-height:1.52;color:#f5ebd6">
+            <strong style="color:var(--amber);font-size:10.5px;letter-spacing:0.8px">${cur.spk}:</strong><br><br>${cur.txt}
+          </div>
+          <button class="btn-main" id="pvNext">${step < lines.length - 1 ? '▶ Слушать дальше' : '✓ Подойти к шкатулке на столе'}</button>
+        `;
+        body.querySelector('#pvNext').onclick = () => {
+          audio.sfx('click');
+          if (step < lines.length - 1) { step++; render(); }
+          else { st.pavelTalked = true; advanceClock(8); saveCh2(); closeModal(); updateHUD(); }
+        };
+      };
+      render();
+    });
+  }
+
+  function openMatrixCipherPuzzle() {
+    openModal('ШКАТУЛКА ПАВЛА • МАТРИЦА МАЯКА (3×3)', body => {
+      if (st.matrixSolved) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Шкатулка открыта! Ключ от лодочной и ракетница у тебя.</div>'; return; }
+      // True Lights-Out 3x3 puzzle: starts from a guaranteed 3-move solvable state (clicking 0, 4, 8 solves it!)
+      let grid = [false, false, true, false, false, false, true, false, false];
+      const toggle = (arr, idx) => {
+        const r = Math.floor(idx / 3), c = idx % 3;
+        [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr, nc]) => {
+          if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) arr[nr * 3 + nc] = !arr[nr * 3 + nc];
+        });
+      };
+      // Build exact solvable initial board from all-lit by toggling corners 0, 4, 8
+      const resetBoard = () => {
+        grid = [true,true,true,true,true,true,true,true,true];
+        toggle(grid, 0); toggle(grid, 4); toggle(grid, 8);
+      };
+      resetBoard();
+
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+            Нажатие на ячейку переключает её и соседей по кресту.<br>
+            <strong style="color:var(--cyan)">Задача: зажечь все 9 огней маяка!</strong>
+          </div>
+          <div class="matrix-grid" id="mGrid">
+            ${grid.map((lit, i) => `<button class="m-cell ${lit ? 'lit' : ''}" data-m="${i}">${lit ? '✦' : '○'}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-sec" id="mReset" style="flex:1">↺ Сбросить</button>
+            <button class="btn-sec" id="mHint" style="flex:1">💡 Подсказка</button>
+          </div>
+          <div class="pin-hint-box" id="mHintBox"></div>
+        `;
+        body.querySelectorAll('[data-m]').forEach(b => {
+          b.onclick = () => {
+            toggle(grid, parseInt(b.dataset.m, 10));
+            audio.sfx('click');
+            if (grid.every(Boolean)) {
+              st.matrixSolved = true; st.boathouseKey = true; st.flareGun = true;
+              cipherLedMat.color.setHex(0x2ec4b6);
+              audio.sfx('unlock'); audio.vibrate(75); advanceClock(12); saveCh2(); closeModal(); updateHUD();
+              showToast('🗝️ Получены: Ключ от лодочной Причала-4 и Сигнальная ракетница!');
+              setDialogue('АНДРЕЙ', 'Есть! Ключ от лодочной и ракетница у меня. Пора выходить к озеру — на Причал-4!', 'andrey', 'cyan');
+            } else {
+              render();
+            }
+          };
+        });
+        body.querySelector('#mReset').onclick = () => { audio.sfx('click'); resetBoard(); render(); };
+        body.querySelector('#mHint').onclick = () => {
+          audio.sfx('click');
+          const hb = body.querySelector('#mHintBox');
+          hb.textContent = '💡 Нажми «Сбросить», а затем нажми ровно 3 ячейки по главной диагонали: левый верх (1), центр (5), правый низ (9)!';
+          hb.classList.add('show');
+        };
+      };
+      render();
+    });
+  }
+
+  function triggerChapter2Ending() {
+    chaptersMeta.ch2Completed = true;
+    saveChaptersMeta();
+    try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {}
+    audio.sfx('thunder'); audio.vibrate(140);
+    const sum = document.getElementById('endSummary');
+    sum.innerHTML = `
+      <div><strong>Спутник в Главе II:</strong> ${withKatya ? '🤝 Катя с серебряным оберегом' : '📻 Один с радио 104.7 МГц'}</div>
+      <div><strong>Схема из подвала (Глава I):</strong> ${hasBasementMap ? '✅ Использована' : '❌ Не найдена'}</div>
+      <div><strong>Снаряжение для Главы III:</strong> 🗝️ Ключ от лодочной + 🔫 Сигнальная ракетница</div>
+      <div style="margin-top:8px;color:#9bf5eb">Прогресс сохранён для <strong>Главы III: «Причал-4 и флешбэк 1986»</strong>!</div>
+    `;
+    document.getElementById('endOverlay').classList.add('active');
+  }
+
+  // =========================================================================
+  // 6. TARGETS, COLLISIONS & CONTROLS
+  // =========================================================================
+  function getTargets() {
+    const list = [];
+    if (!st.gateUnlocked) {
+      list.push({ id: 'gate_lock', label: 'Замок ворот лесничества — Ввести шифр', btnText: '🔐 Ввести шифр', mystic: true, x: 0, y: 1.25, z: 4.0, r: 0.95, act: () => openGateCipherPuzzle() });
+      list.push({ id: 'milepost', label: 'Дорожный столб — Осмотреть (попробуй 🟣 УФ)', btnText: '🪧 Осмотреть', x: -1.65, y: 1.35, z: 7.2, r: 0.80, act: () => {
+        audio.sfx('click');
+        setDialogue('АНДРЕЙ', st.uvMode ? 'В УФ-свете проступили цифры «03:17 → КАЖДУЮ +1»! Значит, к каждой цифре времени 03:17 нужно прибавить единицу.' : 'На столбе выжжено «К сторожке Павла». Но поверхность странно поблёскивает — надо посветить 🟣 УФ-светом!', 'andrey', 'cyan');
+      }});
+    }
+    if (!st.fuelTaken) {
+      list.push({ id: 'fuel_can', label: 'Красная канистра с топливом — Взять', btnText: '⛽ Взять топливо', x: -2.25, y: 0.35, z: -21.25, r: 0.72, act: () => {
+        st.fuelTaken = true; fuelCanMesh.visible = false; audio.sfx('unlock'); audio.vibrate(40); saveCh2(); updateHUD();
+        showToast('⛽ Взята канистра с дизелем! Подойди к генератору справа от двери.');
+      }});
+    }
+    list.push({ id: 'generator', label: st.genStarted ? 'Генератор (работает)' : 'Дизель-генератор — Запустить', btnText: '⚡ Генератор', mystic: !st.genStarted, x: 2.55, y: 0.55, z: -21.45, r: 0.85, act: () => openGeneratorPuzzle() });
+    list.push({ id: 'cab_door', label: st.cabinDoorOpen ? 'Дверь сторожки — Закрыть' : 'Дверь сторожки Павла — Открыть', btnText: st.cabinDoorOpen ? '🚪 Закрыть' : '🚪 Войти', x: 0, y: 1.25, z: -22.45, r: 0.90, act: () => {
+      st.cabinDoorOpen = !st.cabinDoorOpen; audio.sfx('door'); saveCh2();
+    }});
+    if (st.cabinDoorOpen) {
+      list.push({ id: 'pavel_npc', label: 'Смотритель Павел — Поговорить', btnText: '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: -27.65, r: 0.95, act: () => openPavelDialogue() });
+      list.push({ id: 'cipher_box', label: st.matrixSolved ? 'Шкатулка Павла (открыта)' : 'Железная шкатулка — Взломать матрицу', btnText: '🧩 Матрица 3×3', mystic: st.pavelTalked && !st.matrixSolved, x: 1.85, y: 1.05, z: -28.40, r: 0.75, act: () => {
+        if (!st.pavelTalked) { audio.sfx('error'); showToast('Сначала поговори со смотрителем Павлом!'); return; }
+        openMatrixCipherPuzzle();
+      }});
+    }
+    if (st.matrixSolved) {
+      list.push({ id: 'pier_exit', label: 'Тропа к озеру и Причалу-4 — Завершить Главу II', btnText: '⚓ К Причалу-4', mystic: true, x: -3.5, y: 1.35, z: -29.5, r: 1.25, act: () => triggerChapter2Ending() });
+    }
+    return list;
+  }
+
+  function hitsWall(nx, nz) {
+    const r = 0.35;
+    if (nz > 16.5 || nz < -31.5 || nx < -6.5 || nx > 6.5) return true;
+    if (!st.gateUnlocked && nz < 4.5 && nz > 3.5) return true;
+    // Cabin perimeter walls (Local Z -29.55 .. -22.45, X -3.65 .. 3.65)
+    if (nz < -22.2 && nz > -29.8) {
+      if (Math.abs(nx - (-3.65)) < 0.35 || Math.abs(nx - 3.65) < 0.35) return true;
+      if (nz < -29.2 && Math.abs(nx) < 3.7) return true;
+      if (nz > -22.7 && Math.abs(nx) < 3.7) {
+        if (Math.abs(nx) > 0.62 || !st.cabinDoorOpen) return true;
+      }
+    }
+    // Outside forest trail corridor bounds
+    if (nz > -20.5 && Math.abs(nx) > 2.35) return true;
+    return false;
+  }
+
+  // Controls
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 34 };
+  const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+  function setJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    let vx = cx - (r.left + r.width/2), vy = cy - (r.top + r.height/2);
+    const d = Math.hypot(vx, vy);
+    if (d > joy.maxR) { vx = (vx/d)*joy.maxR; vy = (vy/d)*joy.maxR; }
+    joyKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
+    joy.dx = vx / joy.maxR; joy.dy = vy / joy.maxR;
+  }
+  joyZone.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); joy.active = true; joy.id = e.pointerId; joyZone.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) { e.stopPropagation(); setJoy(e.clientX, e.clientY); } });
+  const endJoy = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
+  joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
+
+  const camTarget = { yaw: 0, pitch: -0.02 };
+  const look = { active: false, id: null, lastX: 0, lastY: 0 };
+  canvas.addEventListener('pointerdown', e => { if (elModal.classList.contains('open')) return; audio.init(); look.active = true; look.id = e.pointerId; look.lastX = e.clientX; look.lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!look.active || e.pointerId !== look.id) return;
+    const dx = e.clientX - look.lastX, dy = e.clientY - look.lastY; look.lastX = e.clientX; look.lastY = e.clientY;
+    const inv = settings.invertY ? -1 : 1;
+    camTarget.yaw += dx * 0.0046 * settings.sensitivity;
+    camTarget.pitch = Math.max(-1.12, Math.min(1.08, camTarget.pitch - dy * 0.0042 * settings.sensitivity * inv));
+  });
+  const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
+  canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+
+  const keys = new Set();
+  window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+  let isCrouching = false, isSprinting = false, currentTarget = null, lastKey = '';
+  const btnCrouch = document.getElementById('btnCrouch'), btnSprint = document.getElementById('btnSprint');
+  btnCrouch.onclick = () => { audio.sfx('click'); isCrouching = !isCrouching; if (isCrouching) { isSprinting = false; btnSprint.classList.remove('run-on'); } btnCrouch.classList.toggle('on', isCrouching); document.getElementById('vignette').classList.toggle('crouch', isCrouching); };
+  btnSprint.onclick = () => { audio.sfx('click'); isSprinting = !isSprinting; if (isSprinting) { isCrouching = false; btnCrouch.classList.remove('on'); document.getElementById('vignette').classList.remove('crouch'); } btnSprint.classList.toggle('run-on', isSprinting); };
+
+  function syncFlashUI() {
+    const uv = st.flashlightOn && st.uvMode;
+    document.getElementById('btnFlash').classList.toggle('amber-on', st.flashlightOn && !st.uvMode);
+    document.getElementById('btnFlash').classList.toggle('off', !st.flashlightOn);
+    document.getElementById('btnUV').classList.toggle('uv-on', uv);
+    document.getElementById('uvVignette').classList.toggle('show', uv);
+    flashLight.color.setHex(uv ? 0x8e6bff : 0xfff0d4);
+    coneMat.color.setHex(uv ? 0x9a6bff : 0xffefc2);
+    fLensMat.color.setHex(st.flashlightOn ? (uv ? 0xb78cff : 0xfff3cc) : 0x242830);
+    flashCone.visible = st.flashlightOn;
+  }
+  document.getElementById('btnFlash').onclick = () => { audio.sfx('flash'); if (st.flashlightOn && st.uvMode) st.uvMode = false; else { st.flashlightOn = !st.flashlightOn; if (!st.flashlightOn) st.uvMode = false; } syncFlashUI(); saveCh2(); };
+  document.getElementById('btnUV').onclick = () => { audio.sfx('flash'); if (!st.flashlightOn) { st.flashlightOn = true; st.uvMode = true; } else st.uvMode = !st.uvMode; syncFlashUI(); saveCh2(); };
+  document.getElementById('btnInteract').onclick = () => { audio.init(); if (!currentTarget) { audio.sfx('error'); showToast('Подойди ближе и наведи точку на объект'); return; } audio.sfx('click'); currentTarget.act(); };
+  document.getElementById('btnLog').onclick = () => {
+    audio.sfx('click');
+    openModal('ЖУРНАЛ ГЛАВЫ II', b => {
+      const l = document.createElement('div'); l.className = 'log-list';
+      dlgHistory.slice().reverse().forEach(it => { const e = document.createElement('div'); e.className = 'log-item'; e.innerHTML = `<div class="log-head"><span>${it.spk}</span><span>${it.time}</span></div><div>${it.text}</div>`; l.appendChild(e); });
+      b.appendChild(l);
+    });
+  };
+  document.getElementById('btnInv').onclick = () => {
+    audio.sfx('click');
+    openModal('СНАРЯЖЕНИЕ АНДРЕЯ', b => {
+      const items = [];
+      if (hasBasementMap) items.push('🗺️ Схема Причала-4 (из подвала Главы I)');
+      if (st.fuelTaken) items.push('⛽ Канистра с дизелем');
+      if (st.boathouseKey) items.push('🗝️ Ключ от лодочной Причала-4');
+      if (st.flareGun) items.push('🔫 Сигнальная ракетница Павла');
+      b.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Пока пусто.</div>';
+    });
+  };
+  document.getElementById('btnRadar').onclick = () => {
+    audio.sfx('click');
+    if (withKatya) setDialogue('КАТЯ', 'Андрей Сергеевич, оберег холодеет, когда Тень близко... Главное — выключайте фонарь и приседайте за камнями!', 'katya', 'cyan');
+    else setDialogue('РАДИО 104.7', 'Сквозь помехи слышен слабый маяк сторожки прямо на север по тропе...', 'andrey', 'cyan');
+  };
+  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
+  document.getElementById('btnMenu').onclick = () => {
+    audio.sfx('click');
+    openModal('МЕНЮ ГЛАВЫ II', b => {
+      b.innerHTML = `<button class="btn-main" id="mC">▶ Продолжить</button><button class="btn-sec" id="mR">↺ Начать Главу II заново</button><button class="btn-sec" id="mH">🏠 В главное меню</button>`;
+      b.querySelector('#mC').onclick = () => closeModal();
+      b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {} location.reload(); };
+      b.querySelector('#mH').onclick = () => { saveCh2(); window.location.href = 'index.html'; };
+    });
+  };
+  document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
+  document.getElementById('btnEndReplay').onclick = () => { try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {} location.reload(); };
+
+  function findTarget() {
+    const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
+    const dx = Math.sin(st.cam.yaw)*cp, dy = Math.sin(st.cam.pitch), dz = -Math.cos(st.cam.yaw)*cp;
+    let best = null, bestS = Infinity;
+    for (const t of getTargets()) {
+      const vx = t.x - cx, vy = t.y - cy, vz = t.z - cz, d = Math.hypot(vx, vy, vz);
+      if (d > 3.4 || d < 0.15) continue;
+      const proj = vx*dx + vy*dy + vz*dz; if (proj <= 0) continue;
+      const perp = Math.hypot(vx - dx*proj, vy - dy*proj, vz - dz*proj);
+      if (perp <= t.r * 0.8 + 0.15 && perp + d*0.05 < bestS) { bestS = perp + d*0.05; best = t; }
+    }
+    return best;
+  }
+
+  // Boot
+  loadCh2();
+  camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
+  fuelCanMesh.visible = !st.fuelTaken;
+  gatePadlock.visible = !st.gateUnlocked;
+  if (st.genStarted) genLedMat.color.setHex(0x2ec4b6);
+  if (st.matrixSolved) cipherLedMat.color.setHex(0x2ec4b6);
+  syncFlashUI(); advanceClock(0); updateHUD();
+  setTimeout(() => {
+    document.getElementById('sceneFade').classList.add('hidden');
+    setDialogue(withKatya ? 'КАТЯ' : 'АНДРЕЙ', withKatya
+      ? 'Андрей Сергеевич, впереди ворота лесничества! Я видела, как Павел прятал шифр на столбе слева.'
+      : 'Ливень усиливается. Нужно открыть ворота лесничества и пробраться к сторожке Павла по сигналу 104.7.', withKatya ? 'katya' : 'andrey');
+  }, 1100);
+
+  // Main Loop (Stealth Threat, Weather, Doors, Movement)
+  const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
+  const elThreat = document.getElementById('threatBarWrap'), elThreatFill = document.getElementById('threatFill');
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), lightning = 0, threatLvl = 0, lastBeat = 0, gateAng = 0, cabDoorAng = 0, wasInside = false, camRoll = 0, curStrafe = 0;
+
+  function loop(nowMs) {
+    requestAnimationFrame(loop);
+    const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
+    const sec = nowMs * 0.001;
+
+    // Storm wind swaying pines & lightning
+    for (let i = 0; i < pines.length; i++) pines[i].grp.rotation.z = Math.sin(sec * 1.4 + pines[i].phase) * 0.018;
+    if (Math.random() < 0.002 && lightning <= 0) { lightning = 1.0; audio.sfx('thunder'); }
+    if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.5);
+    const skyB = 0.08 + lightning * 0.32;
+    scene.background.setRGB(0.02 + lightning * 0.2, 0.04 + lightning * 0.24, skyB);
+    fog.color.copy(scene.background);
+    moonL.intensity = 0.62 + lightning * 2.8;
+
+    // Smooth Doors
+    gateAng += ((st.gateUnlocked ? 1.55 : 0) - gateAng) * (1 - Math.exp(-6*dt));
+    gateDoorPivot.rotation.y = gateAng;
+    cabDoorAng += ((st.cabinDoorOpen ? -1.55 : 0) - cabDoorAng) * (1 - Math.exp(-6*dt));
+    cabDoorPivot.rotation.y = cabDoorAng;
+    cabPorchLight.intensity = st.genStarted ? (2.8 + Math.sin(sec*8)*0.08) : 0.35;
+
+    // UV Clue Visibility on Milepost
+    const uvOn = st.flashlightOn && st.uvMode;
+    const uvDist = Math.hypot(st.cam.x - (-1.65), st.cam.z - 7.2);
+    uvHintMat.opacity = (uvOn && uvDist < 5.5) ? Math.min(0.95, (5.5 - uvDist)/2.0) : 0.0;
+
+    // Companion Katya softly follows behind Andrey on the trail
+    if (withKatya) {
+      const tx = Math.max(-1.6, Math.min(1.6, st.cam.x + 0.85));
+      const tz = Math.min(14.5, Math.max(-21.0, st.cam.z + 1.6));
+      katyaNpc.position.x += (tx - katyaNpc.position.x) * (1 - Math.exp(-2.2*dt));
+      katyaNpc.position.z += (tz - katyaNpc.position.z) * (1 - Math.exp(-2.2*dt));
+    }
+
+    // STEALTH HORROR LOGIC: Watcher stalks between z = -1 and z = -15 until Andrey reaches Cabin!
+    const inStealthZone = st.gateUnlocked && !st.shadowSurvived && st.cam.z < 2.0 && st.cam.z > -18.5;
+    if (st.cam.z <= -18.5 && !st.shadowSurvived) {
+      st.shadowSurvived = true; saveCh2(); updateHUD();
+      showToast('🏠 Ты оторвался от Тени! Впереди сторожка Павла.');
+    }
+    watcher.visible = st.gateUnlocked && !st.shadowSurvived;
+    if (watcher.visible) {
+      watcher.position.x = Math.sin(sec * 0.65) * 1.95;
+      watcher.position.z = -7.5 + Math.cos(sec * 0.42) * 5.2;
+      watcher.lookAt(st.cam.x, 1.5, st.cam.z);
+    }
+    if (inStealthZone && !elModal.classList.contains('open')) {
+      const wDist = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+      const hidden = isCrouching && !st.flashlightOn;
+      if (wDist < 8.5) {
+        elThreat.classList.add('show');
+        if (!hidden && (st.flashlightOn || wDist < 3.6)) {
+          threatLvl = Math.min(100, threatLvl + dt * (st.flashlightOn ? 38 : 22));
+          if (nowMs - lastBeat > 650) { lastBeat = nowMs; audio.sfx('heartbeat'); }
+        } else {
+          threatLvl = Math.max(0, threatLvl - dt * 26);
+        }
+        elThreatFill.style.width = `${threatLvl.toFixed(0)}%`;
+        document.getElementById('vignette').classList.toggle('danger', threatLvl > 35);
+        if (threatLvl >= 100) {
+          threatLvl = 0; elThreatFill.style.width = '0%';
+          audio.sfx('mystic'); audio.vibrate(180); flashScreen('rgba(230,57,70,0.55)');
+          st.cam.x = 0; st.cam.z = 3.2; // Push back to safe gate checkpoint
+          showToast('👁️ Тень заметила свет фонаря! Выключай фонарь (🔦) и приседай (⬇️)!');
+          setDialogue('АНДРЕЙ', 'Чёрт, она идёт на свет! Нужно гасить фонарь и приседать за камнями, пока она проходит мимо!', 'andrey', 'crimson');
+        }
+      } else {
+        threatLvl = Math.max(0, threatLvl - dt * 30);
+        elThreat.classList.toggle('show', threatLvl > 2);
+        document.getElementById('vignette').classList.remove('danger');
+      }
+    } else {
+      elThreat.classList.remove('show');
+      document.getElementById('vignette').classList.remove('danger');
+    }
+
+    // Player Movement
+    if (!elModal.classList.contains('open') && !document.getElementById('endOverlay').classList.contains('active')) {
+      let strafe = joy.dx, fwd = -joy.dy;
+      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+      if (keys.has('d')) strafe += 1;
+      if (keys.has('a')) strafe -= 1;
+      curStrafe = strafe;
+      if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
+      if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
+
+      const cL = 1 - Math.exp(-24*dt);
+      st.cam.yaw += (camTarget.yaw - st.cam.yaw) * cL;
+      st.cam.pitch += (camTarget.pitch - st.cam.pitch) * cL;
+
+      const mag = Math.hypot(strafe, fwd);
+      if (mag > 0.08) {
+        const spd = (isCrouching ? 1.7 : (isSprinting ? 4.5 : 3.0)) * Math.min(1, mag);
+        const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
+        const mx = (sY*fwd + cY*strafe) / Math.max(1, mag) * spd * dt;
+        const mz = (-cY*fwd + sY*strafe) / Math.max(1, mag) * spd * dt;
+        if (!hitsWall(st.cam.x + mx, st.cam.z)) st.cam.x += mx;
+        if (!hitsWall(st.cam.x, st.cam.z + mz)) st.cam.z += mz;
+        walkBob += dt * (isSprinting ? 12 : 9); bobAmp += (1 - bobAmp) * (1 - Math.exp(-10*dt));
+        if (nowMs - lastStep > (isSprinting ? 310 : 420)) {
+          lastStep = nowMs;
+          audio.sfx(st.cam.z < -22.5 ? 'step_wood' : 'step_mud');
+        }
+      } else { bobAmp *= Math.exp(-12*dt); }
+
+      const isInside = st.cam.z < -22.5 && Math.abs(st.cam.x) < 3.6;
+      if (isInside !== wasInside) {
+        wasInside = isInside; audio.setInside(isInside);
+        document.getElementById('locName').textContent = isInside ? 'Сторожка Павла' : (st.cam.z < -18 ? 'Двор сторожки' : 'Ночная лесная тропа');
+      }
+      rainLines.visible = !isInside;
+
+      st.cam.y += ((isCrouching ? 1.02 : 1.60) - st.cam.y) * (1 - Math.exp(-10*dt));
+      flashLight.intensity = st.flashlightOn ? 2.7 : 0.0;
+
+      currentTarget = findTarget();
+      const k = currentTarget ? currentTarget.id + '|' + currentTarget.label : '';
+      if (k !== lastKey) {
+        lastKey = k;
+        if (currentTarget) {
+          elCh.classList.add('target'); elCh.classList.toggle('mystic', !!currentTarget.mystic);
+          elTl.textContent = currentTarget.label; elTl.classList.add('show'); elTl.classList.toggle('mystic', !!currentTarget.mystic);
+          elBi.classList.add('ready'); elBi.classList.toggle('mystic', !!currentTarget.mystic); elBi.textContent = currentTarget.btnText;
+        } else {
+          elCh.classList.remove('target', 'mystic'); elTl.classList.remove('show', 'mystic');
+          elBi.classList.remove('ready', 'mystic'); elBi.textContent = '👁️ Осмотреть';
+        }
+      }
+    }
+
+    // Update Rain
+    let rp = 0;
+    for (let i = 0; i < RAIN_N; i++) {
+      const r = rDrops[i]; r.y -= r.spd * dt;
+      if (r.y < 0.05) { r.y = 6.5; r.x = st.cam.x + (Math.random()-0.5)*15; r.z = st.cam.z + (Math.random()-0.5)*15; }
+      rArr[rp++] = r.x; rArr[rp++] = r.y; rArr[rp++] = r.z;
+      rArr[rp++] = r.x - 0.08; rArr[rp++] = r.y + 0.35; rArr[rp++] = r.z;
+    }
+    rAttr.needsUpdate = true;
+
+    heldFuelRig.visible = st.fuelTaken && !st.genStarted;
+    heldFlareRig.visible = st.flareGun;
+    if (heldFuelRig.visible) heldFuelRig.position.y = -0.26 + Math.cos(walkBob) * 0.011 * bobAmp;
+    if (heldFlareRig.visible) heldFlareRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp;
+    const horrorTilt = threatLvl > 8 ? Math.sin(sec * 2.8) * (0.045 + (threatLvl / 100) * 0.085) : 0;
+    const targetRoll = (-curStrafe * 0.025) + horrorTilt;
+    camRoll += (targetRoll - camRoll) * (1 - Math.exp(-7.5 * dt));
+    curStrafe *= 0.85;
+    const tShake = threatLvl > 30 ? (Math.random() - 0.5) * 0.022 * (threatLvl / 100) : 0;
+    camera.position.set(st.cam.x + tShake, st.cam.y + Math.sin(walkBob)*0.028*bobAmp + tShake, st.cam.z);
+    euler.set(st.cam.pitch, -st.cam.yaw, camRoll);
+    camera.quaternion.setFromEuler(euler);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

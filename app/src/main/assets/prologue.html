@@ -98,14 +98,16 @@
   .icon-btn.off { opacity: 0.45; }
 
   .obj-wrap {
-    position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); left: 10px; right: 10px;
-    z-index: 15; pointer-events: none; display: flex; justify-content: center;
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top) + 50px)); left: 12px; right: 12px;
+    z-index: 15; pointer-events: none; display: flex; justify-content: flex-start;
     transition: opacity 0.4s ease;
   }
   .obj-pill {
-    background: rgba(8, 12, 22, 0.86); border: 1px solid rgba(240, 177, 75, 0.42);
-    border-radius: 99px; padding: 4px 12px; font-size: 11px; color: #f6ead4;
-    max-width: 94%; text-align: center;
+    background: linear-gradient(90deg, rgba(8, 12, 22, 0.72) 0%, rgba(8, 12, 22, 0.25) 100%);
+    border-left: 2.5px solid var(--amber);
+    border-radius: 0 8px 8px 0; padding: 4px 10px; font-size: 11px; color: #f6ead4;
+    max-width: min(370px, 88%); text-align: left;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
   }
   .obj-pill strong { color: var(--amber); }
 
@@ -184,27 +186,27 @@
     box-shadow: 0 0 22px rgba(240,177,75,0.45);
   }
 
-  /* Bottom Subtitle & Quick Dock */
+  /* Bottom Subtitle & Quick Dock — Sleek Floating Cinematic Style */
   .bottom-dock {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(10,15,26,0.92) 0%, rgba(6,9,16,0.98) 100%);
-    border-top: 1px solid var(--border);
-    padding: 7px 10px max(8px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; gap: 6px;
+    background: linear-gradient(180deg, rgba(6,9,16,0) 0%, rgba(6,9,16,0.68) 45%, rgba(6,9,16,0.88) 100%);
+    padding: 10px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    pointer-events: none;
     transition: opacity 0.4s ease;
   }
-  .sub-row { display: flex; align-items: baseline; gap: 7px; min-height: 20px; }
-  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.6px; flex-shrink: 0; }
+  .sub-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; min-height: 18px; max-width: 620px; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.98); }
+  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0; }
   .spk.cyan { color: var(--cyan); }
   .spk.crimson { color: var(--crimson); }
   .sub-text {
-    font-size: 12.2px; line-height: 1.35; color: #edf2fb;
+    font-size: 12.4px; line-height: 1.35; color: #f2f6fc;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .dock-btns { display: flex; gap: 6px; }
+  .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
   .dock-btn {
-    flex: 1; padding: 8px 6px; border-radius: 9px;
-    border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    flex: 1; padding: 7px 8px; border-radius: 99px;
+    border: 1px solid rgba(240,190,120,0.32); background: rgba(10,15,26,0.76);
     color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer;
     text-align: center; white-space: nowrap;
   }
@@ -771,6 +773,20 @@
   const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 60);
   scene.add(camera);
 
+  // Alice's 3D Vintage Polaroid Camera held in left hand (after opening Locker #14!)
+  const heldCamRig = new THREE.Group();
+  heldCamRig.position.set(-0.25, -0.22, -0.42); heldCamRig.rotation.set(0.14, 0.32, -0.08);
+  const hcBody = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.095, 0.075), new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.45 }));
+  heldCamRig.add(hcBody);
+  const hcTop = new THREE.Mesh(new THREE.BoxGeometry(0.132, 0.032, 0.078), new THREE.MeshStandardMaterial({ color: 0x222630, roughness: 0.4, metalness: 0.5 }));
+  hcTop.position.y = 0.038; heldCamRig.add(hcTop);
+  const hcLens = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.03, 14), new THREE.MeshStandardMaterial({ color: 0x141820, roughness: 0.2, metalness: 0.8 }));
+  hcLens.rotation.x = Math.PI / 2; hcLens.position.set(0, -0.005, -0.045); heldCamRig.add(hcLens);
+  const hcStripe = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.055, 0.004), new THREE.MeshBasicMaterial({ color: 0xf0b14b }));
+  hcStripe.position.set(0.042, -0.01, -0.039); heldCamRig.add(hcStripe);
+  heldCamRig.visible = false;
+  camera.add(heldCamRig);
+
   function applyGraphics() {
     const nativeDpr = window.devicePixelRatio || 1;
     const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.70) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 0.95) : Math.min(nativeDpr, 1.20));
@@ -1122,8 +1138,14 @@
   const homeGroup = new THREE.Group();
   scene.add(homeGroup);
 
-  const mWood = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.72 });
-  const mFloor = new THREE.MeshStandardMaterial({ map: TEX.floor, roughness: 0.62 });
+  const pBump = {
+    wood: makeBumpFromTex(TEX.wood, 1.25),
+    floor: makeBumpFromTex(TEX.floor, 1.35),
+    tile: makeBumpFromTex(TEX.tile, 1.25),
+    dirt: makeBumpFromTex(TEX.dirtPath, 1.4)
+  };
+  const mWood = new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: pBump.wood, bumpScale: 0.022, roughness: 0.70 });
+  const mFloor = new THREE.MeshStandardMaterial({ map: TEX.floor, bumpMap: pBump.floor, bumpScale: 0.026, roughness: 0.56, metalness: 0.08 });
   const mWall = new THREE.MeshStandardMaterial({ map: TEX.wallpaper, roughness: 0.85 });
   const mCeil = new THREE.MeshStandardMaterial({ color: 0x3a4352, roughness: 0.9 });
   const mBrass = new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.28, metalness: 0.85 });
@@ -1140,17 +1162,36 @@
   addBox(0.05, 0.12, 7.3, mWood, -4.78, 0.22, -1.7, homeGroup);
 
   // Bright sunlit morning sky + trees visible through left bedroom window
-  TEX.morningWin = makeTex(256, (g, s) => {
+  TEX.morningWin = makeTex(512, (g, s) => {
     const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0, '#8cc8f2'); gr.addColorStop(0.55, '#ffdba0'); gr.addColorStop(1, '#fff2cc');
+    gr.addColorStop(0.0, '#69a8db'); gr.addColorStop(0.45, '#b8d9eb'); gr.addColorStop(0.75, '#ffe0a8'); gr.addColorStop(1.0, '#fff4d4');
     g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    const sun = g.createRadialGradient(s * 0.35, s * 0.42, 6, s * 0.35, s * 0.42, 72);
-    sun.addColorStop(0, 'rgba(255,252,230,0.95)'); sun.addColorStop(1, 'rgba(255,230,165,0)');
+    // Soft morning sun halo
+    const sun = g.createRadialGradient(s * 0.34, s * 0.38, 10, s * 0.34, s * 0.38, 155);
+    sun.addColorStop(0, 'rgba(255,253,235,0.98)'); sun.addColorStop(0.35, 'rgba(255,232,175,0.52)'); sun.addColorStop(1, 'rgba(255,220,150,0)');
     g.fillStyle = sun; g.fillRect(0, 0, s, s);
-    g.fillStyle = 'rgba(42, 74, 58, 0.55)';
-    for (let tx = 10; tx < s; tx += 36) {
-      g.beginPath(); g.moveTo(tx - 24, s); g.lineTo(tx, s * 0.58 + (tx % 17)); g.lineTo(tx + 24, s); g.closePath(); g.fill();
+    // Soft morning clouds
+    g.fillStyle = 'rgba(255,250,242,0.55)';
+    [[140,105,72,22],[210,115,58,18],[370,132,85,24],[420,145,55,16]].forEach(([cx,cy,rx,ry]) => {
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    });
+    // Distant misty blue-green hills
+    g.fillStyle = 'rgba(72, 108, 118, 0.45)';
+    g.beginPath(); g.moveTo(0, s); g.lineTo(0, s * 0.68);
+    g.quadraticCurveTo(s * 0.28, s * 0.54, s * 0.55, s * 0.66);
+    g.quadraticCurveTo(s * 0.80, s * 0.74, s, s * 0.60);
+    g.lineTo(s, s); g.closePath(); g.fill();
+    // Soft organic forest treeline (layered rounded canopies, not sharp triangles!)
+    g.fillStyle = 'rgba(38, 68, 56, 0.78)';
+    for (let tx = -10; tx <= s + 20; tx += 26) {
+      const h = 42 + Math.sin(tx * 0.08) * 18 + (tx % 19);
+      g.beginPath(); g.arc(tx, s - h, 24 + (tx % 11), 0, Math.PI * 2); g.fill();
+      g.fillRect(tx - 16, s - h, 32, h + 10);
     }
+    // Morning mist band at horizon
+    const mist = g.createLinearGradient(0, s * 0.76, 0, s);
+    mist.addColorStop(0, 'rgba(255,242,212,0)'); mist.addColorStop(1, 'rgba(255,242,212,0.55)');
+    g.fillStyle = mist; g.fillRect(0, s * 0.76, s, s * 0.24);
   });
   const winGlowMat = new THREE.MeshBasicMaterial({ map: TEX.morningWin });
   addBox(0.06, 1.4, 2.3, winGlowMat, -4.79, 1.68, -2.0, homeGroup);
@@ -1426,7 +1467,7 @@
   schoolGroup.visible = false;
   scene.add(schoolGroup);
 
-  const mTile = new THREE.MeshStandardMaterial({ map: TEX.tile, roughness: 0.34, metalness: 0.08 });
+  const mTile = new THREE.MeshStandardMaterial({ map: TEX.tile, bumpMap: pBump.tile, bumpScale: 0.018, roughness: 0.32, metalness: 0.12 });
   const mSWall = new THREE.MeshStandardMaterial({ map: TEX.schoolWall, roughness: 0.85 });
   const mLocker = new THREE.MeshStandardMaterial({ map: TEX.locker, roughness: 0.40, metalness: 0.42 });
   const mBoard = new THREE.MeshStandardMaterial({ map: TEX.board, roughness: 0.76 });
@@ -1447,14 +1488,28 @@
   // Far end wall with rich painted golden sunset sky & distant tree silhouettes
   TEX.sunsetWin = makeTex(512, (g, s) => {
     const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0.0, '#4a3556'); gr.addColorStop(0.32, '#c96244'); gr.addColorStop(0.65, '#ffad5c'); gr.addColorStop(1.0, '#ffe3a3');
+    gr.addColorStop(0.0, '#362647'); gr.addColorStop(0.30, '#a64b42'); gr.addColorStop(0.62, '#f0944d'); gr.addColorStop(1.0, '#ffdfa0');
     g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    const sun = g.createRadialGradient(s * 0.5, s * 0.62, 12, s * 0.5, s * 0.62, 145);
-    sun.addColorStop(0, 'rgba(255,250,220,0.96)'); sun.addColorStop(0.35, 'rgba(255,195,105,0.52)'); sun.addColorStop(1, 'rgba(255,150,70,0)');
+    const sun = g.createRadialGradient(s * 0.5, s * 0.62, 14, s * 0.5, s * 0.62, 165);
+    sun.addColorStop(0, 'rgba(255,252,225,0.98)'); sun.addColorStop(0.35, 'rgba(255,190,100,0.55)'); sun.addColorStop(1, 'rgba(255,140,65,0)');
     g.fillStyle = sun; g.fillRect(0, 0, s, s);
-    g.fillStyle = 'rgba(34, 24, 34, 0.68)';
-    for (let tx = 8; tx < s; tx += 34) {
-      g.beginPath(); g.moveTo(tx - 26, s); g.lineTo(tx, s * 0.68 + ((tx * 7) % 32)); g.lineTo(tx + 26, s); g.closePath(); g.fill();
+    // Warm sunset cloud streaks
+    g.fillStyle = 'rgba(255, 205, 145, 0.36)';
+    [[115,140,95,14],[360,118,110,16],[250,190,120,12]].forEach(([cx,cy,rx,ry]) => {
+      g.beginPath(); g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); g.fill();
+    });
+    // Distant hills
+    g.fillStyle = 'rgba(64, 38, 48, 0.52)';
+    g.beginPath(); g.moveTo(0, s); g.lineTo(0, s * 0.72);
+    g.quadraticCurveTo(s * 0.3, s * 0.60, s * 0.62, s * 0.70);
+    g.quadraticCurveTo(s * 0.85, s * 0.76, s, s * 0.66);
+    g.lineTo(s, s); g.closePath(); g.fill();
+    // Organic rounded autumn trees silhouette
+    g.fillStyle = 'rgba(32, 22, 30, 0.82)';
+    for (let tx = -8; tx <= s + 16; tx += 28) {
+      const h = 38 + Math.cos(tx * 0.06) * 16 + (tx % 15);
+      g.beginPath(); g.arc(tx, s - h, 24 + (tx % 9), 0, Math.PI * 2); g.fill();
+      g.fillRect(tx - 15, s - h, 30, h + 10);
     }
   });
   addBox(4.84, 0.98, 0.16, mSWall, 0, 0.49, -13.2, schoolGroup);
@@ -1708,90 +1763,105 @@
 
   function makeRealisticFaceTex(hairHex, eyeHex, isFemale) {
     return makeTex(512, (g, s) => {
-      // FULL warm skin base (eliminates the dark helmet/balaclava outline around the chin & cheeks!)
+      // Natural realistic skin base with subtle cheek/jaw shading (no flat white blow-out!)
       const bgSkin = g.createLinearGradient(0, 0, 0, s);
-      bgSkin.addColorStop(0, isFemale ? '#f0cfba' : '#e4bea6');
-      bgSkin.addColorStop(0.55, isFemale ? '#e6bda3' : '#d6aa8f');
-      bgSkin.addColorStop(1, isFemale ? '#c7997f' : '#b88a70');
+      bgSkin.addColorStop(0, isFemale ? '#dcb7a0' : '#d2a88e');
+      bgSkin.addColorStop(0.5, isFemale ? '#d4aa90' : '#c6997d');
+      bgSkin.addColorStop(1, isFemale ? '#a87d66' : '#9c7159');
       g.fillStyle = bgSkin; g.fillRect(0, 0, s, s);
 
-      // Hair painted ONLY on the upper crown & back of the head (never under the chin!)
+      // Hair base ONLY on upper crown and back sides
       g.fillStyle = hairHex;
-      g.fillRect(0, 0, s, 146);
-      g.fillRect(0, 140, 134, s - 140);
-      g.fillRect(378, 140, s - 378, s - 140);
+      g.fillRect(0, 0, s, 148);
+      g.fillRect(0, 142, 136, s - 142);
+      g.fillRect(376, 142, s - 376, s - 142);
 
-      const cx = 256, cy = 268;
-      // Soft facial glow & cheekbone blush
-      const glow = g.createRadialGradient(cx, cy - 18, 18, cx, cy + 8, 128);
-      glow.addColorStop(0, isFemale ? 'rgba(255, 236, 224, 0.55)' : 'rgba(250, 224, 206, 0.42)');
-      glow.addColorStop(1, 'rgba(255, 236, 224, 0)');
-      g.fillStyle = glow; g.fillRect(cx - 125, cy - 140, 250, 260);
+      const cx = 256, cy = 266;
+      // Soft directional face sculpt: gentle light on T-zone, subtle contour on temples & jaw
+      const tzone = g.createRadialGradient(cx, cy - 26, 12, cx, cy, 118);
+      tzone.addColorStop(0, isFemale ? 'rgba(246, 218, 198, 0.58)' : 'rgba(235, 202, 180, 0.48)');
+      tzone.addColorStop(0.65, 'rgba(215, 175, 150, 0.12)');
+      tzone.addColorStop(1, 'rgba(95, 62, 48, 0.16)');
+      g.fillStyle = tzone; g.fillRect(cx - 125, cy - 135, 250, 270);
 
-      [-42, 42].forEach(bx => {
-        const ch = g.createRadialGradient(cx + bx, cy + 20, 3, cx + bx, cy + 20, 34);
-        ch.addColorStop(0, isFemale ? 'rgba(225, 118, 120, 0.25)' : 'rgba(185, 105, 92, 0.14)');
-        ch.addColorStop(1, 'rgba(225, 118, 120, 0)');
-        g.fillStyle = ch; g.beginPath(); g.arc(cx + bx, cy + 20, 34, 0, Math.PI * 2); g.fill();
+      // Subtle natural cheekbone warmth
+      [-40, 40].forEach(bx => {
+        const ch = g.createRadialGradient(cx + bx, cy + 20, 4, cx + bx, cy + 20, 32);
+        ch.addColorStop(0, isFemale ? 'rgba(195, 102, 102, 0.22)' : 'rgba(165, 92, 82, 0.12)');
+        ch.addColorStop(1, 'rgba(195, 102, 102, 0)');
+        g.fillStyle = ch; g.beginPath(); g.arc(cx + bx, cy + 20, 32, 0, Math.PI * 2); g.fill();
       });
 
+      // Realistic shaded eye sockets & detailed irises
       const drawEye = (ex, ey, side) => {
-        g.strokeStyle = 'rgba(92, 56, 44, 0.42)'; g.lineWidth = 1.8;
-        g.beginPath(); g.moveTo(ex - 19, ey - 13); g.quadraticCurveTo(ex, ey - 21, ex + 19, ey - 12); g.stroke();
+        const sock = g.createRadialGradient(ex, ey - 2, 6, ex, ey, 28);
+        sock.addColorStop(0, 'rgba(82, 52, 42, 0.28)'); sock.addColorStop(1, 'rgba(82, 52, 42, 0)');
+        g.fillStyle = sock; g.beginPath(); g.arc(ex, ey, 28, 0, Math.PI * 2); g.fill();
+        // Upper eyelid crease
+        g.strokeStyle = 'rgba(72, 44, 34, 0.48)'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(ex - 18, ey - 11); g.quadraticCurveTo(ex, ey - 19, ex + 18, ey - 10); g.stroke();
         g.save();
         g.beginPath();
-        const eh = isFemale ? 16.0 : 12.8;
-        g.moveTo(ex - 22, ey + 1);
-        g.quadraticCurveTo(ex, ey - eh, ex + 22, ey + 1);
-        g.quadraticCurveTo(ex, ey + (isFemale ? 12 : 10), ex - 22, ey + 1);
+        const eh = isFemale ? 13.5 : 11.2;
+        g.moveTo(ex - 20, ey + 1);
+        g.quadraticCurveTo(ex, ey - eh, ex + 20, ey + 1);
+        g.quadraticCurveTo(ex, ey + (isFemale ? 10.5 : 8.5), ex - 20, ey + 1);
         g.closePath();
-        g.fillStyle = '#f8fafc'; g.fill(); g.clip();
-        const irR = isFemale ? 12.2 : 10.6;
-        const ir = g.createRadialGradient(ex, ey, 2, ex, ey, irR);
-        ir.addColorStop(0, '#0f141c'); ir.addColorStop(0.45, eyeHex); ir.addColorStop(0.84, '#24454e'); ir.addColorStop(1, '#0c1218');
+        g.fillStyle = '#eceff2'; g.fill(); g.clip();
+        const irR = isFemale ? 10.8 : 9.6;
+        const ir = g.createRadialGradient(ex, ey, 1.8, ex, ey, irR);
+        ir.addColorStop(0, '#0d1118'); ir.addColorStop(0.42, eyeHex); ir.addColorStop(0.85, '#1d3238'); ir.addColorStop(1, '#0b0e14');
         g.fillStyle = ir; g.beginPath(); g.arc(ex, ey, irR, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#06080c'; g.beginPath(); g.arc(ex, ey, 5.0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.96)'; g.beginPath(); g.arc(ex - 3.6, ey - 4.0, 3.0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.arc(ex + 3.6, ey + 3.4, 1.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#05070a'; g.beginPath(); g.arc(ex, ey, 4.4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(ex - 3.2, ey - 3.2, 2.4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(ex + 3.0, ey + 2.6, 1.2, 0, Math.PI * 2); g.fill();
         g.restore();
-        g.strokeStyle = '#18131a'; g.lineWidth = isFemale ? 3.8 : 2.8; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex - 22, ey + 1); g.quadraticCurveTo(ex, ey - eh, ex + 22, ey + 1); g.stroke();
-        if (isFemale) {
-          g.lineWidth = 2.4;
-          g.beginPath(); g.moveTo(ex + side * 21, ey); g.lineTo(ex + side * 27, ey - 5); g.stroke();
-        }
+        // Soft lash line
+        g.strokeStyle = '#181418'; g.lineWidth = isFemale ? 3.2 : 2.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex - 20, ey + 1); g.quadraticCurveTo(ex, ey - eh, ex + 20, ey + 1); g.stroke();
       };
-      drawEye(cx - 34, cy - 12, -1);
-      drawEye(cx + 34, cy - 12,  1);
+      drawEye(cx - 32, cy - 10, -1);
+      drawEye(cx + 32, cy - 10,  1);
 
-      // Expressive brows
-      g.strokeStyle = hairHex; g.lineWidth = isFemale ? 4.4 : 6.0; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 56, cy - 35); g.quadraticCurveTo(cx - 34, cy - 45, cx - 12, cy - 38); g.stroke();
-      g.beginPath(); g.moveTo(cx + 56, cy - 35); g.quadraticCurveTo(cx + 34, cy - 45, cx + 12, cy - 38); g.stroke();
+      // Natural feathered eyebrows
+      g.strokeStyle = hairHex; g.lineWidth = isFemale ? 4.2 : 5.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 52, cy - 30); g.quadraticCurveTo(cx - 32, cy - 39, cx - 12, cy - 33); g.stroke();
+      g.beginPath(); g.moveTo(cx + 52, cy - 30); g.quadraticCurveTo(cx + 32, cy - 39, cx + 12, cy - 33); g.stroke();
 
-      // Delicate nose shadow
-      g.fillStyle = 'rgba(115, 74, 58, 0.34)';
-      g.beginPath(); g.ellipse(cx, cy + 28, 10, 4.5, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(72, 42, 34, 0.45)';
-      g.beginPath(); g.arc(cx - 5.5, cy + 27, 2.2, 0, Math.PI * 2); g.arc(cx + 5.5, cy + 27, 2.2, 0, Math.PI * 2); g.fill();
+      // Subtle nose bridge highlight & nostril shadow
+      g.fillStyle = 'rgba(255, 234, 218, 0.24)';
+      g.beginPath(); g.ellipse(cx, cy + 8, 3.8, 18, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(98, 62, 48, 0.36)';
+      g.beginPath(); g.ellipse(cx, cy + 29, 11, 4.8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(66, 38, 30, 0.48)';
+      g.beginPath(); g.arc(cx - 5.5, cy + 28, 2.3, 0, Math.PI * 2); g.arc(cx + 5.5, cy + 28, 2.3, 0, Math.PI * 2); g.fill();
 
-      // Soft natural lips
-      g.fillStyle = isFemale ? '#c46a6e' : '#ad726a';
+      // Realistic shaded lips (muted natural rose, not bright cartoon)
+      g.fillStyle = isFemale ? '#a85f62' : '#9c665f';
       g.beginPath();
-      g.moveTo(cx - 20, cy + 56);
-      g.quadraticCurveTo(cx, cy + 49, cx + 20, cy + 56);
-      g.quadraticCurveTo(cx, cy + (isFemale ? 71 : 67), cx - 20, cy + 56);
+      g.moveTo(cx - 19, cy + 54);
+      g.quadraticCurveTo(cx - 6, cy + 47, cx, cy + 50);
+      g.quadraticCurveTo(cx + 6, cy + 47, cx + 19, cy + 54);
+      g.quadraticCurveTo(cx, cy + 56, cx - 19, cy + 54);
       g.fill();
-      g.strokeStyle = 'rgba(78, 34, 38, 0.50)'; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(cx - 19, cy + 56.5); g.quadraticCurveTo(cx, cy + 58.5, cx + 19, cy + 56.5); g.stroke();
+      g.fillStyle = isFemale ? '#be7577' : '#ab746c';
+      g.beginPath();
+      g.moveTo(cx - 17, cy + 54);
+      g.quadraticCurveTo(cx, cy + (isFemale ? 66 : 63), cx + 17, cy + 54);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(72, 34, 36, 0.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(cx - 18, cy + 54.5); g.quadraticCurveTo(cx, cy + 56, cx + 18, cy + 54.5); g.stroke();
+      // Chin shadow
+      g.fillStyle = 'rgba(90, 56, 44, 0.22)';
+      g.beginPath(); g.ellipse(cx, cy + 72, 12, 3.2, 0, 0, Math.PI * 2); g.fill();
 
-      // Soft parted forehead hairline
+      // Center-parted natural hairline (matching ref #2!)
       g.fillStyle = hairHex;
       g.beginPath();
-      g.moveTo(126, 138); g.lineTo(386, 138);
-      g.quadraticCurveTo(360, 178, 305, 165);
-      g.quadraticCurveTo(256, 150, 207, 165);
-      g.quadraticCurveTo(152, 178, 126, 138);
+      g.moveTo(126, 136); g.lineTo(386, 136);
+      g.quadraticCurveTo(366, 186, 308, 166);
+      g.quadraticCurveTo(256, 146, 204, 166);
+      g.quadraticCurveTo(146, 186, 126, 136);
       g.closePath(); g.fill();
     });
   }
@@ -1933,13 +2003,10 @@
     });
 
     if (scarfCol) {
+      // Sleek subtle hood-collar & soft tucked scarf (no bulky floating pink rectangles!)
       const scarfM = new THREE.MeshStandardMaterial({ color: scarfCol, roughness: 0.92 });
-      const scf = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.092, 0.072, 16), scarfM));
-      scf.position.set(0, 1.34, 0.005); chestGrp.add(scf);
-      const tail1 = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.24, 0.025), scarfM));
-      tail1.position.set(-0.045, 1.21, 0.125); tail1.rotation.z = 0.08; chestGrp.add(tail1);
-      const tail2 = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.18, 0.022), scarfM));
-      tail2.position.set(0.035, 1.23, 0.122); tail2.rotation.z = -0.10; chestGrp.add(tail2);
+      const scf = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.088, 0.062, 16), scarfM));
+      scf.position.set(0, 1.335, 0.006); chestGrp.add(scf);
     }
 
     if (opts.backpack) {
@@ -2030,22 +2097,30 @@
     headPivot.add(lidL);
     const lidR = lidL.clone(); lidR.position.x = 0.036; headPivot.add(lidR);
 
-    // Natural fitted hair crown covering top & back of skull cleanly (no bald spots, no helmet!)
-    const crown = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.116, 18, 14), hairMat));
-    crown.scale.set(0.96, 0.96, 0.96); crown.position.set(0, 0.036, -0.026); headPivot.add(crown);
+    // Subtle 3D nose bridge for real side-profile & lighting depth
+    const nose3d = tagMesh(new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.032, 6), skinMat));
+    nose3d.rotation.x = Math.PI * 0.45; nose3d.position.set(0, -0.008, 0.106); headPivot.add(nose3d);
+
+    // Sculpted realistic hair crown + center-parted jaw-framing bob (inspired by ref #2!)
+    const crown = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 14), hairMat));
+    crown.scale.set(0.96, 0.96, 0.98); crown.position.set(0, 0.032, -0.022); headPivot.add(crown);
 
     if (isFemale) {
-      const backHair = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.106, 0.132, 0.30, 16), hairMat));
-      backHair.scale.set(1.02, 1.0, 0.72); backHair.position.set(0, -0.095, -0.052); headPivot.add(backHair);
+      const backHair = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.126, 0.26, 16), hairMat));
+      backHair.scale.set(1.04, 1.0, 0.78); backHair.position.set(0, -0.078, -0.046); headPivot.add(backHair);
       [-1, 1].forEach(side => {
-        const lock = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.022, 0.28, 10), hairMat));
-        lock.scale.set(0.75, 1.0, 1.05);
-        lock.position.set(side * 0.096, -0.075, -0.015);
-        lock.rotation.z = side * 0.11;
-        headPivot.add(lock);
-        const bang = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), hairMat));
-        bang.scale.set(1.15, 0.55, 0.75); bang.position.set(side * 0.052, 0.088, 0.068); bang.rotation.z = side * -0.35;
-        headPivot.add(bang);
+        // Layered cheek/jaw-framing bob strands curving inward naturally
+        const lock1 = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.24, 12), hairMat));
+        lock1.scale.set(0.72, 1.0, 1.15);
+        lock1.position.set(side * 0.094, -0.048, 0.006);
+        lock1.rotation.z = side * 0.06;
+        lock1.rotation.x = 0.05;
+        headPivot.add(lock1);
+        const topPart = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), hairMat));
+        topPart.scale.set(1.25, 0.65, 1.15);
+        topPart.position.set(side * 0.054, 0.082, 0.032);
+        topPart.rotation.z = side * -0.28;
+        headPivot.add(topPart);
       });
     } else {
       const backHair = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), hairMat));
@@ -2174,7 +2249,7 @@
   scene.add(pathGroup);
 
   const mPathGround = new THREE.MeshStandardMaterial({ map: TEX.pineNeedle, color: 0x1d3022, roughness: 0.94 });
-  const mDirt = new THREE.MeshStandardMaterial({ map: TEX.dirtPath, roughness: 0.88 });
+  const mDirt = new THREE.MeshStandardMaterial({ map: TEX.dirtPath, bumpMap: pBump.dirt, bumpScale: 0.036, roughness: 0.78, metalness: 0.10 });
   const mPineBark = new THREE.MeshStandardMaterial({ map: TEX.barkTex, roughness: 0.94 });
   const mPineLeaf = new THREE.MeshStandardMaterial({ map: TEX.pineNeedle, color: 0x1e422c, roughness: 0.88 });
   const mPineLeafDark = new THREE.MeshStandardMaterial({ map: TEX.pineNeedle, color: 0x122b1e, roughness: 0.92 });
@@ -2489,6 +2564,12 @@
   addBox(0.06, 1.45, 1.8, new THREE.MeshBasicMaterial({ color: 0x1a2c4a }), -3.11, 1.55, 0.1, cutSofaGroup);
   addBox(0.12, 1.85, 0.36, mCurt, -3.08, 1.48, -0.88, cutSofaGroup);
   addBox(0.12, 1.85, 0.36, mCurt, -3.08, 1.48,  1.08, cutSofaGroup);
+  // Wooden wall shelf with books & framed poster behind the sofa
+  addBox(1.55, 0.05, 0.24, mWood, 0, 1.62, -1.16, cutSofaGroup);
+  [0xb83b46, 0x3866a6, 0x3b8a60, 0xd49a3a, 0x7c488f].forEach((bc, bi) => {
+    addBox(0.08, 0.22 + (bi % 2) * 0.04, 0.18, new THREE.MeshStandardMaterial({ color: bc, roughness: 0.78 }), -0.58 + bi * 0.13, 1.75, -1.16, cutSofaGroup);
+  });
+  addBox(0.22, 0.26, 0.04, mBrass, 0.45, 1.77, -1.16, cutSofaGroup);
   // Warm fairy-light garland above sofa
   for (let fi = 0; fi < 11; fi++) {
     const u = fi / 10;
@@ -2564,14 +2645,58 @@
   addBox(2.28, 0.08, 0.10, mWood, 0, 2.41, -1.56, cutKitchenGroup);
   addBox(0.07, 1.38, 0.08, mWood, 0, 1.72, -1.56, cutKitchenGroup);
   addBox(2.20, 0.07, 0.08, mWood, 0, 1.72, -1.56, cutKitchenGroup);
-  // Kitchen cabinets flanking the window
-  [-2.15, 2.15].forEach(cx => {
+  // Kitchen Tiled Backsplash, Curtains, Cabinets with Brass Handles, Fridge with Magnets, Stove, Shelves & Pendant Lamp!
+  const kitTileTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#d6cfc0'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#9c9486'; g.lineWidth = 3;
+    for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 64) {
+      g.fillStyle = ((x/64 + y/32) % 2 === 0) ? '#dfd8c8' : '#cec6b6';
+      g.fillRect(x + 2, y + 2, 60, 28);
+      g.strokeRect(x, y, 64, 32);
+    }
+  }, 4, 2);
+  addBox(7.2, 0.68, 0.04, new THREE.MeshStandardMaterial({ map: kitTileTex, roughness: 0.45 }), 0, 1.24, -1.58, cutKitchenGroup);
+  // Warm cream kitchen curtains framing the window
+  const mKitCurt = new THREE.MeshStandardMaterial({ color: 0xe8d9be, roughness: 0.92 });
+  addBox(0.32, 1.52, 0.08, mKitCurt, -1.04, 1.72, -1.52, cutKitchenGroup);
+  addBox(0.32, 1.52, 0.08, mKitCurt,  1.04, 1.72, -1.52, cutKitchenGroup);
+  addBox(2.45, 0.05, 0.06, mWoodDark, 0, 2.48, -1.50, cutKitchenGroup);
+
+  // Cabinets flanking the window with visible doors & brass handles
+  [-2.05, 2.05].forEach(cx => {
     addBox(1.45, 0.88, 0.56, mCabWood, cx, 0.44, -1.32, cutKitchenGroup);
+    addBox(0.66, 0.78, 0.03, mWoodDark, cx - 0.35, 0.44, -1.03, cutKitchenGroup);
+    addBox(0.66, 0.78, 0.03, mWoodDark, cx + 0.35, 0.44, -1.03, cutKitchenGroup);
+    addBox(0.03, 0.14, 0.03, mBrass, cx - 0.08, 0.52, -1.00, cutKitchenGroup);
+    addBox(0.03, 0.14, 0.03, mBrass, cx + 0.08, 0.52, -1.00, cutKitchenGroup);
     addBox(1.50, 0.05, 0.60, new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.45 }), cx, 0.90, -1.32, cutKitchenGroup);
     addBox(1.42, 0.72, 0.36, mCabWood, cx, 2.08, -1.42, cutKitchenGroup);
+    addBox(0.64, 0.64, 0.03, mWoodDark, cx - 0.34, 2.08, -1.23, cutKitchenGroup);
+    addBox(0.64, 0.64, 0.03, mWoodDark, cx + 0.34, 2.08, -1.23, cutKitchenGroup);
+    addBox(0.025, 0.12, 0.025, mBrass, cx - 0.07, 1.98, -1.20, cutKitchenGroup);
+    addBox(0.025, 0.12, 0.025, mBrass, cx + 0.07, 1.98, -1.20, cutKitchenGroup);
   });
-  const kitSunLight = new THREE.PointLight(0xffb866, 1.45, 8.5, 1.5);
-  kitSunLight.position.set(0, 2.15, 0.95); cutKitchenGroup.add(kitSunLight);
+  // Tall Cream Vintage Refrigerator on far-left with colorful magnets & "Гомель" postcard!
+  addBox(0.76, 1.92, 0.68, new THREE.MeshStandardMaterial({ color: 0xe3dfd5, roughness: 0.35, metalness: 0.15 }), -3.02, 0.96, -1.22, cutKitchenGroup);
+  addBox(0.72, 0.03, 0.02, new THREE.MeshStandardMaterial({ color: 0x9aa4b0 }), -3.02, 1.38, -0.87, cutKitchenGroup);
+  addBox(0.04, 0.32, 0.05, mBrass, -2.72, 1.62, -0.86, cutKitchenGroup);
+  addBox(0.04, 0.36, 0.05, mBrass, -2.72, 1.06, -0.86, cutKitchenGroup);
+  [[ -3.14, 1.68, 0xe64553 ], [ -2.96, 1.56, 0x58c7eb ], [ -3.10, 1.48, 0xf0b14b ]].forEach(([mx, my, mc]) => {
+    addBox(0.07, 0.07, 0.02, new THREE.MeshBasicMaterial({ color: mc }), mx, my, -0.87, cutKitchenGroup);
+  });
+  // Spice jars, breadbox & kettle on kitchen counters
+  addBox(0.36, 0.20, 0.24, mWood, -1.95, 1.02, -1.28, cutKitchenGroup);
+  [0xb83b46, 0x3b8a60, 0xd49a3a].forEach((jc, ji) => {
+    const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10), new THREE.MeshStandardMaterial({ color: jc, roughness: 0.35 }));
+    jar.position.set(1.68 + ji * 0.12, 0.98, -1.25); cutKitchenGroup.add(jar);
+  });
+  // Hanging warm pendant lamp above breakfast table
+  const kCord = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.95, 8), mWoodDark);
+  kCord.position.set(0, 2.85, 0); cutKitchenGroup.add(kCord);
+  const kShade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xf0c97d, emissive: 0xd98a22, emissiveIntensity: 0.7, side: THREE.DoubleSide }));
+  kShade.position.set(0, 2.34, 0); cutKitchenGroup.add(kShade);
+  const kitSunLight = new THREE.PointLight(0xffb866, 1.55, 9.5, 1.45);
+  kitSunLight.position.set(0, 2.22, 0.65); cutKitchenGroup.add(kitSunLight);
 
   // Real 3D Breakfast Dining Table + Runner + Teapot + Plates + Steaming Mugs!
   const bTab = new THREE.Group();
@@ -3194,6 +3319,8 @@
     voiced: false, sawSpk: false, silence: 0, onDone: null,
     lockClick: false,
     camPos: new THREE.Vector3(), camLook: new THREE.Vector3(),
+    curCamPos: new THREE.Vector3(), curCamLook: new THREE.Vector3(),
+    lastSet3d: null,
     savedLight: null
   };
 
@@ -3275,10 +3402,19 @@
       pier_alice:     { p: [0.68, 1.42, -17.0],  l: [-0.46, 1.30, -15.7] }
     };
     const sh = shots[sc.camShot] || shots.sofa_both;
+    const sameSet = (cut.lastSet3d === set3d);
+    cut.lastSet3d = set3d;
     cut.camPos.set(sh.p[0], sh.p[1], sh.p[2]);
     cut.camLook.set(sh.l[0], sh.l[1], sh.l[2]);
-    camera.position.copy(cut.camPos);
-    camera.lookAt(cut.camLook);
+    if (!sameSet) {
+      // Cross-fade smoothly when entering a new location/set!
+      cut.curCamPos.copy(cut.camPos);
+      cut.curCamLook.copy(cut.camLook);
+      camera.position.copy(cut.camPos);
+      camera.lookAt(cut.camLook);
+      cutFadeLayer.style.opacity = '1';
+      requestAnimationFrame(() => { cutFadeLayer.style.opacity = '0'; });
+    }
   }
 
   function restoreAfterCutscene() {
@@ -3311,7 +3447,8 @@
       hCol: hemiLight.color.getHex(), hGnd: hemiLight.groundColor.getHex(), hInt: hemiLight.intensity,
       sCol: sunLight.color.getHex(), sInt: sunLight.intensity, sPos: sunLight.position.clone()
     };
-    cut.active = true; cut.scenes = scenes; cut.onDone = onDone; cut.lockClick = false;
+    cut.active = true; cut.scenes = scenes; cut.onDone = onDone; cut.lockClick = false; cut.lastSet3d = null;
+    if (typeof proxGroup !== 'undefined') proxGroup.visible = false;
     document.body.classList.add('cinema-mode');
     cutOverlay.classList.add('active');
     setCutIdx(0);
@@ -3347,18 +3484,24 @@
       const mouth = angry ? 'M 40 69 Q 50 64 60 69' : (sad ? 'M 41 70 Q 50 66 59 70' : 'M 41 66 Q 50 72 59 66');
       const bOff = angry ? 3.5 : (sad ? -2.5 : 0);
       pBox.innerHTML = `<svg viewBox="0 0 100 100" width="54" height="54">
-        <rect width="100" height="100" fill="${cfg.bg}"/>
-        ${cfg.long ? `<path d="M 22 44 Q 24 14 50 13 Q 76 14 78 44 L 82 96 L 18 96 Z" fill="${cfg.hair}"/>` : ''}
-        <path d="M 16 100 Q 25 76 50 75 Q 75 76 84 100 Z" fill="${cfg.coat}"/>
-        ${cfg.scarf ? `<rect x="36" y="72" width="28" height="10" rx="5" fill="${cfg.scarf}"/>` : ''}
-        <ellipse cx="50" cy="48" rx="20" ry="24" fill="${cfg.skin}"/>
-        <path d="M 29 36 Q 34 15 50 15 Q 66 15 71 36 Q 60 24 50 26 Q 40 24 29 36 Z" fill="${cfg.hair}"/>
-        <ellipse cx="41" cy="48" rx="4.6" ry="3.8" fill="#fff"/><ellipse cx="59" cy="48" rx="4.6" ry="3.8" fill="#fff"/>
-        <circle cx="41" cy="48" r="2.4" fill="${cfg.eye}"/><circle cx="59" cy="48" r="2.4" fill="${cfg.eye}"/>
-        <circle cx="40" cy="47" r="0.9" fill="#fff"/><circle cx="58" cy="47" r="0.9" fill="#fff"/>
-        <path d="M 35 ${41 - bOff} Q 41 ${39 + bOff*0.4} 46 ${41 + bOff}" stroke="${cfg.hair}" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-        <path d="M 65 ${41 - bOff} Q 59 ${39 + bOff*0.4} 54 ${41 + bOff}" stroke="${cfg.hair}" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-        <path d="${mouth}" stroke="#9e4f54" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+        <defs>
+          <radialGradient id="pBg" cx="50%" cy="35%" r="70%"><stop offset="0%" stop-color="${cfg.bg}"/><stop offset="100%" stop-color="#070b12"/></radialGradient>
+          <radialGradient id="pSk" cx="45%" cy="40%" r="60%"><stop offset="0%" stop-color="${cfg.skin}"/><stop offset="100%" stop-color="#a67a63"/></radialGradient>
+        </defs>
+        <rect width="100" height="100" fill="url(#pBg)"/>
+        ${cfg.long ? `<path d="M 22 48 Q 22 14 50 12 Q 78 14 78 48 L 80 86 L 20 86 Z" fill="${cfg.hair}"/>` : ''}
+        <path d="M 14 100 Q 24 74 50 73 Q 76 74 86 100 Z" fill="${cfg.coat}"/>
+        <path d="M 42 74 L 50 86 L 58 74 Z" fill="rgba(0,0,0,0.28)"/>
+        <rect x="44" y="64" width="12" height="14" rx="4" fill="#b88a72"/>
+        <path d="M 32 45 Q 32 22 50 22 Q 68 22 68 45 Q 67 66 50 70 Q 33 66 32 45 Z" fill="url(#pSk)"/>
+        <path d="M 27 42 Q 30 14 50 14 Q 70 14 73 42 Q 64 24 50 28 Q 36 24 27 42 Z" fill="${cfg.hair}"/>
+        <ellipse cx="42" cy="46" rx="4.2" ry="3.0" fill="#eef2f6"/><ellipse cx="58" cy="46" rx="4.2" ry="3.0" fill="#eef2f6"/>
+        <circle cx="42" cy="46" r="2.2" fill="${cfg.eye}"/><circle cx="58" cy="46" r="2.2" fill="${cfg.eye}"/>
+        <circle cx="41.2" cy="45.2" r="0.8" fill="#fff"/><circle cx="57.2" cy="45.2" r="0.8" fill="#fff"/>
+        <path d="M 36 ${40 - bOff} Q 42 ${38 + bOff*0.3} 46 ${40 + bOff}" stroke="${cfg.hair}" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+        <path d="M 64 ${40 - bOff} Q 58 ${38 + bOff*0.3} 54 ${40 + bOff}" stroke="${cfg.hair}" stroke-width="1.9" stroke-linecap="round" fill="none"/>
+        <path d="M 48 53 Q 50 55 52 53" stroke="rgba(105,64,48,0.45)" stroke-width="1.4" fill="none"/>
+        <path d="${mouth}" stroke="#945054" stroke-width="2.0" stroke-linecap="round" fill="none"/>
       </svg>`;
       pBox.classList.add('show');
     } else {
@@ -3417,10 +3560,13 @@
   function updateCut3D(sc, dt, sec) {
     const t = cut.elapsed;
     // Gentle cinema camera breathing / slow drift (NEVER fades to black on choices!)
-    const driftX = Math.sin(sec * 0.45) * 0.05;
-    const driftY = Math.cos(sec * 0.35) * 0.02;
-    camera.position.set(cut.camPos.x + driftX, cut.camPos.y + driftY, cut.camPos.z);
-    camera.lookAt(cut.camLook);
+    const camEase = 1 - Math.exp(-3.4 * dt);
+    cut.curCamPos.lerp(cut.camPos, camEase);
+    cut.curCamLook.lerp(cut.camLook, camEase);
+    const driftX = Math.sin(sec * 0.45) * 0.04;
+    const driftY = Math.cos(sec * 0.35) * 0.018;
+    camera.position.set(cut.curCamPos.x + driftX, cut.curCamPos.y + driftY, cut.curCamPos.z);
+    camera.lookAt(cut.curCamLook);
 
     const spkVoice = sc.voice || '';
     if (sc.set3d === 'sofa') {
@@ -3533,6 +3679,24 @@
       g.fillText('☾  ☽  ☾', W * 0.5, my + mh * 0.44);
       g.fillStyle = 'rgba(150, 230, 255, 0.85)'; g.font = `900 ${Math.round(mh * 0.22)}px monospace`;
       g.fillText('03:17', W * 0.5, my + mh * 0.74);
+    } else if (sc.art === 'prologue_town') {
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#070e1a'); bg.addColorStop(0.55, '#16273d'); bg.addColorStop(1, '#081018');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const mg = g.createRadialGradient(W * 0.72, H * 0.24, 6, W * 0.72, H * 0.24, Math.min(W, H) * 0.26);
+      mg.addColorStop(0, 'rgba(235, 245, 255, 0.85)'); mg.addColorStop(0.35, 'rgba(130, 185, 235, 0.25)'); mg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = mg; g.fillRect(0, 0, W, H);
+      // Distant autumn forest & quiet lake horizon
+      const hor = H * 0.48;
+      g.fillStyle = '#091624'; g.fillRect(0, hor, W, H - hor);
+      g.fillStyle = '#060c14';
+      for (let tx = 0; tx < W; tx += 28) {
+        const th = 22 + ((tx * 13) % 34);
+        g.beginPath(); g.moveTo(tx - 18, hor); g.lineTo(tx, hor - th); g.lineTo(tx + 18, hor); g.closePath(); g.fill();
+      }
+      // Warm glowing house window in the distance
+      g.fillStyle = '#f0b14b'; g.fillRect(W * 0.34, hor - 24, 14, 12);
+      g.fillStyle = 'rgba(240, 177, 75, 0.22)'; g.beginPath(); g.arc(W * 0.34 + 7, hor - 18, 28, 0, Math.PI * 2); g.fill();
     } else if (sc.art === 'storm_bridge') {
       g.fillStyle = '#03060c'; g.fillRect(0, 0, W, H);
       g.strokeStyle = 'rgba(135, 195, 245, 0.34)'; g.lineWidth = 1.5;
@@ -3890,7 +4054,15 @@
       document.getElementById('sceneFade').classList.add('hidden');
       startCutscene([
       {
-        time: 'ВЧЕРА • 19:20', pillClass: 'cold', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
+        time: 'ОСЕНЬ • ОЗЕРО', pillClass: 'cold', title: 'ТИХИЙ ГОРОД', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'prologue_town',
+        text: 'Тихий городок у холодного озера. После трагедии 1986 года Андрей перевёз сюда семью и поклялся никогда больше не приближаться к старому четвёртому причалу.'
+      },
+      {
+        time: 'ВЧЕРА • 19:15', pillClass: '', title: 'ЗА ДЕНЬ ДО ГРОЗЫ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'sofa', camShot: 'sofa_both',
+        text: 'Но для его дочери Алисы и её лучшей подруги Кати это был обычный осенний вечер накануне контрольной по физике — пока одна тайна не изменила всё.'
+      },
+      {
+        time: 'ВЧЕРА • 19:20', pillClass: 'cold', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_katya',
         text: '«Алис, отложи физику на секунду... Можно по секрету? Только поклянись, что вообще никому. Мне уже полгода ужасно нравится Егор из нашего класса.»'
       },
       {
@@ -3991,7 +4163,8 @@
         const t = nearby[i];
         const isAimed = currentTarget && currentTarget.id === t.id;
         m.visible = true;
-        m.position.set(t.x, t.y + 0.28 + Math.sin(sec * 3.8 + i) * 0.04, t.z);
+        const yOff = (t.id === 'egor_npc' || t.id === 'katya_school_npc') ? 0.56 : 0.26;
+        m.position.set(t.x, t.y + yOff + Math.sin(sec * 3.8 + i) * 0.04, t.z);
         m.rotation.y = sec * 2.2 + i;
         m.scale.setScalar(isAimed ? 1.35 : 0.85);
         m.material.color.setHex(isAimed ? 0x58c7eb : 0xffd280);
@@ -4005,7 +4178,7 @@
   document.getElementById('btnLog').onclick = () => { audio.sfx('click'); openDialogueLogModal(); };
   const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
-  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now();
+  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), camRoll = 0, curStrafe = 0;
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
@@ -4103,6 +4276,7 @@
       if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
       if (keys.has('d')) strafe += 1;
       if (keys.has('a')) strafe -= 1;
+      curStrafe = strafe;
       if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
       if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
 
@@ -4148,8 +4322,14 @@
     if (pCamShake > 0) pCamShake = Math.max(0, pCamShake - dt * 1.4);
     const pShkX = pCamShake > 0 ? (Math.random() - 0.5) * 0.055 * pCamShake : 0;
     const pShkY = pCamShake > 0 ? (Math.random() - 0.5) * 0.055 * pCamShake : 0;
+    heldCamRig.visible = !cut.active && pState.lockerOpen && (pState.act === 'school' || pState.act === 'path');
+    if (heldCamRig.visible) heldCamRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp;
+    const spookTilt = (pState.act === 'path' && pathShadowAnim > 0) ? Math.sin(sec * 3.5) * 0.075 : 0;
+    const targetRoll = (-curStrafe * 0.024) + spookTilt;
+    camRoll += (targetRoll - camRoll) * (1 - Math.exp(-7.5 * dt));
+    curStrafe *= 0.85;
     camera.position.set(pState.cam.x + pShkX, pState.cam.y + Math.sin(walkBob) * 0.028 * bobAmp + pShkY, pState.cam.z);
-    euler.set(pState.cam.pitch, -pState.cam.yaw, 0);
+    euler.set(pState.cam.pitch, -pState.cam.yaw, camRoll);
     camera.quaternion.setFromEuler(euler);
     renderer.render(scene, camera);
   }
