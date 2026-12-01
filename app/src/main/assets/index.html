@@ -871,7 +871,7 @@
   try { const rawS = localStorage.getItem(SETTINGS_KEY); if (rawS) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawS) }; } catch (_) {}
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {} }
 
-  let chaptersMeta = { ch1Completed: false, ch1Choice: null, ch1CluesMax: 1, ch1CompletedAt: null };
+  let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: null, ch1CluesMax: 1, ch1CompletedAt: null };
   try { const rawC = localStorage.getItem(CHAPTERS_KEY); if (rawC) chaptersMeta = { ...chaptersMeta, ...JSON.parse(rawC) }; } catch (_) {}
   function saveChaptersMeta() { try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {} }
 
@@ -1467,6 +1467,17 @@
           const hasCur = loadStatePeek();
           const ch1Done = chaptersMeta.ch1Completed;
           const choiceLabel = chaptersMeta.ch1Choice === 'with_katya' ? 'Выбор: пойти с Катей и оберегом' : (chaptersMeta.ch1Choice === 'alone_radio' ? 'Выбор: пойти одному с радио 104.7' : 'Финал ещё не выбран');
+          const c0 = document.createElement('div');
+          const pDone = !!chaptersMeta.prologueCompleted;
+          c0.className = 'chapter-card' + (pDone ? ' done' : '');
+          c0.innerHTML = `
+            <div class="ch-head"><span class="ch-title">Пролог: За три часа до дождя</span><span class="ch-status ${pDone ? 'ok' : ''}">${pDone ? '✅ ПРОЙДЕН' : 'ДОСТУПЕН'}</span></div>
+            <div class="ch-meta">Утро в доме у озера, Школа №4, Егор, ревность Кати и та самая записка про Причал-4.</div>
+            <div class="ch-actions"><button class="btn-main" id="ch0Play">▶ ${pDone ? 'ПЕРЕПРОЙТИ ПРОЛОГ' : 'ИГРАТЬ ПРОЛОГ'}</button></div>
+          `;
+          body.appendChild(c0);
+          c0.querySelector('#ch0Play').onclick = () => { audio.sfx('click'); window.location.href = 'prologue.html'; };
+
           const c1 = document.createElement('div');
           c1.className = 'chapter-card' + (ch1Done ? ' done' : '');
           c1.innerHTML = `
@@ -3838,7 +3849,7 @@
     else showToast('▶ Расследование загружено');
   }
 
-  document.getElementById('btnNewGame').onclick = () => startHybridIntro(true);
+  document.getElementById('btnNewGame').onclick = () => { audio.sfx('click'); window.location.href = 'prologue.html'; };
   document.getElementById('btnContinue').onclick = () => beginGame(false);
 
   loadState();
@@ -3859,6 +3870,11 @@
     } catch (_) {}
   }
   bootAudioNow();
+  try {
+    if (new URLSearchParams(window.location.search).get('from') === 'prologue') {
+      beginGame(true);
+    }
+  } catch (_) {}
   window.addEventListener('load', bootAudioNow, { once: true });
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
     window.addEventListener(ev, bootAudioNow, { once: true, passive: true });

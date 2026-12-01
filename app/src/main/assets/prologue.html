@@ -1,0 +1,1504 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d1320">
+<title>СЛЕД В ТИШИНЕ — Пролог</title>
+<style>
+  :root {
+    --bg: #080d16;
+    --bg2: #11192b;
+    --border: rgba(232, 184, 110, 0.28);
+    --amber: #f0b14b;
+    --cyan: #58c7eb;
+    --crimson: #e64553;
+    --green: #2ec4b6;
+    --text: #f3f6fc;
+    --muted: #a6b6cc;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #glCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 60%, rgba(8,10,18,0.42) 100%);
+    transition: opacity 0.3s ease;
+  }
+  #vignette.crouch {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 42%, rgba(5,8,14,0.72) 100%);
+  }
+
+  /* Fade Curtain for Scene Transitions */
+  #sceneFade {
+    position: fixed; inset: 0; z-index: 70;
+    background: #04070d;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 20px;
+    opacity: 1; pointer-events: auto;
+    transition: opacity 0.75s ease;
+  }
+  #sceneFade.hidden { opacity: 0; pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 14px; font-weight: 900; color: var(--amber); letter-spacing: 2px; }
+  .fade-title { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2.5px; color: #fff; }
+  .fade-sub { font-size: 12.5px; color: var(--muted); max-width: 360px; line-height: 1.45; }
+
+  /* Top HUD */
+  .top-hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: linear-gradient(180deg, rgba(6,10,18,0.82) 0%, rgba(6,10,18,0) 100%);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+    transition: opacity 0.4s ease;
+  }
+  .hud-left, .hud-right { pointer-events: auto; display: flex; align-items: center; gap: 6px; }
+  .loc-badge {
+    background: rgba(10, 15, 26, 0.86); border: 1px solid var(--border);
+    border-radius: 10px; padding: 5px 10px;
+  }
+  .loc-ch { display: block; font-size: 8.5px; letter-spacing: 1px; color: var(--amber); font-weight: 800; text-transform: uppercase; }
+  .loc-name { font-size: 12px; font-weight: 700; color: #fff; }
+  .clock-pill {
+    font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 6px 8px; border-radius: 9px;
+    background: rgba(10, 15, 26, 0.86); border: 1px solid rgba(240,177,75,0.45);
+    color: var(--amber);
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(10, 15, 26, 0.86);
+    color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn.active { border-color: var(--amber); color: var(--amber); background: rgba(240,177,75,0.16); }
+  .icon-btn.off { opacity: 0.45; }
+
+  .obj-wrap {
+    position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); left: 10px; right: 10px;
+    z-index: 15; pointer-events: none; display: flex; justify-content: center;
+    transition: opacity 0.4s ease;
+  }
+  .obj-pill {
+    background: rgba(8, 12, 22, 0.86); border: 1px solid rgba(240, 177, 75, 0.42);
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; color: #f6ead4;
+    max-width: 94%; text-align: center;
+  }
+  .obj-pill strong { color: var(--amber); }
+
+  /* Center Reticle & Target Label */
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: 0 0 6px rgba(0, 0, 0, 0.85);
+    z-index: 12; pointer-events: none;
+    transition: width 0.14s, height 0.14s, background 0.14s, border-color 0.14s;
+  }
+  #crosshair.target {
+    width: 22px; height: 22px;
+    background: rgba(240, 177, 75, 0.2); border: 2px solid var(--amber);
+    box-shadow: 0 0 14px rgba(240, 177, 75, 0.78);
+  }
+  #targetLabel {
+    position: fixed; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+    z-index: 12; pointer-events: none;
+    background: rgba(8, 12, 22, 0.90); border: 1px solid rgba(240, 177, 75, 0.58);
+    color: #fff; font-size: 11.5px; font-weight: 800; letter-spacing: 0.4px;
+    padding: 4px 10px; border-radius: 8px; white-space: nowrap;
+    opacity: 0; transition: opacity 0.15s;
+  }
+  #targetLabel.show { opacity: 1; }
+
+  /* Controls */
+  #joyZone {
+    position: fixed; left: 16px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    width: 116px; height: 116px; z-index: 18; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.4s ease;
+  }
+  #joyBase {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(12, 18, 30, 0.56);
+    border: 1.5px solid rgba(240, 190, 120, 0.36);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.6);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyKnob {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffd280, #b57322);
+    border: 1.5px solid rgba(255, 255, 255, 0.65);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+  }
+
+  .right-pad {
+    position: fixed; right: 14px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    z-index: 18; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+    transition: opacity 0.4s ease;
+  }
+  .mini-pad-row { display: flex; gap: 8px; }
+  .mini-pad-btn {
+    width: 46px; height: 46px; border-radius: 14px;
+    border: 1.5px solid rgba(240, 190, 120, 0.3);
+    background: rgba(12, 18, 30, 0.84); color: var(--text);
+    font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mini-pad-btn:active { transform: scale(0.92); }
+  .mini-pad-btn.on { border-color: var(--cyan); background: rgba(88,199,235,0.24); }
+  .mini-pad-btn.run-on { border-color: var(--amber); background: rgba(240,177,75,0.26); }
+
+  #btnInteract {
+    min-width: 132px; height: 54px; padding: 0 15px; border-radius: 16px;
+    border: 1.5px solid rgba(255,255,255,0.22);
+    background: rgba(12, 18, 30, 0.86); color: var(--muted);
+    font-size: 12.5px; font-weight: 800; letter-spacing: 0.4px;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  #btnInteract:active { transform: scale(0.94); }
+  #btnInteract.ready {
+    border-color: var(--amber); color: #fff;
+    background: linear-gradient(135deg, rgba(240,177,75,0.36), rgba(240,177,75,0.14));
+    box-shadow: 0 0 22px rgba(240,177,75,0.45);
+  }
+
+  /* Bottom Subtitle & Quick Dock */
+  .bottom-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(10,15,26,0.92) 0%, rgba(6,9,16,0.98) 100%);
+    border-top: 1px solid var(--border);
+    padding: 7px 10px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 6px;
+    transition: opacity 0.4s ease;
+  }
+  .sub-row { display: flex; align-items: baseline; gap: 7px; min-height: 20px; }
+  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.6px; flex-shrink: 0; }
+  .spk.cyan { color: var(--cyan); }
+  .spk.crimson { color: var(--crimson); }
+  .sub-text {
+    font-size: 12.2px; line-height: 1.35; color: #edf2fb;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .dock-btns { display: flex; gap: 6px; }
+  .dock-btn {
+    flex: 1; padding: 8px 6px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.05);
+    color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer;
+    text-align: center; white-space: nowrap;
+  }
+  .dock-btn.amber { border-color: rgba(240,177,75,0.55); background: rgba(240,177,75,0.14); color: #ffe0a3; }
+  .dock-btn.cyan { border-color: rgba(88,199,235,0.55); background: rgba(88,199,235,0.14); color: #bceeff; }
+
+  body.cinema-mode .top-hud,
+  body.cinema-mode .obj-wrap,
+  body.cinema-mode #crosshair,
+  body.cinema-mode #targetLabel,
+  body.cinema-mode #joyZone,
+  body.cinema-mode .right-pad,
+  body.cinema-mode .bottom-dock {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Stylized Animated Cutscene Layer (Matches game palette seamlessly!) */
+  #cutOverlay {
+    position: fixed; inset: 0; z-index: 60;
+    display: none; pointer-events: auto;
+    background: #05080f;
+  }
+  #cutOverlay.active { display: block; }
+  #cutCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .cut-bar {
+    position: absolute; left: 0; right: 0;
+    height: clamp(34px, 8.5vh, 52px);
+    background: #03050a; z-index: 5;
+  }
+  .cut-bar.top { top: 0; border-bottom: 1px solid rgba(240,177,75,0.18); }
+  .cut-bar.bottom { bottom: 0; border-top: 1px solid rgba(240,177,75,0.18); }
+  .cut-top-row {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: clamp(34px, 8.5vh, 52px);
+    padding: max(4px, env(safe-area-inset-top)) 14px 4px;
+    z-index: 8; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .cut-pill {
+    font-size: 11.5px; font-weight: 900; font-variant-numeric: tabular-nums;
+    padding: 3px 9px; border-radius: 7px;
+    background: rgba(240,177,75,0.16); border: 1px solid rgba(240,177,75,0.55);
+    color: var(--amber); letter-spacing: 0.8px;
+  }
+  .cut-pill.cold { background: rgba(88,199,235,0.14); border-color: rgba(88,199,235,0.55); color: var(--cyan); }
+  .cut-pill.alert { background: rgba(230,69,83,0.2); border-color: rgba(230,69,83,0.65); color: #ff99a1; }
+  .cut-title { font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-transform: uppercase; color: rgba(243,246,252,0.88); }
+  .cut-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 8;
+    padding: 6px 14px max(8px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.88) 32%, rgba(3,5,10,0.98) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .cut-card {
+    max-width: 600px; width: 100%; text-align: center;
+    padding: 7px 12px; border-radius: 10px;
+    background: rgba(10, 15, 26, 0.84); border: 1px solid rgba(240,177,75,0.24);
+  }
+  .cut-spk { display: inline-block; font-size: 9.5px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: var(--amber); margin-bottom: 2px; }
+  .cut-spk.cyan { color: var(--cyan); }
+  .cut-spk.crimson { color: var(--crimson); }
+  .cut-line { font-size: clamp(12px, 2.3vw, 14px); line-height: 1.4; color: #f4f7fc; font-weight: 500; }
+  .cut-ctrl { max-width: 560px; width: 100%; display: flex; align-items: center; gap: 10px; }
+  .cut-track { flex: 1; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; }
+  .cut-fill { width: 0%; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--amber), var(--cyan)); transition: width 0.12s linear; }
+  .cut-btn {
+    padding: 6px 12px; border-radius: 8px;
+    border: 1px solid rgba(240,177,75,0.5); background: rgba(240,177,75,0.16);
+    color: #fff; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .cut-btn:active { transform: scale(0.95); }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(4, 7, 13, 0.86); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(440px, 100%); max-height: 89vh;
+    background: var(--bg2); border: 1px solid rgba(240, 185, 110, 0.34);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88);
+  }
+  .modal-head {
+    padding: 12px 14px; background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 13.5px; font-weight: 800; color: var(--amber); letter-spacing: 0.6px; text-transform: uppercase; }
+  .close-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer; }
+  .modal-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 11px; }
+
+  .btn-main {
+    padding: 11px 14px; border-radius: 11px; border: 1px solid var(--amber);
+    background: linear-gradient(135deg, rgba(240,177,75,0.34), rgba(240,177,75,0.14));
+    color: #fff; font-size: 12.8px; font-weight: 800; letter-spacing: 0.7px; cursor: pointer;
+  }
+  .btn-main:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .btn-sec {
+    padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text);
+    font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+
+  /* Locker Keypad & Note Paper */
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--amber); }
+  .pin-dot.filled { background: var(--amber); box-shadow: 0 0 10px var(--amber); }
+  .pin-dot.err { border-color: var(--crimson); background: var(--crimson); }
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
+  .pin-key { height: 46px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.16); background: rgba(255,255,255,0.06); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .pin-hint-box {
+    background: rgba(240, 177, 75, 0.12); border: 1px solid rgba(240, 177, 75, 0.42);
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.42;
+    color: #ffe3ad; text-align: center; display: none;
+  }
+  .pin-hint-box.show { display: block; }
+
+  .paper-note {
+    background: #ece4d2; color: #1f242d; border-radius: 6px;
+    padding: 18px 16px; font-family: Georgia, serif; line-height: 1.55;
+    box-shadow: 0 14px 36px rgba(0,0,0,0.72);
+    border: 1px solid #c9bea6;
+  }
+  .paper-note h4 { font-size: 12px; font-family: monospace; color: #695d4c; letter-spacing: 1px; margin-bottom: 10px; }
+  .paper-note p { font-size: 15px; font-style: italic; }
+  .map-canvas-wrap { width: 100%; aspect-ratio: 4/3; border-radius: 12px; overflow: hidden; border: 1.5px solid rgba(240,177,75,0.45); background: #0c1424; }
+  .map-canvas-wrap canvas { width: 100%; height: 100%; display: block; }
+
+  .toast {
+    position: fixed; top: 86px; left: 50%; transform: translateX(-50%);
+    z-index: 95; background: rgba(12, 20, 34, 0.96); border: 1px solid var(--amber); color: #fff;
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    text-align: center; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+</style>
+<script src="libs/three.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="glCanvas"></canvas>
+  <div id="vignette"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- Transition Curtain -->
+  <div id="sceneFade">
+    <div class="fade-time" id="fadeTime">07:45 • УТРО</div>
+    <div class="fade-title" id="fadeTitle">ПРОЛОГ</div>
+    <div class="fade-sub" id="fadeSub">За три часа до дождя...</div>
+  </div>
+
+  <!-- Stylized Animated Cutscene Layer -->
+  <div id="cutOverlay">
+    <canvas id="cutCanvas"></canvas>
+    <div class="cut-bar top"></div>
+    <div class="cut-bar bottom"></div>
+    <div class="cut-top-row">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="cut-pill" id="cutTime">14:25</span>
+        <span class="cut-title" id="cutTitle">У ОКНА В КОРИДОРЕ</span>
+      </div>
+      <button class="cut-btn" id="btnCutSkip">Пропустить ⏭</button>
+    </div>
+    <div class="cut-bottom">
+      <div class="cut-card">
+        <span class="cut-spk" id="cutSpk">ЕГОР</span>
+        <div class="cut-line" id="cutLine"></div>
+      </div>
+      <div class="cut-ctrl">
+        <div class="cut-track"><div class="cut-fill" id="cutFill"></div></div>
+        <button class="cut-btn" id="btnCutNext">Далее ▸</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="hud-left">
+      <div class="loc-badge">
+        <span class="loc-ch">ПРОЛОГ • АЛИСА</span>
+        <span class="loc-name" id="locName">Комната Алисы (утро)</span>
+      </div>
+      <div class="clock-pill" id="clockPill">07:45</div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn active" id="btnMusic" title="Музыка">🎵</button>
+      <button class="icon-btn active" id="btnMenu" title="Меню">⚙️</button>
+    </div>
+  </div>
+
+  <div class="obj-wrap"><div class="obj-pill" id="objPill"><strong>Цель:</strong> Возьми браслет со стола и школьный рюкзак у кровати</div></div>
+
+  <!-- Crosshair -->
+  <div id="crosshair"></div>
+  <div id="targetLabel"></div>
+
+  <!-- Left Joystick -->
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+
+  <!-- Right Action Pad -->
+  <div class="right-pad">
+    <div class="mini-pad-row">
+      <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
+      <button class="mini-pad-btn" id="btnCrouch" title="Присесть">⬇️</button>
+    </div>
+    <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <!-- Bottom Subtitle & Quick Dock -->
+  <div class="bottom-dock">
+    <div class="sub-row">
+      <span class="spk" id="speakerTag">АЛИСА</span>
+      <span class="sub-text" id="dlgText">Солнечное утро... Надо быстро собраться в школу, пока папа заваривает чай.</span>
+    </div>
+    <div class="dock-btns">
+      <button class="dock-btn amber" id="btnMap">🗺️ Карта района</button>
+      <button class="dock-btn cyan" id="btnBag">🎒 Вещи (0/2)</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">ОСМОТР</h3>
+        <button class="close-x" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. SHARED SETTINGS, CHAPTERS META & AUDIO ENGINE
+  // =========================================================================
+  const SETTINGS_KEY = 'svt_settings_v2';
+  const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+  let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
+  try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
+
+  let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: null, ch1CluesMax: 1, ch1CompletedAt: null };
+  try { const r = localStorage.getItem(CHAPTERS_KEY); if (r) chaptersMeta = { ...chaptersMeta, ...JSON.parse(r) }; } catch (_) {}
+  function saveChaptersMeta() { try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {} }
+
+  class AudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.musicOn = true;
+      this.voiceOn = true;
+      this.mode = 'morning'; // 'morning' | 'school' | 'tense'
+      this.step = 0;
+      this.timer = null;
+      try {
+        const vp = JSON.parse(localStorage.getItem('svt_voice_prefs_v2') || '{}');
+        if (typeof vp.voiceEnabled === 'boolean') this.voiceOn = vp.voiceEnabled;
+      } catch (_) {}
+    }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.timer = setInterval(() => this.tick(), 980);
+    }
+    tick() {
+      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
+      this.step++;
+      if (this.mode === 'tense') {
+        const ns = [220, 0, 207.65, 0, 196, 0, 164.81, 0];
+        const f = ns[this.step % ns.length];
+        if (f) this.note(f, 1.8, 'sine', 0.045);
+      } else if (this.mode === 'school') {
+        // Warm nostalgic sunset chord progression
+        const ns = [349.23, 440, 523.25, 0, 329.63, 392, 493.88, 0];
+        const f = ns[this.step % ns.length];
+        if (f) this.note(f, 1.6, 'triangle', 0.036);
+      } else {
+        // Light calm morning arpeggio
+        const ns = [261.63, 329.63, 392, 523.25, 0, 293.66, 349.23, 440, 0];
+        const f = ns[this.step % ns.length];
+        if (f) this.note(f, 1.4, 'triangle', 0.034);
+      }
+    }
+    note(freq, dur, type = 'triangle', vol = 0.05) {
+      if (!this.ctx || !this.musicOn) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination);
+      o.start(now); o.stop(now + dur + 0.05);
+    }
+    sfx(kind) {
+      this.init();
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const t = (f1, f2, d, tp, v) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = tp; o.frequency.setValueAtTime(f1, now);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + d + 0.03);
+      };
+      if (kind === 'click') t(560, 340, 0.05, 'sine', 0.05);
+      else if (kind === 'step') t(150 + Math.random() * 25, 70, 0.06, 'triangle', 0.045);
+      else if (kind === 'pick') { t(480, 680, 0.16, 'triangle', 0.09); setTimeout(() => t(680, 920, 0.22, 'sine', 0.08), 90); }
+      else if (kind === 'unlock') { t(523, 659, 0.12, 'triangle', 0.1); setTimeout(() => t(784, 1046, 0.24, 'triangle', 0.11), 110); }
+      else if (kind === 'error') t(180, 110, 0.24, 'sawtooth', 0.09);
+      else if (kind === 'bell') { t(880, 875, 0.65, 'sine', 0.09); setTimeout(() => t(659, 655, 0.9, 'sine', 0.08), 260); }
+      else if (kind === 'thunder') { t(78, 28, 1.4, 'sawtooth', 0.14); t(54, 24, 1.7, 'triangle', 0.14); }
+      else if (kind === 'sms') { t(987, 1318, 0.12, 'sine', 0.09); setTimeout(() => t(1318, 1318, 0.2, 'sine', 0.075), 100); }
+    }
+    vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+    speak(text, char = 'alice') {
+      if (!this.voiceOn || !text) return;
+      const clean = text.replace(/[«»*"']/g, '').trim();
+      let pitch = 1.22, rate = 0.96, role = 'female';
+      if (char === 'andrey') { role = 'male'; pitch = 0.78; rate = 0.94; }
+      else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
+      else if (char === 'katya') { role = 'female'; pitch = 1.08; rate = 1.02; }
+      else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
+      try {
+        if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
+        if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean); u.lang = 'ru-RU'; u.pitch = pitch; u.rate = rate;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+    stopSpeak() {
+      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    isSpeaking() {
+      try { if (window.AndroidNative && window.AndroidNative.isSpeaking) return !!window.AndroidNative.isSpeaking(); } catch (_) {}
+      try { if ('speechSynthesis' in window) return !!window.speechSynthesis.speaking; } catch (_) {}
+      return false;
+    }
+    hasNativeSpeakCheck() { return !!(window.AndroidNative && window.AndroidNative.isSpeaking); }
+  }
+  const audio = new AudioEngine();
+
+  // =========================================================================
+  // 2. PROLOGUE STATE
+  // =========================================================================
+  const pState = {
+    act: 'home', // 'home' | 'school'
+    cam: { x: 0.4, y: 1.56, z: -0.6, yaw: 0.38, pitch: -0.04 },
+    braceletTaken: false,
+    bagTaken: false,
+    photoChecked: false,
+    boardRead: false,
+    lockerOpen: false,
+    egorTalked: false,
+    noteRead: false
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+  let dlgTimer = null;
+  function setDialogue(spk, text, voice = 'alice', col = '', silent = false) {
+    clearTimeout(dlgTimer);
+    const tag = document.getElementById('speakerTag');
+    tag.textContent = spk; tag.className = 'spk ' + col;
+    document.getElementById('dlgText').textContent = text;
+    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 220);
+  }
+
+  const elModal = document.getElementById('modalBackdrop');
+  function openModal(title, fn) {
+    document.getElementById('modalTitle').textContent = title;
+    const b = document.getElementById('modalBody'); b.innerHTML = '';
+    fn(b);
+    elModal.classList.add('open');
+  }
+  function closeModal() { elModal.classList.remove('open'); }
+  document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
+  elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
+
+  function updateHUD() {
+    const bagBtn = document.getElementById('btnBag');
+    if (pState.act === 'home') {
+      const cnt = (pState.braceletTaken ? 1 : 0) + (pState.bagTaken ? 1 : 0);
+      bagBtn.textContent = `🎒 Вещи (${cnt}/2)`;
+      document.getElementById('locName').textContent = 'Комната Алисы (утро)';
+      document.getElementById('clockPill').textContent = '07:45';
+      const obj = document.getElementById('objPill');
+      if (cnt < 2) obj.innerHTML = '<strong>Цель:</strong> Возьми браслет со стола и школьный рюкзак у кровати';
+      else obj.innerHTML = '<strong>Цель:</strong> Подойди к входной двери — папа ждёт на завтрак';
+    } else {
+      bagBtn.textContent = pState.noteRead ? '✉️ Записка (Причал)' : (pState.lockerOpen ? '📓 Тетрадь взята' : '🔐 Шкафчик №14');
+      document.getElementById('locName').textContent = 'Школа №4 • Коридор';
+      document.getElementById('clockPill').textContent = pState.egorTalked ? '14:35' : '14:20';
+      const obj = document.getElementById('objPill');
+      if (!pState.lockerOpen) obj.innerHTML = '<strong>Цель:</strong> Посмотри доску объявлений и открой свой шкафчик №14';
+      else if (!pState.egorTalked) obj.innerHTML = '<strong>Цель:</strong> Подойди к Егору у большого окна в конце коридора';
+      else if (!pState.noteRead) obj.innerHTML = '<strong>Цель:</strong> Вернись к шкафчику №14 — в дверце торчит сложенная записка';
+      else obj.innerHTML = '<strong>Цель:</strong> Пора на старый причал к 18:00...';
+    }
+  }
+
+  // =========================================================================
+  // 3. THREE.JS SCENE (ACT 1: SUNNY BEDROOM & ACT 2: SUNSET SCHOOL CORRIDOR)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x28354a);
+  const fog = new THREE.FogExp2(0x28354a, 0.02);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 60);
+  scene.add(camera);
+
+  function applyGraphics() {
+    const dpr = settings.graphics === 'low' ? 0.85 : (settings.graphics === 'medium' ? 1.3 : Math.min(window.devicePixelRatio || 1, 2.0));
+    renderer.setPixelRatio(dpr);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', applyGraphics);
+  applyGraphics();
+
+  function makeTex(size, drawFn, rx = 1, ry = 1) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const g = c.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+    drawFn(g, size);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+
+  const TEX = {
+    wood: makeTex(256, (g, s) => {
+      g.fillStyle = '#6c4930'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 2) {
+        const v = Math.sin(y * 0.14) * 10 + (Math.random() - 0.5) * 10;
+        g.fillStyle = `rgb(${108 + v},${72 + v * 0.7},${46 + v * 0.5})`; g.fillRect(0, y, s, 2);
+      }
+    }),
+    floor: makeTex(256, (g, s) => {
+      g.fillStyle = '#5c3c28'; g.fillRect(0, 0, s, s);
+      for (let r = 0; r < 8; r++) {
+        g.fillStyle = r % 2 === 0 ? '#68442e' : '#583926';
+        g.fillRect(0, r * 32 + 1, s, 30);
+        g.fillStyle = 'rgba(20,12,6,0.45)'; g.fillRect(0, r * 32, s, 2);
+      }
+    }, 5, 4),
+    wallpaper: makeTex(256, (g, s) => {
+      g.fillStyle = '#2d3f59'; g.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 32) {
+        g.fillStyle = 'rgba(255,240,210,0.06)'; g.fillRect(x, 0, 14, s);
+      }
+    }, 4, 2),
+    tile: makeTex(256, (g, s) => {
+      g.fillStyle = '#c5bfb0'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 64) for (let x = 0; x < s; x += 64) {
+        g.fillStyle = ((x + y) / 64) % 2 === 0 ? '#b9b2a1' : '#cfc9b8';
+        g.fillRect(x + 2, y + 2, 60, 60);
+      }
+    }, 3, 12),
+    schoolWall: makeTex(256, (g, s) => {
+      g.fillStyle = '#d9d3c3'; g.fillRect(0, 0, s, s);
+      g.fillStyle = '#4e6f68'; g.fillRect(0, s * 0.54, s, s * 0.46);
+      g.fillStyle = '#334d47'; g.fillRect(0, s * 0.52, s, 8);
+    }, 6, 1),
+    locker: makeTex(128, (g, s) => {
+      g.fillStyle = '#3b536e'; g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#1f2e40'; g.lineWidth = 4; g.strokeRect(4, 4, s - 8, s - 8);
+      g.fillStyle = '#1f2e40';
+      for (let y = 18; y < 44; y += 8) g.fillRect(26, y, s - 52, 4);
+      g.fillStyle = '#d9a848'; g.fillRect(s - 22, s * 0.48, 8, 18);
+    }),
+    board: makeTex(256, (g, s) => {
+      g.fillStyle = '#6e4c30'; g.fillRect(0, 0, s, s);
+      g.fillStyle = '#8f6944'; g.fillRect(10, 10, s - 20, s - 20);
+      g.fillStyle = '#f2ebd9'; g.fillRect(24, 24, 96, 86);
+      g.fillStyle = '#ffe5b4'; g.fillRect(136, 36, 94, 72);
+      g.fillStyle = '#d6e9f5'; g.fillRect(42, 134, 160, 92);
+      g.fillStyle = '#222'; g.font = 'bold 16px monospace'; g.fillText('РАСПИСАНИЕ', 30, 50);
+      g.font = 'bold 18px monospace'; g.fillStyle = '#992b35'; g.fillText('КОД: 2045', 142, 78);
+    })
+  };
+
+  function addBox(w, h, d, mat, x, y, z, parent) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    parent.add(m);
+    return m;
+  }
+
+  // Lighting
+  const hemiLight = new THREE.HemisphereLight(0xffebd0, 0x3b3530, 0.95);
+  scene.add(hemiLight);
+  const sunLight = new THREE.DirectionalLight(0xffcb82, 1.35);
+  sunLight.position.set(-8, 10, -4);
+  scene.add(sunLight);
+
+  // --- ACT 1 GROUP: MORNING BEDROOM ---
+  const homeGroup = new THREE.Group();
+  scene.add(homeGroup);
+
+  const mWood = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.72 });
+  const mFloor = new THREE.MeshStandardMaterial({ map: TEX.floor, roughness: 0.65 });
+  const mWall = new THREE.MeshStandardMaterial({ map: TEX.wallpaper, roughness: 0.85 });
+  const mCeil = new THREE.MeshStandardMaterial({ color: 0x3a4352, roughness: 0.9 });
+  const mBrass = new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.3, metalness: 0.85 });
+
+  addBox(9.8, 0.16, 7.4, mFloor, 0, 0.08, -1.7, homeGroup);
+  addBox(9.8, 0.14, 7.4, mCeil, 0, 3.12, -1.7, homeGroup);
+  addBox(9.8, 3.0, 0.12, mWall, 0, 1.62, -5.36, homeGroup);
+  addBox(0.12, 3.0, 7.4, mWall, 4.86, 1.62, -1.7, homeGroup);
+  addBox(0.12, 3.0, 7.4, mWall, -4.86, 1.62, -1.7, homeGroup);
+  addBox(9.8, 3.0, 0.12, mWall, 0, 1.62, 1.96, homeGroup);
+
+  // Bright morning window glow on left wall
+  const winGlowMat = new THREE.MeshBasicMaterial({ color: 0xffe4b0 });
+  addBox(0.06, 1.4, 2.3, winGlowMat, -4.79, 1.68, -2.0, homeGroup);
+  addBox(0.10, 1.44, 0.08, mWood, -4.77, 1.68, -2.0, homeGroup);
+  addBox(0.10, 0.08, 2.34, mWood, -4.77, 1.68, -2.0, homeGroup);
+  // Warm sun patch on floor
+  const sunPatch = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 2.5),
+    new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.22, depthWrite: false })
+  );
+  sunPatch.rotation.x = -Math.PI / 2; sunPatch.position.set(-2.3, 0.17, -2.0); homeGroup.add(sunPatch);
+
+  // Door to kitchen/hall
+  addBox(1.18, 2.16, 0.08, mWood, 0, 1.24, 1.90, homeGroup);
+  addBox(0.06, 0.06, 0.16, mBrass, 0.44, 1.12, 1.86, homeGroup);
+
+  // Desk + Bracelet
+  addBox(2.1, 0.07, 0.82, mWood, -3.2, 0.84, -4.35, homeGroup);
+  addBox(0.09, 0.72, 0.72, mWood, -4.16, 0.48, -4.35, homeGroup);
+  addBox(0.74, 0.72, 0.74, mWood, -2.55, 0.48, -4.35, homeGroup);
+  const braceletMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(0.065, 0.014, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0x58c7eb, emissive: 0x227799, emissiveIntensity: 0.5, roughness: 0.25, metalness: 0.65 })
+  );
+  braceletMesh.rotation.x = Math.PI / 2; braceletMesh.position.set(-3.25, 0.90, -4.25); homeGroup.add(braceletMesh);
+
+  // Nightstand + Family Photo Frame (Belarus 1986 hint!)
+  addBox(0.68, 0.68, 0.76, mWood, -4.25, 0.48, -1.85, homeGroup);
+  addBox(0.04, 0.22, 0.18, mBrass, -4.15, 0.94, -1.95, homeGroup);
+
+  // Bed + School Backpack
+  addBox(2.25, 0.44, 1.85, new THREE.MeshStandardMaterial({ color: 0x3b5375, roughness: 0.85 }), -3.45, 0.38, 0.20, homeGroup);
+  addBox(0.48, 0.16, 1.05, new THREE.MeshStandardMaterial({ color: 0xe6ecf5, roughness: 0.85 }), -4.22, 0.68, 0.20, homeGroup);
+  const bagGroup = new THREE.Group();
+  bagGroup.position.set(-2.45, 0.16, 1.25); bagGroup.rotation.y = 0.45;
+  addBox(0.32, 0.42, 0.18, new THREE.MeshStandardMaterial({ color: 0x913542, roughness: 0.8 }), 0, 0.22, 0, bagGroup);
+  addBox(0.24, 0.18, 0.06, new THREE.MeshStandardMaterial({ color: 0x2a2e38, roughness: 0.8 }), 0, 0.14, 0.10, bagGroup);
+  homeGroup.add(bagGroup);
+
+  // Clear Warm Mirror on right wall (contrasts with frosted mirror in Chapter I!)
+  addBox(0.09, 1.62, 1.12, mWood, 4.78, 1.62, -2.1, homeGroup);
+  addBox(0.04, 1.44, 0.94, new THREE.MeshStandardMaterial({ color: 0x9ec0d9, roughness: 0.12, metalness: 0.65 }), 4.73, 1.62, -2.1, homeGroup);
+
+  // Carpet
+  addBox(3.5, 0.015, 2.6, new THREE.MeshStandardMaterial({ color: 0x5c2b36, roughness: 0.92 }), 0.2, 0.168, -1.65, homeGroup);
+
+  // --- ACT 2 GROUP: SUNSET SCHOOL CORRIDOR ---
+  const schoolGroup = new THREE.Group();
+  schoolGroup.visible = false;
+  scene.add(schoolGroup);
+
+  const mTile = new THREE.MeshStandardMaterial({ map: TEX.tile, roughness: 0.45 });
+  const mSWall = new THREE.MeshStandardMaterial({ map: TEX.schoolWall, roughness: 0.88 });
+  const mLocker = new THREE.MeshStandardMaterial({ map: TEX.locker, roughness: 0.48, metalness: 0.35 });
+  const mBoard = new THREE.MeshStandardMaterial({ map: TEX.board, roughness: 0.78 });
+
+  // Hallway Floor, Ceiling & Walls (X: -2.4..2.4, Z: -13..3)
+  addBox(5.0, 0.14, 16.5, mTile, 0, -0.07, -5.0, schoolGroup);
+  addBox(5.0, 0.14, 16.5, new THREE.MeshStandardMaterial({ color: 0xd0cbbd, roughness: 0.9 }), 0, 3.25, -5.0, schoolGroup);
+  addBox(0.16, 3.3, 16.5, mSWall, -2.48, 1.6, -5.0, schoolGroup);
+  addBox(0.16, 3.3, 16.5, mSWall,  2.48, 1.6, -5.0, schoolGroup);
+  addBox(5.0, 3.3, 0.16, mSWall, 0, 1.6, 3.2, schoolGroup);
+  // Far end wall with big golden sunset window!
+  addBox(5.0, 1.0, 0.16, mSWall, 0, 0.5, -13.2, schoolGroup);
+  addBox(5.0, 0.7, 0.16, mSWall, 0, 2.95, -13.2, schoolGroup);
+  addBox(1.1, 1.7, 0.16, mSWall, -1.95, 1.8, -13.2, schoolGroup);
+  addBox(1.1, 1.7, 0.16, mSWall,  1.95, 1.8, -13.2, schoolGroup);
+  addBox(2.8, 1.68, 0.05, new THREE.MeshBasicMaterial({ color: 0xffb86c }), 0, 1.82, -13.15, schoolGroup);
+  addBox(0.08, 1.68, 0.09, mWood, 0, 1.82, -13.10, schoolGroup);
+  addBox(2.8, 0.08, 0.09, mWood, 0, 1.82, -13.10, schoolGroup);
+
+  // Row of Metal Lockers on left wall (Alice's Locker #14 at z = -4.2)
+  for (let lz = -1.2; lz >= -9.6; lz -= 1.2) {
+    const isAlice = Math.abs(lz + 4.2) < 0.1;
+    addBox(0.55, 1.92, 1.12, isAlice ? new THREE.MeshStandardMaterial({ map: TEX.locker, color: 0x99ccff, roughness: 0.42, metalness: 0.4 }) : mLocker, -2.14, 0.96, lz, schoolGroup);
+  }
+  // White folded fake note sticking out of Locker #14 (appears after talking to Egor!)
+  const fakeNoteMesh = addBox(0.18, 0.02, 0.14, new THREE.MeshBasicMaterial({ color: 0xfff8e6 }), -1.80, 1.18, -4.2, schoolGroup);
+  fakeNoteMesh.rotation.z = -0.25; fakeNoteMesh.visible = false;
+
+  // Bulletin Board on right wall
+  addBox(0.08, 1.18, 1.65, mBoard, 2.38, 1.62, -2.2, schoolGroup);
+  // Classroom door on right wall
+  addBox(0.10, 2.2, 1.15, mWood, 2.38, 1.1, -6.8, schoolGroup);
+
+  // Stylized 3D Character Builder (Matches Chapter I's Katya style seamlessly!)
+  function makePersonMesh(coatCol, hairCol, scarfCol, height = 1.68) {
+    const g = new THREE.Group();
+    const sc = height / 1.68;
+    const cMat = new THREE.MeshStandardMaterial({ color: coatCol, roughness: 0.78 });
+    const sMat = new THREE.MeshStandardMaterial({ color: 0xe8c4aa, roughness: 0.6 });
+    const hMat = new THREE.MeshStandardMaterial({ color: hairCol, roughness: 0.65 });
+    const legGeo = new THREE.CylinderGeometry(0.055, 0.048, 0.74, 10);
+    const l1 = new THREE.Mesh(legGeo, new THREE.MeshStandardMaterial({ color: 0x1e2533, roughness: 0.8 })); l1.position.set(-0.09, 0.37, 0); g.add(l1);
+    const l2 = l1.clone(); l2.position.x = 0.09; g.add(l2);
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.62, 12), cMat); body.position.y = 1.02; g.add(body);
+    if (scarfCol) {
+      const scf = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.11, 0.09, 10), new THREE.MeshStandardMaterial({ color: scarfCol, roughness: 0.85 }));
+      scf.position.y = 1.34; g.add(scf);
+    }
+    const armGeo = new THREE.CylinderGeometry(0.045, 0.04, 0.48, 10);
+    const a1 = new THREE.Mesh(armGeo, cMat); a1.position.set(-0.21, 1.02, 0.03); g.add(a1);
+    const a2 = a1.clone(); a2.position.x = 0.21; g.add(a2);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 16, 14), sMat); head.scale.set(0.95, 1.12, 0.98); head.position.y = 1.50; g.add(head);
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.132, 14, 12), hMat); hair.scale.set(1.02, 1.02, 0.95); hair.position.set(0, 1.54, -0.025); g.add(hair);
+    g.scale.setScalar(sc);
+    return g;
+  }
+
+  // Egor standing near the golden sunset window at far end of corridor
+  const egorNpc = makePersonMesh(0x2e4560, 0x3b2a1e, null, 1.74);
+  egorNpc.position.set(-0.45, 0, -11.4);
+  egorNpc.rotation.y = 0.25;
+  schoolGroup.add(egorNpc);
+
+  // Katya watching silently from the shadow near the entrance stairs (disappears after cutscene!)
+  const katyaShadowNpc = makePersonMesh(0x465270, 0x151924, 0x8f3740, 1.66);
+  katyaShadowNpc.position.set(1.75, 0, 1.2);
+  katyaShadowNpc.rotation.y = Math.PI;
+  schoolGroup.add(katyaShadowNpc);
+
+  // =========================================================================
+  // 4. INTERACTIVE TARGETS & COLLISIONS
+  // =========================================================================
+  function getTargets() {
+    const list = [];
+    if (pState.act === 'home') {
+      if (!pState.braceletTaken) {
+        list.push({
+          id: 'bracelet', label: 'Браслет Алисы — Взять', btnText: '💫 Взять браслет',
+          x: -3.25, y: 0.92, z: -4.25, r: 0.45,
+          act: () => {
+            pState.braceletTaken = true; braceletMesh.visible = false;
+            audio.sfx('pick'); audio.vibrate(35);
+            showToast('💫 Взят любимый браслет Алисы');
+            setDialogue('АЛИСА', 'Без этого браслета я никуда не выхожу — папа подарил его на прошлый день рождения.', 'alice');
+            updateHUD();
+          }
+        });
+      }
+      if (!pState.bagTaken) {
+        list.push({
+          id: 'bag', label: 'Школьный рюкзак — Взять', btnText: '🎒 Взять рюкзак',
+          x: -2.45, y: 0.44, z: 1.25, r: 0.55,
+          act: () => {
+            pState.bagTaken = true; bagGroup.visible = false;
+            audio.sfx('pick'); audio.vibrate(35);
+            showToast('🎒 Взят школьный рюкзак');
+            setDialogue('АЛИСА', 'Учебники и тетради на месте. Завтра контрольная, надо не опоздать.', 'alice');
+            updateHUD();
+          }
+        });
+      }
+      list.push({
+        id: 'family_photo', label: 'Рамка с фото на тумбе — Посмотреть', btnText: '🖼️ Посмотреть',
+        x: -4.15, y: 0.94, z: -1.95, r: 0.42,
+        act: () => {
+          pState.photoChecked = true; audio.sfx('click');
+          openModal('СТАРАЯ ФОТОГРАФИЯ НА ТУМБЕ', body => {
+            body.innerHTML = `<div class="paper-note"><h4>НА ОБОРОТЕ: «ГОМЕЛЬ, 1986»</h4><p>Старый снимок папы в детстве рядом с младшим братом Максимом. После переезда из Беларуси и ухода мамы папа растит меня один — поэтому так сильно переживает за каждый мой шаг.</p></div><button class="btn-main" id="phOk">Поставить на место</button>`;
+            body.querySelector('#phOk').onclick = () => { audio.sfx('click'); closeModal(); };
+          });
+        }
+      });
+      list.push({
+        id: 'morning_mirror', label: 'Зеркало — Посмотреться', btnText: '🪞 Посмотреться',
+        x: 4.65, y: 1.55, z: -2.1, r: 0.72,
+        act: () => {
+          audio.sfx('click');
+          setDialogue('АЛИСА', 'Вроде выгляжу нормально... Интересно, Егор сегодня снова сядет за соседнюю парту?', 'alice');
+        }
+      });
+      list.push({
+        id: 'home_door', label: (pState.braceletTaken && pState.bagTaken) ? 'Выйти на завтрак с папой и в школу' : 'Дверь (сначала возьми браслет и рюкзак)',
+        btnText: '🚪 Выйти', x: 0, y: 1.24, z: 1.88, r: 0.75,
+        act: () => {
+          if (!pState.braceletTaken || !pState.bagTaken) {
+            audio.sfx('error');
+            showToast('Сначала возьми браслет со стола и рюкзак у кровати!');
+            return;
+          }
+          playBreakfastAndGoSchool();
+        }
+      });
+    } else {
+      list.push({
+        id: 'board', label: 'Доска объявлений — Посмотреть', btnText: '📋 Прочитать',
+        x: 2.35, y: 1.62, z: -2.2, r: 0.75,
+        act: () => {
+          pState.boardRead = true; audio.sfx('click');
+          openModal('ШКОЛЬНАЯ ДОСКА ОБЪЯВЛЕНИЙ', body => {
+            body.innerHTML = `<div class="paper-note"><h4>ОБЪЯВЛЕНИЕ • 10 «А»</h4><p>• Контрольная по физике перенесена на завтра.<br>• Дежурство в кабинете 204.<br>• Напоминание от Алисы на уголке листа: <strong>«Новый код от моего шкафчика №14 — 2045 (кабинет 204 + 5 урок)»</strong>.</p></div><button class="btn-main" id="bdOk">Запомнить (2045)</button>`;
+            body.querySelector('#bdOk').onclick = () => { audio.sfx('click'); closeModal(); showToast('💡 Код от шкафчика №14: 2045'); };
+          });
+        }
+      });
+      if (!pState.lockerOpen) {
+        list.push({
+          id: 'locker14', label: 'Шкафчик Алисы №14 — Открыть замок', btnText: '🔐 Открыть',
+          x: -2.0, y: 1.15, z: -4.2, r: 0.65,
+          act: () => openLockerPuzzle()
+        });
+      }
+      if (pState.lockerOpen && !pState.egorTalked) {
+        list.push({
+          id: 'egor_npc', label: 'Егор у окна — Подойти и поговорить', btnText: '💬 Поговорить',
+          x: -0.45, y: 1.38, z: -11.4, r: 0.95,
+          act: () => playEgorKatyaCutscene()
+        });
+      }
+      if (pState.egorTalked && !pState.noteRead) {
+        list.push({
+          id: 'fake_note', label: 'Сложенная записка в шкафчике №14 — Прочитать', btnText: '✉️ Прочитать',
+          x: -1.85, y: 1.18, z: -4.2, r: 0.78,
+          act: () => openFakeNoteModal()
+        });
+      }
+    }
+    return list;
+  }
+
+  function hitsWall(nx, nz) {
+    const r = 0.34;
+    if (pState.act === 'home') {
+      if (nx - r < -4.75 || nx + r > 4.75 || nz - r < -5.2 || nz + r > 1.82) return true;
+      const obs = [
+        { x1: -4.4, z1: -4.85, x2: -2.05, z2: -3.85 },
+        { x1: -4.6, z1: -2.3, x2: -3.75, z2: -1.4 },
+        { x1: -4.6, z1: -0.85, x2: -2.2, z2: 1.25 }
+      ];
+      for (const b of obs) if (nx + r > b.x1 && nx - r < b.x2 && nz + r > b.z1 && nz - r < b.z2) return true;
+      return false;
+    } else {
+      if (nx - r < -1.78 || nx + r > 2.25 || nz - r < -12.6 || nz + r > 2.8) return true;
+      return false;
+    }
+  }
+
+  // =========================================================================
+  // 5. PUZZLES, MAP & STYLIZED ANIMATED CUTSCENES
+  // =========================================================================
+  function openLockerPuzzle() {
+    openModal('КОДОВЫЙ ЗАМОК • ШКАФЧИК №14', body => {
+      let code = '';
+      body.innerHTML = `<div style="text-align:center;font-size:12px;color:var(--muted)">Введи 4-значный код (подсказка на доске объявлений справа)</div><div class="pin-dots" id="lDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div><div class="pin-grid" id="lGrid"></div><button class="btn-sec" id="lHint" style="font-size:11.5px">💡 Подумать</button><div class="pin-hint-box" id="lHintBox"></div>`;
+      const dots = body.querySelectorAll('.pin-dot'), grid = body.querySelector('#lGrid');
+      const ref = (err = false) => dots.forEach((d, i) => d.className = 'pin-dot' + (i < code.length ? ' filled' : '') + (err ? ' err' : ''));
+      ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
+        const b = document.createElement('button'); b.className = 'pin-key'; b.textContent = k;
+        b.onclick = () => {
+          if (k === '⌫') { code = code.slice(0, -1); audio.sfx('click'); ref(); return; }
+          if (k !== '✓' && code.length < 4) { code += k; audio.sfx('click'); ref(); }
+          if (code.length === 4) {
+            if (code === '2045') {
+              pState.lockerOpen = true; audio.sfx('unlock'); audio.vibrate(45);
+              closeModal(); updateHUD();
+              showToast('🔓 Шкафчик открыт! Егор стоит у окна в конце коридора.');
+              setDialogue('АЛИСА', 'Отлично, тетрадь забрала. Вон Егор стоит у большого окна в конце коридора — подойду к нему!', 'alice');
+            } else {
+              audio.sfx('error'); ref(true);
+              setTimeout(() => { code = ''; ref(false); }, 420);
+            }
+          }
+        };
+        grid.appendChild(b);
+      });
+      body.querySelector('#lHint').onclick = () => {
+        audio.sfx('click');
+        const hb = body.querySelector('#lHintBox');
+        hb.textContent = '💡 Посмотри доску объявлений напротив шкафчиков: кабинет 204 и 5-й урок → код 2045.';
+        hb.classList.add('show');
+      };
+    });
+  }
+
+  function openFakeNoteModal() {
+    pState.noteRead = true;
+    fakeNoteMesh.visible = false;
+    audio.sfx('pick');
+    openModal('СЛОЖЕННАЯ ЗАПИСКА В ШКАФЧИКЕ', body => {
+      body.innerHTML = `
+        <div class="paper-note">
+          <h4>ЛИСТОК В КЛЕТКУ • БЕЗ ПОДПИСИ</h4>
+          <p>«Алиса, жду тебя сегодня в 18:00 на старом Причале-4. Хочу поговорить наедине и сделать пару фото на закате. Никому не говори — особенно отцу.»</p>
+        </div>
+        <div style="font-size:11.5px;color:var(--muted);text-align:center;line-height:1.45">
+          Странно — в конце предложения стоит чёткая точка, но Алиса в волнении этого не замечает...
+        </div>
+        <button class="btn-main" id="btnGoPier">▶ Пойти на Причал-4 к 18:00</button>
+      `;
+      setDialogue('АЛИСА', 'Он позвал меня на старый причал в шесть! Скажу папе, что мы с Катькой гуляем, чтобы не волновался...', 'alice');
+      body.querySelector('#btnGoPier').onclick = () => {
+        audio.sfx('click');
+        closeModal();
+        playPrologueEndingCutscene();
+      };
+    });
+  }
+
+  function openMapModal() {
+    openModal('КАРТА РАЙОНА', body => {
+      const wrap = document.createElement('div'); wrap.className = 'map-canvas-wrap';
+      const c = document.createElement('canvas'); c.width = 400; c.height = 300;
+      wrap.appendChild(c); body.appendChild(wrap);
+      const g = c.getContext('2d');
+      g.fillStyle = '#0c1526'; g.fillRect(0, 0, 400, 300);
+      // Subtle map grid
+      g.strokeStyle = 'rgba(130,175,225,0.12)'; g.lineWidth = 1;
+      for (let x = 20; x < 400; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 300); g.stroke(); }
+      for (let y = 20; y < 300; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(400, y); g.stroke(); }
+      // Lake water
+      g.fillStyle = 'rgba(42, 108, 152, 0.35)';
+      g.beginPath(); g.ellipse(330, 82, 95, 65, -0.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#7ec8e8'; g.font = 'italic 11px sans-serif'; g.fillText('ОЗЕРО', 315, 62);
+      // Roads connecting locations
+      g.strokeStyle = 'rgba(240,177,75,0.55)'; g.lineWidth = 3; g.setLineDash([6, 5]);
+      g.beginPath(); g.moveTo(75, 225); g.lineTo(190, 175); g.lineTo(270, 125); g.lineTo(318, 92); g.stroke();
+      g.setLineDash([]);
+
+      const pts = [
+        { x: 75,  y: 225, name: 'Школа №4', active: pState.act === 'school', done: pState.egorTalked },
+        { x: 190, y: 175, name: 'Дом у озера', active: pState.act === 'home', done: pState.act === 'school' },
+        { x: 270, y: 125, name: 'Сторожка (Глава II)', active: false, done: false },
+        { x: 318, y: 92,  name: 'Причал-4', active: pState.noteRead, done: false }
+      ];
+      pts.forEach(pt => {
+        g.beginPath(); g.arc(pt.x, pt.y, pt.active ? 9 : 6, 0, Math.PI * 2);
+        g.fillStyle = pt.active ? '#f0b14b' : (pt.done ? '#2ec4b6' : '#566a88');
+        g.fill();
+        g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+        g.fillStyle = pt.active ? '#ffe2a8' : '#c8d6ea';
+        g.font = 'bold 11px sans-serif'; g.textAlign = 'center';
+        g.fillText(pt.name, pt.x, pt.y + 22);
+      });
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4';
+      info.textContent = pState.act === 'home' ? 'Вы сейчас дома. Впереди — Школа №4.' : 'Вы в Школе №4. На карте отмечен старый Причал-4 у озера.';
+      body.appendChild(info);
+    });
+  }
+
+  // Stylized Animated Cutscene Engine
+  const cutOverlay = document.getElementById('cutOverlay');
+  const cutCanvas = document.getElementById('cutCanvas');
+  const cutCtx = cutCanvas.getContext('2d');
+  const cut = { active: false, scenes: [], idx: 0, elapsed: 0, dur: 8, voiced: false, sawSpk: false, silence: 0, onDone: null };
+
+  function resizeCut() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    cutCanvas.width = Math.max(320, Math.floor(window.innerWidth * dpr));
+    cutCanvas.height = Math.max(240, Math.floor(window.innerHeight * dpr));
+  }
+  window.addEventListener('resize', resizeCut); resizeCut();
+
+  function startCutscene(scenes, onDone) {
+    resizeCut();
+    cut.active = true; cut.scenes = scenes; cut.onDone = onDone;
+    document.body.classList.add('cinema-mode');
+    cutOverlay.classList.add('active');
+    setCutIdx(0);
+  }
+  function setCutIdx(i) {
+    if (i >= cut.scenes.length) { endCutscene(); return; }
+    audio.stopSpeak();
+    cut.idx = i; cut.elapsed = 0; cut.voiced = false; cut.sawSpk = false; cut.silence = 0;
+    const sc = cut.scenes[i];
+    cut.dur = Math.max(7.2, 0.6 + sc.text.length * 0.082 + 1.8);
+    document.getElementById('cutTime').textContent = sc.time;
+    document.getElementById('cutTime').className = 'cut-pill ' + (sc.pillClass || '');
+    document.getElementById('cutTitle').textContent = sc.title;
+    document.getElementById('cutSpk').textContent = sc.spk;
+    document.getElementById('cutSpk').className = 'cut-spk ' + (sc.spkClass || '');
+    document.getElementById('cutLine').textContent = sc.text;
+    if (sc.sfx) audio.sfx(sc.sfx);
+    if (sc.musicMode) audio.mode = sc.musicMode;
+  }
+  function endCutscene() {
+    if (!cut.active) return;
+    cut.active = false;
+    audio.stopSpeak();
+    cutOverlay.classList.remove('active');
+    document.body.classList.remove('cinema-mode');
+    const cb = cut.onDone; cut.onDone = null;
+    if (cb) cb();
+  }
+  document.getElementById('btnCutNext').onclick = () => { audio.sfx('click'); setCutIdx(cut.idx + 1); };
+  document.getElementById('btnCutSkip').onclick = () => { audio.sfx('click'); endCutscene(); };
+
+  function drawCutScene(sec) {
+    const W = cutCanvas.width, H = cutCanvas.height, g = cutCtx;
+    const sc = cut.scenes[cut.idx]; if (!sc) return;
+    const t = cut.elapsed, norm = Math.min(1, t / cut.dur);
+    const fadeIn = Math.min(1, t / 0.65);
+    const fadeOut = cut.sawSpk && cut.silence > 0.8 ? Math.max(0, 1 - (cut.silence - 0.8) / 0.5) : Math.min(1, Math.max(0, (cut.dur - t) / 0.55));
+
+    g.save();
+    g.clearRect(0, 0, W, H);
+    const zoom = 1.0 + norm * 0.045;
+    g.translate(W * 0.5, H * 0.38); g.scale(zoom, zoom); g.translate(-W * 0.5, -H * 0.38);
+
+    if (sc.art === 'breakfast') {
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#2a1e24'); bg.addColorStop(0.55, '#6b422a'); bg.addColorStop(1, '#1a1114');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      // Morning kitchen window & steaming tea cups
+      g.fillStyle = '#ffe1a6'; g.fillRect(W * 0.16, H * 0.14, W * 0.28, H * 0.38);
+      g.strokeStyle = '#291a16'; g.lineWidth = 5; g.strokeRect(W * 0.16, H * 0.14, W * 0.28, H * 0.38);
+      // Andrey silhouette on right, Alice on left
+      const s = Math.min(W, H) * 0.0022;
+      g.fillStyle = '#181116';
+      g.beginPath(); g.arc(W * 0.65, H * 0.34, 28 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(W * 0.65 - 46 * s, H * 0.34 + 30 * s, 92 * s, 110 * s, 26); g.fill();
+      // Rising tea steam
+      g.strokeStyle = 'rgba(255,240,210,0.42)'; g.lineWidth = 2.5;
+      for (let k = 0; k < 3; k++) {
+        g.beginPath();
+        const sx = W * 0.52 + k * 14, sy = H * 0.52;
+        g.moveTo(sx, sy); g.quadraticCurveTo(sx + Math.sin(sec * 2 + k) * 10, sy - 26, sx - Math.sin(sec * 2 + k) * 8, sy - 54);
+        g.stroke();
+      }
+    } else if (sc.art === 'egor_window') {
+      // Golden sunset window + Alice & Egor smiling shyly
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#24182a'); bg.addColorStop(0.5, '#7a442d'); bg.addColorStop(1, '#18101a');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const wx = W * 0.28, wy = H * 0.12, ww = W * 0.44, wh = H * 0.48;
+      const sun = g.createLinearGradient(wx, wy, wx, wy + wh);
+      sun.addColorStop(0, '#ff8e4d'); sun.addColorStop(0.55, '#ffc270'); sun.addColorStop(1, '#ffebb8');
+      g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
+      // Warm dust motes
+      for (let i = 0; i < 24; i++) {
+        const mx = (i * 89 + sec * 18) % W, my = (i * 47 + Math.sin(sec + i) * 14 + H) % H;
+        g.fillStyle = `rgba(255,232,170,${0.25 + Math.sin(sec * 2 + i) * 0.15})`;
+        g.beginPath(); g.arc(mx, my, 1.8 + (i % 2), 0, Math.PI * 2); g.fill();
+      }
+      // Two silhouettes facing each other warmly
+      const s = Math.min(W, H) * 0.0022;
+      g.fillStyle = '#140f1a';
+      // Alice (left)
+      g.beginPath(); g.arc(W * 0.42, H * 0.38, 24 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(W * 0.42 - 34 * s, H * 0.38 + 26 * s, 68 * s, 96 * s, 20); g.fill();
+      // Egor (right, slightly taller)
+      g.beginPath(); g.arc(W * 0.58, H * 0.35, 26 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(W * 0.58 - 38 * s, H * 0.35 + 28 * s, 76 * s, 106 * s, 22); g.fill();
+      // Warm rim light on both faces
+      g.strokeStyle = 'rgba(255, 218, 145, 0.72)'; g.lineWidth = 2.4;
+      g.beginPath(); g.arc(W * 0.42, H * 0.38, 24 * s, -0.7, 0.8); g.stroke();
+      g.beginPath(); g.arc(W * 0.58, H * 0.35, 26 * s, Math.PI - 0.8, Math.PI + 0.7); g.stroke();
+    } else if (sc.art === 'katya_jealous') {
+      // Cold shadows at the dark end of corridor — Katya watching hurt & jealous
+      const bg = g.createLinearGradient(0, 0, W, 0);
+      bg.addColorStop(0, '#070b14'); bg.addColorStop(0.55, '#131d30'); bg.addColorStop(1, '#362220');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      // Distant warm glow of window on far right
+      const rg = g.createRadialGradient(W * 0.88, H * 0.34, 10, W * 0.88, H * 0.34, W * 0.25);
+      rg.addColorStop(0, 'rgba(255, 178, 95, 0.45)'); rg.addColorStop(1, 'rgba(255, 178, 95, 0)');
+      g.fillStyle = rg; g.fillRect(0, 0, W, H);
+      // Katya close silhouette in left foreground shadow + pale intense eyes
+      const s = Math.min(W, H) * 0.0028;
+      const kx = W * 0.36 - norm * 16, ky = H * 0.36;
+      g.fillStyle = '#070a12';
+      g.beginPath(); g.arc(kx, ky, 34 * s, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(kx - 52 * s, ky + 34 * s, 104 * s, 125 * s, 28); g.fill();
+      // Crimson scarf hint & cold jealous glint in eyes
+      g.fillStyle = '#8f3740'; g.beginPath(); g.roundRect(kx - 30 * s, ky + 32 * s, 60 * s, 14 * s, 6); g.fill();
+      g.fillStyle = 'rgba(220, 240, 255, 0.85)';
+      g.beginPath(); g.arc(kx + 10 * s, ky - 2 * s, 3.2 * s, 0, Math.PI * 2); g.fill();
+    } else if (sc.art === 'fake_note_write') {
+      // Close-up of a hand writing the prank note on squared notebook paper
+      g.fillStyle = '#0b101c'; g.fillRect(0, 0, W, H);
+      const pw = Math.min(W * 0.62, 340), ph = Math.min(H * 0.42, 180);
+      const px = (W - pw) * 0.5, py = H * 0.16;
+      g.fillStyle = '#ebe3d0'; g.beginPath(); g.roundRect(px, py, pw, ph, 6); g.fill();
+      g.strokeStyle = 'rgba(90,120,165,0.22)'; g.lineWidth = 1;
+      for (let x = px + 18; x < px + pw; x += 18) { g.beginPath(); g.moveTo(x, py); g.lineTo(x, py + ph); g.stroke(); }
+      for (let y = py + 18; y < py + ph; y += 18) { g.beginPath(); g.moveTo(px, y); g.lineTo(px + pw, y); g.stroke(); }
+      g.fillStyle = '#1e2738'; g.font = `italic bold ${Math.max(13, Math.round(ph * 0.11))}px Georgia, serif`;
+      g.fillText('Жду в 18:00 на старом', px + 22, py + ph * 0.42);
+      g.fillText('Причале-4. Никому не говори.', px + 22, py + ph * 0.68);
+    } else if (sc.art === 'storm_bridge') {
+      // Transition to Chapter I: dark storm & 21:14 glowing clock
+      g.fillStyle = '#03060c'; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(135, 195, 245, 0.32)'; g.lineWidth = 1.5;
+      for (let i = 0; i < 85; i++) {
+        const rx = ((i * 73 + sec * 200) % (W + 100)) - 50;
+        const ry = ((i * 41 + sec * 560) % (H + 100)) - 50;
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 12, ry + 32); g.stroke();
+      }
+      g.textAlign = 'center';
+      g.fillStyle = '#e8f1fc'; g.font = `900 ${Math.round(Math.min(W, H) * 0.13)}px monospace`;
+      g.fillText('21:14', W * 0.5, H * 0.36);
+      g.fillStyle = '#ff6b78'; g.font = `800 ${Math.round(Math.min(W, H) * 0.045)}px sans-serif`;
+      g.fillText('💬 «Задержусь у Кати, не волнуйся.»', W * 0.5, H * 0.48);
+    }
+
+    g.restore();
+    const alpha = Math.min(fadeIn, fadeOut);
+    if (alpha < 1) { g.fillStyle = `rgba(3,5,10,${1 - alpha})`; g.fillRect(0, 0, W, H); }
+  }
+
+  function playBreakfastAndGoSchool() {
+    startCutscene([
+      {
+        time: '07:55', title: 'ЗАВТРАК С ОТЦОМ', spk: 'АНДРЕЙ', voice: 'andrey', art: 'breakfast',
+        text: '«Алиса, чай стынет. После школы сразу домой — завтра контрольная, да и синоптики сильный ливень к вечеру обещают. Вернись к девяти, хорошо?»'
+      },
+      {
+        time: '08:00', title: 'ОБЕЩАНИЕ', spk: 'АЛИСА', voice: 'alice', art: 'breakfast', sfx: 'bell',
+        text: '«Не волнуйся, пап, я справлюсь! Напишу тебе, как выйду...» — Я ещё не знала, что сегодня всё изменится.'
+      }
+    ], () => {
+      switchToSchool();
+    });
+  }
+
+  function switchToSchool() {
+    const fade = document.getElementById('sceneFade');
+    document.getElementById('fadeTime').textContent = '14:20 • ПОСЛЕ УРОКОВ';
+    document.getElementById('fadeTitle').textContent = 'ШКОЛА №4';
+    document.getElementById('fadeSub').textContent = 'Последний звонок прозвенел. Коридор залит тёплым закатным светом...';
+    fade.classList.remove('hidden');
+
+    setTimeout(() => {
+      pState.act = 'school';
+      homeGroup.visible = false;
+      schoolGroup.visible = true;
+      scene.background.setHex(0x2a2024);
+      fog.color.setHex(0x2a2024);
+      fog.density = 0.022;
+      sunLight.color.setHex(0xffae66);
+      pState.cam = { x: 0.0, y: 1.56, z: 1.4, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      audio.mode = 'school';
+      updateHUD();
+      setTimeout(() => {
+        fade.classList.add('hidden');
+        setDialogue('АЛИСА', 'Уроки закончились. Надо забрать тетрадь из шкафчика №14 — только сначала гляну код на доске объявлений.', 'alice');
+      }, 900);
+    }, 600);
+  }
+
+  function playEgorKatyaCutscene() {
+    pState.egorTalked = true;
+    startCutscene([
+      {
+        time: '14:25', title: 'У ОКНА В КОРИДОРЕ', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', art: 'egor_window',
+        text: '«Алиса, подожди... Я давно хотел сказать, ещё с начала осени. Ты мне очень нравишься. Может, как-нибудь погуляем после уроков?»'
+      },
+      {
+        time: '14:26', title: 'ВЗАИМНОСТЬ', spk: 'АЛИСА', voice: 'alice', art: 'egor_window',
+        text: '«Ты серьёзно?.. Честно, ты мне тоже давно нравишься, Егор. Только папа у меня строгий, поэтому давай пока никому не говорить...»'
+      },
+      {
+        time: '14:27', pillClass: 'cold', title: 'ВЗГЛЯД ИЗ ТЕНИ', spk: 'КАТЯ (В ТЕНИ)', spkClass: 'crimson', voice: 'katya', art: 'katya_jealous', musicMode: 'tense',
+        text: '«Значит, вот как... Она же знала, что Егор мне нравится. И даже ничего не сказала лучшей подруге!»'
+      },
+      {
+        time: '14:32', pillClass: 'alert', title: 'ЗЛАЯ ШУТКА', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'fake_note_write',
+        text: 'Ослеплённая ревностью, Катя быстро нацарапала записку от имени Егора и подсунула её в шкафчик Алисы — просто чтобы та прождала его впустую на холодном причале...'
+      }
+    ], () => {
+      katyaShadowNpc.visible = false;
+      egorNpc.visible = false;
+      fakeNoteMesh.visible = true;
+      updateHUD();
+      showToast('✉️ Кто-то оставил записку в дверце твоего шкафчика №14!');
+      setDialogue('АЛИСА', 'Егор уже убежал на тренировку... Стой, в дверце моего шкафчика №14 торчит какой-то сложенный листок!', 'alice');
+    });
+  }
+
+  function playPrologueEndingCutscene() {
+    chaptersMeta.prologueCompleted = true;
+    saveChaptersMeta();
+    startCutscene([
+      {
+        time: '21:14', pillClass: 'alert', title: 'ПЯТЬ ЧАСОВ СПУСТЯ', spk: 'РАССКАЗЧИК', spkClass: 'crimson', voice: 'narrator', art: 'storm_bridge', sfx: 'thunder', musicMode: 'tense',
+        text: 'Обычная ревнивая шутка обернулась кошмаром. В 21:14 на телефон Андрея пришло сухое СМС с точкой в конце — и он бросился к дому под проливным дождём...'
+      }
+    ], () => {
+      // Seamless transition directly into Chapter I!
+      window.location.href = 'index.html?from=prologue';
+    });
+  }
+
+  // =========================================================================
+  // 6. CONTROLS, HUD BUTTONS & MAIN LOOP
+  // =========================================================================
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 34 };
+  const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+  function setJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    let vx = cx - (r.left + r.width / 2), vy = cy - (r.top + r.height / 2);
+    const d = Math.hypot(vx, vy);
+    if (d > joy.maxR) { vx = (vx / d) * joy.maxR; vy = (vy / d) * joy.maxR; }
+    joyKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
+    joy.dx = vx / joy.maxR; joy.dy = vy / joy.maxR;
+  }
+  joyZone.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); joy.active = true; joy.id = e.pointerId; joyZone.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) { e.stopPropagation(); setJoy(e.clientX, e.clientY); } });
+  const endJoy = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
+  joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
+
+  const camTarget = { yaw: pState.cam.yaw, pitch: pState.cam.pitch };
+  const look = { active: false, id: null, lastX: 0, lastY: 0 };
+  canvas.addEventListener('pointerdown', e => {
+    if (elModal.classList.contains('open') || cut.active) return;
+    audio.init(); look.active = true; look.id = e.pointerId; look.lastX = e.clientX; look.lastY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!look.active || e.pointerId !== look.id) return;
+    const dx = e.clientX - look.lastX, dy = e.clientY - look.lastY;
+    look.lastX = e.clientX; look.lastY = e.clientY;
+    const inv = settings.invertY ? -1 : 1;
+    camTarget.yaw += dx * 0.0046 * settings.sensitivity;
+    camTarget.pitch = Math.max(-1.12, Math.min(1.08, camTarget.pitch - dy * 0.0042 * settings.sensitivity * inv));
+  });
+  const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
+  canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+
+  const keys = new Set();
+  window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+  let isCrouching = false, isSprinting = false, currentTarget = null, lastKey = '';
+  const btnCrouch = document.getElementById('btnCrouch'), btnSprint = document.getElementById('btnSprint');
+  btnCrouch.onclick = () => { audio.sfx('click'); isCrouching = !isCrouching; if (isCrouching) { isSprinting = false; btnSprint.classList.remove('run-on'); } btnCrouch.classList.toggle('on', isCrouching); document.getElementById('vignette').classList.toggle('crouch', isCrouching); };
+  btnSprint.onclick = () => { audio.sfx('click'); isSprinting = !isSprinting; if (isSprinting) { isCrouching = false; btnCrouch.classList.remove('on'); document.getElementById('vignette').classList.remove('crouch'); } btnSprint.classList.toggle('run-on', isSprinting); };
+
+  document.getElementById('btnInteract').onclick = () => {
+    audio.init();
+    if (!currentTarget) { audio.sfx('error'); showToast('Подойди ближе и наведи точку на предмет или персонажа'); return; }
+    audio.sfx('click'); currentTarget.act();
+  };
+  document.getElementById('btnMap').onclick = () => { audio.sfx('click'); openMapModal(); };
+  document.getElementById('btnBag').onclick = () => {
+    audio.sfx('click');
+    if (pState.noteRead) openFakeNoteModal();
+    else showToast(pState.act === 'home' ? `Собрано: ${pState.braceletTaken ? 'браслет ' : ''}${pState.bagTaken ? 'рюкзак' : (!pState.braceletTaken ? 'пока ничего' : '')}` : (pState.lockerOpen ? 'Тетрадь в рюкзаке' : 'Сначала открой шкафчик №14'));
+  };
+  document.getElementById('btnMusic').onclick = e => {
+    audio.init(); audio.musicOn = !audio.musicOn;
+    e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn);
+  };
+  document.getElementById('btnMenu').onclick = () => {
+    audio.sfx('click');
+    openModal('МЕНЮ ПРОЛОГА', body => {
+      body.innerHTML = `
+        <button class="btn-main" id="mCont">▶ Продолжить Пролог</button>
+        <button class="btn-sec" id="mSkipCh1">⏭ Перейти сразу к Главе I</button>
+        <button class="btn-sec" id="mMainMenu">🏠 В главное меню</button>
+        <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px">След в тишине • Создано <strong style="color:var(--amber)">Layner63</strong></div>
+      `;
+      body.querySelector('#mCont').onclick = () => { audio.sfx('click'); closeModal(); };
+      body.querySelector('#mSkipCh1').onclick = () => { audio.sfx('click'); window.location.href = 'index.html?from=prologue'; };
+      body.querySelector('#mMainMenu').onclick = () => { audio.sfx('click'); window.location.href = 'index.html'; };
+    });
+  };
+
+  function findTarget() {
+    const cx = pState.cam.x, cy = pState.cam.y, cz = pState.cam.z;
+    const cp = Math.cos(pState.cam.pitch);
+    const dx = Math.sin(pState.cam.yaw) * cp, dy = Math.sin(pState.cam.pitch), dz = -Math.cos(pState.cam.yaw) * cp;
+    let best = null, bestS = Infinity;
+    for (const t of getTargets()) {
+      const vx = t.x - cx, vy = t.y - cy, vz = t.z - cz;
+      const d = Math.hypot(vx, vy, vz);
+      if (d > 3.2 || d < 0.15) continue;
+      const proj = vx * dx + vy * dy + vz * dz;
+      if (proj <= 0) continue;
+      const perp = Math.hypot(vx - dx * proj, vy - dy * proj, vz - dz * proj);
+      if (perp <= t.r * 0.78 + 0.14 && perp + d * 0.05 < bestS) { bestS = perp + d * 0.05; best = t; }
+    }
+    return best;
+  }
+
+  // Boot audio & fade in Act 1
+  function bootAudio() { try { audio.init(); } catch (_) {} }
+  bootAudio();
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, bootAudio, { once: true, passive: true }));
+  updateHUD();
+  setTimeout(() => { document.getElementById('sceneFade').classList.add('hidden'); }, 1100);
+
+  const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now();
+
+  function loop(nowMs) {
+    requestAnimationFrame(loop);
+    const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs) / 1000));
+    prevMs = nowMs;
+    const sec = nowMs * 0.001;
+
+    braceletMesh.rotation.z = sec * 1.4;
+    egorNpc.position.y = Math.sin(sec * 2.1) * 0.012;
+
+    if (cut.active) {
+      const sc = cut.scenes[cut.idx];
+      cut.elapsed += dt;
+      if (sc && !cut.voiced && cut.elapsed >= 0.55) { cut.voiced = true; audio.speak(sc.text, sc.voice); }
+      if (cut.voiced && audio.voiceOn && audio.hasNativeSpeakCheck()) {
+        if (audio.isSpeaking()) { cut.sawSpk = true; cut.silence = 0; }
+        else if (cut.sawSpk) cut.silence += dt;
+      }
+      const pct = ((cut.idx + Math.min(1, cut.elapsed / cut.dur)) / cut.scenes.length) * 100;
+      document.getElementById('cutFill').style.width = `${pct.toFixed(1)}%`;
+      drawCutScene(sec);
+      if ((cut.sawSpk && cut.silence >= 1.4) || (!cut.sawSpk && cut.elapsed >= cut.dur) || cut.elapsed >= cut.dur + 5.5) {
+        setCutIdx(cut.idx + 1);
+      }
+    } else if (!elModal.classList.contains('open')) {
+      let strafe = joy.dx, fwd = -joy.dy;
+      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+      if (keys.has('d')) strafe += 1;
+      if (keys.has('a')) strafe -= 1;
+      if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
+      if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
+
+      const cL = 1 - Math.exp(-24 * dt);
+      pState.cam.yaw += (camTarget.yaw - pState.cam.yaw) * cL;
+      pState.cam.pitch += (camTarget.pitch - pState.cam.pitch) * cL;
+
+      const mag = Math.hypot(strafe, fwd);
+      if (mag > 0.08) {
+        const spd = (isCrouching ? 1.7 : (isSprinting ? 4.4 : 3.0)) * Math.min(1, mag);
+        const sY = Math.sin(pState.cam.yaw), cY = Math.cos(pState.cam.yaw);
+        const mx = (sY * fwd + cY * strafe) / Math.max(1, mag) * spd * dt;
+        const mz = (-cY * fwd + sY * strafe) / Math.max(1, mag) * spd * dt;
+        if (!hitsWall(pState.cam.x + mx, pState.cam.z)) pState.cam.x += mx;
+        if (!hitsWall(pState.cam.x, pState.cam.z + mz)) pState.cam.z += mz;
+        walkBob += dt * (isSprinting ? 12 : 9);
+        bobAmp += (1 - bobAmp) * (1 - Math.exp(-10 * dt));
+        if (nowMs - lastStep > (isSprinting ? 310 : 420)) { lastStep = nowMs; audio.sfx('step'); }
+      } else {
+        bobAmp *= Math.exp(-12 * dt);
+      }
+      const eyeY = (isCrouching ? 1.05 : 1.56);
+      pState.cam.y += (eyeY - pState.cam.y) * (1 - Math.exp(-10 * dt));
+
+      currentTarget = findTarget();
+      const k = currentTarget ? currentTarget.id + '|' + currentTarget.label : '';
+      if (k !== lastKey) {
+        lastKey = k;
+        if (currentTarget) {
+          elCh.classList.add('target'); elTl.textContent = currentTarget.label; elTl.classList.add('show');
+          elBi.classList.add('ready'); elBi.textContent = currentTarget.btnText;
+        } else {
+          elCh.classList.remove('target'); elTl.classList.remove('show');
+          elBi.classList.remove('ready'); elBi.textContent = '👁️ Осмотреть';
+        }
+      }
+    }
+
+    camera.position.set(pState.cam.x, pState.cam.y + Math.sin(walkBob) * 0.028 * bobAmp, pState.cam.z);
+    euler.set(pState.cam.pitch, -pState.cam.yaw, 0);
+    camera.quaternion.setFromEuler(euler);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
