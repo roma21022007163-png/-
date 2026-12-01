@@ -4009,6 +4009,7 @@
     smoothDt = smoothDt * 0.75 + rawDt * 0.25;
     const dt = smoothDt, sec = nowMs * 0.001;
     const modalOpen = elModal.classList.contains('open');
+    const onTitle = !titleScreenEl.classList.contains('hidden');
 
     // Update GLTF animations if loaded
     for (let i = 0; i < animMixers.length; i++) animMixers[i].update(dt);
@@ -4121,7 +4122,6 @@
       windowShadow.visible = false;
     }
 
-    const onTitle = !titleScreenEl.classList.contains('hidden');
 
     // 3D Handheld Flashlight Sway & Toggle Recoil (hidden during intro & main menu)
     flashRig.visible = !intro.active && !onTitle;
