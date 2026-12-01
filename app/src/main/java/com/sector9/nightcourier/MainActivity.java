@@ -80,6 +80,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         setContentView(webView);
         hideSystemUI();
 
+        // Serve from virtual https://game.local/ so Three.js GLTFLoader can fetch local .glb models without CORS blocks
         webView.loadUrl("https://" + VIRTUAL_HOST + "/index.html");
     }
 
@@ -150,6 +151,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if (p.endsWith(".mp3")) return "audio/mpeg";
             if (p.endsWith(".wav")) return "audio/wav";
             if (p.endsWith(".ogg")) return "audio/ogg";
+            if (p.endsWith(".mp4") || p.endsWith(".m4v")) return "video/mp4";
+            if (p.endsWith(".webm")) return "video/webm";
             return "application/octet-stream";
         }
     }
@@ -344,6 +347,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     public void onBackPressed() {
+        // Ignore accidental back presses during gameplay
     }
 
     @Override
