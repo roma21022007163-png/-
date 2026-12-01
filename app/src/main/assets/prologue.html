@@ -696,14 +696,190 @@
       for (let y = 18; y < 44; y += 8) g.fillRect(26, y, s - 52, 4);
       g.fillStyle = '#d9a848'; g.fillRect(s - 22, s * 0.48, 8, 18);
     }),
-    board: makeTex(256, (g, s) => {
-      g.fillStyle = '#6e4c30'; g.fillRect(0, 0, s, s);
-      g.fillStyle = '#8f6944'; g.fillRect(10, 10, s - 20, s - 20);
-      g.fillStyle = '#f2ebd9'; g.fillRect(24, 24, 96, 86);
-      g.fillStyle = '#ffe5b4'; g.fillRect(136, 36, 94, 72);
-      g.fillStyle = '#d6e9f5'; g.fillRect(42, 134, 160, 92);
-      g.fillStyle = '#222'; g.font = 'bold 16px monospace'; g.fillText('РАСПИСАНИЕ', 30, 50);
-      g.font = 'bold 18px monospace'; g.fillStyle = '#992b35'; g.fillText('КОД: 2045', 142, 78);
+    board: makeTex(512, (g, s) => {
+      // Wooden bevel frame
+      g.fillStyle = '#4e331e'; g.fillRect(0, 0, s, s);
+      g.fillStyle = '#6e492c'; g.fillRect(8, 8, s - 16, s - 16);
+      // Textured corkboard background
+      g.fillStyle = '#9c734b'; g.fillRect(22, 22, s - 44, s - 44);
+      for (let i = 0; i < 2400; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(65,40,18,0.16)' : 'rgba(235,205,165,0.14)';
+        g.fillRect(24 + Math.random() * (s - 48), 24 + Math.random() * (s - 48), 3, 3);
+      }
+      const drawPaper = (x, y, w, h, rot, col, pinCol, drawContent) => {
+        g.save();
+        g.translate(x + w / 2, y + h / 2); g.rotate(rot);
+        g.fillStyle = 'rgba(20,12,6,0.28)'; g.fillRect(-w / 2 + 5, -h / 2 + 6, w, h);
+        g.fillStyle = col; g.fillRect(-w / 2, -h / 2, w, h);
+        drawContent(g, -w / 2, -h / 2, w, h);
+        // Pushpin
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(2, -h / 2 + 13, 6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = pinCol; g.beginPath(); g.arc(0, -h / 2 + 11, 6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.arc(-2, -h / 2 + 9, 2, 0, Math.PI * 2); g.fill();
+        g.restore();
+      };
+      // Paper 1: School Schedule
+      drawPaper(44, 48, 200, 190, -0.04, '#f5efe0', '#d64545', (g, x, y, w) => {
+        g.fillStyle = '#253245'; g.font = 'bold 18px sans-serif'; g.textAlign = 'center';
+        g.fillText('РАСПИСАНИЕ 10 «А»', x + w / 2, y + 38);
+        g.fillStyle = '#7a8a9e'; g.fillRect(x + 18, y + 48, w - 36, 2);
+        g.textAlign = 'left'; g.fillStyle = '#333d4b'; g.font = '14px monospace';
+        ['1. Алгебра — 201', '2. Литература — 108', '3. Английский — 305', '4. История — 210', '5. Физика — каб. 204'].forEach((ln, idx) => {
+          g.fillText(ln, x + 16, y + 76 + idx * 23);
+        });
+      });
+      // Paper 2: Sticky note with Locker #14 code (fits cleanly!)
+      drawPaper(276, 62, 186, 152, 0.05, '#ffe794', '#3b82c4', (g, x, y, w) => {
+        g.fillStyle = '#5a4318'; g.font = 'bold 16px sans-serif'; g.textAlign = 'center';
+        g.fillText('ШКАФЧИК №14', x + w / 2, y + 44);
+        g.fillStyle = '#b02a37'; g.font = '900 32px monospace';
+        g.fillText('2045', x + w / 2, y + 92);
+        g.fillStyle = '#6b5324'; g.font = 'italic 13px Georgia, serif';
+        g.fillText('(каб. 204 + 5 урок)', x + w / 2, y + 124);
+      });
+      // Paper 3: Autumn Photo Club Poster
+      drawPaper(72, 268, 356, 184, -0.015, '#dceaf5', '#2ec4b6', (g, x, y, w) => {
+        g.fillStyle = '#1b3452'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center';
+        g.fillText('📷 ФОТОКРУЖОК «ОСЕНЬ»', x + w / 2, y + 44);
+        g.fillStyle = '#344c66'; g.font = '15px sans-serif';
+        g.fillText('Конкурс вечерних снимков у озера', x + w / 2, y + 84);
+        g.fillText('Сбор работ в пятницу после уроков', x + w / 2, y + 112);
+        g.fillStyle = '#b86820'; g.font = 'bold 14px monospace';
+        g.fillText('ШКОЛА №4 • ДОСКА ОБЪЯВЛЕНИЙ', x + w / 2, y + 152);
+      });
+    }),
+    aliceMirror: makeTex(512, (g, s) => {
+      // Warm sunlit bedroom reflection background
+      const bg = g.createLinearGradient(0, 0, s, s);
+      bg.addColorStop(0, '#3a4c68'); bg.addColorStop(0.45, '#596b85'); bg.addColorStop(1, '#26344a');
+      g.fillStyle = bg; g.fillRect(0, 0, s, s);
+      // Warm window light reflection on the left
+      const sunG = g.createRadialGradient(90, 120, 20, 160, 180, 320);
+      sunG.addColorStop(0, 'rgba(255, 224, 160, 0.55)'); sunG.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      g.fillStyle = sunG; g.fillRect(0, 0, s, s);
+
+      const cx = 256, cy = 225;
+      // Back flowing chestnut-brown hair with warm golden sheen
+      const hairBackG = g.createLinearGradient(cx - 120, cy - 130, cx + 120, cy + 220);
+      hairBackG.addColorStop(0, '#4a2b1a'); hairBackG.addColorStop(0.5, '#6b3e24'); hairBackG.addColorStop(1, '#2c180e');
+      g.fillStyle = hairBackG;
+      g.beginPath();
+      g.moveTo(cx - 102, cy - 30);
+      g.bezierCurveTo(cx - 125, cy + 80, cx - 135, cy + 210, cx - 95, 512);
+      g.lineTo(cx + 95, 512);
+      g.bezierCurveTo(cx + 135, cy + 210, cx + 125, cy + 80, cx + 102, cy - 30);
+      g.arc(cx, cy - 22, 104, 0, Math.PI, true);
+      g.closePath(); g.fill();
+
+      // Shoulders & cozy dark-blue school cardigan + white blouse collar & ribbon
+      g.fillStyle = '#243552';
+      g.beginPath(); g.moveTo(cx - 145, 512); g.quadraticCurveTo(cx - 120, 378, cx - 42, 362);
+      g.lineTo(cx + 42, 362); g.quadraticCurveTo(cx + 120, 378, cx + 145, 512); g.closePath(); g.fill();
+      // White blouse V-neck & neat collar
+      g.fillStyle = '#f5f2eb';
+      g.beginPath(); g.moveTo(cx - 46, 362); g.lineTo(cx, 438); g.lineTo(cx + 46, 362); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx - 46, 362); g.lineTo(cx - 64, 396); g.lineTo(cx - 14, 412); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 46, 362); g.lineTo(cx + 64, 396); g.lineTo(cx + 14, 412); g.closePath(); g.fill();
+      // Cute burgundy school ribbon
+      g.fillStyle = '#9e3242';
+      g.beginPath(); g.ellipse(cx, 416, 11, 9, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.moveTo(cx - 5, 420); g.lineTo(cx - 22, 466); g.lineTo(cx - 6, 462); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 5, 420); g.lineTo(cx + 22, 466); g.lineTo(cx + 6, 462); g.closePath(); g.fill();
+
+      // Slender neck with soft shadow under chin
+      const neckG = g.createLinearGradient(cx, 300, cx, 390);
+      neckG.addColorStop(0, '#d8a68a'); neckG.addColorStop(0.5, '#f2ccb4'); neckG.addColorStop(1, '#eac0a5');
+      g.fillStyle = neckG;
+      g.beginPath(); g.roundRect(cx - 26, 305, 52, 74, 18); g.fill();
+
+      // Delicate oval face with warm luminous skin gradient
+      const skinG = g.createRadialGradient(cx - 16, cy - 18, 12, cx, cy + 10, 118);
+      skinG.addColorStop(0, '#ffe4d2'); skinG.addColorStop(0.55, '#f5cbb2'); skinG.addColorStop(0.88, '#dfa88d'); skinG.addColorStop(1, '#c48d72');
+      g.fillStyle = skinG;
+      g.beginPath();
+      g.moveTo(cx - 76, cy - 20);
+      g.bezierCurveTo(cx - 78, cy + 56, cx - 34, cy + 106, cx, cy + 108);
+      g.bezierCurveTo(cx + 34, cy + 106, cx + 78, cy + 56, cx + 76, cy - 20);
+      g.bezierCurveTo(cx + 76, cy - 92, cx - 76, cy - 92, cx - 76, cy - 20);
+      g.closePath(); g.fill();
+
+      // Soft warm blush on cheeks
+      const drawBlush = (bx, by) => {
+        const bl = g.createRadialGradient(bx, by, 2, bx, by, 28);
+        bl.addColorStop(0, 'rgba(235, 125, 130, 0.34)'); bl.addColorStop(1, 'rgba(235, 125, 130, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(bx, by, 28, 0, Math.PI * 2); g.fill();
+      };
+      drawBlush(cx - 44, cy + 30); drawBlush(cx + 44, cy + 30);
+
+      // Expressive luminous hazel-green eyes with curved eyelashes & sparkles
+      const drawEye = (ex, ey, dir) => {
+        g.save();
+        g.beginPath();
+        g.moveTo(ex - 22, ey + 2);
+        g.quadraticCurveTo(ex, ey - 18, ex + 22, ey + 2);
+        g.quadraticCurveTo(ex, ey + 15, ex - 22, ey + 2);
+        g.closePath();
+        g.fillStyle = '#fbfcff'; g.fill(); g.clip();
+        const ir = g.createRadialGradient(ex, ey + 1, 2, ex, ey + 1, 13);
+        ir.addColorStop(0, '#1a2822'); ir.addColorStop(0.35, '#3b735f'); ir.addColorStop(0.75, '#599c7c'); ir.addColorStop(1, '#20382e');
+        g.fillStyle = ir; g.beginPath(); g.arc(ex, ey + 1, 13, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#0d1216'; g.beginPath(); g.arc(ex, ey + 1, 5.5, 0, Math.PI * 2); g.fill();
+        // Bright catchlights
+        g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(ex - 4.2, ey - 3.5, 3.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(ex + 4.5, ey + 4.2, 1.6, 0, Math.PI * 2); g.fill();
+        g.restore();
+        // Upper lash line & subtle wing
+        g.strokeStyle = '#241714'; g.lineWidth = 3.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex - 23, ey + 2); g.quadraticCurveTo(ex, ey - 18, ex + 23, ey + 2); g.stroke();
+        g.lineWidth = 2.4;
+        g.beginPath(); g.moveTo(ex + dir * 21, ey + 1); g.lineTo(ex + dir * 26, ey - 4); g.stroke();
+        // Soft eyelid crease
+        g.strokeStyle = 'rgba(135, 86, 68, 0.45)'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(ex - 16, ey - 13); g.quadraticCurveTo(ex, ey - 22, ex + 16, ey - 13); g.stroke();
+      };
+      drawEye(cx - 34, cy + 4, -1);
+      drawEye(cx + 34, cy + 4,  1);
+
+      // Graceful arched eyebrows
+      g.strokeStyle = '#472b1c'; g.lineWidth = 3.4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 56, cy - 22); g.quadraticCurveTo(cx - 34, cy - 31, cx - 15, cy - 25); g.stroke();
+      g.beginPath(); g.moveTo(cx + 56, cy - 22); g.quadraticCurveTo(cx + 34, cy - 31, cx + 15, cy - 25); g.stroke();
+
+      // Delicate nose bridge & tip highlight
+      g.strokeStyle = 'rgba(165, 112, 90, 0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx - 2, cy + 16); g.quadraticCurveTo(cx - 4, cy + 36, cx + 3, cy + 40); g.stroke();
+      g.fillStyle = 'rgba(255, 245, 238, 0.55)'; g.beginPath(); g.arc(cx, cy + 35, 3, 0, Math.PI * 2); g.fill();
+
+      // Soft warm smiling lips
+      g.fillStyle = '#cf7478';
+      g.beginPath();
+      g.moveTo(cx - 21, cy + 64);
+      g.quadraticCurveTo(cx - 9, cy + 56, cx, cy + 60);
+      g.quadraticCurveTo(cx + 9, cy + 56, cx + 21, cy + 64);
+      g.quadraticCurveTo(cx, cy + 79, cx - 21, cy + 64);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 50, 58, 0.65)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 20, cy + 64); g.quadraticCurveTo(cx, cy + 70, cx + 20, cy + 64); g.stroke();
+      g.fillStyle = 'rgba(255, 225, 225, 0.5)'; g.beginPath(); g.ellipse(cx, cy + 69, 8, 2.5, 0, 0, Math.PI * 2); g.fill();
+
+      // Front soft bangs & side locks framing her face + golden sun highlights
+      g.fillStyle = '#4e2e1c';
+      g.beginPath();
+      g.moveTo(cx - 92, cy - 30);
+      g.quadraticCurveTo(cx - 86, cy - 118, cx, cy - 118);
+      g.quadraticCurveTo(cx + 86, cy - 118, cx + 92, cy - 30);
+      g.quadraticCurveTo(cx + 68, cy - 72, cx + 28, cy - 76);
+      g.quadraticCurveTo(cx - 4, cy - 42, cx - 34, cy - 68);
+      g.quadraticCurveTo(cx - 68, cy - 55, cx - 92, cy - 30);
+      g.closePath(); g.fill();
+      // Golden sunlit hair sheen
+      g.strokeStyle = 'rgba(255, 206, 130, 0.42)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 6, cy - 48, 66, Math.PI * 1.15, Math.PI * 1.78); g.stroke();
+
+      // Diagonal mirror glass shine streaks
+      g.fillStyle = 'rgba(255, 255, 255, 0.14)';
+      g.beginPath(); g.moveTo(40, 0); g.lineTo(125, 0); g.lineTo(0, 155); g.lineTo(0, 75); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(390, 512); g.lineTo(465, 512); g.lineTo(512, 445); g.lineTo(512, 370); g.closePath(); g.fill();
     })
   };
 
@@ -779,7 +955,7 @@
 
   // Clear Warm Mirror on right wall (contrasts with frosted mirror in Chapter I!)
   addBox(0.09, 1.62, 1.12, mWood, 4.78, 1.62, -2.1, homeGroup);
-  addBox(0.04, 1.44, 0.94, new THREE.MeshStandardMaterial({ color: 0x9ec0d9, roughness: 0.12, metalness: 0.65 }), 4.73, 1.62, -2.1, homeGroup);
+  addBox(0.04, 1.44, 0.94, new THREE.MeshStandardMaterial({ map: TEX.aliceMirror, roughness: 0.16, metalness: 0.25 }), 4.73, 1.62, -2.1, homeGroup);
 
   // Carpet
   addBox(3.5, 0.015, 2.6, new THREE.MeshStandardMaterial({ color: 0x5c2b36, roughness: 0.92 }), 0.2, 0.168, -1.65, homeGroup);
@@ -809,10 +985,44 @@
   addBox(0.08, 1.68, 0.09, mWood, 0, 1.82, -13.10, schoolGroup);
   addBox(2.8, 0.08, 0.09, mWood, 0, 1.82, -13.10, schoolGroup);
 
-  // Row of Metal Lockers on left wall (Alice's Locker #14 at z = -4.2)
-  for (let lz = -1.2; lz >= -9.6; lz -= 1.2) {
-    const isAlice = Math.abs(lz + 4.2) < 0.1;
-    addBox(0.55, 1.92, 1.12, isAlice ? new THREE.MeshStandardMaterial({ map: TEX.locker, color: 0x99ccff, roughness: 0.42, metalness: 0.4 }) : mLocker, -2.14, 0.96, lz, schoolGroup);
+  // Row of Numbered Metal Lockers (№11 .. №18) — ONLY Alice's Locker №14 (z = -4.2) opens!
+  function makeLockerTex(num, isAlice) {
+    return makeTex(256, (g, s) => {
+      g.fillStyle = isAlice ? '#43648a' : '#354b63'; g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#1b2838'; g.lineWidth = 8; g.strokeRect(6, 6, s - 12, s - 12);
+      g.fillStyle = '#1b2838';
+      for (let y = 26; y < 74; y += 14) g.fillRect(46, y, s - 92, 7);
+      // Number plate
+      g.fillStyle = isAlice ? '#f0b14b' : '#cad6e4';
+      g.beginPath(); g.roundRect(s / 2 - 36, 94, 72, 36, 6); g.fill();
+      g.fillStyle = '#121a24'; g.font = '900 24px monospace'; g.textAlign = 'center';
+      g.fillText('№' + num, s / 2, 120);
+      if (isAlice) {
+        g.fillStyle = '#ffe58f'; g.font = '24px sans-serif'; g.fillText('★', s / 2, 162);
+      }
+      // Handle
+      g.fillStyle = '#d9a848'; g.fillRect(s - 38, s * 0.56, 12, 34);
+    });
+  }
+  const lockerInfos = [];
+  let locker14DoorPivot = null;
+  let locker14OpenAngle = 0;
+  for (let i = 0; i < 8; i++) {
+    const lz = -1.2 - i * 1.2;
+    const num = 11 + i;
+    const isAlice = num === 14;
+    const lMat = new THREE.MeshStandardMaterial({ map: makeLockerTex(num, isAlice), roughness: 0.45, metalness: 0.35 });
+    if (isAlice) {
+      // Hollow Locker #14 body + real hinged door that swings open!
+      addBox(0.52, 1.92, 1.12, new THREE.MeshStandardMaterial({ color: 0x1a2433, roughness: 0.8 }), -2.18, 0.96, lz, schoolGroup);
+      locker14DoorPivot = new THREE.Group();
+      locker14DoorPivot.position.set(-1.90, 0.96, lz - 0.54);
+      addBox(0.05, 1.88, 1.08, lMat, 0, 0, 0.54, locker14DoorPivot);
+      schoolGroup.add(locker14DoorPivot);
+    } else {
+      addBox(0.55, 1.92, 1.12, lMat, -2.14, 0.96, lz, schoolGroup);
+    }
+    lockerInfos.push({ num, lz, isAlice });
   }
   // White folded fake note sticking out of Locker #14 (appears after talking to Egor!)
   const fakeNoteMesh = addBox(0.18, 0.02, 0.14, new THREE.MeshBasicMaterial({ color: 0xfff8e6 }), -1.80, 1.18, -4.2, schoolGroup);
@@ -907,7 +1117,22 @@
         x: 4.65, y: 1.55, z: -2.1, r: 0.72,
         act: () => {
           audio.sfx('click');
-          setDialogue('АЛИСА', 'Вроде выгляжу нормально... Интересно, Егор сегодня снова сядет за соседнюю парту?', 'alice');
+          setDialogue('АЛИСА', 'Вроде выгляжу отлично! Интересно, Егор сегодня снова сядет за соседнюю парту?', 'alice');
+          openModal('ОТРАЖЕНИЕ В ЗЕРКАЛЕ', body => {
+            const imgWrap = document.createElement('div');
+            imgWrap.style.cssText = 'width:min(270px,100%);aspect-ratio:1/1;margin:0 auto;border-radius:14px;overflow:hidden;border:3px solid #9c6e44;box-shadow:0 12px 32px rgba(0,0,0,0.65)';
+            const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+            c.style.cssText = 'width:100%;height:100%;display:block';
+            c.getContext('2d').drawImage(TEX.aliceMirror.image, 0, 0);
+            imgWrap.appendChild(c); body.appendChild(imgWrap);
+            const cap = document.createElement('div');
+            cap.style.cssText = 'font-size:12.5px;color:var(--muted);text-align:center;line-height:1.45';
+            cap.textContent = 'Тёплое утреннее солнце отражается в чистом стекле...';
+            body.appendChild(cap);
+            const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = 'Улыбнуться и отойти';
+            btn.onclick = () => { audio.sfx('click'); closeModal(); };
+            body.appendChild(btn);
+          });
         }
       });
       list.push({
@@ -934,13 +1159,26 @@
           });
         }
       });
-      if (!pState.lockerOpen) {
-        list.push({
-          id: 'locker14', label: 'Шкафчик Алисы №14 — Открыть замок', btnText: '🔐 Открыть',
-          x: -2.0, y: 1.15, z: -4.2, r: 0.65,
-          act: () => openLockerPuzzle()
-        });
-      }
+      lockerInfos.forEach(lk => {
+        if (lk.isAlice) {
+          if (!pState.lockerOpen) {
+            list.push({
+              id: 'locker14', label: 'Шкафчик Алисы №14 — Открыть замок', btnText: '🔐 Открыть №14',
+              x: -1.88, y: 1.18, z: lk.lz, r: 0.42,
+              act: () => openLockerPuzzle()
+            });
+          }
+        } else {
+          list.push({
+            id: 'locker_' + lk.num, label: `Шкафчик №${lk.num} — Чужой`, btnText: '🔒 Закрыто',
+            x: -1.88, y: 1.18, z: lk.lz, r: 0.38,
+            act: () => {
+              audio.sfx('error');
+              showToast(`🔒 Это чужой шкафчик (№${lk.num}). Твой — №14 со звёздочкой ★`);
+            }
+          });
+        }
+      });
       if (pState.lockerOpen && !pState.egorTalked) {
         list.push({
           id: 'egor_npc', label: 'Егор у окна — Подойти и поговорить', btnText: '💬 Поговорить',
@@ -1045,36 +1283,42 @@
       const g = c.getContext('2d');
       g.fillStyle = '#0c1526'; g.fillRect(0, 0, 400, 300);
       // Subtle map grid
-      g.strokeStyle = 'rgba(130,175,225,0.12)'; g.lineWidth = 1;
+      g.strokeStyle = 'rgba(130,175,225,0.11)'; g.lineWidth = 1;
       for (let x = 20; x < 400; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 300); g.stroke(); }
       for (let y = 20; y < 300; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(400, y); g.stroke(); }
-      // Lake water
+      // Forest & Lake contours (spoiler-free!)
+      g.fillStyle = 'rgba(28, 66, 46, 0.35)';
+      g.beginPath(); g.ellipse(255, 165, 95, 72, 0.3, 0, Math.PI * 2); g.fill();
       g.fillStyle = 'rgba(42, 108, 152, 0.35)';
-      g.beginPath(); g.ellipse(330, 82, 95, 65, -0.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#7ec8e8'; g.font = 'italic 11px sans-serif'; g.fillText('ОЗЕРО', 315, 62);
-      // Roads connecting locations
-      g.strokeStyle = 'rgba(240,177,75,0.55)'; g.lineWidth = 3; g.setLineDash([6, 5]);
-      g.beginPath(); g.moveTo(75, 225); g.lineTo(190, 175); g.lineTo(270, 125); g.lineTo(318, 92); g.stroke();
-      g.setLineDash([]);
+      g.beginPath(); g.ellipse(336, 78, 92, 62, -0.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#7ec8e8'; g.font = 'italic 11px sans-serif'; g.textAlign = 'center'; g.fillText('ОЗЕРО', 332, 68);
 
+      // Progressive roads & markers (zero spoilers!)
       const pts = [
-        { x: 75,  y: 225, name: 'Школа №4', active: pState.act === 'school', done: pState.egorTalked },
-        { x: 190, y: 175, name: 'Дом у озера', active: pState.act === 'home', done: pState.act === 'school' },
-        { x: 270, y: 125, name: 'Сторожка (Глава II)', active: false, done: false },
-        { x: 318, y: 92,  name: 'Причал-4', active: pState.noteRead, done: false }
+        { x: 185, y: 175, name: 'Дом у озера', active: pState.act === 'home', done: pState.act === 'school' }
       ];
+      if (pState.act === 'school') {
+        g.strokeStyle = 'rgba(240,177,75,0.55)'; g.lineWidth = 3; g.setLineDash([6, 5]);
+        g.beginPath(); g.moveTo(82, 224); g.lineTo(185, 175); g.stroke(); g.setLineDash([]);
+        pts.push({ x: 82, y: 224, name: 'Школа №4', active: true, done: false });
+      }
+      if (pState.noteRead) {
+        g.strokeStyle = 'rgba(88,199,235,0.55)'; g.lineWidth = 2.5; g.setLineDash([5, 5]);
+        g.beginPath(); g.moveTo(185, 175); g.lineTo(314, 96); g.stroke(); g.setLineDash([]);
+        pts.push({ x: 314, y: 96, name: '? Старый причал', active: true, done: false });
+      }
       pts.forEach(pt => {
         g.beginPath(); g.arc(pt.x, pt.y, pt.active ? 9 : 6, 0, Math.PI * 2);
         g.fillStyle = pt.active ? '#f0b14b' : (pt.done ? '#2ec4b6' : '#566a88');
         g.fill();
         g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
         g.fillStyle = pt.active ? '#ffe2a8' : '#c8d6ea';
-        g.font = 'bold 11px sans-serif'; g.textAlign = 'center';
+        g.font = 'bold 11.5px sans-serif'; g.textAlign = 'center';
         g.fillText(pt.name, pt.x, pt.y + 22);
       });
       const info = document.createElement('div');
       info.style.cssText = 'font-size:11.5px;color:var(--muted);text-align:center;line-height:1.4';
-      info.textContent = pState.act === 'home' ? 'Вы сейчас дома. Впереди — Школа №4.' : 'Вы в Школе №4. На карте отмечен старый Причал-4 у озера.';
+      info.textContent = 'Новые места отмечаются на карте по мере развития событий.';
       body.appendChild(info);
     });
   }
@@ -1138,78 +1382,125 @@
     const zoom = 1.0 + norm * 0.045;
     g.translate(W * 0.5, H * 0.38); g.scale(zoom, zoom); g.translate(-W * 0.5, -H * 0.38);
 
+    const drawPortraitChar = (x, y, s, opts) => {
+      g.save(); g.translate(x, y); g.scale(s, s);
+      // Back hair (for girls)
+      if (opts.longHair) {
+        g.fillStyle = opts.hair;
+        g.beginPath(); g.ellipse(0, 12, 34, 48, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.roundRect(-34, 6, 68, 72, 22); g.fill();
+      }
+      // Shoulders & clothing
+      g.fillStyle = opts.coat;
+      g.beginPath(); g.moveTo(-48, 95); g.quadraticCurveTo(-42, 42, -14, 36);
+      g.lineTo(14, 36); g.quadraticCurveTo(42, 42, 48, 95); g.closePath(); g.fill();
+      if (opts.collar) {
+        g.fillStyle = '#f2ede2';
+        g.beginPath(); g.moveTo(-16, 36); g.lineTo(0, 56); g.lineTo(16, 36); g.closePath(); g.fill();
+      }
+      if (opts.scarf) {
+        g.fillStyle = opts.scarf;
+        g.beginPath(); g.roundRect(-22, 30, 44, 15, 7); g.fill();
+      }
+      // Neck & Face
+      g.fillStyle = opts.skinShadow || '#d6a489'; g.beginPath(); g.roundRect(-9, 18, 18, 24, 6); g.fill();
+      g.fillStyle = opts.skin || '#f2ccb4';
+      g.beginPath(); g.ellipse(0, 0, 26, 32, 0, 0, Math.PI * 2); g.fill();
+      // Eyes
+      const lookX = opts.lookX || 0;
+      [-10, 10].forEach(ex => {
+        g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ex, -2, 6, 4.2, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = opts.eyeCol || '#2a453c'; g.beginPath(); g.arc(ex + lookX, -2, 3.1, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + lookX - 1.1, -3.2, 1.1, 0, Math.PI * 2); g.fill();
+      });
+      // Eyebrows
+      g.strokeStyle = opts.hair; g.lineWidth = 2.4; g.lineCap = 'round';
+      const browTilt = opts.jealous ? 3 : 0;
+      g.beginPath(); g.moveTo(-16, -10 - browTilt); g.quadraticCurveTo(-10, -13, -4, -10 + browTilt); g.stroke();
+      g.beginPath(); g.moveTo(16, -10 - browTilt); g.quadraticCurveTo(10, -13, 4, -10 + browTilt); g.stroke();
+      // Mouth
+      g.strokeStyle = opts.lip || '#a35256'; g.lineWidth = 2.2;
+      g.beginPath();
+      if (opts.jealous) { g.moveTo(-7, 15); g.quadraticCurveTo(0, 12, 7, 15); }
+      else { g.moveTo(-8, 13); g.quadraticCurveTo(0, 19, 8, 13); }
+      g.stroke();
+      // Front hair / bangs
+      g.fillStyle = opts.hair;
+      g.beginPath();
+      g.arc(0, -6, 28, Math.PI, 0);
+      g.quadraticCurveTo(14, -20, 0, -12);
+      g.quadraticCurveTo(-14, -22, -28, -6);
+      g.closePath(); g.fill();
+      g.restore();
+    };
+
     if (sc.art === 'breakfast') {
       const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#2a1e24'); bg.addColorStop(0.55, '#6b422a'); bg.addColorStop(1, '#1a1114');
+      bg.addColorStop(0, '#2a1f26'); bg.addColorStop(0.55, '#593c2b'); bg.addColorStop(1, '#1a1216');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      // Morning kitchen window & steaming tea cups
-      g.fillStyle = '#ffe1a6'; g.fillRect(W * 0.16, H * 0.14, W * 0.28, H * 0.38);
-      g.strokeStyle = '#291a16'; g.lineWidth = 5; g.strokeRect(W * 0.16, H * 0.14, W * 0.28, H * 0.38);
-      // Andrey silhouette on right, Alice on left
-      const s = Math.min(W, H) * 0.0022;
-      g.fillStyle = '#181116';
-      g.beginPath(); g.arc(W * 0.65, H * 0.34, 28 * s, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.roundRect(W * 0.65 - 46 * s, H * 0.34 + 30 * s, 92 * s, 110 * s, 26); g.fill();
-      // Rising tea steam
-      g.strokeStyle = 'rgba(255,240,210,0.42)'; g.lineWidth = 2.5;
-      for (let k = 0; k < 3; k++) {
-        g.beginPath();
-        const sx = W * 0.52 + k * 14, sy = H * 0.52;
-        g.moveTo(sx, sy); g.quadraticCurveTo(sx + Math.sin(sec * 2 + k) * 10, sy - 26, sx - Math.sin(sec * 2 + k) * 8, sy - 54);
-        g.stroke();
-      }
+      // Morning sunlit kitchen window with mullions & curtains
+      const wx = W * 0.14, wy = H * 0.11, ww = W * 0.30, wh = H * 0.40;
+      const wg = g.createLinearGradient(wx, wy, wx, wy + wh);
+      wg.addColorStop(0, '#ffcf80'); wg.addColorStop(1, '#fff0c4');
+      g.fillStyle = wg; g.fillRect(wx, wy, ww, wh);
+      g.strokeStyle = '#3b2618'; g.lineWidth = 5; g.strokeRect(wx, wy, ww, wh);
+      g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh);
+      g.moveTo(wx, wy + wh * 0.52); g.lineTo(wx + ww, wy + wh * 0.52); g.stroke();
+      // Diagonal sunbeam
+      const beam = g.createLinearGradient(wx, wy, W * 0.72, H * 0.75);
+      beam.addColorStop(0, 'rgba(255, 224, 150, 0.24)'); beam.addColorStop(1, 'rgba(255, 224, 150, 0)');
+      g.fillStyle = beam; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy); g.lineTo(W * 0.78, H * 0.72); g.lineTo(W * 0.22, H * 0.72); g.closePath(); g.fill();
+
+      const s = Math.min(W, H) * 0.0024;
+      // Alice on left, Andrey on right across cozy breakfast table
+      drawPortraitChar(W * 0.34, H * 0.36, s, { longHair: true, hair: '#4e2e1c', coat: '#243552', collar: true, eyeCol: '#3f7d67', lookX: 1.8 });
+      drawPortraitChar(W * 0.66, H * 0.33, s * 1.12, { longHair: false, hair: '#2a2628', coat: '#3c4959', eyeCol: '#3b4e66', skin: '#e6bda3', lookX: -1.8 });
+      // Wooden kitchen table & two steaming tea mugs
+      g.fillStyle = '#472c1b'; g.fillRect(W * 0.16, H * 0.56, W * 0.68, H * 0.10);
+      [W * 0.44, W * 0.56].forEach((mx, ki) => {
+        g.fillStyle = ki === 0 ? '#e8dfd0' : '#4a6b82';
+        g.beginPath(); g.roundRect(mx - 12, H * 0.51, 24, 22, 4); g.fill();
+        g.strokeStyle = 'rgba(255,245,220,0.45)'; g.lineWidth = 2;
+        g.beginPath(); g.moveTo(mx, H * 0.50); g.quadraticCurveTo(mx + Math.sin(sec * 2.5 + ki) * 7, H * 0.46, mx - Math.sin(sec * 2.5 + ki) * 5, H * 0.42); g.stroke();
+      });
     } else if (sc.art === 'egor_window') {
-      // Golden sunset window + Alice & Egor smiling shyly
       const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#24182a'); bg.addColorStop(0.5, '#7a442d'); bg.addColorStop(1, '#18101a');
+      bg.addColorStop(0, '#261a2e'); bg.addColorStop(0.55, '#6e3d2b'); bg.addColorStop(1, '#19111c');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      const wx = W * 0.28, wy = H * 0.12, ww = W * 0.44, wh = H * 0.48;
+      const wx = W * 0.24, wy = H * 0.10, ww = W * 0.52, wh = H * 0.48;
       const sun = g.createLinearGradient(wx, wy, wx, wy + wh);
-      sun.addColorStop(0, '#ff8e4d'); sun.addColorStop(0.55, '#ffc270'); sun.addColorStop(1, '#ffebb8');
+      sun.addColorStop(0, '#ff8e4d'); sun.addColorStop(0.52, '#ffc370'); sun.addColorStop(1, '#ffedc2');
       g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
-      // Warm dust motes
-      for (let i = 0; i < 24; i++) {
+      g.strokeStyle = '#33201c'; g.lineWidth = 6; g.strokeRect(wx, wy, ww, wh);
+      g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh);
+      g.moveTo(wx, wy + wh * 0.5); g.lineTo(wx + ww, wy + wh * 0.5); g.stroke();
+      // Floating golden dust motes
+      for (let i = 0; i < 26; i++) {
         const mx = (i * 89 + sec * 18) % W, my = (i * 47 + Math.sin(sec + i) * 14 + H) % H;
-        g.fillStyle = `rgba(255,232,170,${0.25 + Math.sin(sec * 2 + i) * 0.15})`;
+        g.fillStyle = `rgba(255,235,175,${0.28 + Math.sin(sec * 2 + i) * 0.16})`;
         g.beginPath(); g.arc(mx, my, 1.8 + (i % 2), 0, Math.PI * 2); g.fill();
       }
-      // Two silhouettes facing each other warmly
-      const s = Math.min(W, H) * 0.0022;
-      g.fillStyle = '#140f1a';
-      // Alice (left)
-      g.beginPath(); g.arc(W * 0.42, H * 0.38, 24 * s, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.roundRect(W * 0.42 - 34 * s, H * 0.38 + 26 * s, 68 * s, 96 * s, 20); g.fill();
-      // Egor (right, slightly taller)
-      g.beginPath(); g.arc(W * 0.58, H * 0.35, 26 * s, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.roundRect(W * 0.58 - 38 * s, H * 0.35 + 28 * s, 76 * s, 106 * s, 22); g.fill();
-      // Warm rim light on both faces
-      g.strokeStyle = 'rgba(255, 218, 145, 0.72)'; g.lineWidth = 2.4;
-      g.beginPath(); g.arc(W * 0.42, H * 0.38, 24 * s, -0.7, 0.8); g.stroke();
-      g.beginPath(); g.arc(W * 0.58, H * 0.35, 26 * s, Math.PI - 0.8, Math.PI + 0.7); g.stroke();
+      const s = Math.min(W, H) * 0.0026;
+      // Alice (left, smiling warmly) & Egor (right, looking at her shyly)
+      drawPortraitChar(W * 0.40, H * 0.37, s, { longHair: true, hair: '#4e2e1c', coat: '#243552', collar: true, eyeCol: '#3f7d67', lookX: 2.0 });
+      drawPortraitChar(W * 0.60, H * 0.34, s * 1.08, { longHair: false, hair: '#3b2a1e', coat: '#2e4560', eyeCol: '#38526e', skin: '#ecc4aa', lookX: -2.0 });
     } else if (sc.art === 'katya_jealous') {
-      // Cold shadows at the dark end of corridor — Katya watching hurt & jealous
       const bg = g.createLinearGradient(0, 0, W, 0);
-      bg.addColorStop(0, '#070b14'); bg.addColorStop(0.55, '#131d30'); bg.addColorStop(1, '#362220');
+      bg.addColorStop(0, '#070b14'); bg.addColorStop(0.55, '#131d30'); bg.addColorStop(1, '#3b2420');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      // Distant warm glow of window on far right
-      const rg = g.createRadialGradient(W * 0.88, H * 0.34, 10, W * 0.88, H * 0.34, W * 0.25);
+      const rg = g.createRadialGradient(W * 0.88, H * 0.34, 10, W * 0.88, H * 0.34, W * 0.28);
       rg.addColorStop(0, 'rgba(255, 178, 95, 0.45)'); rg.addColorStop(1, 'rgba(255, 178, 95, 0)');
       g.fillStyle = rg; g.fillRect(0, 0, W, H);
-      // Katya close silhouette in left foreground shadow + pale intense eyes
-      const s = Math.min(W, H) * 0.0028;
-      const kx = W * 0.36 - norm * 16, ky = H * 0.36;
-      g.fillStyle = '#070a12';
-      g.beginPath(); g.arc(kx, ky, 34 * s, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.roundRect(kx - 52 * s, ky + 34 * s, 104 * s, 125 * s, 28); g.fill();
-      // Crimson scarf hint & cold jealous glint in eyes
-      g.fillStyle = '#8f3740'; g.beginPath(); g.roundRect(kx - 30 * s, ky + 32 * s, 60 * s, 14 * s, 6); g.fill();
-      g.fillStyle = 'rgba(220, 240, 255, 0.85)';
-      g.beginPath(); g.arc(kx + 10 * s, ky - 2 * s, 3.2 * s, 0, Math.PI * 2); g.fill();
+      const s = Math.min(W, H) * 0.0030;
+      // Detailed jealous Katya in left shadow looking sideways toward the sunset
+      drawPortraitChar(W * 0.38 - norm * 14, H * 0.37, s, {
+        longHair: true, hair: '#151926', coat: '#3a4661', scarf: '#8f3740',
+        eyeCol: '#2e524e', skin: '#dfb8a0', lookX: 2.4, jealous: true
+      });
     } else if (sc.art === 'fake_note_write') {
-      // Close-up of a hand writing the prank note on squared notebook paper
       g.fillStyle = '#0b101c'; g.fillRect(0, 0, W, H);
-      const pw = Math.min(W * 0.62, 340), ph = Math.min(H * 0.42, 180);
-      const px = (W - pw) * 0.5, py = H * 0.16;
+      const pw = Math.min(W * 0.64, 350), ph = Math.min(H * 0.42, 184);
+      const px = (W - pw) * 0.5, py = H * 0.15;
       g.fillStyle = '#ebe3d0'; g.beginPath(); g.roundRect(px, py, pw, ph, 6); g.fill();
       g.strokeStyle = 'rgba(90,120,165,0.22)'; g.lineWidth = 1;
       for (let x = px + 18; x < px + pw; x += 18) { g.beginPath(); g.moveTo(x, py); g.lineTo(x, py + ph); g.stroke(); }
@@ -1217,10 +1508,12 @@
       g.fillStyle = '#1e2738'; g.font = `italic bold ${Math.max(13, Math.round(ph * 0.11))}px Georgia, serif`;
       g.fillText('Жду в 18:00 на старом', px + 22, py + ph * 0.42);
       g.fillText('Причале-4. Никому не говори.', px + 22, py + ph * 0.68);
+      // Blue pen tip drawing the final period
+      g.strokeStyle = '#255294'; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px + pw - 42, py + ph * 0.68); g.lineTo(px + pw + 24, py + ph * 0.32); g.stroke();
     } else if (sc.art === 'storm_bridge') {
-      // Transition to Chapter I: dark storm & 21:14 glowing clock
       g.fillStyle = '#03060c'; g.fillRect(0, 0, W, H);
-      g.strokeStyle = 'rgba(135, 195, 245, 0.32)'; g.lineWidth = 1.5;
+      g.strokeStyle = 'rgba(135, 195, 245, 0.34)'; g.lineWidth = 1.5;
       for (let i = 0; i < 85; i++) {
         const rx = ((i * 73 + sec * 200) % (W + 100)) - 50;
         const ry = ((i * 41 + sec * 560) % (H + 100)) - 50;
@@ -1228,11 +1521,10 @@
       }
       g.textAlign = 'center';
       g.fillStyle = '#e8f1fc'; g.font = `900 ${Math.round(Math.min(W, H) * 0.13)}px monospace`;
-      g.fillText('21:14', W * 0.5, H * 0.36);
-      g.fillStyle = '#ff6b78'; g.font = `800 ${Math.round(Math.min(W, H) * 0.045)}px sans-serif`;
-      g.fillText('💬 «Задержусь у Кати, не волнуйся.»', W * 0.5, H * 0.48);
+      g.fillText('21:14', W * 0.5, H * 0.34);
+      g.fillStyle = '#ff6b78'; g.font = `800 ${Math.round(Math.min(W, H) * 0.044)}px sans-serif`;
+      g.fillText('💬 «Задержусь у Кати, не волнуйся.»', W * 0.5, H * 0.46);
     }
-
     g.restore();
     const alpha = Math.min(fadeIn, fadeOut);
     if (alpha < 1) { g.fillStyle = `rgba(3,5,10,${1 - alpha})`; g.fillRect(0, 0, W, H); }
@@ -1317,8 +1609,14 @@
         text: 'Обычная ревнивая шутка обернулась кошмаром. В 21:14 на телефон Андрея пришло сухое СМС с точкой в конце — и он бросился к дому под проливным дождём...'
       }
     ], () => {
-      // Seamless transition directly into Chapter I!
-      window.location.href = 'index.html?from=prologue';
+      // Seamless cinematic Chapter I card transition (sets localStorage flag + URL param so main menu NEVER flashes!)
+      try { localStorage.setItem('svt_pending_ch1', '1'); } catch (_) {}
+      const fade = document.getElementById('sceneFade');
+      document.getElementById('fadeTime').textContent = '21:30 • ГЛАВА I';
+      document.getElementById('fadeTitle').textContent = 'КОМНАТА БЕЗ ОТРАЖЕНИЯ';
+      document.getElementById('fadeSub').textContent = 'Переход в ночной двор...';
+      fade.classList.remove('hidden');
+      setTimeout(() => { window.location.replace('index.html?from=prologue'); }, 950);
     });
   }
 
@@ -1392,7 +1690,7 @@
         <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px">След в тишине • Создано <strong style="color:var(--amber)">Layner63</strong></div>
       `;
       body.querySelector('#mCont').onclick = () => { audio.sfx('click'); closeModal(); };
-      body.querySelector('#mSkipCh1').onclick = () => { audio.sfx('click'); window.location.href = 'index.html?from=prologue'; };
+      body.querySelector('#mSkipCh1').onclick = () => { audio.sfx('click'); try { localStorage.setItem('svt_pending_ch1', '1'); } catch (_) {} window.location.replace('index.html?from=prologue'); };
       body.querySelector('#mMainMenu').onclick = () => { audio.sfx('click'); window.location.href = 'index.html'; };
     });
   };
@@ -1433,6 +1731,11 @@
 
     braceletMesh.rotation.z = sec * 1.4;
     egorNpc.position.y = Math.sin(sec * 2.1) * 0.012;
+    if (locker14DoorPivot) {
+      const targetA = (pState.lockerOpen && !pState.egorTalked) ? -1.45 : 0;
+      locker14OpenAngle += (targetA - locker14OpenAngle) * (1 - Math.exp(-7 * dt));
+      locker14DoorPivot.rotation.y = locker14OpenAngle;
+    }
 
     if (cut.active) {
       const sc = cut.scenes[cut.idx];

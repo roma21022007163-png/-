@@ -711,6 +711,31 @@
 <script src="libs/GLTFLoader.js"></script>
 </head>
 <body class="title-mode">
+<script>
+  try {
+    if (location.search.indexOf('from=prologue') !== -1 || localStorage.getItem('svt_pending_ch1') === '1') {
+      document.body.classList.remove('title-mode');
+      document.body.classList.add('from-prologue');
+    }
+  } catch (_) {}
+</script>
+<style>
+  body.from-prologue #titleScreen { display: none !important; }
+  #chCurtain {
+    position: fixed; inset: 0; z-index: 98;
+    background: #04070d;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    gap: 8px; text-align: center; padding: 20px;
+    opacity: 1; transition: opacity 0.85s ease;
+  }
+  #chCurtain.show { display: flex; }
+  #chCurtain.fade { opacity: 0; pointer-events: none; }
+</style>
+<div id="chCurtain">
+  <div style="font-family:monospace;font-size:13px;font-weight:900;color:#4cc9f0;letter-spacing:2px">21:30 • ГЛАВА I</div>
+  <div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2.5px;color:#fff">КОМНАТА БЕЗ ОТРАЖЕНИЯ</div>
+  <div style="font-size:12px;color:#8ea1bd">Ночной ливень у дома...</div>
+</div>
 <div id="app">
   <canvas id="glCanvas"></canvas>
   <div id="vignette"></div>
@@ -3871,8 +3896,15 @@
   }
   bootAudioNow();
   try {
-    if (new URLSearchParams(window.location.search).get('from') === 'prologue') {
+    const fromPrologue = new URLSearchParams(window.location.search).get('from') === 'prologue' || localStorage.getItem('svt_pending_ch1') === '1';
+    if (fromPrologue) {
+      localStorage.removeItem('svt_pending_ch1');
+      const cur = document.getElementById('chCurtain');
+      if (cur) cur.classList.add('show');
       beginGame(true);
+      document.body.classList.remove('from-prologue');
+      setTimeout(() => { if (cur) cur.classList.add('fade'); }, 750);
+      setTimeout(() => { if (cur) cur.classList.remove('show', 'fade'); }, 1650);
     }
   } catch (_) {}
   window.addEventListener('load', bootAudioNow, { once: true });
