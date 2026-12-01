@@ -541,6 +541,63 @@
   }
   .intro-next-btn:active { transform: scale(0.95); }
 
+
+  /* Intuition & Deduction Ready Animations */
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 8px rgba(232, 168, 56, 0.35); border-color: rgba(232, 168, 56, 0.75); }
+    50% { box-shadow: 0 0 18px rgba(76, 201, 240, 0.75); border-color: var(--cyan); }
+  }
+  .dock-btn.deduce-ready {
+    animation: pulseGlow 1.5s ease-in-out infinite;
+    background: linear-gradient(135deg, rgba(232,168,56,0.24), rgba(76,201,240,0.22));
+    color: #fff;
+  }
+  .icon-btn.intuition-on {
+    border-color: var(--cyan); color: #fff;
+    background: rgba(76, 201, 240, 0.34);
+    box-shadow: 0 0 16px rgba(76, 201, 240, 0.75);
+  }
+  #intuitionVignette {
+    position: fixed; inset: 0; z-index: 11; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(76,201,240,0) 46%, rgba(40,170,225,0.28) 100%);
+    opacity: 0; transition: opacity 0.35s ease;
+  }
+  #intuitionVignette.show { opacity: 1; }
+
+  /* Polaroid Photo Inspector Modal */
+  .polaroid-card {
+    background: #ece7db; color: #1d2129; border-radius: 6px;
+    padding: 12px 12px 18px; box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    max-width: 340px; margin: 0 auto; width: 100%;
+  }
+  .polaroid-card canvas {
+    width: 100%; aspect-ratio: 1/1; border-radius: 3px; display: block;
+    background: #0d1a2a;
+  }
+  .polaroid-caption {
+    font-family: Georgia, serif; font-style: italic; font-size: 13.5px;
+    font-weight: 700; color: #242a35; text-align: center;
+  }
+  .polaroid-back {
+    background: #dfd8c8; color: #232830; border-radius: 6px;
+    padding: 22px 18px; min-height: 250px; width: 100%; max-width: 340px; margin: 0 auto;
+    display: flex; flex-direction: column; justify-content: center; gap: 12px;
+    font-family: Georgia, serif; box-shadow: 0 14px 36px rgba(0,0,0,0.75);
+    border: 1px dashed rgba(60, 50, 40, 0.35);
+  }
+  .clue-inspect-btn {
+    margin-top: 6px; padding: 5px 10px; border-radius: 7px;
+    border: 1px solid rgba(76, 201, 240, 0.5); background: rgba(76, 201, 240, 0.14);
+    color: #b8eeff; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .pin-hint-box {
+    background: rgba(232, 168, 56, 0.12); border: 1px solid rgba(232, 168, 56, 0.42);
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.42;
+    color: #ffe3ad; text-align: center; display: none;
+  }
+  .pin-hint-box.show { display: block; }
+
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -549,6 +606,7 @@
 <div id="app">
   <canvas id="glCanvas"></canvas>
   <div id="vignette"></div>
+  <div id="intuitionVignette"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
   <div id="saveBadge">💾 СОХРАНЕНО</div>
@@ -615,6 +673,7 @@
       <div class="clock-pill" id="clockPill">21:30</div>
     </div>
     <div class="hud-right">
+      <button class="icon-btn" id="btnIntuition" title="Интуиция детектива (подсветка улик)">👁️</button>
       <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
       <button class="icon-btn active" id="btnSaveQuick" title="Сохранить игру">💾</button>
       <button class="icon-btn active" id="btnMusic" title="Музыка и дождь">🎵</button>
@@ -843,6 +902,15 @@
       else if (kind === 'objection') { tone(110, 42, 0.52, 'sawtooth', 0.2); tone(440, 220, 0.38, 'square', 0.08); this.vibrate(90); }
       else if (kind === 'bell') { tone(220, 218, 2.0, 'sine', 0.13); tone(441, 438, 1.6, 'triangle', 0.05); }
       else if (kind === 'wipe') tone(1200, 700, 0.05, 'sine', 0.025);
+      else if (kind === 'flash_click') { tone(1400, 820, 0.035, 'square', 0.055); }
+      else if (kind === 'spark') {
+        tone(950, 180, 0.09, 'sawtooth', 0.09);
+        setTimeout(() => tone(1320, 240, 0.08, 'sawtooth', 0.07), 90);
+        this.vibrate(45);
+      } else if (kind === 'intuition') {
+        tone(220, 440, 0.55, 'sine', 0.075);
+        setTimeout(() => tone(523.25, 659.25, 0.75, 'triangle', 0.05), 110);
+      }
       else if (kind === 'intro_warm') {
         // Warm nostalgic evening piano chord (Fmaj7)
         [349.23, 440.0, 523.25, 659.25].forEach((f, idx) => {
@@ -994,7 +1062,7 @@
     drawers: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     drawerTarget: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     doorAngle: 0, doorTarget: 0,
-    solved: { diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, interrogationDone: false },
+    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false },
     interrogationIdx: 0, trust: 3, finalChoice: null
   };
 
@@ -1064,18 +1132,28 @@
     document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
 
+  let windowShadowTimer = 0;
+  let lampAnomalyTimer = 0;
+
   function checkKatyaTrigger() {
     const ready = state.solved.phoneUnlocked && state.clues.includes('mirror_mark') && state.clues.includes('katya_chat');
     if (ready && !state.solved.katyaArrived) {
       state.solved.katyaArrived = true;
       saveState();
+      // Dramatic arrival sequence: shadow crosses rainy window -> desk lamp flickers -> 3 loud knocks!
       setTimeout(() => {
-        audio.sfx('knock'); audio.vibrate(140);
+        windowShadowTimer = 2.6;
+        lampAnomalyTimer = 2.4;
+        audio.sfx('mystic');
+        flashScreen('rgba(76,201,240,0.16)');
+      }, 350);
+      setTimeout(() => {
+        audio.sfx('knock'); audio.vibrate(150);
         flashScreen('rgba(232,168,56,0.22)');
-        setDialogue('АВТОР', 'Тревожный стук во входную дверь! Выйди на крыльцо — под фонарём в дожде стоит Катя.', 'narrator');
-        showToast('🚪 Стук в дверь! Подойди к крыльцу — пришла Катя.');
+        setDialogue('АВТОР', 'За окном мелькнула тень, лампа мигнула — и раздался тревожный стук в дверь! Выйди на крыльцо.', 'narrator');
+        showToast('🚪 Тень за окном и стук в дверь! Выйди на крыльцо.');
         updateHUD();
-      }, 650);
+      }, 1150);
     }
   }
 
@@ -1463,7 +1541,68 @@
       g.beginPath(); g.arc(46, 50, 14, 0, Math.PI * 2); g.fill();
       g.beginPath(); g.arc(80, 68, 18, 0, Math.PI * 2); g.fill();
     }),
-    katyaFace: makeTex(512, (g, s) => {
+    clock2114: makeTex(256, (g, s) => {
+      g.fillStyle = '#1b2230'; g.fillRect(0, 0, s, s);
+      // Brass outer rim + ivory dial
+      g.beginPath(); g.arc(s/2, s/2, 118, 0, Math.PI * 2); g.fillStyle = '#cfa24e'; g.fill();
+      g.beginPath(); g.arc(s/2, s/2, 106, 0, Math.PI * 2); g.fillStyle = '#eae3d2'; g.fill();
+      // Hour ticks
+      g.strokeStyle = '#1c222e';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        g.lineWidth = i % 3 === 0 ? 5 : 2.5;
+        g.beginPath();
+        g.moveTo(s/2 + Math.cos(a) * 82, s/2 + Math.sin(a) * 82);
+        g.lineTo(s/2 + Math.cos(a) * 98, s/2 + Math.sin(a) * 98);
+        g.stroke();
+      }
+      // Subtle frost crack across dial
+      g.strokeStyle = 'rgba(76, 201, 240, 0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(64, 52); g.lineTo(132, 126); g.lineTo(188, 174); g.stroke();
+      // Frozen Hands at 21:14 (Hour ~9.23 -> angle ~187 deg, Minute 14 -> angle ~-6 deg)
+      const hAng = ((9 + 14 / 60) / 12) * Math.PI * 2 - Math.PI / 2;
+      const mAng = (14 / 60) * Math.PI * 2 - Math.PI / 2;
+      g.lineCap = 'round';
+      g.strokeStyle = '#141820'; g.lineWidth = 8;
+      g.beginPath(); g.moveTo(s/2, s/2); g.lineTo(s/2 + Math.cos(hAng) * 54, s/2 + Math.sin(hAng) * 54); g.stroke();
+      g.strokeStyle = '#252d3c'; g.lineWidth = 5;
+      g.beginPath(); g.moveTo(s/2, s/2); g.lineTo(s/2 + Math.cos(mAng) * 78, s/2 + Math.sin(mAng) * 78); g.stroke();
+      g.fillStyle = '#c43b46'; g.beginPath(); g.arc(s/2, s/2, 7, 0, Math.PI * 2); g.fill();
+    }),
+    roof: makeTex(256, (g, s) => {
+      g.fillStyle = '#171e29'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 22) {
+        const off = ((y / 22) % 2) * 20;
+        for (let x = -20; x < s; x += 40) {
+          g.fillStyle = ((x + y) % 3 === 0) ? '#202a38' : '#1b2330';
+          g.fillRect(x + off + 1, y + 1, 38, 20);
+          g.strokeStyle = 'rgba(8,10,16,0.75)'; g.lineWidth = 1.5;
+          g.strokeRect(x + off + 1, y + 1, 38, 20);
+        }
+      }
+    }, 5, 3),
+    windowRain: makeTex(256, (g, s) => {
+      g.fillStyle = 'rgba(72, 128, 178, 0.24)'; g.fillRect(0, 0, s, s);
+      // Raindrop streaks running vertically down glass
+      for (let i = 0; i < 65; i++) {
+        const x = Math.random() * s, y = Math.random() * s, len = 14 + Math.random() * 44;
+        const gr = g.createLinearGradient(x, y, x, y + len);
+        gr.addColorStop(0, 'rgba(180,225,255,0)'); gr.addColorStop(1, 'rgba(205,238,255,0.58)');
+        g.strokeStyle = gr; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + len); g.stroke();
+        g.fillStyle = 'rgba(220,245,255,0.68)';
+        g.beginPath(); g.arc(x, y + len, 2.0, 0, Math.PI * 2); g.fill();
+      }
+    }, 2, 2),
+    curtain: makeTex(128, (g, s) => {
+      g.fillStyle = '#26344a'; g.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 16) {
+        const gr = g.createLinearGradient(x, 0, x + 16, 0);
+        gr.addColorStop(0, 'rgba(10,14,22,0.45)'); gr.addColorStop(0.5, 'rgba(130,165,210,0.12)'); gr.addColorStop(1, 'rgba(10,14,22,0.45)');
+        g.fillStyle = gr; g.fillRect(x, 0, 16, s);
+      }
+    }),
+        katyaFace: makeTex(512, (g, s) => {
       // Three.js SphereGeometry maps u=0.25 to +Z (front face when rotation.y = 0 -> rotate sphere by -Math.PI/2 so u=0.5 faces +Z!)
       const hGrad = g.createLinearGradient(0, 0, 0, s);
       hGrad.addColorStop(0, '#12151f'); hGrad.addColorStop(0.5, '#1c2030'); hGrad.addColorStop(1, '#0e111a');
@@ -1564,7 +1703,10 @@
     diary: new THREE.MeshStandardMaterial({ map: TEX.diary, roughness: 0.65, emissive: new THREE.Color(0x281205), emissiveIntensity: 0.3 }),
     photo: new THREE.MeshStandardMaterial({ map: TEX.photo, roughness: 0.35, emissive: new THREE.Color(0x161614), emissiveIntensity: 0.25 }),
     phone: new THREE.MeshStandardMaterial({ map: TEX.phone, roughness: 0.22, metalness: 0.35, emissive: new THREE.Color(0x186688), emissiveIntensity: 0.65 }),
-    glass: new THREE.MeshStandardMaterial({ color: 0x7cb8e8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.22 })
+    glass: new THREE.MeshStandardMaterial({ map: TEX.windowRain, color: 0x9cd2ff, roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.44 }),
+    roof: new THREE.MeshStandardMaterial({ map: TEX.roof, roughness: 0.85, metalness: 0.12 }),
+    curtain: new THREE.MeshStandardMaterial({ map: TEX.curtain, roughness: 0.92 }),
+    clock2114: new THREE.MeshStandardMaterial({ map: TEX.clock2114, roughness: 0.42 })
   };
 
   // --- LIGHTING ---
@@ -1593,15 +1735,42 @@
   mirrorLight.position.set(4.28, 1.62, -2.10);
   scene.add(mirrorLight);
 
-  // Camera-mounted Flashlight SpotLight (with real shadows on High graphics!)
+  // Camera-mounted Flashlight SpotLight + 3D Handheld Torch + Volumetric Beam Cone!
   const flashLight = new THREE.SpotLight(0xfff0d4, 2.5, 16.5, Math.PI / 5.4, 0.55, 1.35);
-  flashLight.position.set(0.12, -0.08, 0.0);
+  flashLight.position.set(0.18, -0.16, -0.15);
   flashLight.target.position.set(0, -0.05, -5.0);
   flashLight.castShadow = true;
   flashLight.shadow.mapSize.set(512, 512);
   flashLight.shadow.bias = -0.0006;
   camera.add(flashLight);
   camera.add(flashLight.target);
+
+  const flashRig = new THREE.Group();
+  flashRig.position.set(0.24, -0.22, -0.44);
+  flashRig.rotation.set(0.05, 0.14, -0.06);
+  const fBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e242e, roughness: 0.36, metalness: 0.78 });
+  const fRingMat = new THREE.MeshStandardMaterial({ color: 0xd9a848, roughness: 0.28, metalness: 0.85 });
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
+  // Cylindrical handle & wider head
+  const fHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.24, 14), fBodyMat);
+  fHandle.rotation.x = Math.PI / 2; flashRig.add(fHandle);
+  const fHead = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.023, 0.07, 16), fBodyMat);
+  fHead.rotation.x = Math.PI / 2; fHead.position.z = -0.14; flashRig.add(fHead);
+  const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.038, 0.038, 0.015, 16), fRingMat);
+  fBezel.rotation.x = Math.PI / 2; fBezel.position.z = -0.175; flashRig.add(fBezel);
+  const fLens = new THREE.Mesh(new THREE.CircleGeometry(0.032, 16), fLensMat);
+  fLens.position.z = -0.184; fLens.rotation.y = Math.PI; flashRig.add(fLens);
+  // Subtle Volumetric Light Cone (Additive)
+  const coneMat = new THREE.MeshBasicMaterial({
+    color: 0xffefc2, transparent: true, opacity: 0.065,
+    depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+  });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 18, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI / 2;
+  flashCone.position.z = -1.78;
+  flashRig.add(flashCone);
+  camera.add(flashRig);
+  let flashRecoil = 0;
 
   // Helper to add meshes cleanly
   function addBox(w, h, d, mat, x, y, z, parent = scene, shadow = true) {
@@ -1627,10 +1796,44 @@
   moonMesh.position.set(-9.5, 12.2, -18.0);
   scene.add(moonMesh);
 
-  // Fence
-  for (let x = -9.6; x <= 9.6; x += 2.4) addBox(0.14, 1.3, 0.14, MAT.wood, x, 0.65, 13.6);
-  addBox(19.6, 0.12, 0.08, MAT.wood, 0, 0.92, 13.6);
-  addBox(19.6, 0.12, 0.08, MAT.wood, 0, 0.45, 13.6);
+  // Wooden Yard Fence with Open Entrance Gate & Mailbox
+  for (let x = -9.6; x <= 9.6; x += 2.4) {
+    if (Math.abs(x) < 1.2) continue;
+    addBox(0.14, 1.3, 0.14, MAT.wood, x, 0.65, 13.6);
+  }
+  // Left & Right Fence Rails (leaving clean central gate opening)
+  addBox(8.6, 0.12, 0.08, MAT.wood, -5.5, 0.92, 13.6);
+  addBox(8.6, 0.12, 0.08, MAT.wood, -5.5, 0.45, 13.6);
+  addBox(8.6, 0.12, 0.08, MAT.wood,  5.5, 0.92, 13.6);
+  addBox(8.6, 0.12, 0.08, MAT.wood,  5.5, 0.45, 13.6);
+  // Gate Posts & Half-Open Wooden Gate Leaves
+  addBox(0.20, 1.55, 0.20, MAT.wood, -1.22, 0.78, 13.6);
+  addBox(0.20, 1.55, 0.20, MAT.wood,  1.22, 0.78, 13.6);
+  const gateL = addBox(1.12, 1.05, 0.07, MAT.wood, -1.52, 0.65, 12.95); gateL.rotation.y = 1.05;
+  const gateR = addBox(1.12, 1.05, 0.07, MAT.wood,  1.58, 0.65, 13.05); gateR.rotation.y = -0.85;
+  // Mailbox near gate
+  addBox(0.10, 1.15, 0.10, MAT.wood, 1.62, 0.58, 12.55);
+  addBox(0.26, 0.24, 0.42, new THREE.MeshStandardMaterial({ color: 0x2a3b52, roughness: 0.45, metalness: 0.5 }), 1.62, 1.22, 12.55);
+  // Organic Bushes & Wet Garden Stones lining path
+  const bushGeo = new THREE.DodecahedronGeometry(0.45, 1);
+  const rockGeo = new THREE.DodecahedronGeometry(0.18, 0);
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x2d3742, roughness: 0.35, metalness: 0.15 });
+  [[-1.65, 5.2, 1.0], [-1.95, 7.8, 1.25], [1.75, 6.2, 1.1], [2.05, 9.4, 1.3], [-2.1, 11.4, 1.05], [3.6, 4.1, 1.35], [-3.8, 3.8, 1.2]].forEach(([bx, bz, bs]) => {
+    const b = new THREE.Mesh(bushGeo, MAT.pine);
+    b.position.set(bx, 0.34 * bs, bz); b.scale.set(bs * 1.15, bs * 0.85, bs); b.castShadow = true; scene.add(b);
+  });
+  [[-1.18, 4.9], [1.16, 5.6], [-1.22, 7.1], [1.20, 8.3], [-1.15, 9.6], [1.22, 11.0]].forEach(([rx, rz], ri) => {
+    const rk = new THREE.Mesh(rockGeo, rockMat);
+    rk.position.set(rx, 0.09, rz); rk.scale.set(1.2, 0.65, 0.9 + (ri % 2) * 0.3); rk.rotation.y = ri * 1.1; scene.add(rk);
+  });
+  // Warm Light Spill on Wet Grass Outside Left Bedroom Window
+  const spillTex = makeTex(128, (g, s) => {
+    const gr = g.createRadialGradient(s * 0.82, s * 0.5, 6, s * 0.5, s * 0.5, s * 0.52);
+    gr.addColorStop(0, 'rgba(255, 185, 85, 0.42)'); gr.addColorStop(1, 'rgba(255, 165, 65, 0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const winSpill = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 3.2), new THREE.MeshBasicMaterial({ map: spillTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  winSpill.rotation.x = -Math.PI / 2; winSpill.position.set(-6.5, 0.025, -2.0); scene.add(winSpill);
 
   // Forest Pine Trees
   const treeMeshes = [];
@@ -1655,19 +1858,41 @@
     treeMeshes.push({ grp, phase: s[0] * 0.7 });
   });
 
-  // Porch & Lantern
+  // Porch, Wooden Railings & Lantern
   addBox(6.4, 0.16, 1.8, MAT.wood, 0, 0.08, 2.9, scene, false);
   addBox(2.2, 0.08, 0.45, MAT.wood, 0, 0.04, 3.95, scene, false);
   addBox(0.16, 2.9, 0.16, MAT.wood, -2.9, 1.55, 3.65);
-  addBox(0.16, 2.9, 0.16, MAT.wood, 2.9, 1.55, 3.65);
-  addBox(6.6, 0.18, 2.0, MAT.siding, 0, 3.05, 2.95);
+  addBox(0.16, 2.9, 0.16, MAT.wood,  2.9, 1.55, 3.65);
+  addBox(0.14, 2.9, 0.14, MAT.wood, -1.18, 1.55, 3.65);
+  addBox(0.14, 2.9, 0.14, MAT.wood,  1.18, 1.55, 3.65);
+  // Porch Front & Side Railings + Balusters
+  addBox(1.74, 0.08, 0.10, MAT.wood, -2.04, 0.98, 3.65);
+  addBox(1.74, 0.08, 0.10, MAT.wood,  2.04, 0.98, 3.65);
+  addBox(0.10, 0.08, 1.65, MAT.wood, -2.90, 0.98, 2.84);
+  addBox(0.10, 0.08, 1.65, MAT.wood,  2.90, 0.98, 2.84);
+  for (let bx = -2.65; bx <= -1.45; bx += 0.30) {
+    addBox(0.05, 0.80, 0.05, MAT.wood, bx, 0.56, 3.65, scene, false);
+    addBox(0.05, 0.80, 0.05, MAT.wood, -bx, 0.56, 3.65, scene, false);
+  }
+  const porchAwning = addBox(6.6, 0.14, 2.1, MAT.roof, 0, 3.06, 2.98);
+  porchAwning.rotation.x = 0.14;
   addBox(0.08, 0.12, 0.32, MAT.brass, 1.15, 2.55, 2.28);
   addBox(0.18, 0.24, 0.18, new THREE.MeshBasicMaterial({ color: 0xffc266 }), 1.15, 2.38, 2.40, scene, false);
 
-  // --- B. HOUSE & ALICE'S ROOM ---
+  // --- B. HOUSE & ALICE'S ROOM (with Pitched Gable Roof + Chimney!) ---
   addBox(9.8, 0.16, 7.4, MAT.floor, 0, 0.08, -1.7, scene, false);
   addBox(10.2, 0.14, 7.8, MAT.plaster, 0, 3.12, -1.7, scene, false);
-  addBox(10.8, 0.95, 8.2, MAT.siding, 0, 3.65, -1.7);
+  // Pitched Gable Roof Slopes
+  const roofL = addBox(6.5, 0.22, 8.6, MAT.roof, -2.85, 4.18, -1.7); roofL.rotation.z = 0.36;
+  const roofR = addBox(6.5, 0.22, 8.6, MAT.roof,  2.85, 4.18, -1.7); roofR.rotation.z = -0.36;
+  // Ridge beam + Front/Back Gable Pediments + Brick Chimney
+  addBox(0.32, 0.32, 8.65, MAT.woodDark, 0, 5.26, -1.7, scene, false);
+  const gableShape = new THREE.Shape();
+  gableShape.moveTo(-5.2, 0); gableShape.lineTo(5.2, 0); gableShape.lineTo(0, 2.05); gableShape.closePath();
+  const gableGeo = new THREE.ShapeGeometry(gableShape);
+  const gableF = new THREE.Mesh(gableGeo, MAT.siding); gableF.position.set(0, 3.18, 2.12); scene.add(gableF);
+  const gableB = new THREE.Mesh(gableGeo, MAT.siding); gableB.position.set(0, 3.18, -5.56); gableB.rotation.y = Math.PI; scene.add(gableB);
+  addBox(0.85, 1.9, 0.85, new THREE.MeshStandardMaterial({ color: 0x3b2826, roughness: 0.9 }), 2.8, 4.85, -3.4);
   // Back & Right walls
   addBox(9.8, 3.0, 0.12, MAT.wallpaper, 0, 1.62, -5.36, scene, false);
   addBox(10.2, 3.2, 0.14, MAT.siding, 0, 1.62, -5.50);
@@ -1806,7 +2031,7 @@
   radioAnchor.add(radioFallback);
   scene.add(radioAnchor);
 
-  // 5B) Interior Polish: Carpet, Baseboards, Pier-4 Painting, Bookshelf + Books
+  // 5B) Lived-in Teen Room: Carpet, Baseboards, Pier-4 Painting, Bookshelf, Chair, Curtains, Fairy Lights, Chandelier, Switch, Clock 21:14, Backpack!
   addBox(3.6, 0.014, 2.7, MAT.carpet, 0.2, 0.167, -1.65, scene, false);
   addBox(9.7, 0.12, 0.05, MAT.woodDark, 0, 0.22, -5.28, scene, false);
   addBox(0.05, 0.12, 7.3, MAT.woodDark, 4.78, 0.22, -1.7, scene, false);
@@ -1817,6 +2042,110 @@
   [0x9e2f38, 0x335c94, 0x387a57, 0xb88538, 0x6b3d7a, 0x406b80].forEach((col, bi) => {
     addBox(0.09, 0.24 + (bi % 3) * 0.03, 0.22, new THREE.MeshStandardMaterial({ color: col, roughness: 0.78 }), -3.82 + bi * 0.13, 1.86 + (bi % 2) * 0.02, -5.14);
   });
+
+  // Wooden Desk Chair angled slightly near Alice's desk
+  const chairGrp = new THREE.Group();
+  chairGrp.position.set(-3.55, 0.16, -3.48); chairGrp.rotation.y = 0.36;
+  addBox(0.46, 0.05, 0.44, MAT.wood, 0, 0.44, 0, chairGrp);
+  addBox(0.44, 0.48, 0.05, MAT.wood, 0, 0.70, 0.20, chairGrp);
+  [[-0.19,-0.18],[0.19,-0.18],[-0.19,0.18],[0.19,0.18]].forEach(([lx,lz]) => addBox(0.045, 0.44, 0.045, MAT.wood, lx, 0.22, lz, chairGrp));
+  scene.add(chairGrp);
+
+  // Window Fabric Curtains + Brass Rod
+  const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 2.9, 10), MAT.brass);
+  rod.rotation.x = Math.PI / 2; rod.position.set(-4.74, 2.46, -2.0); scene.add(rod);
+  addBox(0.14, 1.85, 0.44, MAT.curtain, -4.74, 1.54, -3.30);
+  addBox(0.14, 1.85, 0.44, MAT.curtain, -4.74, 1.54, -0.70);
+
+  // Warm Fairy Lights String above Alice's Bed
+  const fairyBulbs = [];
+  const bulbGeo = new THREE.SphereGeometry(0.024, 8, 8);
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd280 });
+  for (let fi = 0; fi < 11; fi++) {
+    const t = fi / 10;
+    const fz = -0.68 + t * 1.78;
+    const fy = 1.92 - Math.sin(t * Math.PI) * 0.24;
+    const bm = new THREE.Mesh(bulbGeo, bulbMat);
+    bm.position.set(-4.76, fy, fz); scene.add(bm);
+    fairyBulbs.push(bm);
+  }
+  const fairyLight = new THREE.PointLight(0xffbe66, 0.45, 4.2, 1.8);
+  fairyLight.position.set(-4.35, 1.72, 0.2); scene.add(fairyLight);
+
+  // Ceiling Chandelier (dead from storm outage, sparks when wall switch is clicked!)
+  const chandStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 8), MAT.brass);
+  chandStem.position.set(0, 2.86, -1.65); scene.add(chandStem);
+  const chandShade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.20, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x303846, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }));
+  chandShade.position.set(0, 2.58, -1.65); scene.add(chandShade);
+  const chandBulbMat = new THREE.MeshBasicMaterial({ color: 0x262a32 });
+  const chandBulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), chandBulbMat);
+  chandBulb.position.set(0, 2.52, -1.65); scene.add(chandBulb);
+  const sparkLight = new THREE.PointLight(0x9be2ff, 0, 9.0, 1.6);
+  sparkLight.position.set(0, 2.48, -1.65); scene.add(sparkLight);
+  let sparkTimer = 0;
+
+  // Interactive 1: Wall Light Switch right inside doorway
+  addBox(0.11, 0.14, 0.03, new THREE.MeshStandardMaterial({ color: 0xdce2ec, roughness: 0.45 }), 0.92, 1.32, 1.88, scene, false);
+  addBox(0.035, 0.055, 0.035, new THREE.MeshStandardMaterial({ color: 0x9aa6b8, roughness: 0.4 }), 0.92, 1.32, 1.86, scene, false);
+
+  // Interactive 2: Wall Clock Frozen at 21:14!
+  const wallClock = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.05, 22), MAT.clock2114);
+  wallClock.rotation.x = Math.PI / 2;
+  wallClock.rotation.y = Math.PI / 2;
+  wallClock.position.set(-1.35, 2.08, -5.27);
+  scene.add(wallClock);
+
+  // Interactive 3: Alice's School Backpack & Folded Jacket near the Bed
+  const packGrp = new THREE.Group();
+  packGrp.position.set(-2.55, 0.16, 1.32); packGrp.rotation.y = 0.48;
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x7a2b36, roughness: 0.82 });
+  const packAccent = new THREE.MeshStandardMaterial({ color: 0x2a2d36, roughness: 0.78 });
+  addBox(0.32, 0.42, 0.18, packMat, 0, 0.22, 0, packGrp);
+  addBox(0.26, 0.18, 0.07, packAccent, 0, 0.14, 0.11, packGrp);
+  addBox(0.10, 0.04, 0.04, MAT.brass, 0, 0.45, 0, packGrp);
+  // Folded teal jacket beside backpack
+  addBox(0.42, 0.09, 0.34, new THREE.MeshStandardMaterial({ color: 0x2d5866, roughness: 0.9 }), 0.36, 0.05, -0.08, packGrp);
+  scene.add(packGrp);
+
+  // Floating Warm Dust Motes inside Alice's Room
+  const DUST_COUNT = 85;
+  const dustArr = new Float32Array(DUST_COUNT * 3);
+  const dustPhases = new Float32Array(DUST_COUNT);
+  for (let i = 0; i < DUST_COUNT; i++) {
+    dustArr[i * 3] = (Math.random() - 0.5) * 8.4;
+    dustArr[i * 3 + 1] = 0.35 + Math.random() * 2.45;
+    dustArr[i * 3 + 2] = -4.9 + Math.random() * 6.4;
+    dustPhases[i] = Math.random() * Math.PI * 2;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
+  const dustPoints = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffdfaa, size: 0.032, transparent: true, opacity: 0.45, depthWrite: false }));
+  scene.add(dustPoints);
+
+  // Mysterious Window Shadow Silhouette (briefly crosses outside the rainy window when Katya arrives!)
+  const windowShadow = new THREE.Group();
+  const shMat = new THREE.MeshBasicMaterial({ color: 0x05080f, transparent: true, opacity: 0.88 });
+  const shBody = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 1.35, 10), shMat); shBody.position.y = 1.0; windowShadow.add(shBody);
+  const shHead = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), shMat); shHead.position.y = 1.82; windowShadow.add(shHead);
+  windowShadow.position.set(-5.55, 0.0, -3.5);
+  windowShadow.visible = false;
+  scene.add(windowShadow);
+
+  // Detective Intuition 3D Highlight Beacons (glow softly through furniture when 👁️ pressed!)
+  let intuitionTimer = 0;
+  const intuitionGroup = new THREE.Group();
+  intuitionGroup.visible = false;
+  scene.add(intuitionGroup);
+  const beaconMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.85, depthTest: false, wireframe: true });
+  const beaconGeo = new THREE.OctahedronGeometry(0.11, 0);
+  const intuitionBeacons = [];
+  for (let bi = 0; bi < 10; bi++) {
+    const bm = new THREE.Mesh(beaconGeo, beaconMat);
+    bm.renderOrder = 999;
+    bm.visible = false;
+    intuitionGroup.add(bm);
+    intuitionBeacons.push(bm);
+  }
 
   // 6) KATYA 3D NPC ANCHOR ON PORCH (Supports models/katya.glb + realistic built-in fallback!)
   const katyaAnchor = new THREE.Group();
@@ -1976,7 +2305,7 @@
     if (state.drawers.desk_mid > 0.55 && !state.solved.photoTaken) {
       list.push({
         id: 'item_photo', label: 'Фотография у Причала-4 — Взять', btnText: '📷 Взять фото', x: -2.55, y: 0.41, z: -4.18 + d2, r: 0.32, priority: 2,
-        act: () => { state.solved.photoTaken = true; addClue('photo_pier'); setDialogue('АНДРЕЙ', 'Алиса и Катя на заброшенном Причале-4... У Кати на левом запястье чёрный знак из трёх полумесяцев.', 'andrey'); saveState(); }
+        act: () => { state.solved.photoTaken = true; addClue('photo_pier'); saveState(); openPolaroidModal(); }
       });
     }
 
@@ -2009,7 +2338,57 @@
       });
     }
 
-    list.push({ id: 'mirror', label: state.solved.mirrorSolved ? 'Зеркало (71:30) — Осмотреть' : 'Зеркало в инее — Стереть лёд', btnText: '🪞 Зеркало', mystic: true, x: 4.65, y: 1.55, z: -2.1, r: 0.82, act: () => openMirrorPuzzle() });
+    // Wall Light Switch inside doorway
+    list.push({
+      id: 'light_switch',
+      label: state.solved.switchChecked ? 'Выключатель — света нет (гроза)' : 'Выключатель света — Щёлкнуть',
+      btnText: '💡 Включить',
+      x: 0.92, y: 1.32, z: 1.88, r: 0.34,
+      act: () => {
+        state.solved.switchChecked = true;
+        sparkTimer = 0.65;
+        audio.sfx('spark');
+        flashScreen('rgba(160, 225, 255, 0.25)');
+        setDialogue('АНДРЕЙ', 'Щёлкнул, но люстра только искрит — из-за грозы выбило пробки. Придётся осматривать комнату с фонариком.', 'andrey');
+        saveState();
+        updateHUD();
+      }
+    });
+
+    // Frozen Wall Clock (21:14)
+    list.push({
+      id: 'wall_clock',
+      label: state.solved.clockChecked ? 'Настенные часы (встали в 21:14)' : 'Настенные часы — Осмотреть',
+      btnText: '🕒 Осмотреть',
+      mystic: !state.solved.clockChecked,
+      x: -1.35, y: 2.08, z: -5.24, r: 0.42,
+      act: () => {
+        state.solved.clockChecked = true;
+        audio.sfx('mystic');
+        setDialogue('АНДРЕЙ', 'Стрелки застыли ровно на 21:14 — секунда в секунду, когда пришло то СМС! А на стекле циферблата ледяная трещина.', 'andrey', 'cyan');
+        showToast('🕒 Часы остановились в 21:14 — время прихода СМС!');
+        saveState();
+        updateHUD();
+      }
+    });
+
+    // Alice's School Backpack & Jacket
+    list.push({
+      id: 'backpack',
+      label: state.solved.backpackChecked ? 'Рюкзак Алисы (вещи дома)' : 'Рюкзак и куртка Алисы — Проверить',
+      btnText: '🎒 Проверить',
+      x: -2.55, y: 0.42, z: 1.32, r: 0.48,
+      act: () => {
+        state.solved.backpackChecked = true;
+        audio.sfx('clue');
+        setDialogue('АНДРЕЙ', 'Учебники к контрольной, зарядка и сменная одежда на месте. Алиса точно не собиралась оставаться у Кати с ночёвкой — нужно проверить её стол.', 'andrey');
+        showToast('🎒 Все вещи на месте — она не планировала ночевать у Кати');
+        saveState();
+        updateHUD();
+      }
+    });
+
+        list.push({ id: 'mirror', label: state.solved.mirrorSolved ? 'Зеркало (71:30) — Осмотреть' : 'Зеркало в инее — Стереть лёд', btnText: '🪞 Зеркало', mystic: true, x: 4.65, y: 1.55, z: -2.1, r: 0.82, act: () => openMirrorPuzzle() });
     list.push({ id: 'radio', label: state.solved.radioSolved ? 'Радиоприёмник (104.7 МГц)' : 'Радиоприёмник — Настроить волну', btnText: '📻 Настроить', mystic: true, x: 3.45, y: 1.02, z: -4.52, r: 0.55, act: () => openRadioPuzzle() });
     list.push({ id: 'drawer_radio_cab', label: state.drawerTarget.radio_cab > 0.5 ? 'Ящик комода — Закрыть' : 'Ящик комода — Выдвинуть', btnText: state.drawerTarget.radio_cab > 0.5 ? '🗄️ Задвинуть' : '🗄️ Открыть ящик', x: 3.45, y: 0.52, z: -4.18 + rc, r: 0.38, act: () => toggleDrawer('radio_cab', 'В комоде старые аудиокассеты и инструкция от приёмника.') });
 
@@ -2222,7 +2601,7 @@
       if (!state.solved.phoneUnlocked) {
         let entered = '';
         const frame = document.createElement('div'); frame.className = 'phone-frame';
-        frame.innerHTML = `<div class="phone-status"><span>🔒 PIN-КОД</span><span>🔋 14%</span></div><div style="text-align:center;font-size:12px;color:var(--muted)">Введи 4 цифры (подсказка в зеркале и дневнике)</div><div class="pin-dots" id="pinDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div><div class="pin-grid" id="pinGrid"></div>`;
+        frame.innerHTML = `<div class="phone-status"><span>🔒 PIN-КОД</span><span>🔋 14%</span></div><div style="text-align:center;font-size:12px;color:var(--muted)">Введи 4 цифры (подсказка в зеркале и дневнике)</div><div class="pin-dots" id="pinDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div><div class="pin-grid" id="pinGrid"></div><button class="btn-sec" id="btnPinHint" style="margin-top:4px;font-size:11.5px">💡 Подумать (подсказка)</button><div class="pin-hint-box" id="pinHintBox"></div>`;
         body.appendChild(frame);
         const dots = frame.querySelectorAll('.pin-dot'), grid = frame.querySelector('#pinGrid');
         const ref = (err = false) => dots.forEach((d, i) => d.className = 'pin-dot' + (i < entered.length ? ' filled' : '') + (err ? ' err' : ''));
@@ -2238,6 +2617,22 @@
           };
           grid.appendChild(b);
         });
+        const hintBtn = frame.querySelector('#btnPinHint');
+        const hintBox = frame.querySelector('#pinHintBox');
+        hintBtn.onclick = () => {
+          audio.sfx('click');
+          let msg = '';
+          if (!state.solved.mirrorSolved && !state.solved.deskSolved) {
+            msg = 'Сначала выдвини верхний ящик стола (там дневник) и сотри иней с зеркала на правой стене — там ключ к коду.';
+          } else if (!state.solved.mirrorSolved) {
+            msg = 'В дневнике сказано: «Зеркало врёт — читай цифры с другой стороны». Подойди к замёрзшему зеркалу на правой стене и сотри иней!';
+          } else {
+            msg = 'На зеркале были цифры 71:30. А в дневнике Алиса написала «читай цифры с другой стороны». Переверни 71:30 — получится 0317!';
+          }
+          hintBox.textContent = '💡 ' + msg;
+          hintBox.classList.add('show');
+          setDialogue('АНДРЕЙ', msg, 'andrey', 'cyan');
+        };
         return;
       }
       const frame = document.createElement('div'); frame.className = 'phone-frame';
@@ -2267,6 +2662,85 @@
     });
   }
 
+  
+  function openPolaroidModal() {
+    openModal('ФОТОГРАФИЯ ИЗ ЯЩИКА СТОЛА', body => {
+      let flipped = false;
+      setDialogue('АНДРЕЙ', 'Алиса и Катя у заброшенного Причала-4... Присмотрись к левому запястью Кати — там чёрный знак из трёх полумесяцев.', 'andrey');
+      const renderSide = () => {
+        body.innerHTML = '';
+        if (!flipped) {
+          const card = document.createElement('div');
+          card.className = 'polaroid-card';
+          const c = document.createElement('canvas');
+          c.width = 360; c.height = 360;
+          const g = c.getContext('2d');
+          // Night misty Pier-4 background
+          const bg = g.createLinearGradient(0, 0, 0, 360);
+          bg.addColorStop(0, '#091426'); bg.addColorStop(0.55, '#193550'); bg.addColorStop(1, '#08131f');
+          g.fillStyle = bg; g.fillRect(0, 0, 360, 360);
+          // Pier & distant clock tower
+          g.fillStyle = '#070d16'; g.fillRect(220, 48, 34, 140);
+          g.beginPath(); g.moveTo(210, 50); g.lineTo(237, 22); g.lineTo(264, 50); g.fill();
+          g.fillStyle = '#ffd166'; g.fillRect(231, 62, 12, 16);
+          g.fillStyle = 'rgba(130,210,245,0.22)'; g.fillRect(0, 175, 360, 26);
+
+          // Left figure: Alice (warm amber scarf, smiling slightly)
+          g.fillStyle = '#1d2d45'; g.beginPath(); g.roundRect(48, 175, 110, 185, 32); g.fill();
+          g.fillStyle = '#d98a38'; g.beginPath(); g.roundRect(72, 170, 62, 24, 10); g.fill();
+          g.fillStyle = '#efc9ae'; g.beginPath(); g.ellipse(103, 132, 34, 42, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#472c1e'; g.beginPath(); g.arc(103, 118, 36, Math.PI, 0); g.fill();
+          g.fillStyle = '#182230'; g.beginPath(); g.arc(91, 130, 3.5, 0, Math.PI * 2); g.arc(115, 130, 3.5, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#995252'; g.lineWidth = 2.5; g.beginPath(); g.arc(103, 144, 10, 0.15, Math.PI - 0.15); g.stroke();
+
+          // Right figure: Katya (dark raincoat, holding up left wrist with glowing black 3-crescent mark!)
+          g.fillStyle = '#253147'; g.beginPath(); g.roundRect(192, 178, 116, 182, 32); g.fill();
+          g.fillStyle = '#8c3540'; g.beginPath(); g.roundRect(216, 172, 66, 24, 10); g.fill();
+          g.fillStyle = '#e8c1a7'; g.beginPath(); g.ellipse(250, 136, 33, 41, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#131722'; g.beginPath(); g.arc(250, 122, 36, Math.PI, 0); g.fill();
+          g.fillStyle = '#182230'; g.beginPath(); g.arc(238, 134, 3.5, 0, Math.PI * 2); g.arc(262, 134, 3.5, 0, Math.PI * 2); g.fill();
+          g.strokeStyle = '#8a484c'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(240, 152); g.lineTo(260, 150); g.stroke();
+
+          // Katya's raised wrist in foreground with highlighted RED CIRCLE + BLACK MARK ☾ ☽ ☾
+          g.fillStyle = '#e8c1a7'; g.beginPath(); g.roundRect(198, 244, 72, 34, 14); g.fill();
+          g.fillStyle = '#070a10'; g.font = '900 18px serif'; g.textAlign = 'center';
+          g.fillText('☾ ☽ ☾', 234, 267);
+          // Red detective magnification ring around the mark
+          g.strokeStyle = '#e63946'; g.lineWidth = 3.2;
+          g.beginPath(); g.ellipse(234, 261, 44, 26, 0, 0, Math.PI * 2); g.stroke();
+          g.fillStyle = 'rgba(230,57,70,0.92)'; g.font = 'bold 12px sans-serif';
+          g.fillText('ЧЁРНАЯ МЕТКА', 234, 304);
+
+          card.appendChild(c);
+          const cap = document.createElement('div');
+          cap.className = 'polaroid-caption';
+          cap.textContent = 'Причал-4 • Вечер тумана';
+          card.appendChild(cap);
+          body.appendChild(card);
+        } else {
+          const back = document.createElement('div');
+          back.className = 'polaroid-back';
+          back.innerHTML = `
+            <div style="font-size:12px;color:#5a5046;font-family:monospace">ОБОРОТ СНИМКА • 20:15</div>
+            <div style="font-size:16px;font-style:italic;line-height:1.55">
+              «Сделали кадр у старой башни на Причале-4. Катька сказала, что старое зеркало там исполняет желания, если назвать своё имя...<br><br>
+              Сразу после вспышки у неё на запястье проступил странный чёрный след. Стало жутко холодно.»
+            </div>
+            <div style="text-align:right;font-weight:700;font-size:13px">— А.</div>
+          `;
+          body.appendChild(back);
+        }
+        const btnRow = document.createElement('div');
+        btnRow.className = 'ch-actions';
+        btnRow.innerHTML = `<button class="btn-sec" id="pFlip">🔄 ${flipped ? 'Лицевая сторона' : 'Перевернуть фото'}</button><button class="btn-main" id="pOk">✓ ЗАБРАТЬ В УЛИКИ</button>`;
+        body.appendChild(btnRow);
+        btnRow.querySelector('#pFlip').onclick = () => { audio.sfx('click'); flipped = !flipped; renderSide(); };
+        btnRow.querySelector('#pOk').onclick = () => { audio.sfx('click'); closeModal(); };
+      };
+      renderSide();
+    });
+  }
+
   function openEvidenceBoard(onPick = null) {
     openModal(onPick ? 'ВЫБЕРИ УЛИКУ ДЛЯ РАЗОБЛАЧЕНИЯ' : 'ДОСКА УЛИК И ДЕДУКЦИЯ', body => {
       let selected = []; const grid = document.createElement('div'); grid.className = 'clue-grid'; body.appendChild(grid);
@@ -2288,7 +2762,9 @@
           const c = CLUES_DB[id]; if (!c) return;
           const el = document.createElement('div');
           el.className = 'clue-item' + (c.isDeduction ? ' deduction' : '') + (selected.includes(id) ? ' selected' : '');
-          el.innerHTML = `<div class="clue-ico">${c.icon}</div><div><div class="clue-title">${c.title}</div><div class="clue-desc">${c.desc}</div></div>`;
+          el.innerHTML = `<div class="clue-ico">${c.icon}</div><div style="flex:1"><div class="clue-title">${c.title}</div><div class="clue-desc">${c.desc}</div>${(!onPick && id === 'photo_pier') ? '<button class="clue-inspect-btn" data-open-photo="1">🔍 Осмотреть фото крупно</button>' : ''}</div>`;
+          const pBtn = el.querySelector('[data-open-photo]');
+          if (pBtn) pBtn.onclick = ev => { ev.stopPropagation(); audio.sfx('click'); closeModal(); openPolaroidModal(); };
           el.onclick = () => {
             audio.sfx('click');
             if (onPick) { closeModal(); onPick(id); return; }
@@ -2850,20 +3326,29 @@
   const btnCrouch = document.getElementById('btnCrouch');
   const btnSprint = document.getElementById('btnSprint');
 
+  function hasPendingDeduction() {
+    return DEDUCTION_RECIPES.some(r =>
+      state.clues.includes(r.a) && state.clues.includes(r.b) && !state.clues.includes(r.result)
+    );
+  }
+
   function updateHUD() {
+    const canDeduce = hasPendingDeduction();
     const dock = document.getElementById('dockBtns');
-    dock.innerHTML = `<button class="dock-btn amber" id="btnBoard">🧩 Доска улик (${state.clues.length})</button><button class="dock-btn cyan" id="btnPhoneOpen">📱 Смартфон</button>${state.solved.katyaArrived ? `<button class="dock-btn crimson" id="btnKatyaQuick">🚪 К Кате</button>` : ''}`;
+    dock.innerHTML = `<button class="dock-btn amber ${canDeduce ? 'deduce-ready' : ''}" id="btnBoard">🧩 Доска улик (${state.clues.length})${canDeduce ? ' ⚡' : ''}</button><button class="dock-btn cyan" id="btnPhoneOpen">📱 Смартфон${state.solved.phoneTaken && !state.solved.phoneUnlocked ? ' 🔒' : ''}</button>${state.solved.katyaArrived ? `<button class="dock-btn crimson" id="btnKatyaQuick">🚪 К Кате</button>` : ''}`;
     document.getElementById('btnBoard').onclick = () => { audio.sfx('click'); openEvidenceBoard(); };
     document.getElementById('btnPhoneOpen').onclick = () => { audio.sfx('click'); openPhoneModal(); };
     const kq = document.getElementById('btnKatyaQuick'); if (kq) kq.onclick = () => { audio.sfx('click'); startInterrogation(); };
 
     const obj = document.getElementById('objPill');
-    if (state.solved.interrogationDone) obj.innerHTML = '<strong>Цель:</strong> Глава I пройдена';
-    else if (state.solved.katyaArrived) obj.innerHTML = '<strong>Цель:</strong> Выйди на крыльцо и допроси Катю';
-    else if (state.cam.z > 2.0) obj.innerHTML = '<strong>Цель:</strong> Подойди к входной двери дома и открой её';
-    else if (!state.solved.phoneTaken) obj.innerHTML = '<strong>Цель:</strong> Открывай ящики стола и тумбы у окна, осмотри зеркало и радио';
-    else if (!state.solved.phoneUnlocked) obj.innerHTML = '<strong>Цель:</strong> Введи PIN-код смартфона Алисы (зеркало + дневник)';
-    else obj.innerHTML = '<strong>Цель:</strong> Прочитай чаты и послушай диктофон в смартфоне Алисы';
+    if (state.solved.interrogationDone) obj.innerHTML = '<strong>Цель:</strong> Глава I пройдена — выбор сохранён для Главы II';
+    else if (state.solved.katyaArrived) obj.innerHTML = '<strong>Цель:</strong> Выйди на крыльцо — Катя ждёт у двери (наведи и поговори)';
+    else if (state.cam.z > 2.0) obj.innerHTML = '<strong>Цель:</strong> Подойди к входной двери дома, открой её и войди в комнату Алисы';
+    else if (!state.solved.deskSolved) obj.innerHTML = '<strong>Цель:</strong> Осмотри комнату (выключатель, часы 21:14, рюкзак) и открой верхний ящик стола';
+    else if (!state.solved.mirrorSolved) obj.innerHTML = '<strong>Цель:</strong> Дневник указал на зеркало — сотри иней с зеркала на правой стене';
+    else if (!state.solved.phoneTaken) obj.innerHTML = '<strong>Цель:</strong> Проверь ящики стола (фото) и нижний ящик тумбы у окна (смартфон)';
+    else if (!state.solved.phoneUnlocked) obj.innerHTML = '<strong>Цель:</strong> Открой «Смартфон» внизу и введи PIN (переверни цифры из зеркала)';
+    else obj.innerHTML = '<strong>Цель:</strong> Изучи чаты, диктофон и заметки в смартфоне Алисы (и соедини улики ⚡)';
   }
 
   let currentTarget = null, lastTargetKey = '';
@@ -2872,8 +3357,19 @@
     if (!currentTarget) { audio.sfx('error'); showToast('Наведи точку в центре экрана на дверь, ящик или предмет вблизи'); return; }
     audio.sfx('click'); currentTarget.act();
   };
+  const btnIntuition = document.getElementById('btnIntuition');
+  const elIntVig = document.getElementById('intuitionVignette');
+  btnIntuition.onclick = () => {
+    audio.init(); audio.sfx('intuition');
+    intuitionTimer = 4.5;
+    btnIntuition.classList.add('intuition-on');
+    elIntVig.classList.add('show');
+    showToast('👁️ Интуиция детектива: неизученные предметы подсвечены на 4 сек');
+  };
+
   document.getElementById('btnFlash').onclick = e => {
-    audio.init(); audio.sfx('click'); state.flashlightOn = !state.flashlightOn;
+    audio.init(); audio.sfx('flash_click'); state.flashlightOn = !state.flashlightOn;
+    flashRecoil = 1.0;
     e.currentTarget.classList.toggle('amber-on', state.flashlightOn); e.currentTarget.classList.toggle('off', !state.flashlightOn); saveState();
   };
   document.getElementById('btnMusic').onclick = e => {
@@ -2977,24 +3473,113 @@
       treeMeshes[i].grp.rotation.z = Math.sin(sec * 1.3 + treeMeshes[i].phase) * 0.014;
     }
 
-    // Katya presence & smooth look-at player
+    // Katya presence, shiver, smooth look-at & natural 3D greeting bridge to interrogation!
     katyaAnchor.visible = !!state.solved.katyaArrived;
     if (state.solved.katyaArrived) {
       katyaAnchor.rotation.y = Math.atan2(state.cam.x - 0.10, state.cam.z - 3.05);
       katyaFallback.position.y = Math.sin(sec * 2.4) * 0.01;
+      katyaFallback.position.x = Math.sin(sec * 11.0) * 0.003; // Subtle cold rain shiver
+      // Natural live greeting as Andrey opens door / approaches porch
+      if (!state.solved.katyaGreeted && !modalOpen && !intro.active && state.doorAngle > 0.55) {
+        const distK = Math.hypot(state.cam.x - 0.10, state.cam.z - 3.05);
+        if (distK < 3.4) {
+          state.solved.katyaGreeted = true;
+          saveState();
+          setDialogue('КАТЯ', 'Андрей Сергеевич, я просто мимо шла, свет в окне увидела... Что-то случилось с Алисой?', 'katya', 'amber');
+        }
+      }
     }
 
-    // Atmospheric lightning & light flicker
+    // Animated raindrops sliding down the bedroom window glass!
+    TEX.windowRain.offset.y = (sec * 0.22) % 1;
+
+    // Floating warm dust motes inside Alice's room
+    const dPos = dustGeo.attributes.position.array;
+    for (let di = 0; di < DUST_COUNT; di++) {
+      dPos[di * 3 + 1] += Math.sin(sec * 0.6 + dustPhases[di]) * 0.0008;
+      dPos[di * 3] += Math.cos(sec * 0.4 + dustPhases[di]) * 0.0006;
+    }
+    dustGeo.attributes.position.needsUpdate = true;
+
+    // Gentle fairy lights warmth pulse
+    fairyLight.intensity = 0.42 + Math.sin(sec * 3.1) * 0.08;
+
+    // Ceiling chandelier electrical spark effect when light switch pressed
+    if (sparkTimer > 0) {
+      sparkTimer = Math.max(0, sparkTimer - dt);
+      const flick = (Math.sin(sec * 75) > 0.15) ? 1 : 0;
+      sparkLight.intensity = flick * 3.4 * (sparkTimer / 0.65);
+      chandBulbMat.color.setHex(flick ? 0xbbeeff : 0x262a32);
+    } else {
+      sparkLight.intensity = 0;
+      chandBulbMat.color.setHex(0x262a32);
+    }
+
+    // Mysterious shadow crossing outside rainy window when Katya arrives
+    if (windowShadowTimer > 0) {
+      windowShadowTimer = Math.max(0, windowShadowTimer - dt);
+      windowShadow.visible = true;
+      const pSh = 1 - (windowShadowTimer / 2.6);
+      windowShadow.position.z = -3.4 + pSh * 2.9;
+    } else {
+      windowShadow.visible = false;
+    }
+
+    // 3D Handheld Flashlight Sway & Toggle Recoil
+    flashRig.visible = !intro.active;
+    if (flashRecoil > 0) flashRecoil = Math.max(0, flashRecoil - dt * 6.5);
+    flashRig.position.x = 0.24 + Math.cos(walkBob * 0.5) * 0.009 * bobAmp;
+    flashRig.position.y = -0.22 + Math.sin(walkBob) * 0.011 * bobAmp - flashRecoil * 0.018;
+    flashRig.rotation.x = 0.05 - flashRecoil * 0.12;
+    flashCone.visible = state.flashlightOn;
+    fLensMat.color.setHex(state.flashlightOn ? 0xfff3cc : 0x242830);
+
+    // Detective Intuition 3D Beacons
+    if (intuitionTimer > 0) {
+      intuitionTimer = Math.max(0, intuitionTimer - dt);
+      intuitionGroup.visible = true;
+      const pts = [];
+      if (!state.solved.switchChecked) pts.push([0.92, 1.32, 1.88]);
+      if (!state.solved.clockChecked) pts.push([-1.35, 2.08, -5.20]);
+      if (!state.solved.backpackChecked) pts.push([-2.55, 0.55, 1.32]);
+      if (!state.solved.deskSolved) pts.push([-2.55, 0.68, -3.95]);
+      if (!state.solved.photoTaken) pts.push([-2.55, 0.45, -3.95]);
+      if (!state.solved.phoneTaken) pts.push([-3.82, 0.30, -1.85]);
+      if (!state.solved.mirrorSolved) pts.push([4.62, 1.62, -2.10]);
+      if (!state.solved.radioSolved) pts.push([3.45, 1.08, -4.50]);
+      if (state.solved.katyaArrived && !state.solved.interrogationDone) pts.push([0.10, 1.55, 3.05]);
+      const fadeI = Math.min(1, intuitionTimer / 0.8);
+      beaconMat.opacity = (0.55 + Math.sin(sec * 8) * 0.3) * fadeI;
+      for (let bi = 0; bi < intuitionBeacons.length; bi++) {
+        const bm = intuitionBeacons[bi];
+        if (bi < pts.length) {
+          bm.visible = true;
+          bm.position.set(pts[bi][0], pts[bi][1] + Math.sin(sec * 4 + bi) * 0.04, pts[bi][2]);
+          bm.rotation.y = sec * 2.4 + bi;
+        } else {
+          bm.visible = false;
+        }
+      }
+      if (intuitionTimer <= 0) {
+        intuitionGroup.visible = false;
+        btnIntuition.classList.remove('intuition-on');
+        elIntVig.classList.remove('show');
+      }
+    }
+
+    // Atmospheric lightning & light flicker (intensifies during Katya's arrival anomaly!)
     if (Math.random() < 0.0018 && lightning <= 0 && state.started) {
       lightning = 1.0; if (state.cam.z > 1.8) audio.sfx('thunder');
     }
     if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.4);
+    if (lampAnomalyTimer > 0) lampAnomalyTimer = Math.max(0, lampAnomalyTimer - dt);
     const skyR = 0.025 + lightning * 0.22, skyG = 0.045 + lightning * 0.26, skyB = 0.085 + lightning * 0.34;
     scene.background.setRGB(skyR, skyG, skyB);
     fog.color.setRGB(skyR, skyG, skyB);
     fog.density = state.cam.z > 2.0 ? 0.046 : 0.028;
     moonLight.intensity = 0.65 + lightning * 2.6;
-    deskLight.intensity = 1.85 + Math.sin(sec * 7.5) * 0.07;
+    const anomFlick = lampAnomalyTimer > 0 ? (Math.sin(sec * 52) > 0 ? 1.0 : 0.15) : 1.0;
+    deskLight.intensity = (1.85 + Math.sin(sec * 7.5) * 0.07) * anomFlick;
     mirrorLight.intensity = 1.15 + Math.sin(sec * 2.4) * 0.28;
     flashLight.intensity = state.flashlightOn ? 2.6 : 0.0;
 
