@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#05080e">
-<title>СЛЕД В ТИШИНЕ — 3D Глава I (Three.js)</title>
+<title>СЛЕД В ТИШИНЕ — Мистический детектив</title>
 <style>
   :root {
     --bg: #05080e;
@@ -43,76 +43,129 @@
     background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 40%, rgba(2,5,10,0.76) 100%);
   }
 
-  /* Title Screen (Fully Adaptive for Landscape & Portrait Phones) */
+  /* Hide gameplay HUD cleanly while on Title Screen */
+  body.title-mode .top-hud,
+  body.title-mode .obj-wrap,
+  body.title-mode #crosshair,
+  body.title-mode #targetLabel,
+  body.title-mode #joyZone,
+  body.title-mode .right-pad,
+  body.title-mode .bottom-dock {
+    opacity: 0 !important;
+    pointer-events: none !important;
+  }
+
+  /* Title Screen — Live Rainy Yard Background + Sleek Release Layout */
   #titleScreen {
     position: fixed; inset: 0; z-index: 60;
-    background: radial-gradient(circle at 50% 24%, rgba(22, 38, 66, 0.96) 0%, rgba(5, 8, 14, 0.99) 74%);
-    display: flex; align-items: center; justify-content: center;
-    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background:
+      radial-gradient(circle at 50% 42%, rgba(8, 14, 26, 0.16) 0%, rgba(4, 7, 13, 0.72) 72%, rgba(3, 5, 10, 0.90) 100%),
+      linear-gradient(110deg, rgba(4, 8, 16, 0.84) 0%, rgba(5, 10, 20, 0.36) 50%, rgba(4, 8, 16, 0.78) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
     overflow-y: auto;
-    transition: opacity 0.45s ease;
+    transition: opacity 0.55s ease;
   }
   #titleScreen.hidden { opacity: 0; pointer-events: none; }
   .title-shell {
     width: min(760px, 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 12px; text-align: center;
+    gap: 16px; text-align: center;
   }
   .title-hero { display: flex; flex-direction: column; align-items: center; }
-  .title-actions { display: flex; flex-direction: column; align-items: center; width: 100%; }
+  .title-actions {
+    display: flex; flex-direction: column; align-items: center; width: min(300px, 100%);
+    padding: 14px; border-radius: 16px;
+    background: rgba(7, 12, 22, 0.62);
+    border: 1px solid rgba(140, 180, 230, 0.22);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+  }
   .title-emblem {
-    width: 66px; height: 66px; margin-bottom: 8px; border-radius: 50%;
+    width: 60px; height: 60px; margin-bottom: 10px; border-radius: 50%;
     border: 1.5px solid rgba(76, 201, 240, 0.55);
-    box-shadow: 0 0 32px rgba(76, 201, 240, 0.25), inset 0 0 18px rgba(232, 168, 56, 0.2);
-    display: flex; align-items: center; justify-content: center; font-size: 30px;
-    animation: emblemPulse 3s ease-in-out infinite;
+    background: rgba(7, 13, 24, 0.65);
+    box-shadow: 0 0 32px rgba(76, 201, 240, 0.28), inset 0 0 18px rgba(232, 168, 56, 0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 28px;
+    animation: emblemPulse 3.2s ease-in-out infinite;
   }
   @keyframes emblemPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   .game-title {
-    font-size: clamp(22px, 4.6vw, 34px); font-weight: 900; letter-spacing: 2.5px;
-    background: linear-gradient(180deg, #fff 0%, #98c9eb 100%);
+    font-size: clamp(24px, 5vw, 36px); font-weight: 900; letter-spacing: 3px;
+    background: linear-gradient(180deg, #ffffff 0%, #b4daf5 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    margin-bottom: 3px;
+    filter: drop-shadow(0 4px 16px rgba(0, 0, 0, 0.8));
+    margin-bottom: 4px;
   }
   .game-subtitle {
-    font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase;
-    color: var(--amber); font-weight: 800; margin-bottom: 8px;
+    font-size: 10.5px; letter-spacing: 2.2px; text-transform: uppercase;
+    color: var(--amber); font-weight: 800; margin-bottom: 10px;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
   }
-  .title-desc { max-width: 340px; font-size: 12px; line-height: 1.42; color: var(--muted); margin-bottom: 10px; }
+  .title-desc {
+    max-width: 340px; font-size: 12.2px; line-height: 1.48; color: #d0deef;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    margin-bottom: 12px;
+  }
   .save-info-chip {
-    font-size: 10.8px; color: #9bf5eb; background: rgba(46,196,182,0.12);
-    border: 1px solid rgba(46,196,182,0.35); border-radius: 9px;
-    padding: 5px 10px; max-width: 310px;
+    font-size: 10.8px; color: #9bf5eb; background: rgba(12, 34, 34, 0.78);
+    border: 1px solid rgba(46, 196, 182, 0.45); border-radius: 9px;
+    padding: 5px 11px; max-width: 310px;
   }
-  .title-btns { display: flex; flex-direction: column; gap: 7px; width: min(310px, 100%); }
+  .title-btns { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+  .title-btn-row { display: flex; gap: 8px; width: 100%; }
+  .title-btn-row > button { flex: 1; }
   .btn-main {
-    padding: 11px 14px; border-radius: 11px; border: 1px solid var(--amber);
-    background: linear-gradient(135deg, rgba(232,168,56,0.28), rgba(232,168,56,0.1));
-    color: #fff; font-size: 12.8px; font-weight: 800; letter-spacing: 0.7px; cursor: pointer;
+    padding: 12px 14px; border-radius: 11px; border: 1px solid var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.34), rgba(232,168,56,0.14));
+    color: #fff; font-size: 13px; font-weight: 800; letter-spacing: 0.9px; cursor: pointer;
+    box-shadow: 0 4px 18px rgba(232, 168, 56, 0.22);
   }
   .btn-main:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
   .btn-sec {
-    padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
-    background: rgba(255,255,255,0.05); color: var(--text);
+    padding: 9.5px 12px; border-radius: 11px; border: 1px solid rgba(145, 185, 235, 0.28);
+    background: rgba(15, 23, 40, 0.72); color: var(--text);
     font-size: 11.8px; font-weight: 700; cursor: pointer;
   }
-  .title-tip { margin-top: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.38; }
+  .btn-sec:active { transform: scale(0.97); border-color: var(--cyan); color: #fff; }
+  .title-tip { margin-top: 10px; font-size: 10.5px; color: #9fb3cc; line-height: 1.4; text-align: center; }
 
-  /* Two-column layout in landscape mode so everything fits cleanly without clipping */
+  /* Author Signature Badge */
+  .author-credit {
+    position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+    z-index: 61; pointer-events: none;
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 12px; border-radius: 99px;
+    background: rgba(6, 11, 20, 0.68);
+    border: 1px solid rgba(140, 180, 230, 0.2);
+    font-size: 10.5px; letter-spacing: 0.9px; color: #93a9c4; font-weight: 600;
+    white-space: nowrap;
+  }
+  .author-credit .author-name {
+    color: var(--amber); font-weight: 900; letter-spacing: 1.2px;
+    text-shadow: 0 0 12px rgba(232, 168, 56, 0.45);
+  }
+  .settings-credit {
+    text-align: center; font-size: 11px; color: var(--muted);
+    padding: 4px 0 2px; letter-spacing: 0.6px;
+  }
+  .settings-credit strong { color: var(--amber); }
+
+  /* Two-column layout in landscape mode so everything breathes & shows the live rainy house */
   @media (orientation: landscape) and (max-height: 540px) {
+    #titleScreen { padding-bottom: max(26px, env(safe-area-inset-bottom)); }
     .title-shell {
-      flex-direction: row; align-items: center; justify-content: space-evenly;
-      gap: 20px; text-align: left;
+      flex-direction: row; align-items: center; justify-content: space-between;
+      gap: 24px; text-align: left;
     }
-    .title-hero { align-items: flex-start; flex: 1; max-width: 340px; }
-    .title-actions { flex: 1; max-width: 315px; align-items: stretch; }
-    .title-emblem { width: 52px; height: 52px; font-size: 24px; margin-bottom: 6px; }
-    .game-title { font-size: 24px; letter-spacing: 2px; }
-    .title-desc { font-size: 11.5px; margin-bottom: 8px; }
-    .btn-main { padding: 9px 12px; font-size: 12px; }
-    .btn-sec { padding: 7.5px 10px; font-size: 11.2px; }
-    .title-btns { gap: 6px; }
-    .title-tip { font-size: 10px; text-align: center; margin-top: 6px; }
+    .title-hero { align-items: flex-start; flex: 1; max-width: 350px; }
+    .title-actions { flex: 0 0 min(295px, 44vw); padding: 12px; }
+    .title-emblem { width: 48px; height: 48px; font-size: 22px; margin-bottom: 6px; }
+    .game-title { font-size: 26px; letter-spacing: 2.2px; }
+    .title-desc { font-size: 11.6px; margin-bottom: 8px; }
+    .btn-main { padding: 10px 12px; font-size: 12.2px; }
+    .btn-sec { padding: 8.5px 10px; font-size: 11.4px; }
+    .title-btns { gap: 7px; }
+    .title-tip { font-size: 10px; margin-top: 8px; }
   }
 
   /* Top Floating HUD (No backdrop-filter for crisp 60fps on Android WebView) */
@@ -598,15 +651,71 @@
   }
   .pin-hint-box.show { display: block; }
 
+
+  /* UV Flashlight Mode HUD & Subtle Violet Vignette */
+  .icon-btn.uv-on {
+    border-color: #a855f7; color: #e9d5ff;
+    background: rgba(139, 92, 246, 0.32);
+    box-shadow: 0 0 16px rgba(168, 85, 247, 0.72);
+  }
+  #uvVignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(124,77,255,0) 44%, rgba(78,34,175,0.28) 100%);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #uvVignette.show { opacity: 1; }
+
+  /* Chapter I Cliffhanger Cinematic Overlay */
+  #cliffOverlay {
+    position: fixed; inset: 0; z-index: 68;
+    background: #03050a;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center;
+  }
+  #cliffOverlay.active { display: flex; }
+  .cliff-freq {
+    font-family: monospace; font-size: 13px; font-weight: 900; letter-spacing: 2.5px;
+    color: var(--crimson); padding: 4px 12px; border-radius: 99px;
+    border: 1px solid rgba(230, 57, 70, 0.55); background: rgba(230, 57, 70, 0.14);
+    margin-bottom: 14px;
+  }
+  .cliff-wave {
+    display: flex; align-items: center; justify-content: center; gap: 4px;
+    height: 46px; margin-bottom: 16px;
+  }
+  .cliff-bar {
+    width: 4px; height: 10px; border-radius: 3px;
+    background: linear-gradient(180deg, #ff6b78, #4cc9f0);
+    transition: height 0.09s ease;
+  }
+  .cliff-quote {
+    max-width: 520px; font-size: clamp(15px, 3.8vw, 19px); line-height: 1.5;
+    color: #f4f7fc; font-style: italic; font-weight: 600;
+    text-shadow: 0 0 22px rgba(230, 57, 70, 0.45);
+    margin-bottom: 12px;
+  }
+  .cliff-sub {
+    font-size: 11.5px; letter-spacing: 1.8px; text-transform: uppercase;
+    color: var(--amber); font-weight: 800; margin-bottom: 18px;
+  }
+  .cliff-summary {
+    max-width: 440px; width: 100%;
+    background: rgba(12, 19, 34, 0.94); border: 1px solid rgba(135, 175, 225, 0.34);
+    border-radius: 14px; padding: 14px; margin-bottom: 14px;
+    font-size: 12.2px; color: var(--muted); line-height: 1.5; text-align: left;
+  }
+  .cliff-summary strong { color: #fff; }
+
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
 </head>
-<body>
+<body class="title-mode">
 <div id="app">
   <canvas id="glCanvas"></canvas>
   <div id="vignette"></div>
   <div id="intuitionVignette"></div>
+  <div id="uvVignette"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
   <div id="saveBadge">💾 СОХРАНЕНО</div>
@@ -644,36 +753,39 @@
       <div class="title-hero">
         <div class="title-emblem">🌲</div>
         <div class="game-title">СЛЕД В ТИШИНЕ</div>
-        <div class="game-subtitle">Three.js 3D Детектив • Глава I</div>
+        <div class="game-subtitle">Мистический детектив • Глава I</div>
         <p class="title-desc">
-          Ночной ливень у дома. 21:14 — дочь присылает подозрительное СМС и исчезает. Пройди через ночной двор в дом, открывай ящики, изучай 3D-улики и раскрой правду на крыльце.
+          Ночной ливень у дома. 21:14 — дочь присылает подозрительное СМС и исчезает. Войди в дом, исследуй комнату, изучай улики и раскрой правду на крыльце.
         </p>
         <div class="save-info-chip" id="titleSaveInfo" style="display:none"></div>
       </div>
       <div class="title-actions">
         <div class="title-btns">
-          <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
-          <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ГЛАВУ I (С ИНТРО)</button>
-          <button class="btn-sec" id="btnReplayIntroTitle">🎬 Посмотреть интро-предысторию</button>
-          <button class="btn-sec" id="btnTitleChapters">📚 Главы и сохранения</button>
-          <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки (Графика • Чувствительность • Голос)</button>
+          <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ</button>
+          <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ИГРУ</button>
+          <div class="title-btn-row">
+            <button class="btn-sec" id="btnTitleChapters">📚 Главы</button>
+            <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки</button>
+          </div>
         </div>
-        <div class="title-tip">Левый палец — ходьба • Правый палец — обзор 360°<br>3D-модели .glb и видео интро поддерживаются офлайн</div>
+        <div class="title-tip">🎧 Рекомендуется играть со звуком<br>Левый палец — ходьба • Правый — обзор</div>
       </div>
     </div>
+    <div class="author-credit">v1.0 • Создано <span class="author-name">Layner63</span></div>
   </div>
 
   <!-- Top HUD -->
   <div class="top-hud">
     <div class="hud-left">
       <div class="loc-badge">
-        <span class="loc-ch">ГЛАВА I • THREE.JS</span>
+        <span class="loc-ch">ГЛАВА I</span>
         <span class="loc-name" id="locName">Ночной двор</span>
       </div>
       <div class="clock-pill" id="clockPill">21:30</div>
     </div>
     <div class="hud-right">
       <button class="icon-btn" id="btnIntuition" title="Интуиция детектива (подсветка улик)">👁️</button>
+      <button class="icon-btn" id="btnUV" title="УФ-свет (скрытые следы и надписи)">🟣</button>
       <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
       <button class="icon-btn active" id="btnSaveQuick" title="Сохранить игру">💾</button>
       <button class="icon-btn active" id="btnMusic" title="Музыка и дождь">🎵</button>
@@ -708,6 +820,20 @@
     <div class="dock-btns" id="dockBtns">
       <button class="dock-btn amber" id="btnBoard">🧩 Доска улик (1)</button>
       <button class="dock-btn cyan" id="btnPhoneOpen">📱 Смартфон</button>
+    </div>
+  </div>
+
+  
+  <!-- Chapter I Cliffhanger Cinematic Overlay -->
+  <div id="cliffOverlay">
+    <div class="cliff-freq" id="cliffFreq">📡 104.7 МГц • ПЕРЕХВАТ СИГНАЛА</div>
+    <div class="cliff-wave" id="cliffWave"></div>
+    <div class="cliff-quote" id="cliffQuote">«Не ходи на Причал-4, Андрей... Ты уже оставил там одного человека в восемьдесят шестом. Зеркало помнит твой долг.»</div>
+    <div class="cliff-sub" id="cliffSub">КОНЕЦ ГЛАВЫ I • ПРОДОЛЖЕНИЕ В ГЛАВЕ II</div>
+    <div class="cliff-summary" id="cliffSummary" style="display:none"></div>
+    <div style="display:flex;gap:10px;width:min(340px,90vw)">
+      <button class="btn-sec" id="btnCliffMenu" style="flex:1">🏠 В главное меню</button>
+      <button class="btn-main" id="btnCliffNext" style="flex:1">▶ Далее</button>
     </div>
   </div>
 
@@ -910,6 +1036,16 @@
       } else if (kind === 'intuition') {
         tone(220, 440, 0.55, 'sine', 0.075);
         setTimeout(() => tone(523.25, 659.25, 0.75, 'triangle', 0.05), 110);
+      } else if (kind === 'uv_toggle') {
+        tone(680, 1120, 0.09, 'sine', 0.065);
+        setTimeout(() => tone(1120, 880, 0.14, 'triangle', 0.04), 60);
+      } else if (kind === 'creak_slow') {
+        tone(190, 265, 0.55, 'sawtooth', 0.032);
+        setTimeout(() => tone(260, 145, 0.65, 'sawtooth', 0.028), 420);
+      } else if (kind === 'mirror_gasp') {
+        tone(110, 52, 0.65, 'sawtooth', 0.12);
+        tone(820, 410, 0.45, 'sine', 0.065);
+        this.vibrate(75);
       }
       else if (kind === 'intro_warm') {
         // Warm nostalgic evening piano chord (Fmaj7)
@@ -960,6 +1096,7 @@
       if (character === 'katya') { role = 'female'; pitch = 1.12; rate = 1.03; }
       else if (character === 'alice') { role = 'female'; pitch = 1.24; rate = 0.84; }
       else if (character === 'narrator') { pitch = Math.max(0.65, preset.pitch * 0.96); rate = preset.rate * 0.96; }
+      else if (character === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.84; }
       if (this.systemVoiceIdx >= 0 && (character === 'andrey' || character === 'narrator')) role = 'selected';
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
@@ -1019,13 +1156,17 @@
     ritual_note: { id: 'ritual_note', icon: '🕯️', title: 'Заметка «Хранитель Тени»', desc: '«Назвавший имя в зеркале Причала получает чёрную метку. До 03:17 отражение можно вернуть».' },
     ded_fake_sms: { id: 'ded_fake_sms', icon: '⚡', isDeduction: true, title: 'ВЫВОД: СМС — подделка', desc: 'Алиса предупредила о точке в конце. СМС отправил кто-то другой, чтобы усыпить бдительность.' },
     ded_rift_time: { id: 'ded_rift_time', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Разлом в 03:17', desc: 'Зеркальные цифры «71:30» и запись диктофона сходятся: окно на Причале-4 закроется в 03:17.' },
-    ded_katya_lies: { id: 'ded_katya_lies', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Катя участница ритуала', desc: 'Катя предупреждала Алису о Причале-4 в 20:40 и носит на запястье ту же метку.' }
+    ded_katya_lies: { id: 'ded_katya_lies', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Катя участница ритуала', desc: 'Катя предупреждала Алису о Причале-4 в 20:40 и носит на запястье ту же метку.' },
+    uv_footprints: { id: 'uv_footprints', icon: '👣', title: 'УФ-следы босых ног', desc: 'В ультрафиолете видны мокрые следы Алисы от кровати прямо к зеркалу — и у самой рамы они резко обрываются.' },
+    uv_wall_1986: { id: 'uv_wall_1986', icon: '🟣', title: 'УФ-надпись на стене: 1986', desc: 'На стене в УФ-свете проступили слова: «1986 • ПРИЧАЛ-4 • ОН ПОМНИТ ТВОЁ ИМЯ, ПАПА».' },
+    ded_debt_1986: { id: 'ded_debt_1986', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Долг 1986 года', desc: 'Надпись «1986» и следы у зеркала доказывают: Хранитель забрал Алису не случайно — он пришёл за старым долгом Андрея.' }
   };
 
   const DEDUCTION_RECIPES = [
     { a: 'sms_2114', b: 'diary_note', result: 'ded_fake_sms', msg: 'СМС отправила не Алиса! Кто-то хотел выиграть время до рассвета.' },
     { a: 'mirror_mark', b: 'future_voice', result: 'ded_rift_time', msg: 'Зеркальное 71:30 — это 03:17! У нас время только до трёх семнадцати.' },
-    { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит чёрную метку. Она точно знает, что произошло!' }
+    { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит чёрную метку. Она точно знает, что произошло!' },
+    { a: 'uv_footprints', b: 'uv_wall_1986', result: 'ded_debt_1986', msg: 'Босые следы обрываются у стекла, а на стене — 1986 год... Он забрал Алису, чтобы выманить на Причал-4 меня!' }
   ];
 
   const INTERROGATION_STEPS = [
@@ -1058,11 +1199,12 @@
     timeMin: 21 * 60 + 30,
     cam: { x: 0.0, y: 1.62, z: 9.2, yaw: 0.0, pitch: -0.04 },
     flashlightOn: true,
+    uvMode: false,
     clues: ['sms_2114'],
     drawers: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     drawerTarget: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     doorAngle: 0, doorTarget: 0,
-    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false },
+    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, uvFootprintsFound: false, uvWallFound: false, suspenseDoorDone: false, suspenseMirrorDone: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false },
     interrogationIdx: 0, trust: 3, finalChoice: null
   };
 
@@ -1247,7 +1389,7 @@
           const gfxBox = document.createElement('div');
           gfxBox.className = 'setting-group';
           gfxBox.innerHTML = `
-            <div class="setting-row"><span>✨ Графика Three.js</span><span class="setting-val">${settings.graphics === 'low' ? 'Низкая' : (settings.graphics === 'medium' ? 'Средняя' : 'Высокая + Тени')}</span></div>
+            <div class="setting-row"><span>✨ Качество графики</span><span class="setting-val">${settings.graphics === 'low' ? 'Низкая' : (settings.graphics === 'medium' ? 'Средняя' : 'Высокая + Тени')}</span></div>
             <div class="seg-row">
               <button class="seg-btn ${settings.graphics === 'low' ? 'active' : ''}" data-g="low">Низкая<br><small>Макс. FPS</small></button>
               <button class="seg-btn ${settings.graphics === 'medium' ? 'active' : ''}" data-g="medium">Средняя<br><small>Баланс</small></button>
@@ -1261,21 +1403,15 @@
           });
           body.appendChild(gfxBox);
 
-          const glbInfo = document.createElement('div');
-          glbInfo.className = 'setting-group';
-          glbInfo.innerHTML = `
-            <div class="setting-row"><span>🧊 3D-модели (.glb)</span><span class="setting-val">${loadedGlbModels.katya ? 'katya.glb АКТИВНА' : 'Встроенные'}</span></div>
-            <div style="font-size:11px;color:var(--muted);line-height:1.4">
-              <code>assets/models/</code>: Катя — <strong>${loadedGlbModels.katya ? '✅ .glb' : 'встроенная'}</strong>, Радио — <strong>${loadedGlbModels.radio ? '✅ .glb' : 'встроенное'}</strong>, Кровать — <strong>${loadedGlbModels.bed ? '✅ .glb' : 'встроенная'}</strong>.<br>
-              <code>assets/video/intro.mp4</code>: <strong>${loadedGlbModels.introVideo ? '✅ видеофайл найден' : 'встроенное кино-интро'}</strong>.
-            </div>
-          `;
-          body.appendChild(glbInfo);
+          const creditEl = document.createElement('div');
+          creditEl.className = 'settings-credit';
+          creditEl.innerHTML = 'След в тишине • Создано <strong>Layner63</strong>';
+          body.appendChild(creditEl);
 
           if (showPauseActions) {
             const toTitle = document.createElement('button');
             toTitle.className = 'btn-sec'; toTitle.textContent = '🏠 Сохранить и выйти в главное меню';
-            toTitle.onclick = () => { saveState(true); closeModal(); refreshTitleScreen(); document.getElementById('titleScreen').classList.remove('hidden'); };
+            toTitle.onclick = () => { saveState(true); closeModal(); showTitleScreen(); };
             body.appendChild(toTitle);
           }
         } else if (activeTab === 'voice') {
@@ -1335,7 +1471,7 @@
           c1.className = 'chapter-card' + (ch1Done ? ' done' : '');
           c1.innerHTML = `
             <div class="ch-head"><span class="ch-title">Глава I: Комната без отражения</span><span class="ch-status ${ch1Done ? 'ok' : ''}">${ch1Done ? '✅ ПРОЙДЕНА' : (hasCur ? '⏳ В ПРОЦЕССЕ' : 'ДОСТУПНА')}</span></div>
-            <div class="ch-meta">Рекорд улик: <strong>${Math.max(chaptersMeta.ch1CluesMax, state.clues.length)}/11</strong><br>${choiceLabel}${hasCur && hasCur.savedAt ? `<br>Сохранено в: <strong>${hasCur.savedAt}</strong>` : ''}</div>
+            <div class="ch-meta">Рекорд улик: <strong>${Math.max(chaptersMeta.ch1CluesMax, state.clues.length)}/14</strong><br>${choiceLabel}${hasCur && hasCur.savedAt ? `<br>Сохранено в: <strong>${hasCur.savedAt}</strong>` : ''}</div>
             <div class="ch-actions">${hasCur ? '<button class="btn-main" id="ch1Cont">▶ ПРОДОЛЖИТЬ</button>' : ''}<button class="btn-sec" id="ch1Replay">↺ ${hasCur || ch1Done ? 'ПЕРЕПРОЙТИ ЗАНОВО' : 'НАЧАТЬ ГЛАВУ I'}</button></div><button class="btn-sec" id="ch1IntroOnly" style="margin-top:4px;font-size:11.5px">🎬 Посмотреть интро Главы I</button>
           `;
           body.appendChild(c1);
@@ -1344,13 +1480,34 @@
           c1.querySelector('#ch1Replay').onclick = () => { closeModal(); beginGame(true); };
           c1.querySelector('#ch1IntroOnly').onclick = () => { closeModal(); startHybridIntro(false); };
 
-          const c2 = document.createElement('div');
-          c2.className = 'chapter-card locked';
-          c2.innerHTML = `
-            <div class="ch-head"><span class="ch-title">Глава II: Причал-4</span><span class="ch-status lock">${ch1Done ? '🔓 ГОТОВО К ВЫХОДУ' : '🔒 ЗАКРЫТА'}</span></div>
-            <div class="ch-meta">${ch1Done ? `Прогресс и выбор (${choiceLabel}) сохранены для переноса в Главу II!` : 'Пройдите Главу I, чтобы сохранить выбор для продолжения сюжета.'}</div>
-          `;
-          body.appendChild(c2);
+          const futureChapters = [
+            {
+              title: 'Глава II: Тропа и дом смотрителя',
+              status: ch1Done ? '🔓 СЛЕДУЮЩАЯ (В РАЗРАБОТКЕ)' : '🔒 ЗАКРЫТА',
+              meta: ch1Done
+                ? `Выбор из Главы I (${choiceLabel}) перенесён! Ночной лес, сторожка старого смотрителя Павла, тайна 1986 года и первый побег от Тени.`
+                : 'Пройдите Главу I, чтобы открыть дорогу через ночной лес к сторожке смотрителя.'
+            },
+            {
+              title: 'Глава III: Причал-4',
+              status: '🔒 ЗАКРЫТА',
+              meta: 'Чёрное озеро, затопленная лодка с браслетом Алисы, щиток маяка 104.7 МГц, часовая башня и тяжёлый выбор в тумане.'
+            },
+            {
+              title: 'Глава IV: 03:17 (Финал)',
+              status: '🔒 ЗАКРЫТА',
+              meta: 'Обратная сторона зеркала, финальный детективный поединок умов с Хранителем Тени и 4 концовки по вашим выборам.'
+            }
+          ];
+          futureChapters.forEach(fc => {
+            const card = document.createElement('div');
+            card.className = 'chapter-card locked';
+            card.innerHTML = `
+              <div class="ch-head"><span class="ch-title">${fc.title}</span><span class="ch-status lock">${fc.status}</span></div>
+              <div class="ch-meta">${fc.meta}</div>
+            `;
+            body.appendChild(card);
+          });
         }
       };
       render();
@@ -1493,7 +1650,57 @@
       for (let i = 0; i < 800; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.35})`; g.fillRect(Math.random() * s, Math.random() * s, 4, 4); }
       g.fillStyle = 'rgba(20,55,80,0.45)'; g.font = 'bold 28px serif'; g.textAlign = 'center'; g.fillText('☾  ☽  ☾', s / 2, s * 0.42);
     }),
-    mirrorClear: makeTex(256, (g, s) => {
+    mirrorSpook: makeTex(256, (g, s) => {
+      const gr = g.createRadialGradient(s / 2, s / 2, 10, s / 2, s / 2, s * 0.72);
+      gr.addColorStop(0, '#0e1d30'); gr.addColorStop(1, '#03070e'); g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      // Tall shadowy Watcher silhouette behind player in the glass
+      g.fillStyle = '#020408';
+      g.beginPath(); g.ellipse(s / 2, s * 0.44, 34, 42, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(s * 0.22, s * 0.58, s * 0.56, s * 0.45, 36); g.fill();
+      // Two eerie pale glowing eyes
+      g.shadowColor = '#7de8ff'; g.shadowBlur = 14; g.fillStyle = '#d6f7ff';
+      g.beginPath(); g.arc(s * 0.44, s * 0.42, 4.5, 0, Math.PI * 2); g.arc(s * 0.56, s * 0.42, 4.5, 0, Math.PI * 2); g.fill();
+      g.shadowBlur = 10; g.fillStyle = 'rgba(156, 238, 255, 0.5)';
+      g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('71:30', s / 2, s * 0.78);
+    }),
+    uvFootprint: makeTex(128, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      g.shadowColor = '#8b5cf6'; g.shadowBlur = 14;
+      g.fillStyle = 'rgba(140, 225, 255, 0.85)';
+      // Bare footprint sole + heel + 5 toes
+      g.beginPath(); g.ellipse(64, 52, 20, 26, 0.08, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(61, 96, 15, 19, -0.05, 0, Math.PI * 2); g.fill();
+      [[48,22,6],[58,18,5],[68,19,4.5],[77,23,4],[84,29,3.5]].forEach(([tx,ty,tr]) => {
+        g.beginPath(); g.arc(tx, ty, tr, 0, Math.PI * 2); g.fill();
+      });
+    }),
+    uvWall1986: makeTex(512, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      g.shadowColor = '#a855f7'; g.shadowBlur = 22;
+      g.strokeStyle = 'rgba(150, 225, 255, 0.72)'; g.lineWidth = 3;
+      // Eerie crescent sigils framing the hidden UV inscription
+      g.fillStyle = 'rgba(182, 236, 255, 0.92)';
+      g.textAlign = 'center';
+      g.font = 'bold 34px serif'; g.fillText('☾    ☽    ☾', s / 2, 118);
+      g.font = '900 72px monospace'; g.fillText('1986', s / 2, 212);
+      g.font = '800 32px sans-serif'; g.fillText('ПРИЧАЛ-4', s / 2, 272);
+      g.fillStyle = 'rgba(220, 185, 255, 0.95)';
+      g.font = 'italic bold 28px Georgia, serif';
+      g.fillText('Он помнит твоё имя, папа...', s / 2, 344);
+      // Faint scratched claw/frost lines
+      g.strokeStyle = 'rgba(140, 215, 255, 0.35)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(75, 232); g.lineTo(435, 228); g.stroke();
+    }),
+    uvHandprint: makeTex(128, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      g.shadowColor = '#a855f7'; g.shadowBlur = 12;
+      g.fillStyle = 'rgba(165, 230, 255, 0.78)';
+      g.beginPath(); g.ellipse(64, 78, 22, 24, 0, 0, Math.PI * 2); g.fill();
+      [[38,60,5,16,-0.4],[50,42,5,20,-0.12],[63,36,5,22,0],[76,42,5,20,0.12],[88,52,4.5,16,0.28]].forEach(([x,y,rx,ry,rot]) => {
+        g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill();
+      });
+    }),
+        mirrorClear: makeTex(256, (g, s) => {
       const gr = g.createRadialGradient(s / 2, s / 2, 10, s / 2, s / 2, s * 0.72);
       gr.addColorStop(0, '#163854'); gr.addColorStop(1, '#06111c'); g.fillStyle = gr; g.fillRect(0, 0, s, s);
       g.fillStyle = '#9ceeff'; g.shadowColor = '#4cc9f0'; g.shadowBlur = 16;
@@ -2139,13 +2346,54 @@
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.85, depthTest: false, wireframe: true });
   const beaconGeo = new THREE.OctahedronGeometry(0.11, 0);
   const intuitionBeacons = [];
-  for (let bi = 0; bi < 10; bi++) {
+  for (let bi = 0; bi < 12; bi++) {
     const bm = new THREE.Mesh(beaconGeo, beaconMat);
     bm.renderOrder = 999;
     bm.visible = false;
     intuitionGroup.add(bm);
     intuitionBeacons.push(bm);
   }
+
+  // --- UV-ONLY HIDDEN 3D CLUES (Revealed dynamically when purple UV beam hits them!) ---
+  const uvRevealItems = [];
+  function makeUvDecal(w, h, tex, x, y, z, rx, ry, rz, parent = scene) {
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: 0.0,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.set(x, y, z);
+    mesh.rotation.set(rx, ry, rz);
+    parent.add(mesh);
+    uvRevealItems.push({ mesh, mat, baseOp: 0.92, worldPos: new THREE.Vector3() });
+    return mesh;
+  }
+
+  // 1) Wet barefoot UV footprints trailing from Alice's bed straight to the frosted mirror!
+  const footTrail = [
+    [-1.95, 0.08, -1.25, 0.24],
+    [-1.32, -0.18, -1.28, -0.24],
+    [-0.65, -0.45, -1.30, 0.24],
+    [ 0.05, -0.72, -1.25, -0.24],
+    [ 0.78, -0.98, -1.26, 0.24],
+    [ 1.52, -1.24, -1.28, -0.24],
+    [ 2.25, -1.48, -1.26, 0.24],
+    [ 2.98, -1.72, -1.24, -0.24],
+    [ 3.68, -1.94, -1.25, 0.24],
+    [ 4.28, -2.08, -1.35, -0.24]
+  ];
+  footTrail.forEach(([fx, fz, yawF, sideSign]) => {
+    const m = makeUvDecal(0.22, 0.34, TEX.uvFootprint, fx, 0.182, fz, -Math.PI / 2, 0, yawF);
+    if (sideSign < 0) m.scale.x = -1; // Alternate left & right feet
+  });
+
+  // 2) Hidden 1986 UV Wall Inscription on back wall between Pier-4 painting and radio cabinet!
+  makeUvDecal(1.52, 1.05, TEX.uvWall1986, 1.82, 1.72, -5.285, 0, 0, 0);
+
+  // 3) UV Handprints/Fingerprints on key interactive drawers & mirror frame
+  makeUvDecal(0.16, 0.16, TEX.uvHandprint, 0.14, 0.0, 0.382, 0, 0, 0.2, drawerMeshes.desk_mid);
+  makeUvDecal(0.16, 0.16, TEX.uvHandprint, 0.322, 0.0, 0.06, 0, Math.PI / 2, -0.2, drawerMeshes.night_bot);
+  makeUvDecal(0.22, 0.22, TEX.uvHandprint, 4.70, 1.48, -1.88, 0, -Math.PI / 2, 0.15);
 
   // 6) KATYA 3D NPC ANCHOR ON PORCH (Supports models/katya.glb + realistic built-in fallback!)
   const katyaAnchor = new THREE.Group();
@@ -2222,7 +2470,7 @@
         mixer.clipAction(gltf.animations[0]).play();
         animMixers.push(mixer);
       }
-      showToast(`🧊 Загружена 3D-модель: ${url.split('/').pop()}`);
+      // External model loaded seamlessly
     }, undefined, () => {
       // Silent fallback to built-in procedural 3D model when .glb is not yet uploaded
     });
@@ -2392,7 +2640,41 @@
     list.push({ id: 'radio', label: state.solved.radioSolved ? 'Радиоприёмник (104.7 МГц)' : 'Радиоприёмник — Настроить волну', btnText: '📻 Настроить', mystic: true, x: 3.45, y: 1.02, z: -4.52, r: 0.55, act: () => openRadioPuzzle() });
     list.push({ id: 'drawer_radio_cab', label: state.drawerTarget.radio_cab > 0.5 ? 'Ящик комода — Закрыть' : 'Ящик комода — Выдвинуть', btnText: state.drawerTarget.radio_cab > 0.5 ? '🗄️ Задвинуть' : '🗄️ Открыть ящик', x: 3.45, y: 0.52, z: -4.18 + rc, r: 0.38, act: () => toggleDrawer('radio_cab', 'В комоде старые аудиокассеты и инструкция от приёмника.') });
 
-    if (state.solved.katyaArrived) {
+    // UV-only Hidden Clues (interactable when UV flashlight mode is active!)
+    if (state.flashlightOn && state.uvMode) {
+      list.push({
+        id: 'uv_footprints_obj',
+        label: state.solved.uvFootprintsFound ? 'УФ-следы (обрываются у зеркала)' : '🟣 Светящиеся следы босых ног — Изучить',
+        btnText: '👣 Изучить следы',
+        mystic: true,
+        x: 3.15, y: 0.25, z: -1.78, r: 0.95,
+        act: () => {
+          state.solved.uvFootprintsFound = true;
+          addClue('uv_footprints');
+          setDialogue('АНДРЕЙ', 'Мокрые следы босых ног Алисы... Она шла прямо к зеркалу, а у самой рамы следы просто исчезают. Будто она шагнула внутрь стекла!', 'andrey', 'cyan');
+          saveState();
+          updateHUD();
+        }
+      });
+      list.push({
+        id: 'uv_wall_1986_obj',
+        label: state.solved.uvWallFound ? 'УФ-надпись «1986 • ПРИЧАЛ-4»' : '🟣 Скрытая надпись на стене (1986) — Прочитать',
+        btnText: '🟣 Прочитать',
+        mystic: true,
+        x: 1.82, y: 1.72, z: -5.25, r: 0.85,
+        act: () => {
+          state.solved.uvWallFound = true;
+          audio.sfx('mystic');
+          flashScreen('rgba(168, 85, 247, 0.26)');
+          addClue('uv_wall_1986');
+          setDialogue('АНДРЕЙ', '1986... Причал-4... «Он помнит твоё имя, папа». Нет... не может быть. Я же поклялся никогда туда не возвращаться после того лета!', 'andrey', 'crimson');
+          saveState();
+          updateHUD();
+        }
+      });
+    }
+
+        if (state.solved.katyaArrived) {
       list.push({ id: 'katya_npc', label: 'Катя на крыльце — Допросить', btnText: '🗣️ Допросить', mystic: true, x: 0.1, y: 1.38, z: 3.05, r: 0.90, act: () => startInterrogation() });
     }
     return list;
@@ -2822,6 +3104,81 @@
     });
   }
 
+  
+  // =========================================================================
+  // 6C. CHAPTER I CLIFFHANGER FINALE (1986 RADIO TRANSMISSION)
+  // =========================================================================
+  let cliffWaveTimer = null;
+  function playCh1Cliffhanger(choice) {
+    const ov = document.getElementById('cliffOverlay');
+    const wave = document.getElementById('cliffWave');
+    const sum = document.getElementById('cliffSummary');
+    const btnNext = document.getElementById('btnCliffNext');
+    const btnMenu = document.getElementById('btnCliffMenu');
+    const qEl = document.getElementById('cliffQuote');
+
+    wave.innerHTML = '';
+    const bars = [];
+    for (let i = 0; i < 22; i++) {
+      const b = document.createElement('div');
+      b.className = 'cliff-bar';
+      wave.appendChild(b);
+      bars.push(b);
+    }
+
+    sum.style.display = 'none';
+    qEl.style.display = 'block';
+    btnNext.textContent = '📋 Итоги Главы I';
+    ov.classList.add('active');
+    audio.setMode('mystic');
+    audio.startRadioStatic(0.45);
+    audio.sfx('bell');
+    audio.vibrate(140);
+
+    const cliffLine = 'Не ходи на Причал-4, Андрей... Ты уже оставил там одного человека в восемьдесят шестом. Зеркало помнит твой долг.';
+    setTimeout(() => { audio.speak(cliffLine, 'pavel'); }, 600);
+
+    clearInterval(cliffWaveTimer);
+    cliffWaveTimer = setInterval(() => {
+      bars.forEach(b => b.style.height = `${8 + Math.random() * 36}px`);
+    }, 105);
+
+    let showingSummary = false;
+    const showSummaryView = () => {
+      showingSummary = true;
+      audio.stopRadioStatic();
+      clearInterval(cliffWaveTimer);
+      bars.forEach(b => b.style.height = '10px');
+      const choiceText = choice === 'with_katya' ? 'Пойти с Катей и её серебряным оберегом' : 'Пойти одному с радио на 104.7 МГц';
+      const found1986 = state.clues.includes('uv_wall_1986') ? '✅ Найдена в УФ-свете!' : '❌ Пропущена (попробуй 🟣 УФ-свет в комнате)';
+      sum.innerHTML = `
+        <div><strong>Собрано улик и выводов:</strong> ${state.clues.length} из 14</div>
+        <div><strong>Тайна 1986 года на стене:</strong> ${found1986}</div>
+        <div><strong>Выбор пути:</strong> ${choiceText}</div>
+        <div style="margin-top:8px;color:#9bf5eb">Прогресс и выбор сохранены для <strong>Главы II: «Тропа и дом смотрителя»</strong>!</div><div style="margin-top:6px;font-size:11px;opacity:0.75">Создано <strong style="color:var(--amber)">Layner63</strong></div>
+      `;
+      sum.style.display = 'block';
+      btnNext.textContent = '↺ Перепройти Главу I';
+    };
+
+    btnNext.onclick = () => {
+      audio.sfx('click');
+      if (!showingSummary) { showSummaryView(); return; }
+      audio.stopSpeak();
+      ov.classList.remove('active');
+      localStorage.removeItem(SAVE_KEY);
+      location.reload();
+    };
+    btnMenu.onclick = () => {
+      audio.sfx('click');
+      audio.stopSpeak();
+      audio.stopRadioStatic();
+      clearInterval(cliffWaveTimer);
+      ov.classList.remove('active');
+      showTitleScreen();
+    };
+  }
+
   function openFinalChoice() {
     openModal('ФИНАЛЬНЫЙ ВЫБОР ГЛАВЫ I', body => {
       body.innerHTML = `
@@ -2834,8 +3191,8 @@
         chaptersMeta.ch1Completed = true; chaptersMeta.ch1Choice = ch; chaptersMeta.ch1CompletedAt = formatClockNow();
         chaptersMeta.ch1CluesMax = Math.max(chaptersMeta.ch1CluesMax, state.clues.length);
         saveChaptersMeta(); saveState();
-        body.innerHTML = `<div style="text-align:center;padding:12px"><div style="font-size:38px">🌒</div><h4 style="color:var(--amber);margin:8px 0">ГЛАВА I (3D) ПРОЙДЕНА!</h4><p style="font-size:12.5px;color:var(--muted);line-height:1.5">Твой выбор сохранён для 3D-продолжения <strong>Главы II: «Причал-4»</strong>.</p><button class="btn-main" style="margin-top:14px;width:100%" id="rBtn">↺ НАЧАТЬ ГЛАВУ I ЗАНОВО</button></div>`;
-        body.querySelector('#rBtn').onclick = () => { localStorage.removeItem(SAVE_KEY); location.reload(); };
+        closeModal();
+        playCh1Cliffhanger(ch);
       };
       body.querySelector('#cKatya').onclick = () => done('with_katya');
       body.querySelector('#cAlone').onclick = () => done('alone_radio');
@@ -2992,7 +3349,7 @@
       MAT.mirror.needsUpdate = true;
     }
 
-    document.getElementById('titleScreen').classList.add('hidden');
+    hideTitleScreen();
     document.body.classList.add('cinema-mode');
     introOverlay.classList.add('active');
     requestAnimationFrame(() => introOverlay.classList.add('bars-in'));
@@ -3062,8 +3419,7 @@
 
     if (intro.returnToTitleAfter) {
       audio.stopSpeak();
-      refreshTitleScreen();
-      document.getElementById('titleScreen').classList.remove('hidden');
+      showTitleScreen();
       return;
     }
 
@@ -3344,7 +3700,7 @@
     if (state.solved.interrogationDone) obj.innerHTML = '<strong>Цель:</strong> Глава I пройдена — выбор сохранён для Главы II';
     else if (state.solved.katyaArrived) obj.innerHTML = '<strong>Цель:</strong> Выйди на крыльцо — Катя ждёт у двери (наведи и поговори)';
     else if (state.cam.z > 2.0) obj.innerHTML = '<strong>Цель:</strong> Подойди к входной двери дома, открой её и войди в комнату Алисы';
-    else if (!state.solved.deskSolved) obj.innerHTML = '<strong>Цель:</strong> Осмотри комнату (выключатель, часы 21:14, рюкзак) и открой верхний ящик стола';
+    else if (!state.solved.deskSolved) obj.innerHTML = '<strong>Цель:</strong> Осмотри комнату, попробуй 🟣 УФ-свет и открой верхний ящик стола';
     else if (!state.solved.mirrorSolved) obj.innerHTML = '<strong>Цель:</strong> Дневник указал на зеркало — сотри иней с зеркала на правой стене';
     else if (!state.solved.phoneTaken) obj.innerHTML = '<strong>Цель:</strong> Проверь ящики стола (фото) и нижний ящик тумбы у окна (смартфон)';
     else if (!state.solved.phoneUnlocked) obj.innerHTML = '<strong>Цель:</strong> Открой «Смартфон» внизу и введи PIN (переверни цифры из зеркала)';
@@ -3367,10 +3723,52 @@
     showToast('👁️ Интуиция детектива: неизученные предметы подсвечены на 4 сек');
   };
 
-  document.getElementById('btnFlash').onclick = e => {
-    audio.init(); audio.sfx('flash_click'); state.flashlightOn = !state.flashlightOn;
+  const btnFlashEl = document.getElementById('btnFlash');
+  const btnUVEl = document.getElementById('btnUV');
+  const elUvVig = document.getElementById('uvVignette');
+
+  function syncFlashlightUI() {
+    const uvActive = state.flashlightOn && state.uvMode;
+    btnFlashEl.classList.toggle('amber-on', state.flashlightOn && !state.uvMode);
+    btnFlashEl.classList.toggle('off', !state.flashlightOn);
+    btnUVEl.classList.toggle('uv-on', uvActive);
+    elUvVig.classList.toggle('show', uvActive);
+    if (uvActive) {
+      flashLight.color.setHex(0x8e6bff);
+      coneMat.color.setHex(0x9a6bff);
+      coneMat.opacity = 0.095;
+    } else {
+      flashLight.color.setHex(0xfff0d4);
+      coneMat.color.setHex(0xffefc2);
+      coneMat.opacity = 0.065;
+    }
+  }
+
+  btnUVEl.onclick = () => {
+    audio.init(); audio.sfx('uv_toggle');
     flashRecoil = 1.0;
-    e.currentTarget.classList.toggle('amber-on', state.flashlightOn); e.currentTarget.classList.toggle('off', !state.flashlightOn); saveState();
+    if (!state.flashlightOn) {
+      state.flashlightOn = true;
+      state.uvMode = true;
+    } else {
+      state.uvMode = !state.uvMode;
+    }
+    syncFlashlightUI();
+    saveState();
+    showToast(state.uvMode ? '🟣 УФ-свет ВКЛ: наведи луч на пол, стены и ящики!' : '🔦 Обычный тёплый свет фонарика');
+  };
+
+  btnFlashEl.onclick = () => {
+    audio.init(); audio.sfx('flash_click');
+    flashRecoil = 1.0;
+    if (state.flashlightOn && state.uvMode) {
+      state.uvMode = false;
+    } else {
+      state.flashlightOn = !state.flashlightOn;
+      if (!state.flashlightOn) state.uvMode = false;
+    }
+    syncFlashlightUI();
+    saveState();
   };
   document.getElementById('btnMusic').onclick = e => {
     audio.init(); const on = audio.toggleMusic();
@@ -3393,13 +3791,32 @@
     btnSprint.classList.toggle('run-on', isSprinting);
   };
 
+  const titleScreenEl = document.getElementById('titleScreen');
+  function showTitleScreen() {
+    refreshTitleScreen();
+    titleScreenEl.classList.remove('hidden');
+    document.body.classList.add('title-mode');
+  }
+  function hideTitleScreen() {
+    titleScreenEl.classList.add('hidden');
+    document.body.classList.remove('title-mode');
+  }
+
   function refreshTitleScreen() {
-    const saved = loadStatePeek(), btnC = document.getElementById('btnContinue'), info = document.getElementById('titleSaveInfo');
+    const saved = loadStatePeek();
+    const btnC = document.getElementById('btnContinue');
+    const btnN = document.getElementById('btnNewGame');
+    const info = document.getElementById('titleSaveInfo');
     if (saved) {
-      btnC.style.display = 'block'; info.style.display = 'block';
-      info.textContent = `💾 Сохранение${saved.savedAt ? ' (' + saved.savedAt + ')' : ''}: Улик ${saved.clues ? saved.clues.length : 1}/11${chaptersMeta.ch1Completed ? ' • Глава I пройдена ✅' : ''}`;
+      btnC.style.display = 'block';
+      btnN.className = 'btn-sec';
+      btnN.textContent = '↺ Новая игра';
+      info.style.display = 'block';
+      info.textContent = `💾 Сохранение${saved.savedAt ? ' (' + saved.savedAt + ')' : ''}: Улик ${saved.clues ? saved.clues.length : 1}/14${chaptersMeta.ch1Completed ? ' • Глава I пройдена ✅' : ''}`;
     } else {
       btnC.style.display = 'none';
+      btnN.className = 'btn-main';
+      btnN.textContent = '▶ НАЧАТЬ ИГРУ';
       if (chaptersMeta.ch1Completed) { info.style.display = 'block'; info.textContent = '✅ Глава I пройдена • Выбор сохранён для Главы II'; }
       else info.style.display = 'none';
     }
@@ -3414,21 +3831,21 @@
     camTarget.yaw = state.cam.yaw; camTarget.pitch = state.cam.pitch; bobAmp = 0;
     isCrouching = false; isSprinting = false;
     btnCrouch.classList.remove('on'); btnSprint.classList.remove('run-on'); document.getElementById('vignette').classList.remove('crouch');
-    document.getElementById('titleScreen').classList.add('hidden');
-    applyGraphicsQuality(); advanceClock(0); updateHUD(); applyMusicVolume();
+    hideTitleScreen();
+    applyGraphicsQuality(); syncFlashlightUI(); advanceClock(0); updateHUD(); applyMusicVolume();
     audio.setEnvironment(state.cam.z > 2.0);
     if (reset) setDialogue('АНДРЕЙ', '21:14... Дождь не утихает. Зайду в дом и проверю комнату Алисы...', 'andrey', '', true);
     else showToast('▶ Расследование загружено');
   }
 
   document.getElementById('btnNewGame').onclick = () => startHybridIntro(true);
-  document.getElementById('btnReplayIntroTitle').onclick = () => startHybridIntro(false);
   document.getElementById('btnContinue').onclick = () => beginGame(false);
 
   loadState();
   camTarget.yaw = state.cam.yaw; camTarget.pitch = state.cam.pitch;
   refreshTitleScreen();
   applyGraphicsQuality();
+  syncFlashlightUI();
 
   // Animation loop
   let walkBob = 0, bobAmp = 0, lastStepAt = 0, lightning = 0;
@@ -3525,14 +3942,84 @@
       windowShadow.visible = false;
     }
 
-    // 3D Handheld Flashlight Sway & Toggle Recoil
-    flashRig.visible = !intro.active;
+    const onTitle = !titleScreenEl.classList.contains('hidden');
+
+    // 3D Handheld Flashlight Sway & Toggle Recoil (hidden during intro & main menu)
+    flashRig.visible = !intro.active && !onTitle;
     if (flashRecoil > 0) flashRecoil = Math.max(0, flashRecoil - dt * 6.5);
     flashRig.position.x = 0.24 + Math.cos(walkBob * 0.5) * 0.009 * bobAmp;
     flashRig.position.y = -0.22 + Math.sin(walkBob) * 0.011 * bobAmp - flashRecoil * 0.018;
     flashRig.rotation.x = 0.05 - flashRecoil * 0.12;
     flashCone.visible = state.flashlightOn;
-    fLensMat.color.setHex(state.flashlightOn ? 0xfff3cc : 0x242830);
+    const uvActive = state.flashlightOn && state.uvMode;
+    fLensMat.color.setHex(state.flashlightOn ? (uvActive ? 0xb78cff : 0xfff3cc) : 0x242830);
+
+    // Dynamic UV Reveal: hidden footprints, 1986 wall writing & handprints glow when UV flashlight beam hits them!
+    if (uvRevealItems.length > 0) {
+      const cpU = Math.cos(state.cam.pitch);
+      const lookX = Math.sin(state.cam.yaw) * cpU;
+      const lookY = Math.sin(state.cam.pitch);
+      const lookZ = -Math.cos(state.cam.yaw) * cpU;
+      for (let ui = 0; ui < uvRevealItems.length; ui++) {
+        const it = uvRevealItems[ui];
+        let targetOp = 0.0;
+        if (uvActive && !intro.active) {
+          it.mesh.getWorldPosition(it.worldPos);
+          const vx = it.worldPos.x - state.cam.x;
+          const vy = it.worldPos.y - state.cam.y;
+          const vz = it.worldPos.z - state.cam.z;
+          const dist = Math.hypot(vx, vy, vz);
+          if (dist < 7.8 && dist > 0.1) {
+            const dot = (vx * lookX + vy * lookY + vz * lookZ) / dist;
+            if (dot > 0.70) {
+              const coneFactor = Math.min(1, (dot - 0.70) / 0.22);
+              const distFactor = Math.min(1, Math.max(0, 1 - (dist - 1.5) / 6.5));
+              targetOp = it.baseOp * coneFactor * distFactor * (0.88 + Math.sin(sec * 5 + ui) * 0.12);
+            }
+          }
+        }
+        it.mat.opacity += (targetOp - it.mat.opacity) * (1 - Math.exp(-10.0 * dt));
+        it.mesh.visible = it.mat.opacity > 0.015;
+      }
+    }
+
+    // Smart Suspense Event 1: Front door creaks slightly open on its own when Andrey isn't looking!
+    if (state.started && !modalOpen && !intro.active && !state.solved.suspenseDoorDone && !state.solved.katyaArrived) {
+      const hasProgress = state.solved.deskSolved || state.solved.mirrorSolved;
+      const insideClosed = state.cam.z < -0.6 && state.doorTarget < 0.1 && state.doorAngle < 0.12;
+      const lookingAwayFromDoor = Math.cos(state.cam.yaw) > 0.25; // Facing toward -Z (desk/back wall)
+      if (hasProgress && insideClosed && lookingAwayFromDoor) {
+        state.solved.suspenseDoorDone = true;
+        state.doorTarget = 0.44;
+        audio.sfx('creak_slow');
+        saveState();
+        setTimeout(() => {
+          if (!elModal.classList.contains('open')) {
+            setDialogue('АНДРЕЙ', 'Стой... что это за скрип? Я же точно закрывал входную дверь.', 'andrey', 'cyan');
+          }
+        }, 700);
+      }
+    }
+
+    // Smart Suspense Event 2: Brief 0.55s Watcher silhouette flash inside the cleared mirror!
+    if (state.started && !modalOpen && !intro.active && state.solved.mirrorSolved && !state.solved.suspenseMirrorDone) {
+      const readySpook = state.solved.phoneTaken || state.solved.uvFootprintsFound || state.solved.photoTaken;
+      const distM = Math.hypot(state.cam.x - 4.73, state.cam.z + 2.1);
+      const lookingAtMirror = Math.sin(state.cam.yaw) > 0.65; // Looking toward +X wall
+      if (readySpook && distM < 3.4 && lookingAtMirror) {
+        state.solved.suspenseMirrorDone = true;
+        saveState();
+        MAT.mirror.map = TEX.mirrorSpook; MAT.mirror.needsUpdate = true;
+        audio.sfx('mirror_gasp');
+        flashScreen('rgba(76, 201, 240, 0.18)');
+        setTimeout(() => {
+          MAT.mirror.map = TEX.mirrorClear; MAT.mirror.needsUpdate = true;
+          if (!elModal.classList.contains('open')) {
+            setDialogue('АНДРЕЙ', 'Чёрт! В зеркале только что кто-то стоял у меня за спиной... Но в комнате никого нет.', 'andrey', 'crimson');
+          }
+        }, 580);
+      }
+    }
 
     // Detective Intuition 3D Beacons
     if (intuitionTimer > 0) {
@@ -3547,6 +4034,8 @@
       if (!state.solved.phoneTaken) pts.push([-3.82, 0.30, -1.85]);
       if (!state.solved.mirrorSolved) pts.push([4.62, 1.62, -2.10]);
       if (!state.solved.radioSolved) pts.push([3.45, 1.08, -4.50]);
+      if (!state.solved.uvWallFound) pts.push([1.82, 1.72, -5.20]);
+      if (!state.solved.uvFootprintsFound) pts.push([3.15, 0.35, -1.78]);
       if (state.solved.katyaArrived && !state.solved.interrogationDone) pts.push([0.10, 1.55, 3.05]);
       const fadeI = Math.min(1, intuitionTimer / 0.8);
       beaconMat.opacity = (0.55 + Math.sin(sec * 8) * 0.3) * fadeI;
@@ -3576,15 +4065,15 @@
     const skyR = 0.025 + lightning * 0.22, skyG = 0.045 + lightning * 0.26, skyB = 0.085 + lightning * 0.34;
     scene.background.setRGB(skyR, skyG, skyB);
     fog.color.setRGB(skyR, skyG, skyB);
-    fog.density = state.cam.z > 2.0 ? 0.046 : 0.028;
+    fog.density = (onTitle || state.cam.z > 2.0) ? 0.044 : 0.028;
     moonLight.intensity = 0.65 + lightning * 2.6;
     const anomFlick = lampAnomalyTimer > 0 ? (Math.sin(sec * 52) > 0 ? 1.0 : 0.15) : 1.0;
     deskLight.intensity = (1.85 + Math.sin(sec * 7.5) * 0.07) * anomFlick;
     mirrorLight.intensity = 1.15 + Math.sin(sec * 2.4) * 0.28;
-    flashLight.intensity = state.flashlightOn ? 2.6 : 0.0;
+    flashLight.intensity = (state.flashlightOn && !onTitle) ? 2.6 : 0.0;
 
     // Player movement & camera
-    if (state.started && !modalOpen && !intro.active) {
+    if (state.started && !modalOpen && !intro.active && !onTitle) {
       let strafe = joy.dx, fwd = -joy.dy;
       if (keys.has('w') || keys.has('arrowup')) fwd += 1;
       if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
@@ -3703,6 +4192,13 @@
           finishHybridIntro(false);
         }
       }
+    } else if (onTitle) {
+      // Live Cinematic Title Screen Backdrop: slow atmospheric sway overlooking the rainy house & glowing lantern!
+      const tx = Math.sin(sec * 0.22) * 2.15;
+      const ty = 2.02 + Math.sin(sec * 0.34) * 0.14;
+      const tz = 9.55 + Math.cos(sec * 0.17) * 0.55;
+      camera.position.set(tx, ty, tz);
+      camera.lookAt(Math.sin(sec * 0.14) * 0.55, 1.55, 0.2);
     } else {
       // Standard First-Person Camera Transform
       camera.position.set(state.cam.x, state.cam.y + Math.sin(walkBob) * 0.03 * bobAmp, state.cam.z);
@@ -3719,8 +4215,10 @@
       r.y -= r.spd * dt;
       if (r.y < 0.05) {
         r.y = 5.5 + Math.random() * 2.0;
-        r.x = state.cam.x + (Math.random() - 0.5) * 16;
-        r.z = Math.max(2.35, state.cam.z + (Math.random() - 0.5) * 14);
+        const baseRx = onTitle ? 0.0 : state.cam.x;
+        const baseRz = onTitle ? 7.8 : state.cam.z;
+        r.x = baseRx + (Math.random() - 0.5) * 16;
+        r.z = Math.max(2.35, baseRz + (Math.random() - 0.5) * 14);
       }
       rainPosArr[p++] = r.x; rainPosArr[p++] = r.y;        rainPosArr[p++] = r.z;
       rainPosArr[p++] = r.x; rainPosArr[p++] = r.y + 0.32; rainPosArr[p++] = r.z;
