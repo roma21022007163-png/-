@@ -222,7 +222,13 @@
     background: #05080f;
   }
   #cutOverlay.active { display: block; }
+  #cutOverlay.mode-3d { background: transparent; }
+  #cutOverlay.mode-3d #cutCanvas { display: none; }
   #cutCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  #cutFadeLayer {
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: #03050a; opacity: 0; transition: opacity 0.35s ease;
+  }
   .cut-bar {
     position: absolute; left: 0; right: 0;
     height: clamp(34px, 8.5vh, 52px);
@@ -370,6 +376,7 @@
   <!-- Stylized Animated Cutscene Layer -->
   <div id="cutOverlay">
     <canvas id="cutCanvas"></canvas>
+    <div id="cutFadeLayer"></div>
     <div class="cut-bar top"></div>
     <div class="cut-bar bottom"></div>
     <div class="cut-top-row">
@@ -639,7 +646,7 @@
       bagBtn.textContent = pState.noteRead ? '✉️ Записка (Причал)' : (pState.lockerOpen ? '📓 Тетрадь взята' : '🔐 Шкафчик №14');
       if (pState.act === 'school') {
         document.getElementById('locName').textContent = 'Школа №4 • Коридор';
-        document.getElementById('clockPill').textContent = pState.egorTalked ? '14:35' : '14:20';
+        document.getElementById('clockPill').textContent = pState.egorTalked ? '14:55' : '14:20';
         const obj = document.getElementById('objPill');
         if (!pState.lockerOpen) obj.innerHTML = '<strong>Цель:</strong> Посмотри доску объявлений и открой свой шкафчик №14';
         else if (!pState.egorTalked) obj.innerHTML = '<strong>Цель:</strong> Подойди к Егору у большого окна в конце коридора';
@@ -1234,8 +1241,31 @@
   addBox(0.06, 0.52, 0.03, mWoodDark, 0, 0.76, 0.02, pGtr);
   homeGroup.add(pGtr);
 
-  const pPouf = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.36, 12), new THREE.MeshStandardMaterial({ color: 0x7a4258, roughness: 0.9 }));
-  pPouf.position.set(3.15, 0.34, 0.18); homeGroup.add(pPouf);
+  const pPoufTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#5c3345'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 8) {
+      for (let x = 0; x < s; x += 12) {
+        g.fillStyle = ((x + y) % 16 === 0) ? 'rgba(255,215,225,0.09)' : 'rgba(20,8,14,0.16)';
+        g.fillRect(x, y, 10, 6);
+      }
+    }
+    g.strokeStyle = 'rgba(230,188,110,0.28)'; g.lineWidth = 4;
+    g.strokeRect(4, 14, s - 8, s - 28);
+  }, 2, 1);
+  const pPoufGrp = new THREE.Group();
+  pPoufGrp.position.set(3.15, 0.16, 0.18);
+  const pPoufMat = new THREE.MeshStandardMaterial({ map: pPoufTex, roughness: 0.92 });
+  const pPoufBody = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.32, 0.24, 18), pPoufMat);
+  pPoufBody.position.y = 0.22; pPoufGrp.add(pPoufBody);
+  const pPoufTop = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 10), pPoufMat);
+  pPoufTop.scale.set(1.0, 0.24, 1.0); pPoufTop.position.y = 0.34; pPoufGrp.add(pPoufTop);
+  const pPoufRim = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.045, 18), mWoodDark);
+  pPoufRim.position.y = 0.10; pPoufGrp.add(pPoufRim);
+  [[-0.20,-0.20],[0.20,-0.20],[-0.20,0.20],[0.20,0.20]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, 0.10, 8), mWoodDark);
+    leg.position.set(lx, 0.05, lz); pPoufGrp.add(leg);
+  });
+  homeGroup.add(pPoufGrp);
   addAO(0.86, 0.86, 3.15, 0.165, 0.18, 0.60, homeGroup);
 
   const pBin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0x3b4659, roughness: 0.6 }));
@@ -1735,36 +1765,56 @@
       return m;
     }
 
-    // 1. Boots & Articulated Legs (Natural slight contrapposto stance)
+    const isSeated = !!opts.seated;
+    const baseChestY = isSeated ? -0.30 : 0.0;
+
+    // 1. Boots & Articulated Legs (Standing OR Natural Seated Pose!)
     [-1, 1].forEach(side => {
-      const lx = side * 0.095;
-      const lz = side === 1 ? 0.025 : -0.015;
+      const lx = side * (isSeated ? 0.108 : 0.095);
+      const lz = isSeated ? 0.0 : (side === 1 ? 0.025 : -0.015);
       const legGrp = new THREE.Group();
       legGrp.position.set(lx, 0, lz);
-      legGrp.rotation.y = side * 0.08;
+      legGrp.rotation.y = side * (isSeated ? 0.05 : 0.08);
 
-      const sole = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.028, 0.22), soleMat));
-      sole.position.set(0, 0.014, 0.045); legGrp.add(sole);
-      const vamp = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), bootMat));
-      vamp.scale.set(0.95, 0.68, 1.55); vamp.position.set(0, 0.046, 0.075); legGrp.add(vamp);
-      const heel = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.15, 12), bootMat));
-      heel.position.set(0, 0.095, 0.0); legGrp.add(heel);
-      if (isFemale) {
-        const lace = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.10, 0.018), new THREE.MeshStandardMaterial({ color: 0x0e1015, roughness: 0.85 }));
-        lace.position.set(0, 0.11, 0.044); legGrp.add(lace);
+      if (isSeated) {
+        // Horizontal thigh resting on sofa/chair cushion, knee bent 90 deg, feet resting on floor!
+        const thigh = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.070, 0.058, 0.38, 12), jeansMat));
+        thigh.rotation.x = Math.PI / 2;
+        thigh.position.set(0, 0.49, 0.18); legGrp.add(thigh);
+        const knee = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.058, 10, 10), jeansMat));
+        knee.position.set(0, 0.49, 0.36); legGrp.add(knee);
+        const calf = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.044, 0.36, 12), jeansMat));
+        calf.position.set(0, 0.30, 0.37); legGrp.add(calf);
+        const heel = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.047, 0.13, 12), bootMat));
+        heel.position.set(0, 0.085, 0.37); legGrp.add(heel);
+        const sole = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.028, 0.21), soleMat));
+        sole.position.set(0, 0.014, 0.415); legGrp.add(sole);
+        const vamp = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.046, 12, 10), bootMat));
+        vamp.scale.set(0.95, 0.68, 1.55); vamp.position.set(0, 0.044, 0.44); legGrp.add(vamp);
+      } else {
+        const sole = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.028, 0.22), soleMat));
+        sole.position.set(0, 0.014, 0.045); legGrp.add(sole);
+        const vamp = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.048, 12, 10), bootMat));
+        vamp.scale.set(0.95, 0.68, 1.55); vamp.position.set(0, 0.046, 0.075); legGrp.add(vamp);
+        const heel = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.15, 12), bootMat));
+        heel.position.set(0, 0.095, 0.0); legGrp.add(heel);
+        if (isFemale) {
+          const lace = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.10, 0.018), new THREE.MeshStandardMaterial({ color: 0x0e1015, roughness: 0.85 }));
+          lace.position.set(0, 0.11, 0.044); legGrp.add(lace);
+        }
+        const calf = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.045, 0.34, 12), jeansMat));
+        calf.position.set(0, 0.33, 0.0); legGrp.add(calf);
+        const knee = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 10), jeansMat));
+        knee.position.set(0, 0.50, 0.008); legGrp.add(knee);
+        const thigh = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.36, 12), jeansMat));
+        thigh.position.set(0, 0.67, 0.0); legGrp.add(thigh);
       }
-
-      const calf = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.056, 0.045, 0.34, 12), jeansMat));
-      calf.position.set(0, 0.33, 0.0); legGrp.add(calf);
-      const knee = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.056, 10, 10), jeansMat));
-      knee.position.set(0, 0.50, 0.008); legGrp.add(knee);
-      const thigh = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.072, 0.056, 0.36, 12), jeansMat));
-      thigh.position.set(0, 0.67, 0.0); legGrp.add(thigh);
       root.add(legGrp);
     });
 
     // 2. Sculpted Torso & Coat (LatheGeometry anatomical silhouette)
     const chestGrp = new THREE.Group();
+    chestGrp.position.y = baseChestY;
     root.add(chestGrp);
 
     const lathePts = isFemale ? [
@@ -1833,8 +1883,8 @@
 
       const elbow = new THREE.Group();
       elbow.position.set(side * 0.032, -0.265, 0.025);
-      elbow.rotation.x = isFemale ? -0.34 : -0.24;
-      elbow.rotation.z = side * (isFemale ? -0.14 : -0.06);
+      elbow.rotation.x = isSeated ? (opts.tableArms ? -1.05 : -0.82) : (isFemale ? -0.34 : -0.24);
+      elbow.rotation.z = side * (isSeated ? -0.16 : (isFemale ? -0.14 : -0.06));
       armPivot.add(elbow);
 
       const elbowBall = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(isFemale ? 0.042 : 0.047, 10, 10), coatMat));
@@ -1855,7 +1905,10 @@
       const thumb = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.011, 0.044, 8), skinMat));
       thumb.position.set(side * -0.018, -0.315, 0.034); thumb.rotation.x = 0.55; elbow.add(thumb);
 
-      if (isFemale && side === -1 && wetCoat) {
+      if (isFemale && side === -1 && opts.aliceBracelet) {
+        const brM = new THREE.Mesh(new THREE.TorusGeometry(0.028, 0.006, 8, 16), new THREE.MeshStandardMaterial({ color: 0x58c7eb, emissive: 0x1e6e8f, emissiveIntensity: 0.6 }));
+        brM.rotation.x = Math.PI / 2; brM.position.set(0, -0.268, 0); elbow.add(brM);
+      } else if (isFemale && side === -1 && wetCoat) {
         const markM = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.004, 6, 12), new THREE.MeshBasicMaterial({ color: 0x0b0e14 }));
         markM.rotation.x = Math.PI / 2; markM.position.set(0, -0.268, 0); elbow.add(markM);
       }
@@ -1921,21 +1974,24 @@
     const blinkOffset = Math.random() * 4.0;
     root.userData.rig = {
       chestGrp, headPivot, arms, lidL, lidR,
-      update(sec, dt, lookYawLocal) {
+      update(sec, dt, lookYawLocal, isSpeaking = false) {
         const br = Math.sin(sec * 2.1 + blinkOffset);
-        chestGrp.position.y = br * 0.006;
-        chestGrp.scale.y = 1.0 + br * 0.006;
+        chestGrp.position.y = baseChestY + br * 0.005;
+        chestGrp.scale.y = 1.0 + br * 0.005;
         arms[0].rotation.z = -0.02 + Math.sin(sec * 1.4 + blinkOffset) * 0.018;
         arms[1].rotation.z =  0.02 - Math.sin(sec * 1.4 + blinkOffset) * 0.018;
+        const talkArm = isSpeaking ? (-0.10 + Math.sin(sec * 4.2 + blinkOffset) * 0.065) : 0;
+        arms[1].rotation.x += (talkArm - arms[1].rotation.x) * (1 - Math.exp(-6 * dt));
         const bCycle = (sec + blinkOffset) % 4.2;
         const blinking = bCycle > 4.04;
         lidL.visible = blinking;
         lidR.visible = blinking;
         if (typeof lookYawLocal === 'number' && !isNaN(lookYawLocal)) {
-          const clamped = Math.max(-0.48, Math.min(0.48, lookYawLocal));
-          headPivot.rotation.y += (clamped - headPivot.rotation.y) * (1 - Math.exp(-5.0 * dt));
+          const clamped = Math.max(-0.52, Math.min(0.52, lookYawLocal));
+          headPivot.rotation.y += (clamped - headPivot.rotation.y) * (1 - Math.exp(-5.5 * dt));
         }
-        headPivot.rotation.x = Math.sin(sec * 0.9 + blinkOffset) * 0.025;
+        const talkNod = isSpeaking ? Math.sin(sec * 5.2 + blinkOffset) * 0.048 : Math.sin(sec * 0.9 + blinkOffset) * 0.022;
+        headPivot.rotation.x += (talkNod - headPivot.rotation.x) * (1 - Math.exp(-6 * dt));
       }
     };
     return root;
@@ -2284,6 +2340,203 @@
   let pCamShake = 0;
 
   // =========================================================================
+  // 3B. REAL 3D CINEMATIC CUTSCENE SETS (SOFA, KITCHEN BREAKFAST, SCHOOL, PIER)
+  // =========================================================================
+  function buildAlice3D(seated = false, tableArms = false, hasBracelet = true) {
+    return buildDetailedCharacter({
+      coatHex: '#c87e2c', accentHex: '#9c5d19', jeansHex: '#2e4c70',
+      hairHex: '#dbb05c', eyeHex: '#3e84b8',
+      height: 1.64, isFemale: true, wetCoat: false,
+      seated, tableArms, aliceBracelet: hasBracelet
+    });
+  }
+  function buildKatya3D(seated = false) {
+    return buildDetailedCharacter({
+      coatHex: '#263042', accentHex: '#1b2230', jeansHex: '#263f5e',
+      hairHex: '#151924', eyeHex: '#37615a', scarfCol: 0x8f3740,
+      height: 1.66, isFemale: true, wetCoat: false, seated
+    });
+  }
+  function buildAndrey3D(seated = false) {
+    return buildDetailedCharacter({
+      coatHex: '#344152', accentHex: '#25303d', jeansHex: '#1f2633',
+      hairHex: '#24201f', eyeHex: '#3c556e',
+      height: 1.82, isFemale: false, wetCoat: false, seated, tableArms: true
+    });
+  }
+
+  // --- 3D SET 1: COZY EVENING SOFA (ВЧЕРА • 19:20) ---
+  const cutSofaGroup = new THREE.Group();
+  cutSofaGroup.visible = false;
+  scene.add(cutSofaGroup);
+
+  const mSofaCloth = new THREE.MeshStandardMaterial({ color: 0x30425c, roughness: 0.90 });
+  const mSofaDark  = new THREE.MeshStandardMaterial({ color: 0x223045, roughness: 0.92 });
+  const mPillowA   = new THREE.MeshStandardMaterial({ color: 0xd4963b, roughness: 0.88 });
+  const mPillowB   = new THREE.MeshStandardMaterial({ color: 0x8c3a46, roughness: 0.88 });
+
+  addBox(8.5, 0.10, 7.0, mFloor, 0, -0.05, 0.5, cutSofaGroup);
+  addBox(8.5, 3.4, 0.14, mWall, 0, 1.65, -1.32, cutSofaGroup);
+  addBox(0.14, 3.4, 7.0, mWall, -3.2, 1.65, 0.5, cutSofaGroup);
+  addBox(0.14, 3.4, 7.0, mWall,  3.2, 1.65, 0.5, cutSofaGroup);
+  addBox(8.5, 0.12, 0.06, mWood, 0, 0.06, -1.23, cutSofaGroup);
+  addBox(3.6, 0.014, 2.5, new THREE.MeshStandardMaterial({ map: TEX.homeRug, roughness: 0.94 }), 0, 0.008, 0.45, cutSofaGroup);
+  // Dusk evening window on left wall
+  addBox(0.06, 1.45, 1.8, new THREE.MeshBasicMaterial({ color: 0x1a2c4a }), -3.11, 1.55, 0.1, cutSofaGroup);
+  addBox(0.12, 1.85, 0.36, mCurt, -3.08, 1.48, -0.88, cutSofaGroup);
+  addBox(0.12, 1.85, 0.36, mCurt, -3.08, 1.48,  1.08, cutSofaGroup);
+  // Warm fairy-light garland above sofa
+  for (let fi = 0; fi < 11; fi++) {
+    const u = fi / 10;
+    const fx = -2.1 + u * 4.2, fy = 2.08 - Math.sin(u * Math.PI) * 0.28;
+    const blb = new THREE.Mesh(bGeo, bMat);
+    blb.position.set(fx, fy, -1.22); cutSofaGroup.add(blb);
+  }
+  // Cozy Standing Floor Lamp left of sofa
+  addBox(0.28, 0.04, 0.28, mWoodDark, -1.78, 0.02, -0.58, cutSofaGroup);
+  const flPole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 1.55, 10), mWoodDark);
+  flPole.position.set(-1.78, 0.80, -0.58); cutSofaGroup.add(flPole);
+  const flShade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.28, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xffd68a, emissive: 0xd98a26, emissiveIntensity: 0.85, side: THREE.DoubleSide }));
+  flShade.position.set(-1.78, 1.62, -0.58); cutSofaGroup.add(flShade);
+  const sofaLampLight = new THREE.PointLight(0xffb45c, 2.2, 7.5, 1.5);
+  sofaLampLight.position.set(-1.55, 1.52, -0.25); cutSofaGroup.add(sofaLampLight);
+  const sofaFillLight = new THREE.PointLight(0x6b95d6, 0.9, 7.5, 1.6);
+  sofaFillLight.position.set(1.4, 1.9, 1.8); cutSofaGroup.add(sofaFillLight);
+
+  // Real 3D Plush Sofa (seat top y = 0.48!)
+  const sofaGrp = new THREE.Group();
+  sofaGrp.position.set(0, 0, -0.45);
+  addBox(2.24, 0.18, 0.88, mSofaDark, 0, 0.22, 0, sofaGrp);
+  addBox(0.98, 0.16, 0.78, mSofaCloth, -0.50, 0.39, 0.04, sofaGrp);
+  addBox(0.98, 0.16, 0.78, mSofaCloth,  0.50, 0.39, 0.04, sofaGrp);
+  const sBack = addBox(2.14, 0.64, 0.20, mSofaCloth, 0, 0.74, -0.34, sofaGrp); sBack.rotation.x = -0.14;
+  addBox(0.22, 0.52, 0.92, mSofaDark, -1.08, 0.44, 0.0, sofaGrp);
+  addBox(0.22, 0.52, 0.92, mSofaDark,  1.08, 0.44, 0.0, sofaGrp);
+  [[-1.02,-0.34],[1.02,-0.34],[-1.02,0.34],[1.02,0.34]].forEach(([lx, lz]) => addBox(0.07, 0.14, 0.07, mWoodDark, lx, 0.07, lz, sofaGrp));
+  const pilL = addBox(0.32, 0.30, 0.12, mPillowA, -0.86, 0.62, -0.14, sofaGrp); pilL.rotation.set(-0.22, 0.45, 0.12);
+  const pilR = addBox(0.32, 0.30, 0.12, mPillowB,  0.86, 0.62, -0.14, sofaGrp); pilR.rotation.set(-0.22, -0.45, -0.12);
+  cutSofaGroup.add(sofaGrp);
+  addAO(2.65, 1.25, 0, 0.016, -0.45, 0.72, cutSofaGroup);
+
+  // Low Wooden Coffee Table in front of sofa with open Physics textbook & two mugs
+  const cTab = new THREE.Group();
+  cTab.position.set(0, 0, 0.78);
+  addBox(1.22, 0.05, 0.56, mWood, 0, 0.38, 0, cTab);
+  [[-0.52,-0.22],[0.52,-0.22],[-0.52,0.22],[0.52,0.22]].forEach(([lx, lz]) => addBox(0.05, 0.38, 0.05, mWoodDark, lx, 0.19, lz, cTab));
+  // Open textbook & notebook on coffee table
+  addBox(0.30, 0.025, 0.22, new THREE.MeshStandardMaterial({ color: 0xece5d4, roughness: 0.9 }), 0.12, 0.415, -0.02, cTab);
+  addBox(0.16, 0.018, 0.20, new THREE.MeshStandardMaterial({ color: 0x3b638c, roughness: 0.8 }), -0.34, 0.412, 0.04, cTab);
+  const sm1 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.095, 12), new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.28 }));
+  sm1.position.set(-0.18, 0.45, -0.10); cTab.add(sm1);
+  const sm2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.095, 12), new THREE.MeshStandardMaterial({ color: 0xb54b58, roughness: 0.28 }));
+  sm2.position.set(0.42, 0.45, 0.06); cTab.add(sm2);
+  cutSofaGroup.add(cTab);
+  addAO(1.45, 0.78, 0, 0.016, 0.78, 0.62, cutSofaGroup);
+
+  // Seated Katya (left) & Seated Alice (right) on the real 3D sofa!
+  const sofaKatya = buildKatya3D(true);
+  sofaKatya.position.set(-0.44, 0, -0.42); sofaKatya.rotation.y = 0.34;
+  cutSofaGroup.add(sofaKatya);
+  const sofaAlice = buildAlice3D(true, false, true);
+  sofaAlice.position.set(0.44, 0, -0.42); sofaAlice.rotation.y = -0.34;
+  cutSofaGroup.add(sofaAlice);
+
+  // --- 3D SET 2: SUNLIT MORNING KITCHEN BREAKFAST (07:55) ---
+  const cutKitchenGroup = new THREE.Group();
+  cutKitchenGroup.visible = false;
+  scene.add(cutKitchenGroup);
+
+  const mKitWall = new THREE.MeshStandardMaterial({ color: 0xd9cfb8, roughness: 0.85 });
+  const mKitLower = new THREE.MeshStandardMaterial({ color: 0x5c756c, roughness: 0.82 });
+  const mCabWood = new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0xb59574, roughness: 0.68 });
+  addBox(8.5, 0.10, 7.0, mFloor, 0, -0.05, 0.4, cutKitchenGroup);
+  addBox(8.5, 3.4, 0.14, mKitWall, 0, 1.65, -1.68, cutKitchenGroup);
+  addBox(8.5, 1.15, 0.16, mKitLower, 0, 0.55, -1.66, cutKitchenGroup);
+  addBox(0.14, 3.4, 7.0, mKitWall, -3.4, 1.65, 0.4, cutKitchenGroup);
+  addBox(0.14, 3.4, 7.0, mKitWall,  3.4, 1.65, 0.4, cutKitchenGroup);
+  // Bright sunlit morning kitchen window behind table
+  addBox(2.2, 1.38, 0.05, new THREE.MeshBasicMaterial({ map: TEX.morningWin }), 0, 1.72, -1.59, cutKitchenGroup);
+  addBox(2.28, 0.08, 0.14, mWood, 0, 1.03, -1.56, cutKitchenGroup);
+  addBox(2.28, 0.08, 0.10, mWood, 0, 2.41, -1.56, cutKitchenGroup);
+  addBox(0.07, 1.38, 0.08, mWood, 0, 1.72, -1.56, cutKitchenGroup);
+  addBox(2.20, 0.07, 0.08, mWood, 0, 1.72, -1.56, cutKitchenGroup);
+  // Kitchen cabinets flanking the window
+  [-2.15, 2.15].forEach(cx => {
+    addBox(1.45, 0.88, 0.56, mCabWood, cx, 0.44, -1.32, cutKitchenGroup);
+    addBox(1.50, 0.05, 0.60, new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.45 }), cx, 0.90, -1.32, cutKitchenGroup);
+    addBox(1.42, 0.72, 0.36, mCabWood, cx, 2.08, -1.42, cutKitchenGroup);
+  });
+  const kitSunLight = new THREE.PointLight(0xffd28a, 2.3, 9.0, 1.3);
+  kitSunLight.position.set(0, 2.25, 0.95); cutKitchenGroup.add(kitSunLight);
+
+  // Real 3D Breakfast Dining Table + Runner + Teapot + Plates + Steaming Mugs!
+  const bTab = new THREE.Group();
+  addBox(1.56, 0.06, 0.94, mWood, 0, 0.75, 0, bTab);
+  addBox(1.58, 0.012, 0.34, new THREE.MeshStandardMaterial({ color: 0xe8dfd0, roughness: 0.9 }), 0, 0.785, 0, bTab);
+  [[-0.68,-0.38],[0.68,-0.38],[-0.68,0.38],[0.68,0.38]].forEach(([lx, lz]) => addBox(0.065, 0.75, 0.065, mWoodDark, lx, 0.375, lz, bTab));
+  // Teapot in center
+  const tPot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), new THREE.MeshStandardMaterial({ color: 0x3b6982, roughness: 0.25 }));
+  tPot.scale.set(1.0, 0.85, 1.0); tPot.position.set(0, 0.87, -0.05); bTab.add(tPot);
+  // Two plates & two tea mugs
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xf4f0e6, roughness: 0.3 });
+  [-0.48, 0.48].forEach((px, ki) => {
+    const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.02, 16), plateMat);
+    pl.position.set(px, 0.795, 0.08); bTab.add(pl);
+    addBox(0.10, 0.022, 0.09, new THREE.MeshStandardMaterial({ color: 0xc98a42, roughness: 0.85 }), px, 0.815, 0.08, bTab);
+    const mg = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.038, 0.10, 12), new THREE.MeshStandardMaterial({ color: ki === 0 ? 0xe8dfd0 : 0x456b82, roughness: 0.28 }));
+    mg.position.set(px * 0.78, 0.84, -0.14); bTab.add(mg);
+  });
+  // Animated rising tea steam wisps
+  const steamTex = makeTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(255,250,240,0.45)'); gr.addColorStop(1, 'rgba(255,250,240,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const teaSteams = [-0.37, 0.37].map((sx, idx) => {
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: steamTex, transparent: true, opacity: 0.4, depthWrite: false }));
+    sp.position.set(sx, 0.98, -0.14); sp.scale.set(0.16, 0.20, 1); bTab.add(sp);
+    return { sp, baseX: sx, phase: idx * 1.7 };
+  });
+  cutKitchenGroup.add(bTab);
+  addAO(1.85, 1.25, 0, 0.012, 0, 0.62, cutKitchenGroup);
+
+  // Two Wooden Dining Chairs
+  function makeDiningChair(x, rotY) {
+    const ch = new THREE.Group();
+    ch.position.set(x, 0, 0); ch.rotation.y = rotY;
+    addBox(0.46, 0.05, 0.44, mWood, 0, 0.45, 0, ch);
+    addBox(0.46, 0.52, 0.05, mWood, 0, 0.73, -0.20, ch);
+    [[-0.19,-0.18],[0.19,-0.18],[-0.19,0.18],[0.19,0.18]].forEach(([lx, lz]) => addBox(0.045, 0.45, 0.045, mWoodDark, lx, 0.225, lz, ch));
+    return ch;
+  }
+  cutKitchenGroup.add(makeDiningChair(-0.90, Math.PI / 2));
+  cutKitchenGroup.add(makeDiningChair( 0.90, -Math.PI / 2));
+
+  // Seated Alice (left) & Seated Andrey (right) facing each other across the breakfast table!
+  const kitAlice = buildAlice3D(true, true, true);
+  kitAlice.position.set(-0.90, 0, 0); kitAlice.rotation.y = Math.PI / 2;
+  cutKitchenGroup.add(kitAlice);
+  const kitAndrey = buildAndrey3D(true);
+  kitAndrey.position.set(0.90, 0, 0); kitAndrey.rotation.y = -Math.PI / 2;
+  cutKitchenGroup.add(kitAndrey);
+
+  // --- 3D STANDING CUTSCENE ACTORS FOR SCHOOL & PIER-4 ---
+  const aliceStandSchool = buildAlice3D(false, false, true);
+  aliceStandSchool.position.set(0.48, 0, -11.2); aliceStandSchool.rotation.y = -1.45;
+  aliceStandSchool.visible = false;
+  schoolGroup.add(aliceStandSchool);
+
+  const aliceStandPier = buildAlice3D(false, false, true);
+  aliceStandPier.position.set(-0.48, 0, -15.7); aliceStandPier.rotation.y = 2.68;
+  aliceStandPier.visible = false;
+  pathGroup.add(aliceStandPier);
+
+  const katyaStandPier = buildKatya3D(false);
+  katyaStandPier.position.set(0.42, 0, -17.15); katyaStandPier.rotation.y = -0.45;
+  katyaStandPier.visible = false;
+  pathGroup.add(katyaStandPier);
+
+  // =========================================================================
   // 4. INTERACTIVE TARGETS & COLLISIONS
   // =========================================================================
   function getTargets() {
@@ -2310,7 +2563,7 @@
             pState.bagTaken = true; bagGroup.visible = false;
             audio.sfx('pick'); audio.vibrate(35);
             showToast('🎒 Взят школьный рюкзак');
-            setDialogue('АЛИСА', 'Учебники и тетради на месте. Завтра контрольная, надо не опоздать.', 'alice');
+            setDialogue('АЛИСА', 'Учебники на месте, а тетрадь по физике я вчера оставила в школьном шкафчике. Пора к папе на кухню!', 'alice');
             updateHUD();
           }
         });
@@ -2611,8 +2864,8 @@
     openModal('ЗАПИСКА ИЗ РЕШЁТКИ ШКАФЧИКА №14', body => {
       body.innerHTML = `
         <div class="paper-note">
-          <h4>НАПИСАНО ПЕЧАТНЫМИ БУКВАМИ НА СПЕХ</h4>
-          <p>«Алиса, тренировку перенесли! Жду тебя сегодня в 18:00 у ворот старого Причала-4 — возьми фотоаппарат, сделаем те самые кадры на закате и спокойно поговорим. Никому не говори, даже Кате. — Е.»</p>
+          <h4>НАПИСАНО ПЕЧАТНЫМИ БУКВАМИ</h4>
+          <p>«Алиса, заглянул к тебе, но ты была на дежурстве — тренировку отменили! Жду сегодня в 18:00 у ворот старого Причала-4, возьми фотоаппарат. Никому не говори, даже Кате. — Е.»</p>
         </div>
         <div style="font-size:11.5px;color:var(--muted);text-align:center;line-height:1.45">
           Алиса уверена, что Егор торопился и писал печатными буквами на бегу — она не догадывается, что почерк специально скрыла Катя...
@@ -2678,11 +2931,18 @@
     });
   }
 
-  // Stylized Animated Cutscene Engine
+  // Hybrid 3D Third-Person + 2D Insert Cutscene Engine (Zero Double-Rendering, Zero Choice Blackout!)
   const cutOverlay = document.getElementById('cutOverlay');
   const cutCanvas = document.getElementById('cutCanvas');
   const cutCtx = cutCanvas.getContext('2d');
-  const cut = { active: false, scenes: [], idx: 0, elapsed: 0, dur: 8, voiced: false, sawSpk: false, silence: 0, onDone: null };
+  const cutFadeLayer = document.getElementById('cutFadeLayer');
+  const cut = {
+    active: false, scenes: [], idx: 0, elapsed: 0, dur: 8,
+    voiced: false, sawSpk: false, silence: 0, onDone: null,
+    lockClick: false,
+    camPos: new THREE.Vector3(), camLook: new THREE.Vector3(),
+    savedLight: null
+  };
 
   function resizeCut() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -2691,25 +2951,136 @@
   }
   window.addEventListener('resize', resizeCut); resizeCut();
 
+  function applyCut3DStage(sc) {
+    const set3d = sc.set3d || null;
+    if (!set3d) {
+      cutOverlay.classList.remove('mode-3d');
+      return;
+    }
+    cutOverlay.classList.add('mode-3d');
+    homeGroup.visible = false;
+    schoolGroup.visible = false;
+    pathGroup.visible = false;
+    cutSofaGroup.visible = false;
+    cutKitchenGroup.visible = false;
+    aliceStandSchool.visible = false;
+    aliceStandPier.visible = false;
+    katyaStandPier.visible = false;
+
+    if (set3d === 'sofa') {
+      cutSofaGroup.visible = true;
+      scene.background.setHex(0x131426); fog.color.setHex(0x131426); fog.density = 0.025;
+      hemiLight.color.setHex(0xffe0b8); hemiLight.groundColor.setHex(0x1f192e); hemiLight.intensity = 0.72;
+      sunLight.color.setHex(0xffc078); sunLight.intensity = 0.85; sunLight.position.set(-2, 3.5, 3);
+    } else if (set3d === 'kitchen') {
+      cutKitchenGroup.visible = true;
+      scene.background.setHex(0x3b322c); fog.color.setHex(0x3b322c); fog.density = 0.015;
+      hemiLight.color.setHex(0xfff1d6); hemiLight.groundColor.setHex(0x47382c); hemiLight.intensity = 1.05;
+      sunLight.color.setHex(0xffcf82); sunLight.intensity = 1.45; sunLight.position.set(0, 4.5, -5);
+    } else if (set3d === 'school_win' || set3d === 'school_katya') {
+      schoolGroup.visible = true;
+      scene.background.setHex(0x2a1f26); fog.color.setHex(0x2a1f26); fog.density = 0.020;
+      hemiLight.color.setHex(0xffd4a6); hemiLight.groundColor.setHex(0x28202c); hemiLight.intensity = 0.65;
+      sunLight.color.setHex(0xff9c4a); sunLight.intensity = 1.45; sunLight.position.set(0, 4.5, -18);
+      aliceStandSchool.visible = true;
+      egorNpc.visible = true;
+      if (sc.egorRun) {
+        egorNpc.position.set(-0.35, 0, -11.1);
+        egorNpc.rotation.y = 0.05;
+      } else {
+        egorNpc.position.set(-0.45, 0, -11.4);
+        egorNpc.rotation.y = 1.35;
+      }
+      katyaShadowNpc.visible = (set3d === 'school_katya');
+      if (set3d === 'school_katya') {
+        katyaShadowNpc.position.set(-1.32, 0, -4.4);
+        katyaShadowNpc.rotation.y = Math.PI - 0.18;
+      }
+    } else if (set3d === 'pier') {
+      pathGroup.visible = true;
+      scene.background.setHex(0x08111e); fog.color.setHex(0x08111e); fog.density = 0.044;
+      hemiLight.color.setHex(0x2b4b75); hemiLight.groundColor.setHex(0x08101a); hemiLight.intensity = 0.42;
+      sunLight.color.setHex(0x78aae0); sunLight.intensity = 0.58; sunLight.position.set(-6, 10, -14);
+      pierLight.intensity = 2.4;
+      aliceStandPier.visible = true;
+      katyaStandPier.visible = true;
+    }
+
+    const shots = {
+      sofa_both:      { p: [0.0, 1.24, 2.15],    l: [0.0, 0.94, -0.35] },
+      sofa_katya:     { p: [0.38, 1.20, 1.48],   l: [-0.42, 0.98, -0.40] },
+      sofa_alice:     { p: [-0.38, 1.20, 1.48],  l: [0.42, 0.98, -0.40] },
+      kit_both:       { p: [0.0, 1.38, 2.28],    l: [0.0, 0.96, 0.0] },
+      kit_andrey:     { p: [-0.28, 1.34, 1.66],  l: [0.68, 1.08, 0.0] },
+      kit_alice:      { p: [0.28, 1.32, 1.66],   l: [-0.68, 1.02, 0.0] },
+      sch_both:       { p: [0.18, 1.46, -9.25],  l: [0.0, 1.26, -11.35] },
+      sch_egor:       { p: [0.76, 1.44, -9.95],  l: [-0.40, 1.34, -11.4] },
+      sch_egor_run:   { p: [0.85, 1.48, -9.05],  l: [-0.25, 1.24, -9.8] },
+      sch_katya:      { p: [0.35, 1.42, -5.85],  l: [-1.28, 1.35, -4.4] },
+      pier_both:      { p: [1.05, 1.44, -14.3],  l: [-0.05, 1.26, -16.5] },
+      pier_katya:     { p: [-0.32, 1.42, -15.3], l: [0.40, 1.34, -17.15] },
+      pier_alice:     { p: [0.68, 1.42, -17.0],  l: [-0.46, 1.30, -15.7] }
+    };
+    const sh = shots[sc.camShot] || shots.sofa_both;
+    cut.camPos.set(sh.p[0], sh.p[1], sh.p[2]);
+    cut.camLook.set(sh.l[0], sh.l[1], sh.l[2]);
+    camera.position.copy(cut.camPos);
+    camera.lookAt(cut.camLook);
+  }
+
+  function restoreAfterCutscene() {
+    cutSofaGroup.visible = false;
+    cutKitchenGroup.visible = false;
+    aliceStandSchool.visible = false;
+    aliceStandPier.visible = false;
+    katyaStandPier.visible = false;
+    homeGroup.visible = (pState.act === 'home');
+    schoolGroup.visible = (pState.act === 'school');
+    pathGroup.visible = (pState.act === 'path');
+    if (cut.savedLight) {
+      scene.background.setHex(cut.savedLight.bg);
+      fog.color.setHex(cut.savedLight.fog);
+      fog.density = cut.savedLight.fogD;
+      hemiLight.color.setHex(cut.savedLight.hCol);
+      hemiLight.groundColor.setHex(cut.savedLight.hGnd);
+      hemiLight.intensity = cut.savedLight.hInt;
+      sunLight.color.setHex(cut.savedLight.sCol);
+      sunLight.intensity = cut.savedLight.sInt;
+      sunLight.position.copy(cut.savedLight.sPos);
+      cut.savedLight = null;
+    }
+  }
+
   function startCutscene(scenes, onDone) {
     resizeCut();
-    cut.active = true; cut.scenes = scenes; cut.onDone = onDone;
+    cut.savedLight = {
+      bg: scene.background.getHex(), fog: fog.color.getHex(), fogD: fog.density,
+      hCol: hemiLight.color.getHex(), hGnd: hemiLight.groundColor.getHex(), hInt: hemiLight.intensity,
+      sCol: sunLight.color.getHex(), sInt: sunLight.intensity, sPos: sunLight.position.clone()
+    };
+    cut.active = true; cut.scenes = scenes; cut.onDone = onDone; cut.lockClick = false;
     document.body.classList.add('cinema-mode');
     cutOverlay.classList.add('active');
     setCutIdx(0);
   }
+
   function setCutIdx(i) {
     if (i >= cut.scenes.length) { endCutscene(); return; }
     audio.stopSpeak();
-    cut.idx = i; cut.elapsed = 0; cut.voiced = false; cut.sawSpk = false; cut.silence = 0;
+    cut.idx = i; cut.elapsed = 0; cut.voiced = false; cut.sawSpk = false; cut.silence = 0; cut.lockClick = false;
     const sc = cut.scenes[i];
-    cut.dur = Math.max(7.2, 0.6 + sc.text.length * 0.082 + 1.8);
+    const resolvedText = typeof sc.text === 'function' ? sc.text() : sc.text;
+    sc._resolvedText = resolvedText;
+    cut.dur = Math.max(6.8, 0.55 + resolvedText.length * 0.080 + 1.6);
     document.getElementById('cutTime').textContent = sc.time;
     document.getElementById('cutTime').className = 'cut-pill ' + (sc.pillClass || '');
     document.getElementById('cutTitle').textContent = sc.title;
     document.getElementById('cutSpk').textContent = sc.spk;
     document.getElementById('cutSpk').className = 'cut-spk ' + (sc.spkClass || '');
-    document.getElementById('cutLine').textContent = sc.text;
+    document.getElementById('cutLine').textContent = resolvedText;
+    cutFadeLayer.style.opacity = '0';
+    applyCut3DStage(sc);
+
     const chBox = document.getElementById('cutChoices');
     const ctrlRow = document.getElementById('cutCtrlRow');
     chBox.innerHTML = '';
@@ -2721,6 +3092,8 @@
         b.className = 'cut-choice-btn';
         b.textContent = ch.label;
         b.onclick = () => {
+          if (cut.lockClick) return;
+          cut.lockClick = true;
           audio.sfx('click');
           if (ch.onPick) ch.onPick();
           setCutIdx(i + 1);
@@ -2734,198 +3107,111 @@
     if (sc.sfx) audio.sfx(sc.sfx);
     if (sc.musicMode) audio.mode = sc.musicMode;
   }
+
   function endCutscene() {
     if (!cut.active) return;
     cut.active = false;
     audio.stopSpeak();
-    cutOverlay.classList.remove('active');
+    cutOverlay.classList.remove('active', 'mode-3d');
     document.body.classList.remove('cinema-mode');
+    restoreAfterCutscene();
     const cb = cut.onDone; cut.onDone = null;
     if (cb) cb();
   }
-  document.getElementById('btnCutNext').onclick = () => { audio.sfx('click'); setCutIdx(cut.idx + 1); };
-  document.getElementById('btnCutSkip').onclick = () => { audio.sfx('click'); endCutscene(); };
+  document.getElementById('btnCutNext').onclick = () => { if (!cut.active) return; audio.sfx('click'); setCutIdx(cut.idx + 1); };
+  document.getElementById('btnCutSkip').onclick = () => { if (!cut.active) return; audio.sfx('click'); endCutscene(); };
+
+  function updateCut3D(sc, dt, sec) {
+    const t = cut.elapsed;
+    // Gentle cinema camera breathing / slow drift (NEVER fades to black on choices!)
+    const driftX = Math.sin(sec * 0.45) * 0.05;
+    const driftY = Math.cos(sec * 0.35) * 0.02;
+    camera.position.set(cut.camPos.x + driftX, cut.camPos.y + driftY, cut.camPos.z);
+    camera.lookAt(cut.camLook);
+
+    const spkVoice = sc.voice || '';
+    if (sc.set3d === 'sofa') {
+      sofaKatya.userData.rig.update(sec, dt, 0.24, spkVoice === 'katya');
+      sofaAlice.userData.rig.update(sec, dt, -0.24, spkVoice === 'alice');
+    } else if (sc.set3d === 'kitchen') {
+      kitAlice.userData.rig.update(sec, dt, 0.06, spkVoice === 'alice');
+      kitAndrey.userData.rig.update(sec, dt, -0.06, spkVoice === 'andrey');
+      teaSteams.forEach(st => {
+        const cy = (sec * 0.42 + st.phase) % 1.0;
+        st.sp.position.set(st.baseX + Math.sin(sec * 2 + st.phase) * 0.025, 0.92 + cy * 0.24, -0.14);
+        st.sp.material.opacity = Math.sin(cy * Math.PI) * 0.42;
+      });
+    } else if (sc.set3d === 'school_win') {
+      aliceStandSchool.userData.rig.update(sec, dt, -0.12, spkVoice === 'alice');
+      if (egorFallback && egorFallback.userData.rig) {
+        egorFallback.userData.rig.update(sec, dt, sc.egorRun ? 0 : 0.12, spkVoice === 'egor');
+      }
+      if (sc.egorRun) {
+        egorNpc.position.z = Math.min(-5.2, -11.1 + t * 1.45);
+        egorNpc.position.y = Math.abs(Math.sin(sec * 9.5)) * 0.035;
+        camera.lookAt(egorNpc.position.x, 1.30, egorNpc.position.z);
+      } else {
+        egorNpc.position.y = 0;
+      }
+      sDustPts.position.y = Math.sin(sec * 0.45) * 0.08;
+    } else if (sc.set3d === 'school_katya') {
+      if (katyaFallback && katyaFallback.userData.rig) {
+        katyaFallback.userData.rig.update(sec, dt, -0.18, spkVoice === 'katya');
+      }
+    } else if (sc.set3d === 'pier') {
+      aliceStandPier.userData.rig.update(sec, dt, 0.08, spkVoice === 'alice');
+      katyaStandPier.userData.rig.update(sec, dt, -0.08, spkVoice === 'katya');
+      pierLanternPivot.rotation.z = Math.sin(sec * 1.65) * 0.09;
+      for (let mi = 0; mi < pathMistLayers.length; mi++) {
+        pathMistLayers[mi].mesh.position.x = pathMistLayers[mi].baseX + Math.sin(sec * 0.22 + pathMistLayers[mi].phase) * 0.95;
+      }
+    }
+  }
 
   function drawCutScene(sec) {
     const W = cutCanvas.width, H = cutCanvas.height, g = cutCtx;
     const sc = cut.scenes[cut.idx]; if (!sc) return;
     const t = cut.elapsed, norm = Math.min(1, t / cut.dur);
-    const fadeIn = Math.min(1, t / 0.65);
-    const fadeOut = cut.sawSpk && cut.silence > 0.8 ? Math.max(0, 1 - (cut.silence - 0.8) / 0.5) : Math.min(1, Math.max(0, (cut.dur - t) / 0.55));
+    const fadeIn = Math.min(1, t / 0.55);
+    // CRITICAL FIX: Never fade to black on choice slides!
+    const fadeOut = (sc.choices && sc.choices.length)
+      ? 1.0
+      : (cut.sawSpk && cut.silence > 0.85 ? Math.max(0, 1 - (cut.silence - 0.85) / 0.5) : Math.min(1, Math.max(0, (cut.dur - t) / 0.50)));
 
     g.save();
     g.clearRect(0, 0, W, H);
-    const zoom = 1.0 + norm * 0.045;
+    const zoom = 1.0 + norm * 0.035;
     g.translate(W * 0.5, H * 0.38); g.scale(zoom, zoom); g.translate(-W * 0.5, -H * 0.38);
 
-    const drawPortraitChar = (x, y, s, opts) => {
-      g.save(); g.translate(x, y); g.scale(s, s);
-      // Back hair (for girls)
-      if (opts.longHair) {
-        g.fillStyle = opts.hair;
-        g.beginPath(); g.ellipse(0, 12, 34, 48, 0, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.roundRect(-34, 6, 68, 72, 22); g.fill();
-      }
-      // Shoulders & clothing
-      g.fillStyle = opts.coat;
-      g.beginPath(); g.moveTo(-48, 95); g.quadraticCurveTo(-42, 42, -14, 36);
-      g.lineTo(14, 36); g.quadraticCurveTo(42, 42, 48, 95); g.closePath(); g.fill();
-      if (opts.collar) {
-        g.fillStyle = '#f2ede2';
-        g.beginPath(); g.moveTo(-16, 36); g.lineTo(0, 56); g.lineTo(16, 36); g.closePath(); g.fill();
-      }
-      if (opts.scarf) {
-        g.fillStyle = opts.scarf;
-        g.beginPath(); g.roundRect(-22, 30, 44, 15, 7); g.fill();
-      }
-      // Neck & Face
-      g.fillStyle = opts.skinShadow || '#d6a489'; g.beginPath(); g.roundRect(-9, 18, 18, 24, 6); g.fill();
-      g.fillStyle = opts.skin || '#f2ccb4';
-      g.beginPath(); g.ellipse(0, 0, 26, 32, 0, 0, Math.PI * 2); g.fill();
-      // Eyes
-      const lookX = opts.lookX || 0;
-      [-10, 10].forEach(ex => {
-        g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ex, -2, 6, 4.2, 0, 0, Math.PI * 2); g.fill();
-        g.fillStyle = opts.eyeCol || '#2a453c'; g.beginPath(); g.arc(ex + lookX, -2, 3.1, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#fff'; g.beginPath(); g.arc(ex + lookX - 1.1, -3.2, 1.1, 0, Math.PI * 2); g.fill();
-      });
-      // Eyebrows
-      g.strokeStyle = opts.hair; g.lineWidth = 2.4; g.lineCap = 'round';
-      const browTilt = opts.jealous ? 3 : 0;
-      g.beginPath(); g.moveTo(-16, -10 - browTilt); g.quadraticCurveTo(-10, -13, -4, -10 + browTilt); g.stroke();
-      g.beginPath(); g.moveTo(16, -10 - browTilt); g.quadraticCurveTo(10, -13, 4, -10 + browTilt); g.stroke();
-      // Mouth
-      g.strokeStyle = opts.lip || '#a35256'; g.lineWidth = 2.2;
-      g.beginPath();
-      if (opts.jealous) { g.moveTo(-7, 15); g.quadraticCurveTo(0, 12, 7, 15); }
-      else { g.moveTo(-8, 13); g.quadraticCurveTo(0, 19, 8, 13); }
-      g.stroke();
-      // Front hair / bangs
-      g.fillStyle = opts.hair;
-      g.beginPath();
-      g.arc(0, -6, 28, Math.PI, 0);
-      g.quadraticCurveTo(14, -20, 0, -12);
-      g.quadraticCurveTo(-14, -22, -28, -6);
-      g.closePath(); g.fill();
-      g.restore();
-    };
-
-    if (sc.art === 'day_before_secret') {
-      // Cozy evening in Alice's room (day before): warm fairy lights + dusk window + Alice & Katya sharing a secret!
-      const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#18182e'); bg.addColorStop(0.55, '#302542'); bg.addColorStop(1, '#12101d');
-      g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      // Warm glowing fairy light garland across the upper wall
-      g.strokeStyle = 'rgba(255,220,160,0.35)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(W * 0.08, H * 0.14); g.quadraticCurveTo(W * 0.5, H * 0.25, W * 0.92, H * 0.14); g.stroke();
-      for (let fi = 0; fi < 9; fi++) {
-        const u = fi / 8;
-        const fx = W * (0.12 + u * 0.76);
-        const fy = H * (0.15 + Math.sin(u * Math.PI) * 0.055);
-        const gl = g.createRadialGradient(fx, fy, 1, fx, fy, 18);
-        gl.addColorStop(0, `rgba(255, 224, 145, ${0.85 + Math.sin(sec * 2.5 + fi) * 0.15})`);
-        gl.addColorStop(1, 'rgba(255, 190, 95, 0)');
-        g.fillStyle = gl; g.beginPath(); g.arc(fx, fy, 18, 0, Math.PI * 2); g.fill();
-      }
-      const s = Math.min(W, H) * 0.0025;
-      // Katya (left, looking warmly/shyly at Alice) & Alice (right, listening closely)
-      drawPortraitChar(W * 0.36, H * 0.38, s, { longHair: true, hair: '#181c29', coat: '#384663', scarf: '#8f3740', eyeCol: '#365e58', skin: '#e6c0a8', lookX: 2.0 });
-      drawPortraitChar(W * 0.64, H * 0.37, s, { longHair: true, hair: '#e0b45c', coat: '#d99848', eyeCol: '#4a858f', skin: '#f5d2bc', lookX: -2.0 });
-    } else if (sc.art === 'breakfast') {
-      const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#2a1f26'); bg.addColorStop(0.55, '#593c2b'); bg.addColorStop(1, '#1a1216');
-      g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      // Morning sunlit kitchen window with mullions & curtains
-      const wx = W * 0.14, wy = H * 0.11, ww = W * 0.30, wh = H * 0.40;
-      const wg = g.createLinearGradient(wx, wy, wx, wy + wh);
-      wg.addColorStop(0, '#ffcf80'); wg.addColorStop(1, '#fff0c4');
-      g.fillStyle = wg; g.fillRect(wx, wy, ww, wh);
-      g.strokeStyle = '#3b2618'; g.lineWidth = 5; g.strokeRect(wx, wy, ww, wh);
-      g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh);
-      g.moveTo(wx, wy + wh * 0.52); g.lineTo(wx + ww, wy + wh * 0.52); g.stroke();
-      // Diagonal sunbeam
-      const beam = g.createLinearGradient(wx, wy, W * 0.72, H * 0.75);
-      beam.addColorStop(0, 'rgba(255, 224, 150, 0.24)'); beam.addColorStop(1, 'rgba(255, 224, 150, 0)');
-      g.fillStyle = beam; g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy); g.lineTo(W * 0.78, H * 0.72); g.lineTo(W * 0.22, H * 0.72); g.closePath(); g.fill();
-
-      const s = Math.min(W, H) * 0.0024;
-      // Alice on left, Andrey on right across cozy breakfast table
-      drawPortraitChar(W * 0.34, H * 0.36, s, { longHair: true, hair: '#e0b45c', coat: '#e8d8be', collar: false, eyeCol: '#4a858f', lookX: 1.8 });
-      drawPortraitChar(W * 0.66, H * 0.33, s * 1.12, { longHair: false, hair: '#2a2628', coat: '#3c4959', eyeCol: '#3b4e66', skin: '#e6bda3', lookX: -1.8 });
-      // Wooden kitchen table & two steaming tea mugs
-      g.fillStyle = '#472c1b'; g.fillRect(W * 0.16, H * 0.56, W * 0.68, H * 0.10);
-      [W * 0.44, W * 0.56].forEach((mx, ki) => {
-        g.fillStyle = ki === 0 ? '#e8dfd0' : '#4a6b82';
-        g.beginPath(); g.roundRect(mx - 12, H * 0.51, 24, 22, 4); g.fill();
-        g.strokeStyle = 'rgba(255,245,220,0.45)'; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(mx, H * 0.50); g.quadraticCurveTo(mx + Math.sin(sec * 2.5 + ki) * 7, H * 0.46, mx - Math.sin(sec * 2.5 + ki) * 5, H * 0.42); g.stroke();
-      });
-    } else if (sc.art === 'egor_window') {
-      const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#261a2e'); bg.addColorStop(0.55, '#6e3d2b'); bg.addColorStop(1, '#19111c');
-      g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      const wx = W * 0.24, wy = H * 0.10, ww = W * 0.52, wh = H * 0.48;
-      const sun = g.createLinearGradient(wx, wy, wx, wy + wh);
-      sun.addColorStop(0, '#ff8e4d'); sun.addColorStop(0.52, '#ffc370'); sun.addColorStop(1, '#ffedc2');
-      g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
-      g.strokeStyle = '#33201c'; g.lineWidth = 6; g.strokeRect(wx, wy, ww, wh);
-      g.beginPath(); g.moveTo(wx + ww / 2, wy); g.lineTo(wx + ww / 2, wy + wh);
-      g.moveTo(wx, wy + wh * 0.5); g.lineTo(wx + ww, wy + wh * 0.5); g.stroke();
-      // Floating golden dust motes
-      for (let i = 0; i < 26; i++) {
-        const mx = (i * 89 + sec * 18) % W, my = (i * 47 + Math.sin(sec + i) * 14 + H) % H;
-        g.fillStyle = `rgba(255,235,175,${0.28 + Math.sin(sec * 2 + i) * 0.16})`;
-        g.beginPath(); g.arc(mx, my, 1.8 + (i % 2), 0, Math.PI * 2); g.fill();
-      }
-      const s = Math.min(W, H) * 0.0026;
-      // Alice (left, smiling warmly) & Egor (right, looking at her shyly)
-      drawPortraitChar(W * 0.40, H * 0.37, s, { longHair: true, hair: '#e0b45c', coat: '#e8d8be', collar: false, eyeCol: '#4a858f', lookX: 2.0 });
-      drawPortraitChar(W * 0.60, H * 0.34, s * 1.08, { longHair: false, hair: '#2e221b', coat: '#243e5c', collar: true, eyeCol: '#3b546e', skin: '#ecc4aa', lookX: -2.0 });
-    } else if (sc.art === 'katya_jealous') {
-      const bg = g.createLinearGradient(0, 0, W, 0);
-      bg.addColorStop(0, '#070b14'); bg.addColorStop(0.55, '#131d30'); bg.addColorStop(1, '#3b2420');
-      g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      const rg = g.createRadialGradient(W * 0.88, H * 0.34, 10, W * 0.88, H * 0.34, W * 0.28);
-      rg.addColorStop(0, 'rgba(255, 178, 95, 0.45)'); rg.addColorStop(1, 'rgba(255, 178, 95, 0)');
-      g.fillStyle = rg; g.fillRect(0, 0, W, H);
-      const s = Math.min(W, H) * 0.0030;
-      // Detailed jealous Katya in left shadow looking sideways toward the sunset
-      drawPortraitChar(W * 0.38 - norm * 14, H * 0.37, s, {
-        longHair: true, hair: '#151926', coat: '#3a4661', scarf: '#8f3740',
-        eyeCol: '#2e524e', skin: '#dfb8a0', lookX: 2.4, jealous: true
-      });
-    } else if (sc.art === 'fake_note_write') {
-      g.fillStyle = '#0b101c'; g.fillRect(0, 0, W, H);
-      const pw = Math.min(W * 0.64, 350), ph = Math.min(H * 0.42, 184);
-      const px = (W - pw) * 0.5, py = H * 0.15;
-      g.fillStyle = '#ebe3d0'; g.beginPath(); g.roundRect(px, py, pw, ph, 6); g.fill();
+    if (sc.art === 'fake_note_write') {
+      g.fillStyle = '#090e18'; g.fillRect(0, 0, W, H);
+      const pw = Math.min(W * 0.72, 420), ph = Math.min(H * 0.44, 198);
+      const px = (W - pw) * 0.5, py = H * 0.14;
+      g.fillStyle = '#ece3cf'; g.beginPath(); g.roundRect(px, py, pw, ph, 7); g.fill();
       g.strokeStyle = 'rgba(90,120,165,0.22)'; g.lineWidth = 1;
       for (let x = px + 18; x < px + pw; x += 18) { g.beginPath(); g.moveTo(x, py); g.lineTo(x, py + ph); g.stroke(); }
       for (let y = py + 18; y < py + ph; y += 18) { g.beginPath(); g.moveTo(px, y); g.lineTo(px + pw, y); g.stroke(); }
-      g.fillStyle = '#1e2738'; g.font = `italic bold ${Math.max(13, Math.round(ph * 0.11))}px Georgia, serif`;
-      g.fillText('Тренировку перенесли! Жду в 18:00', px + 18, py + ph * 0.42);
-      g.fillText('на Причале-4. Никому не говори. — Е.', px + 18, py + ph * 0.68);
-      // Blue pen tip drawing the final period
-      g.strokeStyle = '#255294'; g.lineWidth = 6; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(px + pw - 42, py + ph * 0.68); g.lineTo(px + pw + 24, py + ph * 0.32); g.stroke();
-    } else if (sc.art === 'pier_confrontation') {
-      const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#050c17'); bg.addColorStop(0.55, '#10253b'); bg.addColorStop(1, '#040912');
-      g.fillStyle = bg; g.fillRect(0, 0, W, H);
-      const lx = W * 0.5 + Math.sin(sec * 1.8) * 8, ly = H * 0.14;
-      const lg = g.createRadialGradient(lx, ly, 4, lx, ly, W * 0.24);
-      lg.addColorStop(0, 'rgba(130, 232, 255, 0.85)'); lg.addColorStop(0.35, 'rgba(65, 175, 225, 0.22)'); lg.addColorStop(1, 'rgba(30, 90, 150, 0)');
-      g.fillStyle = lg; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#a8f0ff'; g.beginPath(); g.arc(lx, ly, 6, 0, Math.PI * 2); g.fill();
-      for (let m = 0; m < 4; m++) {
-        const mx = ((sec * (16 + m * 6) + m * 220) % (W + 280)) - 140;
-        const mg = g.createRadialGradient(mx, H * (0.48 + m * 0.05), 10, mx, H * (0.48 + m * 0.05), 170);
-        mg.addColorStop(0, 'rgba(120, 195, 230, 0.18)'); mg.addColorStop(1, 'rgba(120, 195, 230, 0)');
-        g.fillStyle = mg; g.fillRect(mx - 170, H * 0.32, 340, 160);
+      // Auto-fitted block-letter note lines — NEVER overflows paper edges!
+      const noteLines = [
+        'АЛИСА, ТРЕНИРОВКУ ОТМЕНИЛИ!',
+        'ЖДУ В 18:00 У ПРИЧАЛА-4,',
+        'ВОЗЬМИ ФОТОАППАРАТ.',
+        'НИКОМУ НЕ ГОВОРИ. — Е.'
+      ];
+      let fSize = Math.max(11, Math.round(ph * 0.105));
+      g.font = `bold ${fSize}px monospace`;
+      const maxLineW = Math.max(...noteLines.map(ln => g.measureText(ln).width));
+      if (maxLineW > pw - 32) {
+        fSize = Math.max(10, Math.floor(fSize * ((pw - 32) / maxLineW)));
+        g.font = `bold ${fSize}px monospace`;
       }
-      const s = Math.min(W, H) * 0.0026;
-      drawPortraitChar(W * 0.34, H * 0.38, s, { longHair: true, hair: '#e0b45c', coat: '#c4863c', eyeCol: '#4a858f', skin: '#f2ccb4', lookX: 2.2, jealous: true });
-      drawPortraitChar(W * 0.66, H * 0.37, s, { longHair: true, hair: '#151926', coat: '#242d3d', scarf: '#8f3740', eyeCol: '#2e524e', skin: '#dfb8a0', lookX: -2.2, jealous: true });
+      g.fillStyle = '#1e2738'; g.textAlign = 'center';
+      noteLines.forEach((ln, idx) => {
+        g.fillText(ln, px + pw * 0.5, py + ph * (0.27 + idx * 0.19));
+      });
+      // Blue pen resting at bottom-right corner
+      g.strokeStyle = '#255294'; g.lineWidth = 6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(px + pw - 36, py + ph * 0.84); g.lineTo(px + pw + 22, py + ph * 0.52); g.stroke();
     } else if (sc.art === 'mirror_mark_flash') {
       g.fillStyle = '#040a14'; g.fillRect(0, 0, W, H);
       const pulse = 0.65 + Math.sin(sec * 5.0) * 0.35;
@@ -2962,29 +3248,36 @@
     if (alpha < 1) { g.fillStyle = `rgba(3,5,10,${1 - alpha})`; g.fillRect(0, 0, W, H); }
   }
 
+  let dadChoiceLocal = 'promise';
   function playBreakfastAndGoSchool() {
     startCutscene([
       {
-        time: '07:55', title: 'ЗАВТРАК С ОТЦОМ', spk: 'АНДРЕЙ', voice: 'andrey', art: 'breakfast',
+        time: '07:55', title: 'ЗАВТРАК С ОТЦОМ', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_both',
         text: '«Алиса, чай остынет. Смотрю, мой браслет так и не снимаешь... Береги его, солнышко. Сегодня с озера какой-то странный туман тянет, и синоптики шторм к вечеру обещают.»'
       },
       {
-        time: '07:57', title: 'ПРЕДУПРЕЖДЕНИЕ', spk: 'АНДРЕЙ', voice: 'andrey', art: 'breakfast',
-        text: '«После школы сразу домой — завтра контрольная. И прошу тебя: близко не подходи к старому четвёртому причалу. Там с восемьдесят шестого гнилые доски и дурное место... Обещаешь?»',
+        time: '07:56', title: 'УТРЕННИЙ РАЗГОВОР', spk: 'АЛИСА', voice: 'alice', set3d: 'kitchen', camShot: 'kit_alice',
+        text: '«Не переживай, пап! У нас сегодня пять уроков и ещё дежурство в кабинете физики, а потом я сразу домой — готовиться к контрольной.»'
+      },
+      {
+        time: '07:58', title: 'ПРЕДУПРЕЖДЕНИЕ', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_andrey',
+        text: '«И прошу тебя: близко не подходи к старому четвёртому причалу. Там с восемьдесят шестого гнилые доски и дурное место... Обещаешь мне?»',
         choices: [
           {
-            label: '💛 «Обещаю, пап! Заберу тетрадь и сразу домой, напишу как выйду.»',
-            onPick: () => { try { localStorage.setItem('svt_prologue_dad_reply', 'promise'); } catch (_) {} }
+            label: '💛 «Обещаю, пап! Закончу дежурство и сразу домой, напишу как выйду.»',
+            onPick: () => { dadChoiceLocal = 'promise'; try { localStorage.setItem('svt_prologue_dad_reply', 'promise'); } catch (_) {} }
           },
           {
-            label: '🙂 «Пап, я уже не маленькая! Не переживай, к девяти точно буду дома.»',
-            onPick: () => { try { localStorage.setItem('svt_prologue_dad_reply', 'rebel'); } catch (_) {} }
+            label: '🙂 «Пап, я уже не маленькая! Не волнуйся, к девяти точно буду дома.»',
+            onPick: () => { dadChoiceLocal = 'rebel'; try { localStorage.setItem('svt_prologue_dad_reply', 'rebel'); } catch (_) {} }
           }
         ]
       },
       {
-        time: '08:00', title: 'ПОСЛЕДНЕЕ УТРО', spk: 'АНДРЕЙ', voice: 'andrey', art: 'breakfast', sfx: 'bell',
-        text: '«Знаю, что взрослая... Просто я уже потерял близких однажды и боюсь потерять тебя. Ты у меня одна, Алиса. Беги, а то опоздаешь на первый урок.»'
+        time: '08:00', title: 'ПОСЛЕДНЕЕ УТРО', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_both', sfx: 'bell',
+        text: () => dadChoiceLocal === 'rebel'
+          ? '«Знаю, что взрослая... Просто я уже потерял близких однажды и слишком боюсь потерять тебя. Ты у меня одна, Алиса. Беги, а то опоздаешь на первый урок.»'
+          : '«Умница. Просто я уже потерял близких однажды и слишком боюсь потерять тебя. Ты у меня одна, Алиса. Беги, а то опоздаешь на первый урок.»'
       }
     ], () => {
       switchToSchool();
@@ -3061,15 +3354,15 @@
   function playEgorKatyaCutscene() {
     pState.egorTalked = true;
     const katyaHurtLine = pState.promiseChoice === 'lie'
-      ? '«Значит, вот как... Вчера ты смотрела мне прямо в глаза и клялась, что тебе никто не нравится! Попросила подождать её, а сама за моей спиной назначаешь ему свидания?!»'
+      ? '«Значит, вот как... Вчера смотрела мне прямо в глаза и клялась, что тебе никто не нравится! Попросила подождать её, а сама за моей спиной назначаешь ему свидания?!»'
       : '«Значит, вот почему ты вчера ушла от ответа про контрольную... Знала, что он мне полгода нравится — и даже не предупредила лучшую подругу!»';
     startCutscene([
       {
-        time: '14:25', title: 'У ОКНА В КОРИДОРЕ', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', art: 'egor_window',
+        time: '14:25', title: 'У ОКНА В КОРИДОРЕ', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', set3d: 'school_win', camShot: 'sch_both',
         text: '«Алиса, хорошо, что ты подошла... Я всё откладывал, но больше не хочу молчать. Ты мне очень нравишься ещё с начала осени — и мне правда нравится, как ты смотришь на мир через свой фотоаппарат.»'
       },
       {
-        time: '14:26', title: 'ПРИЗНАНИЕ', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', art: 'egor_window',
+        time: '14:26', title: 'ПРИЗНАНИЕ', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', set3d: 'school_win', camShot: 'sch_egor',
         text: '«Может, сходим как-нибудь на набережную пофотографировать закат вдвоём? Если, конечно, ты сама этого хочешь.»',
         choices: [
           {
@@ -3083,24 +3376,46 @@
         ]
       },
       {
-        time: '14:27', title: 'ПРЕРВАННЫЙ РАЗГОВОР', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', art: 'egor_window', sfx: 'bell',
-        text: 'С лестницы доносится крик тренера. Егор смущённо улыбается и пятится к выходу: «Чёрт, мне пора на тренировку! Если её перенесут — напишу или закину тебе записку в шкафчик, где встретимся!»'
+        time: '14:27', title: 'ЗВОНОК НА ТРЕНИРОВКУ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'school_win', camShot: 'sch_both', sfx: 'bell',
+        text: 'С первого этажа доносится свисток и громкий оклик тренера. Егор вздрагивает и смущённо оглядывается на лестницу.'
       },
       {
-        time: '14:28', pillClass: 'cold', title: 'ВОЗВРАЩЕНИЕ ИЗ УЧИТЕЛЬСКОЙ', spk: 'КАТЯ (В ТЕНИ)', spkClass: 'crimson', voice: 'katya', art: 'katya_jealous', musicMode: 'tense',
+        time: '14:27', title: 'ДО ВЕЧЕРА', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', set3d: 'school_win', camShot: 'sch_egor_run', egorRun: true,
+        text: '«Чёрт, мне пора на тренировку — тренер убьёт за опоздание! Если освобожусь пораньше, загляну к тебе или оставлю записку. До вечера, Алис!»'
+      },
+      {
+        time: '14:28', pillClass: 'cold', title: 'ВЗГЛЯД ИЗ ТЕНИ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'school_katya', camShot: 'sch_katya', musicMode: 'tense',
+        text: 'Алиса не замечает, что из-за угла у шкафчиков за ними всё это время наблюдала Катя, только что вернувшаяся из учительской...'
+      },
+      {
+        time: '14:28', pillClass: 'cold', title: 'ОБИДА ПОДРУГИ', spk: 'КАТЯ', spkClass: 'crimson', voice: 'katya', set3d: 'school_katya', camShot: 'sch_katya',
         text: katyaHurtLine
       },
       {
-        time: '14:32', pillClass: 'alert', title: 'ПОДДЕЛЬНАЯ ЗАПИСКА', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'fake_note_write',
-        text: 'Пока Алиса ещё стояла у окна, ослеплённая обидой Катя вырвала лист из тетради, печатными буквами написала фальшивую записку от имени Егора и просунула её в решётку шкафчика №14 — просто чтобы проучить подругу на холодном Причале-4...'
+        time: '14:42', pillClass: 'alert', title: 'ПОКА ШЛО ДЕЖУРСТВО', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'fake_note_write',
+        text: 'Алиса ушла дежурить в кабинет 204. Пока в коридоре никого не было, ослеплённая обидой Катя вырвала лист из тетради, написала печатными буквами записку от имени Егора и просунула её в решётку шкафчика №14 — просто чтобы проучить подругу на холодном Причале-4...'
       }
     ], () => {
-      katyaShadowNpc.visible = false;
-      egorNpc.visible = false;
-      fakeNoteMesh.visible = true;
-      updateHUD();
-      showToast('✉️ В решётке твоего шкафчика №14 торчит сложенная записка!');
-      setDialogue('АЛИСА', 'Егор убежал на тренировку, а Катя так и не вернулась из учительской... Стой, в дверце моего шкафчика №14 торчит сложенный листок! Неужели Егор успел закинуть?', 'alice');
+      // Realistic 25-minute jump after classroom 204 duty (14:28 -> 14:55)!
+      const fade = document.getElementById('sceneFade');
+      document.getElementById('fadeTime').textContent = '14:55 • ПОСЛЕ ДЕЖУРСТВА';
+      document.getElementById('fadeTitle').textContent = 'ПУСТОЙ КОРИДОР';
+      document.getElementById('fadeSub').textContent = 'Прошло полчаса. Дежурство в кабинете 204 закончено, школа почти опустела...';
+      fade.classList.remove('hidden');
+      setTimeout(() => {
+        katyaShadowNpc.visible = false;
+        egorNpc.visible = false;
+        fakeNoteMesh.visible = true;
+        // Place Alice coming right out of Classroom 204 (z = -6.8) facing toward her locker #14!
+        pState.cam = { x: 1.45, y: 1.56, z: -6.8, yaw: -0.95, pitch: -0.02 };
+        camTarget.yaw = -0.95; camTarget.pitch = -0.02;
+        updateHUD();
+        setTimeout(() => {
+          fade.classList.add('hidden');
+          showToast('✉️ В решётке твоего шкафчика №14 торчит сложенная записка!');
+          setDialogue('АЛИСА', 'Уф, с дежурством в двести четвёртом закончила. Катя так и не появилась... Стой, в дверце моего шкафчика №14 торчит сложенный листок! Неужели Егор успел заглянуть?', 'alice');
+        }, 700);
+      }, 650);
     });
   }
 
@@ -3109,24 +3424,32 @@
     saveChaptersMeta();
     startCutscene([
       {
-        time: '18:05', pillClass: 'cold', title: 'ОБМАН У ПРИЧАЛА-4', spk: 'КАТЯ', spkClass: 'crimson', voice: 'katya', art: 'pier_confrontation', musicMode: 'tense',
-        text: 'Из-под фонаря у ворот выходит вовсе не Егор, а Катя: «Ждала его, Алиса? Записку написала я! Хотела посмотреть, как быстро ты забудешь про лучшую подругу и про своё вчерашнее обещание!»'
+        time: '18:05', pillClass: 'cold', title: 'СИЛУЭТ У ВОРОТ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'pier', camShot: 'pier_both', musicMode: 'tense',
+        text: 'Под мигающим фонарём у ворот стоит знакомый силуэт. Но когда фигура шагает навстречу из тумана, Алиса замирает — это вовсе не Егор.'
       },
       {
-        time: '18:10', pillClass: 'cold', title: 'РАЗГОВОР В ТУМАНЕ', spk: 'АЛИСА', voice: 'alice', art: 'pier_confrontation', sfx: 'bell',
-        text: '«Кать, ты с ума сошла?! Я сама хотела всё тебе рассказать — я не хотела делать тебе больно! Ты же мне как сестра...» В этот миг с озера накатил ледяной туман, и на старой башне сам собой ударил колокол.'
+        time: '18:06', pillClass: 'cold', title: 'ОБМАН У ПРИЧАЛА-4', spk: 'КАТЯ', spkClass: 'crimson', voice: 'katya', set3d: 'pier', camShot: 'pier_katya',
+        text: '«Ждала его, Алиса? Записку написала я! Хотела посмотреть, как быстро ты забудешь про лучшую подругу и про своё вчерашнее обещание!»'
+      },
+      {
+        time: '18:08', pillClass: 'cold', title: 'РАЗГОВОР В ТУМАНЕ', spk: 'АЛИСА', voice: 'alice', set3d: 'pier', camShot: 'pier_alice',
+        text: '«Кать, ты с ума сошла?! Я сама хотела всё тебе рассказать — я не хотела делать тебе больно! Ты же мне как сестра!»'
+      },
+      {
+        time: '18:10', pillClass: 'cold', title: 'КОЛОКОЛ НА БАШНЕ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'pier', camShot: 'pier_both', sfx: 'bell',
+        text: 'В этот миг с чёрного озера накатил ледяной туман, и на старой башне у причала сам собой ударил колокол...'
       },
       {
         time: '20:15', pillClass: 'alert', title: 'ЗЕРКАЛО В БАШНЕ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'mirror_mark_flash', sfx: 'thunder',
-        text: 'Помирившись со слезами, подруги дошли по туманному пирсу до старой башни. Катя вспомнила легенду и в шутку шепнула зеркалу своё имя: «Пусть всё будет хорошо!» — а Алиса щёлкнула своим «Полароидом». Вспышка озарила чужую тень за стеклом и обожгла запястье Кати чёрной меткой...'
+        text: 'Помирившись со слезами, подруги дошли по туманному пирсу до старой башни. Катя вспомнила легенду и в шутку шепнула зеркалу своё имя — а Алиса щёлкнула «Полароидом». Вспышка озарила чужую тень за стеклом и обожгла запястье Кати чёрной меткой...'
       },
       {
-        time: '20:35', pillClass: 'alert', title: 'ПОТЕРЯННЫЙ БРАСЛЕТ', spk: 'АЛИСА', spkClass: 'crimson', voice: 'alice', art: 'mirror_mark_flash', sfx: 'sms',
-        text: 'Влетев домой, я в панике спрятала страшный снимок в стол, нацарапала подсказку в дневнике — и похолодела: папин браслет остался в башне! «Я вернусь через 15 минут!» — написала я Катьке и без куртки бросилась обратно в туман...'
+        time: '20:35', pillClass: 'alert', title: 'ПОТЕРЯННЫЙ БРАСЛЕТ', spk: 'РАССКАЗЧИК', spkClass: 'crimson', voice: 'narrator', art: 'mirror_mark_flash', sfx: 'sms',
+        text: 'Влетев домой, Алиса в панике спрятала страшный снимок в стол, нацарапала подсказку в дневнике — и похолодела: на руке не было папиного браслета. Написав Кате, что вернётся через пятнадцать минут, она без куртки бросилась обратно в туман...'
       },
       {
         time: '21:14', pillClass: 'alert', title: 'ТО САМОЕ СМС', spk: 'РАССКАЗЧИК', spkClass: 'crimson', voice: 'narrator', art: 'storm_bridge', sfx: 'thunder', musicMode: 'tense',
-        text: 'В 20:40 Катя кричала в чате: «ОН УЖЕ ПРОСНУЛСЯ!», но ответа уже не было. В 21:14 часы в комнате Алисы замерли, а на телефон Андрея пришло чужое СМС с точкой в конце: «Задержусь у Кати, не волнуйся.» — и отец бросился к дому под ливнем...'
+        text: 'В 20:40 Катя кричала в чате, чтобы подруга не входила в туман, но ответа уже не было. В 21:14 часы в комнате Алисы замерли, а на телефон Андрея пришло сухое СМС с точкой в конце — и отец бросился к дому под проливным дождём...'
       }
     ], () => {
       // Seamless cinematic Chapter I card transition (sets localStorage flag + URL param so main menu NEVER flashes!)
@@ -3244,15 +3567,19 @@
     document.getElementById('sceneFade').classList.add('hidden');
     startCutscene([
       {
-        time: 'ВЧЕРА • 19:20', pillClass: 'cold', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', art: 'day_before_secret',
+        time: 'ВЧЕРА • 19:20', pillClass: 'cold', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
         text: '«Алис, отложи физику на секунду... Можно по секрету? Только поклянись, что вообще никому. Мне уже полгода ужасно нравится Егор из нашего класса.»'
       },
       {
-        time: 'ВЧЕРА • 19:22', pillClass: 'cold', title: 'ЛЕГЕНДА ПРИЧАЛА', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', art: 'day_before_secret',
+        time: 'ВЧЕРА • 19:21', pillClass: 'cold', title: 'НА ДИВАНЕ', spk: 'АЛИСА', voice: 'alice', set3d: 'sofa', camShot: 'sofa_alice',
+        text: '«Ого... Кать, ты серьёзно? Так вот почему ты весь месяц пересаживалась ближе к его ряду!»'
+      },
+      {
+        time: 'ВЧЕРА • 19:22', pillClass: 'cold', title: 'ЛЕГЕНДА ПРИЧАЛА', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_katya',
         text: '«Знаю, звучит глупо... Девчонки даже травили байку, будто в старой башне на Причале-4 есть зеркало желаний — назовёшь имя, и сбудется. Но я просто боюсь, что он меня не замечает.»'
       },
       {
-        time: 'ВЧЕРА • 19:23', pillClass: 'cold', title: 'ТРУДНЫЙ ВОПРОС', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', art: 'day_before_secret',
+        time: 'ВЧЕРА • 19:23', pillClass: 'cold', title: 'ТРУДНЫЙ ВОПРОС', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
         text: '«Погоди... Алис, скажи мне честно как лучшая подруга: а тебе самой в нашем классе точно никто не нравится?»',
         choices: [
           {
@@ -3266,8 +3593,10 @@
         ]
       },
       {
-        time: 'ВЧЕРА • 19:25', pillClass: '', title: 'ДОВЕРИЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', art: 'day_before_secret',
-        text: '«Спасибо, Алис! Ты — единственный человек, которому я могу это доверить. Не бросай меня завтра после уроков, ладно?»'
+        time: 'ВЧЕРА • 19:25', pillClass: '', title: 'ДОВЕРИЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
+        text: () => pState.promiseChoice === 'lie'
+          ? '«Фух, спасибо, Алис! Я знала, что на тебя можно положиться. Ты — единственный человек, которому я доверяю. Не бросай меня завтра после уроков, ладно?»'
+          : '«Да, понимаю, эта физика кого угодно доконает... Спасибо, что выслушала, Алис! Не бросай меня завтра после уроков, ладно?»'
       }
     ], () => {
       const fade = document.getElementById('sceneFade');
@@ -3357,17 +3686,23 @@
     if (cut.active) {
       const sc = cut.scenes[cut.idx];
       cut.elapsed += dt;
-      if (sc && !cut.voiced && cut.elapsed >= 0.55) { cut.voiced = true; audio.speak(sc.text, sc.voice); }
+      if (sc && !cut.voiced && cut.elapsed >= 0.50) { cut.voiced = true; audio.speak(sc._resolvedText || sc.text, sc.voice); }
       if (cut.voiced && audio.voiceOn && audio.hasNativeSpeakCheck()) {
         if (audio.isSpeaking()) { cut.sawSpk = true; cut.silence = 0; }
         else if (cut.sawSpk) cut.silence += dt;
       }
       const pct = ((cut.idx + Math.min(1, cut.elapsed / cut.dur)) / cut.scenes.length) * 100;
       document.getElementById('cutFill').style.width = `${pct.toFixed(1)}%`;
-      drawCutScene(sec);
+      if (sc && sc.set3d) {
+        updateCut3D(sc, dt, sec);
+        renderer.render(scene, camera);
+      } else {
+        drawCutScene(sec);
+      }
       if (sc && !sc.choices && ((cut.sawSpk && cut.silence >= 1.4) || (!cut.sawSpk && cut.elapsed >= cut.dur) || cut.elapsed >= cut.dur + 5.5)) {
         setCutIdx(cut.idx + 1);
       }
+      return;
     } else if (!elModal.classList.contains('open')) {
       let strafe = joy.dx, fwd = -joy.dy;
       if (keys.has('w') || keys.has('arrowup')) fwd += 1;

@@ -1221,28 +1221,31 @@
       stepTitle: 'ПОКАЗАНИЕ 1 ИЗ 3 • ЛОЖЬ О ВРЕМЕНИ',
       quote: '«Андрей Сергеевич, клянусь, я ничего не знаю! Мы с Алисой разошлись ещё после школы, я ей вечером даже не писала!»',
       validIds: ['katya_chat', 'ded_katya_lies', 'ded_fake_sms'], katyaMood: 'calm',
-      hitReaction: 'Катя резко бледнеет, увидев переписку на экране: «Откуда у вас её второй телефон?! Ладно... я писала ей в 20:40! Я умоляла её не возвращаться в туман... Мне было страшно, что вы обвините меня!»',
-      missReaction: 'Катя дрожащим голосом качает головой: «И что? Это никак не доказывает, что мы общались вечером...»'
+      hitStage: 'Катя резко бледнеет, увидев переписку на экране смартфона.',
+      hitReaction: '«Откуда у вас её второй телефон?! Ладно... я писала ей в 20:40! Я умоляла её не возвращаться в туман... Мне было страшно, что вы обвините во всём меня!»',
+      missReaction: '«И что? Это никак не доказывает, что мы общались с ней вечером...»'
     },
     {
       stepTitle: 'ПОКАЗАНИЕ 2 ИЗ 3 • ПРИЧАЛ-4 И ОБИДА',
       quote: '«Да, все в школе болтают про Причал-4, но я сама туда ни ногой! Мы не ходили к той башне — выдумываете!»',
       validIds: ['photo_pier', 'ritual_note', 'ded_katya_lies'], katyaMood: 'nervous',
+      hitStage: 'Катя срывается на слёзы и закатывает рукав — на коже горят три чёрных полумесяца.',
       hitReaction: () => {
         const mem = getPrologueMemory();
         const promText = mem.promise === 'evade'
           ? 'Вчера она ушла от ответа, когда я доверила ей секрет про Егора...'
           : 'Вчера она клялась мне в глаза, что ей никто не нравится, а сегодня я увидела их с Егором...';
-        return `Катя срывается на слёзы и закатывает рукав — на коже горят три чёрных полумесяца: «Это я всё испортила! ${promText} Из ревности я подсунула ей записку на Причал-4! Потом мы помирились, я дурой назвала своё имя у зеркала — а Алиса побежала обратно в туман за вашим браслетом!»`;
+        return `«Это я всё испортила! ${promText} Из ревности я подсунула ей записку на Причал-4! Потом мы помирились, я дурой назвала своё имя у зеркала — а Алиса побежала обратно в туман за вашим браслетом!»`;
       },
-      missReaction: 'Катя отводит глаза: «Покажите хоть что-то, что связывает меня с тем причалом!»'
+      missReaction: '«Покажите хоть что-то, что связывает меня с тем причалом!»'
     },
     {
       stepTitle: 'ПОКАЗАНИЕ 3 ИЗ 3 • ПОСЛЕДНИЙ ШАНС',
       quote: '«Уже поздно, Андрей Сергеевич! Туман сомкнулся, мы только погибнем там... Давайте просто вызовем полицию и дождёмся рассвета!»',
       validIds: ['ded_rift_time', 'future_voice', 'mirror_mark', 'ritual_note', 'ded_debt_1986'], katyaMood: 'scared',
-      hitReaction: 'По щеке Кати бежит слеза: «Три семнадцать... Значит, стекло ещё не закрылось навсегда! Простите меня, Андрей Сергеевич... Я виновата перед Алисой. У меня есть серебряный оберег и я знаю короткую тропу к башне!»',
-      missReaction: 'Катя всхлипывает: «Зачем идти в эту жуть ночью, если мы даже не знаем, есть ли ещё время?!»'
+      hitStage: 'По щеке Кати бежит слеза — она сжимает на груди маленький серебряный оберег.',
+      hitReaction: '«Три семнадцать... Значит, стекло ещё не закрылось навсегда! Простите меня, Андрей Сергеевич... Я виновата перед Алисой. У меня есть серебряный оберег и я знаю короткую тропу к башне!»',
+      missReaction: '«Зачем идти в эту жуть ночью, если мы даже не знаем, есть ли ещё время?!»'
     }
   ];
 
@@ -2619,8 +2622,31 @@
   addContactShadow(0.68, 1.18, 4.56, 0.165, -3.55, 0.70);
 
   // F) Soft Round Pouf & Acoustic Guitar leaning by back wall (away from UV 1986 area at x=1.82!)
-  const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.36, 14), new THREE.MeshStandardMaterial({ color: 0x5c3648, roughness: 0.92 }));
-  pouf.position.set(3.25, 0.34, 0.18); scene.add(pouf);
+  const poufTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#4a2837'; g.fillRect(0, 0, s, s);
+    for (let y = 0; y < s; y += 8) {
+      for (let x = 0; x < s; x += 12) {
+        g.fillStyle = ((x + y) % 16 === 0) ? 'rgba(235,195,210,0.08)' : 'rgba(15,6,10,0.20)';
+        g.fillRect(x, y, 10, 6);
+      }
+    }
+    g.strokeStyle = 'rgba(215,172,96,0.24)'; g.lineWidth = 4;
+    g.strokeRect(4, 14, s - 8, s - 28);
+  }, 2, 1);
+  const poufGrp = new THREE.Group();
+  poufGrp.position.set(3.25, 0.16, 0.18);
+  const poufMat = new THREE.MeshStandardMaterial({ map: poufTex, roughness: 0.92 });
+  const poufBody = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.32, 0.24, 18), poufMat);
+  poufBody.position.y = 0.22; poufGrp.add(poufBody);
+  const poufTop = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 10), poufMat);
+  poufTop.scale.set(1.0, 0.24, 1.0); poufTop.position.y = 0.34; poufGrp.add(poufTop);
+  const poufRim = new THREE.Mesh(new THREE.CylinderGeometry(0.325, 0.325, 0.045, 18), MAT.woodDark);
+  poufRim.position.y = 0.10; poufGrp.add(poufRim);
+  [[-0.20,-0.20],[0.20,-0.20],[-0.20,0.20],[0.20,0.20]].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, 0.10, 8), MAT.woodDark);
+    leg.position.set(lx, 0.05, lz); poufGrp.add(leg);
+  });
+  scene.add(poufGrp);
   addContactShadow(0.86, 0.86, 3.25, 0.165, 0.18, 0.65);
 
   const gtrGrp = new THREE.Group();
@@ -3978,8 +4004,9 @@
             state.interrogationIdx++; saveState();
             openModal('КАТЯ СЛОМАЛАСЬ!', rb => {
               rb.innerHTML = `
+                <div style="font-size:12px;font-style:italic;color:var(--muted);text-align:center;line-height:1.45">${step.hitStage || ''}</div>
                 <div style="background:rgba(76,201,240,0.10);border:1px solid rgba(76,201,240,0.45);border-radius:12px;padding:13px;font-size:13.2px;line-height:1.52;color:#eef6ff">
-                  ${reactText}
+                  <strong style="color:var(--cyan);font-size:10.5px;letter-spacing:0.8px">КАТЯ:</strong><br>${reactText}
                 </div>
                 <button class="btn-main" id="btnNextInt">${state.interrogationIdx >= INTERROGATION_STEPS.length ? '▶ Принять решение' : '▶ Продолжить допрос'}</button>
               `;
@@ -4121,14 +4148,14 @@
     },
     {
       time: '20:35', stampClass: 'alert', title: 'ОБРЫВ СВЯЗИ',
-      speaker: 'АНДРЕЙ', spkClass: '', voice: 'andrey',
-      text: 'За окном стеной пошёл ливень. Девять часов всё ближе, а Алиса не отвечает. Три звонка подряд — и только короткие гудки: «Абонент недоступен».',
+      speaker: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator',
+      text: 'За окном стеной пошёл ливень. Девять часов всё ближе, а Алиса не отвечает. Три звонка подряд — и только короткие гудки.',
       cue: 'intro_call', mode: 'exterior'
     },
     {
       time: '21:14', stampClass: 'alert', title: 'ТО САМОЕ СМС',
       speaker: 'АНДРЕЙ', spkClass: 'crimson', voice: 'andrey',
-      text: 'В 21:14 экран вспыхнул от сообщения: «Задержусь у Кати, не волнуйся.» Слишком сухо... Алиса никогда не называла подругу «Катя» и не ставила точку в конце.',
+      text: '«Задержусь у Кати, не волнуйся.» Слишком сухо... Алиса никогда не называла подругу «Катя» и не ставила точку в конце сообщения.',
       cue: 'intro_sms', mode: 'mystic'
     },
     {
