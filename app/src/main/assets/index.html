@@ -43,52 +43,77 @@
     background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 40%, rgba(2,5,10,0.76) 100%);
   }
 
-  /* Title Screen */
+  /* Title Screen (Fully Adaptive for Landscape & Portrait Phones) */
   #titleScreen {
     position: fixed; inset: 0; z-index: 60;
     background: radial-gradient(circle at 50% 24%, rgba(22, 38, 66, 0.96) 0%, rgba(5, 8, 14, 0.99) 74%);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    padding: 24px; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    overflow-y: auto;
     transition: opacity 0.45s ease;
   }
   #titleScreen.hidden { opacity: 0; pointer-events: none; }
+  .title-shell {
+    width: min(760px, 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 12px; text-align: center;
+  }
+  .title-hero { display: flex; flex-direction: column; align-items: center; }
+  .title-actions { display: flex; flex-direction: column; align-items: center; width: 100%; }
   .title-emblem {
-    width: 80px; height: 80px; margin-bottom: 12px; border-radius: 50%;
+    width: 66px; height: 66px; margin-bottom: 8px; border-radius: 50%;
     border: 1.5px solid rgba(76, 201, 240, 0.55);
-    box-shadow: 0 0 36px rgba(76, 201, 240, 0.25), inset 0 0 22px rgba(232, 168, 56, 0.2);
-    display: flex; align-items: center; justify-content: center; font-size: 34px;
+    box-shadow: 0 0 32px rgba(76, 201, 240, 0.25), inset 0 0 18px rgba(232, 168, 56, 0.2);
+    display: flex; align-items: center; justify-content: center; font-size: 30px;
     animation: emblemPulse 3s ease-in-out infinite;
   }
   @keyframes emblemPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   .game-title {
-    font-size: clamp(26px, 7.5vw, 38px); font-weight: 900; letter-spacing: 3px;
+    font-size: clamp(22px, 4.6vw, 34px); font-weight: 900; letter-spacing: 2.5px;
     background: linear-gradient(180deg, #fff 0%, #98c9eb 100%);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    margin-bottom: 4px;
+    margin-bottom: 3px;
   }
   .game-subtitle {
-    font-size: 11px; letter-spacing: 2.2px; text-transform: uppercase;
-    color: var(--amber); font-weight: 800; margin-bottom: 12px;
+    font-size: 10.5px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--amber); font-weight: 800; margin-bottom: 8px;
   }
-  .title-desc { max-width: 380px; font-size: 12.8px; line-height: 1.5; color: var(--muted); margin-bottom: 16px; }
+  .title-desc { max-width: 340px; font-size: 12px; line-height: 1.42; color: var(--muted); margin-bottom: 10px; }
   .save-info-chip {
-    font-size: 11px; color: #9bf5eb; background: rgba(46,196,182,0.12);
+    font-size: 10.8px; color: #9bf5eb; background: rgba(46,196,182,0.12);
     border: 1px solid rgba(46,196,182,0.35); border-radius: 9px;
-    padding: 6px 10px; margin-bottom: 12px; max-width: 310px;
+    padding: 5px 10px; max-width: 310px;
   }
-  .title-btns { display: flex; flex-direction: column; gap: 9px; width: min(295px, 86vw); }
+  .title-btns { display: flex; flex-direction: column; gap: 7px; width: min(310px, 100%); }
   .btn-main {
-    padding: 13px 16px; border-radius: 12px; border: 1px solid var(--amber);
+    padding: 11px 14px; border-radius: 11px; border: 1px solid var(--amber);
     background: linear-gradient(135deg, rgba(232,168,56,0.28), rgba(232,168,56,0.1));
-    color: #fff; font-size: 13.5px; font-weight: 800; letter-spacing: 0.9px; cursor: pointer;
+    color: #fff; font-size: 12.8px; font-weight: 800; letter-spacing: 0.7px; cursor: pointer;
   }
   .btn-main:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
   .btn-sec {
-    padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border);
+    padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
     background: rgba(255,255,255,0.05); color: var(--text);
-    font-size: 12.2px; font-weight: 700; cursor: pointer;
+    font-size: 11.8px; font-weight: 700; cursor: pointer;
   }
-  .title-tip { margin-top: 14px; font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .title-tip { margin-top: 8px; font-size: 10.5px; color: var(--muted); line-height: 1.38; }
+
+  /* Two-column layout in landscape mode so everything fits cleanly without clipping */
+  @media (orientation: landscape) and (max-height: 540px) {
+    .title-shell {
+      flex-direction: row; align-items: center; justify-content: space-evenly;
+      gap: 20px; text-align: left;
+    }
+    .title-hero { align-items: flex-start; flex: 1; max-width: 340px; }
+    .title-actions { flex: 1; max-width: 315px; align-items: stretch; }
+    .title-emblem { width: 52px; height: 52px; font-size: 24px; margin-bottom: 6px; }
+    .game-title { font-size: 24px; letter-spacing: 2px; }
+    .title-desc { font-size: 11.5px; margin-bottom: 8px; }
+    .btn-main { padding: 9px 12px; font-size: 12px; }
+    .btn-sec { padding: 7.5px 10px; font-size: 11.2px; }
+    .title-btns { gap: 6px; }
+    .title-tip { font-size: 10px; text-align: center; margin-top: 6px; }
+  }
 
   /* Top Floating HUD (No backdrop-filter for crisp 60fps on Android WebView) */
   .top-hud {
@@ -423,7 +448,7 @@
   /* Cinematic Letterbox Bars */
   .cinema-bar {
     position: absolute; left: 0; right: 0;
-    height: clamp(46px, 11vh, 76px);
+    height: clamp(38px, 9.5vh, 56px);
     background: #03050a;
     z-index: 5;
     transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
@@ -436,8 +461,8 @@
   /* Top Cinematic Header (Time + Scene Title + Skip) */
   .intro-top-bar {
     position: absolute; top: 0; left: 0; right: 0;
-    height: clamp(46px, 11vh, 76px);
-    padding: max(6px, env(safe-area-inset-top)) 14px 6px;
+    height: clamp(38px, 9.5vh, 56px);
+    padding: max(4px, env(safe-area-inset-top)) 14px 4px;
     z-index: 8;
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
   }
@@ -469,30 +494,30 @@
   }
   .intro-skip-btn:active { transform: scale(0.95); background: rgba(232,168,56,0.28); border-color: var(--amber); }
 
-  /* Bottom Subtitle & Progress Bar */
+  /* Bottom Subtitle & Progress Bar (Compact so it never covers intro artwork) */
   .intro-bottom-box {
     position: absolute; left: 0; right: 0; bottom: 0;
     z-index: 8;
-    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.92) 38%, rgba(3,5,10,0.98) 100%);
-    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    padding: 6px 14px max(8px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.88) 32%, rgba(3,5,10,0.98) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 6px;
   }
   .intro-sub-card {
-    max-width: 560px; width: 100%;
+    max-width: 600px; width: 100%;
     text-align: center;
-    padding: 8px 12px;
-    border-radius: 12px;
-    background: rgba(8, 13, 24, 0.72);
+    padding: 6px 11px;
+    border-radius: 10px;
+    background: rgba(8, 13, 24, 0.80);
     border: 1px solid rgba(135, 175, 225, 0.2);
   }
   .intro-spk {
-    display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 1.2px;
-    text-transform: uppercase; color: var(--amber); margin-bottom: 3px;
+    display: inline-block; font-size: 9.5px; font-weight: 900; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--amber); margin-bottom: 2px;
   }
   .intro-spk.cyan { color: var(--cyan); }
   .intro-spk.crimson { color: var(--crimson); }
   .intro-line {
-    font-size: clamp(13px, 3.6vw, 15px); line-height: 1.45; color: #f1f6fd;
+    font-size: clamp(11.8px, 2.2vw, 13.8px); line-height: 1.38; color: #f1f6fd;
     font-weight: 500;
   }
   .intro-controls-row {
@@ -548,6 +573,7 @@
         <div class="intro-line" id="introLine"></div>
       </div>
       <div class="intro-controls-row">
+        <button class="intro-next-btn" id="btnIntroPause">⏸ Пауза</button>
         <div class="intro-prog-track"><div class="intro-prog-fill" id="introProgFill"></div></div>
         <button class="intro-next-btn" id="btnIntroNext">Далее ▸</button>
       </div>
@@ -556,21 +582,27 @@
 
   <!-- Title Screen -->
   <div id="titleScreen">
-    <div class="title-emblem">🌲</div>
-    <div class="game-title">СЛЕД В ТИШИНЕ</div>
-    <div class="game-subtitle">Three.js 3D Детектив • Глава I</div>
-    <p class="title-desc">
-      Ночной ливень у дома. 21:14 — дочь присылает подозрительное СМС и исчезает. Пройди через ночной двор в дом, открывай ящики, изучай 3D-улики и раскрой правду на крыльце.
-    </p>
-    <div class="save-info-chip" id="titleSaveInfo" style="display:none"></div>
-    <div class="title-btns">
-      <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
-      <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ГЛАВУ I (С ИНТРО)</button>
-      <button class="btn-sec" id="btnReplayIntroTitle">🎬 Посмотреть интро-предысторию</button>
-      <button class="btn-sec" id="btnTitleChapters">📚 Главы и сохранения</button>
-      <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки (Графика • Чувствительность • Голос)</button>
+    <div class="title-shell">
+      <div class="title-hero">
+        <div class="title-emblem">🌲</div>
+        <div class="game-title">СЛЕД В ТИШИНЕ</div>
+        <div class="game-subtitle">Three.js 3D Детектив • Глава I</div>
+        <p class="title-desc">
+          Ночной ливень у дома. 21:14 — дочь присылает подозрительное СМС и исчезает. Пройди через ночной двор в дом, открывай ящики, изучай 3D-улики и раскрой правду на крыльце.
+        </p>
+        <div class="save-info-chip" id="titleSaveInfo" style="display:none"></div>
+      </div>
+      <div class="title-actions">
+        <div class="title-btns">
+          <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
+          <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ГЛАВУ I (С ИНТРО)</button>
+          <button class="btn-sec" id="btnReplayIntroTitle">🎬 Посмотреть интро-предысторию</button>
+          <button class="btn-sec" id="btnTitleChapters">📚 Главы и сохранения</button>
+          <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки (Графика • Чувствительность • Голос)</button>
+        </div>
+        <div class="title-tip">Левый палец — ходьба • Правый палец — обзор 360°<br>3D-модели .glb и видео интро поддерживаются офлайн</div>
+      </div>
     </div>
-    <div class="title-tip">Левый палец — ходьба • Правый палец по экрану — обзор 360°<br>Поддержка 3D-моделей .glb из папки assets/models/</div>
   </div>
 
   <!-- Top HUD -->
@@ -875,6 +907,20 @@
         }
       } catch (_) {}
     }
+    isSpeaking() {
+      try {
+        if (window.AndroidNative && window.AndroidNative.isSpeaking) {
+          return !!window.AndroidNative.isSpeaking();
+        }
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) return !!window.speechSynthesis.speaking;
+      } catch (_) {}
+      return false;
+    }
+    hasNativeSpeakCheck() {
+      return !!(window.AndroidNative && window.AndroidNative.isSpeaking);
+    }
     stopSpeak() {
       try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
@@ -1048,11 +1094,15 @@
     f.style.background = color; f.style.opacity = '1';
     setTimeout(() => { f.style.opacity = '0'; }, 240);
   }
-  function setDialogue(speaker, text, voiceChar = 'andrey', colorClass = '') {
+  let dlgSpeakTimer = null;
+  function setDialogue(speaker, text, voiceChar = 'andrey', colorClass = '', silent = false, delayMs = 260) {
+    clearTimeout(dlgSpeakTimer);
     const tag = document.getElementById('speakerTag');
     tag.textContent = speaker; tag.className = 'spk ' + colorClass;
     document.getElementById('dlgText').textContent = text;
-    audio.speak(text, voiceChar);
+    if (!silent) {
+      dlgSpeakTimer = setTimeout(() => { audio.speak(text, voiceChar); }, delayMs);
+    }
   }
   function openModal(title, renderFn) {
     document.getElementById('modalTitle').textContent = title;
@@ -1468,7 +1518,41 @@
     plaster: new THREE.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.92 }),
     grass: new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.92 }),
     stone: new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.42, metalness: 0.12 }),
-    puddle: new THREE.MeshStandardMaterial({ color: 0x1c2c42, roughness: 0.08, metalness: 0.65, transparent: true, opacity: 0.78 }),
+    puddle: new THREE.MeshStandardMaterial({
+      map: makeTex(256, (g, s) => {
+        g.clearRect(0, 0, s, s);
+        // Organic irregular rainwater puddle with soft feathered wet edges (NO sharp rectangle!)
+        const blobs = [
+          [128, 128, 74, 58, 0.2],
+          [94, 114, 48, 38, -0.4],
+          [164, 140, 52, 40, 0.5],
+          [122, 162, 44, 30, 0.1],
+          [148, 96, 38, 28, -0.2]
+        ];
+        // Outer damp stone ring
+        g.fillStyle = 'rgba(10, 16, 24, 0.45)';
+        blobs.forEach(([x, y, rx, ry, rot]) => {
+          g.beginPath(); g.ellipse(x, y, rx * 1.18, ry * 1.18, rot, 0, Math.PI * 2); g.fill();
+        });
+        // Inner dark reflective rainwater
+        const grad = g.createRadialGradient(122, 122, 10, 128, 128, 92);
+        grad.addColorStop(0, 'rgba(26, 44, 68, 0.72)');
+        grad.addColorStop(0.65, 'rgba(16, 28, 44, 0.56)');
+        grad.addColorStop(1, 'rgba(10, 18, 28, 0.0)');
+        g.fillStyle = grad;
+        blobs.forEach(([x, y, rx, ry, rot]) => {
+          g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2); g.fill();
+        });
+        // Subtle raindrop ripple rings
+        g.strokeStyle = 'rgba(155, 205, 245, 0.22)'; g.lineWidth = 1.5;
+        g.beginPath(); g.ellipse(115, 122, 18, 13, 0, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.ellipse(152, 138, 12, 9, 0, 0, Math.PI * 2); g.stroke();
+      }),
+      roughness: 0.14,
+      metalness: 0.45,
+      transparent: true,
+      depthWrite: false
+    }),
     bark: new THREE.MeshStandardMaterial({ map: TEX.bark, roughness: 0.95 }),
     pine: new THREE.MeshStandardMaterial({ map: TEX.pine, roughness: 0.88 }),
     brass: new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.25, metalness: 0.88 }),
@@ -1532,8 +1616,11 @@
   // --- A. EXTERIOR NATURE ---
   addBox(36, 0.1, 36, MAT.grass, 0, -0.05, 6.0, scene, false);
   addBox(2.0, 0.03, 9.2, MAT.stone, 0, 0.015, 8.2, scene, false);
-  const puddle1 = addBox(0.9, 0.006, 1.2, MAT.puddle, -0.35, 0.034, 6.4, scene, false); puddle1.rotation.y = 0.2;
-  const puddle2 = addBox(1.1, 0.006, 1.4, MAT.puddle, 0.42, 0.034, 9.8, scene, false); puddle2.rotation.y = -0.3;
+  const puddleGeo = new THREE.PlaneGeometry(1.35, 1.55);
+  const puddle1 = new THREE.Mesh(puddleGeo, MAT.puddle);
+  puddle1.rotation.x = -Math.PI / 2; puddle1.rotation.z = 0.35; puddle1.position.set(-0.32, 0.034, 6.35); scene.add(puddle1);
+  const puddle2 = new THREE.Mesh(puddleGeo, MAT.puddle);
+  puddle2.rotation.x = -Math.PI / 2; puddle2.rotation.z = -0.5; puddle2.scale.set(1.15, 1.15, 1); puddle2.position.set(0.38, 0.034, 9.75); scene.add(puddle2);
 
   // Full Moon
   const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(1.45, 20, 20), new THREE.MeshBasicMaterial({ map: TEX.moon, fog: false }));
@@ -2288,31 +2375,31 @@
       time: '18:30', stampClass: '', title: 'ОБЫЧНЫЙ ВЕЧЕР',
       speaker: 'АЛИСА', spkClass: '', voice: 'alice',
       text: '«Пап, мы с Катькой пройдёмся до набережной — хочу сделать пару фото на закате. Вернусь к девяти, завтра контрольная, да и ливень обещают. Напишу, как выйду!»',
-      duration: 8.6, cue: 'intro_warm', mode: 'room'
+      cue: 'intro_warm', mode: 'room'
     },
     {
       time: '19:45', stampClass: 'cold', title: 'НАБЕРЕЖНАЯ В ТУМАНЕ',
       speaker: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator',
       text: 'К восьми на берег опустился ледяной туман. Девушки свернули к старой набережной ради пары кадров у воды — туда, где в темноте маячит заброшенный причал.',
-      duration: 8.4, cue: 'intro_fog', mode: 'mystic'
+      cue: 'intro_fog', mode: 'mystic'
     },
     {
       time: '20:35', stampClass: 'alert', title: 'ОБРЫВ СВЯЗИ',
       speaker: 'АНДРЕЙ', spkClass: '', voice: 'andrey',
       text: 'За окном стеной пошёл ливень. Девять часов всё ближе, а Алиса не отвечает. Три звонка подряд — и только короткие гудки: «Абонент недоступен».',
-      duration: 7.8, cue: 'intro_call', mode: 'exterior'
+      cue: 'intro_call', mode: 'exterior'
     },
     {
       time: '21:14', stampClass: 'alert', title: 'ТО САМОЕ СМС',
       speaker: 'АНДРЕЙ', spkClass: 'crimson', voice: 'andrey',
       text: 'В 21:14 экран вспыхнул от сообщения: «Задержусь у Кати, не волнуйся.» Слишком сухо... Алиса никогда не называла подругу «Катя» и не ставила точку в конце.',
-      duration: 8.6, cue: 'intro_sms', mode: 'mystic'
+      cue: 'intro_sms', mode: 'mystic'
     },
     {
       time: '21:30', stampClass: 'cold', title: 'НОЧНОЙ ДВОР',
       speaker: 'АНДРЕЙ', spkClass: '', voice: 'andrey',
       text: 'Сердце не на месте. Нужно зайти в дом и осмотреть комнату Алисы — если что-то случилось, она оставила бы подсказку.',
-      duration: 6.8, cue: 'thunder', mode: 'exterior', isFlythrough: true
+      cue: 'thunder', mode: 'exterior', isFlythrough: true
     }
   ];
 
@@ -2326,17 +2413,34 @@
   const introLine = document.getElementById('introLine');
   const introProgFill = document.getElementById('introProgFill');
   const introBottomBox = document.getElementById('introBottomBox');
+  const btnIntroPause = document.getElementById('btnIntroPause');
 
   const intro = {
     active: false,
+    paused: false,
     mode: 'idle', // 'video' | 'slides' | 'flythrough'
     sceneIdx: 0,
     elapsed: 0,
+    sceneDur: 13.5,
+    voiceStarted: false,
+    sawSpeaking: false,
+    silenceAfterVoice: 0,
     flyElapsed: 0,
-    flyDur: 6.8,
+    flyDur: 11.5,
     startNewGameAfter: false,
     returnToTitleAfter: false
   };
+
+  function calcSceneDuration(sc) {
+    const chars = sc.text.length;
+    if (!audio.voiceEnabled) {
+      return Math.max(6.5, chars * 0.048 + 2.4);
+    }
+    const preset = VOICE_PRESETS.find(p => p.id === audio.voicePresetId) || VOICE_PRESETS[0];
+    const effRate = sc.voice === 'alice' ? 0.84 : (sc.voice === 'narrator' ? preset.rate * 0.96 : preset.rate);
+    // Generous Russian TTS timing (~86ms/char adjusted by rate) + 0.65s lead-in + 2.0s breathing pause
+    return Math.max(8.5, 0.65 + (chars * 0.086) / Math.max(0.7, effRate) + 2.0);
+  }
 
   // Probe once if user placed custom assets/video/intro.mp4
   (function probeCustomIntroVideo() {
@@ -2357,12 +2461,17 @@
 
   function setIntroScene(idx) {
     if (idx >= INTRO_SCENES.length) {
-      finishHybridIntro();
+      finishHybridIntro(false);
       return;
     }
+    audio.stopSpeak();
     intro.sceneIdx = idx;
     intro.elapsed = 0;
+    intro.voiceStarted = false;
+    intro.sawSpeaking = false;
+    intro.silenceAfterVoice = 0;
     const sc = INTRO_SCENES[idx];
+    intro.sceneDur = calcSceneDuration(sc);
 
     introTimePill.textContent = sc.time;
     introTimePill.className = 'intro-time-pill ' + (sc.stampClass || '');
@@ -2374,12 +2483,11 @@
 
     audio.setMode(sc.mode || 'exterior');
     if (sc.cue) audio.sfx(sc.cue);
-    audio.speak(sc.text, sc.voice);
 
     if (sc.isFlythrough) {
       intro.mode = 'flythrough';
       intro.flyElapsed = 0;
-      intro.flyDur = sc.duration;
+      intro.flyDur = Math.max(9.5, intro.sceneDur);
       introCanvas.classList.add('faded');
       audio.setEnvironment(true);
     } else {
@@ -2395,6 +2503,8 @@
     resizeIntroCanvas();
 
     intro.active = true;
+    intro.paused = false;
+    btnIntroPause.textContent = '⏸ Пауза';
     intro.startNewGameAfter = isNewGame;
     intro.returnToTitleAfter = !isNewGame && !state.started;
 
@@ -2416,7 +2526,6 @@
     updateHUD();
     applyMusicVolume();
 
-    // Check if user uploaded a custom video/intro.mp4
     if (loadedGlbModels.introVideo) {
       intro.mode = 'video';
       introCanvas.classList.add('faded');
@@ -2428,7 +2537,6 @@
       introVideo.classList.add('show');
       introVideo.classList.remove('faded');
       introVideo.currentTime = 0;
-      // Mute ambient drone during custom video
       if (audio.rainGain && audio.ctx) audio.rainGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.15);
       if (audio.droneGain && audio.ctx) audio.droneGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.15);
 
@@ -2437,7 +2545,7 @@
         introVideo.classList.add('faded');
         setTimeout(() => { introVideo.classList.remove('show'); }, 800);
         applyMusicVolume();
-        setIntroScene(INTRO_SCENES.length - 1); // Smooth transition into 3D Yard Flythrough!
+        setIntroScene(INTRO_SCENES.length - 1);
       };
       introVideo.onended = startFlyAfterVideo;
       introVideo.onerror = () => {
@@ -2457,14 +2565,15 @@
     }
   }
 
-  function finishHybridIntro() {
+  function finishHybridIntro(wasSkipped = false) {
     if (!intro.active) return;
     intro.active = false;
+    intro.paused = false;
     intro.mode = 'idle';
-    audio.stopSpeak();
+    if (wasSkipped) audio.stopSpeak();
     try { introVideo.pause(); introVideo.classList.remove('show', 'faded'); } catch (_) {}
 
-    // Retract letterbox bars smoothly and hand over control
+    // Retract letterbox bars smoothly and hand over control in calm rain (no abrupt yelling voice!)
     introOverlay.classList.remove('bars-in');
     introCanvas.classList.add('faded');
     document.body.classList.remove('cinema-mode');
@@ -2476,32 +2585,46 @@
     }, 650);
 
     if (intro.returnToTitleAfter) {
+      audio.stopSpeak();
       refreshTitleScreen();
       document.getElementById('titleScreen').classList.remove('hidden');
       return;
     }
 
-    // Align camera cleanly at player's position
     camTarget.yaw = state.cam.yaw;
     camTarget.pitch = state.cam.pitch;
     bobAmp = 0;
     applyMusicVolume();
     audio.setEnvironment(state.cam.z > 2.0);
     updateHUD();
-    if (intro.startNewGameAfter) {
-      setDialogue('АНДРЕЙ', 'Дождь не утихает. Зайду в дом и проверю комнату Алисы...', 'andrey');
-    }
+    // Update subtitle silently so gameplay starts naturally with rain & atmosphere instead of abrupt duplicate speech!
+    setDialogue('АНДРЕЙ', 'Дождь льёт стеной. Подойду к входной двери и осмотрю комнату Алисы...', 'andrey', '', true);
   }
 
   document.getElementById('btnIntroSkip').onclick = e => {
     e.stopPropagation();
     audio.sfx('click');
-    finishHybridIntro();
+    finishHybridIntro(true);
+  };
+
+  btnIntroPause.onclick = e => {
+    e.stopPropagation();
+    audio.sfx('click');
+    intro.paused = !intro.paused;
+    btnIntroPause.textContent = intro.paused ? '▶ Продолжить' : '⏸ Пауза';
+    if (intro.mode === 'video') {
+      if (intro.paused) introVideo.pause();
+      else introVideo.play().catch(() => {});
+    } else if (intro.paused) {
+      audio.stopSpeak();
+    }
   };
 
   document.getElementById('btnIntroNext').onclick = e => {
     e.stopPropagation();
     audio.sfx('click');
+    intro.paused = false;
+    btnIntroPause.textContent = '⏸ Пауза';
     if (intro.mode === 'video') {
       try { introVideo.pause(); introVideo.classList.remove('show'); } catch (_) {}
       applyMusicVolume();
@@ -2512,221 +2635,203 @@
   };
 
   introCanvas.addEventListener('pointerdown', () => {
-    if (intro.active && intro.mode === 'slides' && intro.elapsed > 0.6) {
+    if (intro.active && !intro.paused && intro.mode === 'slides' && intro.elapsed > 0.8) {
       audio.sfx('click');
       setIntroScene(intro.sceneIdx + 1);
     }
   });
 
-  // Procedural Atmospheric Story Illustrator (4 High-Craft Animated Scenes)
+  // Procedural Atmospheric Story Illustrator (Framed strictly in upper safe band so subtitles NEVER overlap!)
   function drawIntroCanvas(dt, sec) {
     const W = introCanvas.width, H = introCanvas.height;
     const g = introCtx;
     const sc = INTRO_SCENES[intro.sceneIdx];
     const t = intro.elapsed;
-    const norm = Math.min(1, t / sc.duration);
-    const fadeIn = Math.min(1, t / 0.75);
-    const fadeOut = Math.min(1, Math.max(0, (sc.duration - t) / 0.65));
-    const zoom = 1.0 + norm * 0.06;
+    const dur = intro.sceneDur;
+    const norm = Math.min(1, t / dur);
+    const fadeIn = Math.min(1, t / 0.8);
+    const fadeOut = (intro.silenceAfterVoice > 0.9) ? Math.max(0, 1 - (intro.silenceAfterVoice - 0.9) / 0.6) : Math.min(1, Math.max(0, (dur - t) / 0.7));
+    const zoom = 1.0 + norm * 0.05;
+    // Safe visual center lies above the bottom subtitle card (around 36%-40% of screen height)
+    const safeCy = H * 0.38;
 
     g.save();
     g.clearRect(0, 0, W, H);
-    // Subtle Ken Burns camera zoom
-    g.translate(W * 0.5, H * 0.5);
+    g.translate(W * 0.5, safeCy);
     g.scale(zoom, zoom);
-    g.translate(-W * 0.5, -H * 0.5);
+    g.translate(-W * 0.5, -safeCy);
 
     if (intro.sceneIdx === 0) {
-      // SCENE 0: 18:30 — Warm Amber Sunset Apartment Window + Alice Silhouette
+      // SCENE 0: 18:30 — Warm Amber Sunset Window + Alice Silhouette
       const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#1d1424'); bg.addColorStop(0.55, '#592e28'); bg.addColorStop(1, '#1a1118');
+      bg.addColorStop(0, '#1d1424'); bg.addColorStop(0.55, '#592e28'); bg.addColorStop(1, '#140c12');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-      // Large Golden Sunset Window
-      const wx = W * 0.14, wy = H * 0.16, ww = W * 0.44, wh = H * 0.54;
+      const wx = W * 0.14, wy = H * 0.14, ww = W * 0.42, wh = H * 0.46;
       const sun = g.createLinearGradient(wx, wy, wx, wy + wh);
       sun.addColorStop(0, '#ff8e53'); sun.addColorStop(0.55, '#ffbe6b'); sun.addColorStop(1, '#ffe3a8');
       g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
-      // Warm light beam spilling into room
-      const beam = g.createLinearGradient(wx + ww, wy, W * 0.85, H * 0.88);
-      beam.addColorStop(0, 'rgba(255, 192, 105, 0.28)'); beam.addColorStop(1, 'rgba(255, 180, 90, 0)');
+      const beam = g.createLinearGradient(wx + ww, wy, W * 0.85, H * 0.82);
+      beam.addColorStop(0, 'rgba(255, 192, 105, 0.26)'); beam.addColorStop(1, 'rgba(255, 180, 90, 0)');
       g.fillStyle = beam;
-      g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy); g.lineTo(W * 0.92, H * 0.85); g.lineTo(W * 0.3, H); g.closePath(); g.fill();
-      // Window frame crossbars
-      g.strokeStyle = '#22141a'; g.lineWidth = Math.max(5, W * 0.01);
+      g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy); g.lineTo(W * 0.92, H * 0.78); g.lineTo(W * 0.3, H); g.closePath(); g.fill();
+      g.strokeStyle = '#22141a'; g.lineWidth = Math.max(4, W * 0.008);
       g.strokeRect(wx, wy, ww, wh);
       g.beginPath(); g.moveTo(wx + ww * 0.5, wy); g.lineTo(wx + ww * 0.5, wy + wh);
       g.moveTo(wx, wy + wh * 0.52); g.lineTo(wx + ww, wy + wh * 0.52); g.stroke();
 
-      // Alice warm silhouette holding backpack & waving goodbye
-      const ax = W * 0.69, ay = H * 0.68;
-      const scA = Math.min(W, H) * 0.0024;
+      const ax = W * 0.69, ay = H * 0.55;
+      const scA = Math.min(W, H) * 0.0021;
       g.fillStyle = '#140d16';
-      g.beginPath(); g.arc(ax, ay - 96 * scA, 28 * scA, 0, Math.PI * 2); g.fill(); // Head
-      // Ponytail / hair
-      g.beginPath(); g.ellipse(ax + 24 * scA, ay - 90 * scA, 14 * scA, 34 * scA, -0.3, 0, Math.PI * 2); g.fill();
-      // Shoulders & coat
+      g.beginPath(); g.arc(ax, ay - 92 * scA, 26 * scA, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(ax + 22 * scA, ay - 86 * scA, 13 * scA, 32 * scA, -0.3, 0, Math.PI * 2); g.fill();
       g.beginPath();
-      g.moveTo(ax - 44 * scA, ay + 90 * scA);
-      g.quadraticCurveTo(ax - 38 * scA, ay - 56 * scA, ax, ay - 62 * scA);
-      g.quadraticCurveTo(ax + 44 * scA, ay - 56 * scA, ax + 48 * scA, ay + 90 * scA);
+      g.moveTo(ax - 42 * scA, ay + 86 * scA);
+      g.quadraticCurveTo(ax - 36 * scA, ay - 54 * scA, ax, ay - 60 * scA);
+      g.quadraticCurveTo(ax + 42 * scA, ay - 54 * scA, ax + 46 * scA, ay + 86 * scA);
       g.closePath(); g.fill();
-      // Subtle rim highlight from sunset
-      g.strokeStyle = 'rgba(255, 210, 130, 0.65)'; g.lineWidth = 2.5;
-      g.beginPath(); g.arc(ax, ay - 96 * scA, 28 * scA, Math.PI * 0.7, Math.PI * 1.45); g.stroke();
+      g.strokeStyle = 'rgba(255, 210, 130, 0.65)'; g.lineWidth = 2.2;
+      g.beginPath(); g.arc(ax, ay - 92 * scA, 26 * scA, Math.PI * 0.7, Math.PI * 1.45); g.stroke();
 
-      // Floating warm golden dust motes
-      for (let i = 0; i < 28; i++) {
+      for (let i = 0; i < 24; i++) {
         const mx = ((i * 97 + sec * 14) % W);
-        const my = ((i * 53 + Math.sin(sec + i) * 18 + H) % H);
+        const my = ((i * 53 + Math.sin(sec + i) * 16 + H) % H);
         g.fillStyle = `rgba(255, 224, 150, ${0.22 + Math.sin(sec * 2 + i) * 0.14})`;
         g.beginPath(); g.arc(mx, my, 1.5 + (i % 3), 0, Math.PI * 2); g.fill();
       }
     } else if (intro.sceneIdx === 1) {
       // SCENE 1: 19:45 — Misty Twilight Waterfront & Distant Pier-4 Silhouette
       const bg = g.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, '#07111f'); bg.addColorStop(0.55, '#132d42'); bg.addColorStop(1, '#060d18');
+      bg.addColorStop(0, '#07111f'); bg.addColorStop(0.50, '#132d42'); bg.addColorStop(1, '#060d18');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-      // Pale moon behind mist
-      const mx = W * 0.28, my = H * 0.28;
-      const mg = g.createRadialGradient(mx, my, 8, mx, my, W * 0.18);
+      const mx = W * 0.28, my = H * 0.24;
+      const mg = g.createRadialGradient(mx, my, 8, mx, my, W * 0.15);
       mg.addColorStop(0, 'rgba(215, 240, 255, 0.9)'); mg.addColorStop(0.25, 'rgba(120, 195, 235, 0.35)'); mg.addColorStop(1, 'rgba(120, 195, 235, 0)');
-      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, W * 0.18, 0, Math.PI * 2); g.fill();
+      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, W * 0.15, 0, Math.PI * 2); g.fill();
 
-      // Dark rippling water
-      const hor = H * 0.58;
+      const hor = H * 0.48;
       g.fillStyle = '#071422'; g.fillRect(0, hor, W, H - hor);
-      for (let i = 0; i < 24; i++) {
-        const wy = hor + 8 + i * ((H - hor) / 24);
-        const sh = Math.sin(sec * 2 + i) * 18;
-        g.fillStyle = `rgba(110, 195, 235, ${0.14 - i * 0.004})`;
-        g.fillRect(mx - 45 + sh, wy, 90 - i * 2, 2);
+      for (let i = 0; i < 18; i++) {
+        const wy = hor + 8 + i * ((H - hor) / 22);
+        const sh = Math.sin(sec * 2 + i) * 16;
+        g.fillStyle = `rgba(110, 195, 235, ${0.14 - i * 0.005})`;
+        g.fillRect(mx - 42 + sh, wy, 84 - i * 2, 2);
       }
 
-      // Distant Pier-4 Wooden Dock & Clock Tower Silhouette
       g.fillStyle = '#050a12';
-      g.fillRect(W * 0.52, hor - 10, W * 0.48, 12);
-      for (let px = W * 0.56; px < W; px += W * 0.08) g.fillRect(px, hor, 6, 48);
-      // Old tower
-      const tx = W * 0.76;
-      g.fillRect(tx - 16, hor - 115, 32, 110);
-      g.beginPath(); g.moveTo(tx - 24, hor - 112); g.lineTo(tx, hor - 148); g.lineTo(tx + 24, hor - 112); g.fill();
-      // Glowing amber tower lantern
+      g.fillRect(W * 0.50, hor - 8, W * 0.50, 10);
+      for (let px = W * 0.54; px < W; px += W * 0.08) g.fillRect(px, hor, 6, 40);
+      const tx = W * 0.76, th = Math.min(H * 0.26, 110);
+      g.fillRect(tx - 15, hor - th, 30, th);
+      g.beginPath(); g.moveTo(tx - 22, hor - th + 2); g.lineTo(tx, hor - th - 28); g.lineTo(tx + 22, hor - th + 2); g.fill();
       g.fillStyle = `rgba(255, 195, 90, ${0.7 + Math.sin(sec * 3) * 0.25})`;
-      g.beginPath(); g.arc(tx, hor - 92, 6, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(tx, hor - th * 0.78, 5.5, 0, Math.PI * 2); g.fill();
 
-      // Two teen silhouettes (Alice & Katya) walking on the pier
       const drawPerson = (px, py, scP) => {
         g.fillStyle = '#070c14';
-        g.beginPath(); g.arc(px, py - 58 * scP, 11 * scP, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.roundRect(px - 12 * scP, py - 46 * scP, 24 * scP, 48 * scP, 8); g.fill();
+        g.beginPath(); g.arc(px, py - 52 * scP, 10 * scP, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.roundRect(px - 11 * scP, py - 41 * scP, 22 * scP, 42 * scP, 7); g.fill();
       };
-      const pSc = Math.min(W, H) * 0.0022;
-      drawPerson(W * 0.58 + norm * 24, hor - 6, pSc);
-      drawPerson(W * 0.63 + norm * 24, hor - 5, pSc * 0.96);
+      const pSc = Math.min(W, H) * 0.0020;
+      drawPerson(W * 0.57 + norm * 24, hor - 5, pSc);
+      drawPerson(W * 0.62 + norm * 24, hor - 4, pSc * 0.96);
 
-      // Drifting cold cyan fog banks
       for (let f = 0; f < 5; f++) {
         const fx = ((sec * (18 + f * 6) + f * 240) % (W + 300)) - 150;
-        const fy = hor - 25 + f * 28;
-        const fg = g.createRadialGradient(fx, fy, 10, fx, fy, 180);
-        fg.addColorStop(0, 'rgba(130, 210, 240, 0.22)'); fg.addColorStop(1, 'rgba(130, 210, 240, 0)');
-        g.fillStyle = fg; g.fillRect(fx - 180, fy - 70, 360, 140);
+        const fy = hor - 20 + f * 22;
+        const fg = g.createRadialGradient(fx, fy, 10, fx, fy, 170);
+        fg.addColorStop(0, 'rgba(130, 210, 240, 0.20)'); fg.addColorStop(1, 'rgba(130, 210, 240, 0)');
+        g.fillStyle = fg; g.fillRect(fx - 170, fy - 60, 340, 120);
       }
     } else if (intro.sceneIdx === 2) {
-      // SCENE 2: 20:35 — Rainy Window + Unanswered Phone Call UI
+      // SCENE 2: 20:35 — Rainy Storm + Compact Phone Call Card (Positioned strictly above subtitles)
       const bg = g.createLinearGradient(0, 0, 0, H);
       bg.addColorStop(0, '#060a14'); bg.addColorStop(1, '#0e1726');
       g.fillStyle = bg; g.fillRect(0, 0, W, H);
 
-      // Heavy diagonal storm rain
-      g.strokeStyle = 'rgba(140, 195, 245, 0.26)'; g.lineWidth = 1.5;
-      for (let i = 0; i < 85; i++) {
+      g.strokeStyle = 'rgba(140, 195, 245, 0.25)'; g.lineWidth = 1.5;
+      for (let i = 0; i < 80; i++) {
         const rx = ((i * 73 + sec * 180) % (W + 120)) - 60;
         const ry = ((i * 41 + sec * 520) % (H + 100)) - 50;
-        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 14, ry + 36); g.stroke();
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 14, ry + 34); g.stroke();
       }
 
-      // Centered Smartphone Screen (Calling Alice -> Missed)
-      const pw = Math.min(W * 0.58, 250), ph = Math.min(H * 0.56, 320);
-      const px = (W - pw) * 0.5, py = (H - ph) * 0.44;
-      g.fillStyle = '#090e1a';
-      g.strokeStyle = '#334869'; g.lineWidth = 3;
-      g.beginPath(); g.roundRect(px, py, pw, ph, 24); g.fill(); g.stroke();
+      const ph = Math.min(H * 0.44, 210), pw = Math.min(W * 0.46, Math.max(210, ph * 1.15));
+      const px = (W - pw) * 0.5, py = H * 0.16;
+      g.fillStyle = 'rgba(9, 14, 26, 0.96)';
+      g.strokeStyle = '#334869'; g.lineWidth = 2.5;
+      g.beginPath(); g.roundRect(px, py, pw, ph, 20); g.fill(); g.stroke();
 
-      // Pulsing Call Rings
-      const pulse = (sec * 1.4) % 1;
-      const failed = t > 3.2;
+      const pulse = (sec * 1.35) % 1;
+      const failed = t > 3.6;
       const ringCol = failed ? '230, 57, 70' : '76, 201, 240';
-      g.strokeStyle = `rgba(${ringCol}, ${(1 - pulse) * 0.65})`; g.lineWidth = 3;
-      g.beginPath(); g.arc(W * 0.5, py + ph * 0.34, 24 + pulse * 44, 0, Math.PI * 2); g.stroke();
+      const iconY = py + ph * 0.30;
+      g.strokeStyle = `rgba(${ringCol}, ${(1 - pulse) * 0.65})`; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(W * 0.5, iconY, 16 + pulse * 30, 0, Math.PI * 2); g.stroke();
       g.fillStyle = failed ? '#3a141d' : '#13283d';
-      g.beginPath(); g.arc(W * 0.5, py + ph * 0.34, 28, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.arc(W * 0.5, iconY, 20, 0, Math.PI * 2); g.fill();
 
       g.fillStyle = '#ffffff'; g.textAlign = 'center';
-      g.font = `800 ${Math.round(pw * 0.11)}px sans-serif`;
-      g.fillText('Алиса ❤️', W * 0.5, py + ph * 0.58);
+      g.font = `800 ${Math.round(ph * 0.125)}px sans-serif`;
+      g.fillText('Алиса ❤️', W * 0.5, py + ph * 0.57);
       g.fillStyle = failed ? '#ff6b78' : '#7ad9f5';
-      g.font = `700 ${Math.round(pw * 0.068)}px monospace`;
-      g.fillText(failed ? 'Абонент недоступен' : 'Вызов...', W * 0.5, py + ph * 0.69);
+      g.font = `700 ${Math.round(ph * 0.08)}px monospace`;
+      g.fillText(failed ? 'Абонент недоступен' : 'Вызов...', W * 0.5, py + ph * 0.71);
       if (failed) {
-        g.fillStyle = 'rgba(230, 57, 70, 0.22)';
-        g.beginPath(); g.roundRect(px + 20, py + ph * 0.76, pw - 40, 32, 10); g.fill();
-        g.fillStyle = '#ffa3ab'; g.font = `800 ${Math.round(pw * 0.056)}px sans-serif`;
-        g.fillText('✕  3 пропущенных вызова', W * 0.5, py + ph * 0.76 + 21);
+        g.fillStyle = 'rgba(230, 57, 70, 0.24)';
+        g.beginPath(); g.roundRect(px + 18, py + ph * 0.78, pw - 36, ph * 0.16, 8); g.fill();
+        g.fillStyle = '#ffa3ab'; g.font = `800 ${Math.round(ph * 0.068)}px sans-serif`;
+        g.fillText('✕  3 пропущенных вызова', W * 0.5, py + ph * 0.89);
       }
     } else if (intro.sceneIdx === 3) {
-      // SCENE 3: 21:14 — Glowing Incoming SMS in the Dark ("Задержусь у Кати, не волнуйся.")
+      // SCENE 3: 21:14 — Glowing Incoming SMS Card (Framed high & crisp above subtitles!)
       g.fillStyle = '#03060c'; g.fillRect(0, 0, W, H);
-      // Cold eerie cyan/red glow behind notification
-      const glow = g.createRadialGradient(W * 0.5, H * 0.44, 15, W * 0.5, H * 0.44, Math.max(W, H) * 0.42);
+      const glow = g.createRadialGradient(W * 0.5, H * 0.36, 15, W * 0.5, H * 0.36, Math.max(W, H) * 0.38);
       glow.addColorStop(0, 'rgba(76, 201, 240, 0.22)'); glow.addColorStop(0.6, 'rgba(20, 42, 68, 0.12)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = glow; g.fillRect(0, 0, W, H);
 
-      // Giant lock-screen clock 21:14
+      // Clock comfortably below top letterbox bar
       g.textAlign = 'center';
       g.fillStyle = 'rgba(234, 242, 252, 0.92)';
-      g.font = `900 ${Math.round(Math.min(W, H) * 0.13)}px monospace`;
-      g.fillText('21:14', W * 0.5, H * 0.34);
+      g.font = `900 ${Math.round(Math.min(W, H) * 0.11)}px monospace`;
+      g.fillText('21:14', W * 0.5, H * 0.255);
 
-      // Incoming SMS Card slides up cleanly
+      // Incoming SMS Card strictly in middle-upper band (y: 0.30 .. 0.56) -> zero overlap with bottom subtitle!
       const pop = Math.min(1, t / 0.55);
-      const cw = Math.min(W * 0.84, 420), ch = 104;
-      const cx = (W - cw) * 0.5, cy = H * 0.43 + (1 - pop) * 28;
+      const cw = Math.min(W * 0.78, 430), ch = Math.min(H * 0.26, 98);
+      const cx = (W - cw) * 0.5, cy = H * 0.30 + (1 - pop) * 18;
       g.save();
       g.globalAlpha = pop;
       g.fillStyle = 'rgba(13, 21, 38, 0.96)';
       g.strokeStyle = 'rgba(76, 201, 240, 0.65)'; g.lineWidth = 2;
-      g.beginPath(); g.roundRect(cx, cy, cw, ch, 16); g.fill(); g.stroke();
+      g.beginPath(); g.roundRect(cx, cy, cw, ch, 14); g.fill(); g.stroke();
 
       g.textAlign = 'left';
-      g.fillStyle = '#4cc9f0'; g.font = '800 12px sans-serif';
-      g.fillText('💬 СООБЩЕНИЕ  •  Алиса ❤️', cx + 16, cy + 28);
-      g.textAlign = 'right'; g.fillStyle = '#8ea1bd'; g.font = '700 11px monospace';
-      g.fillText('сейчас', cx + cw - 16, cy + 28);
+      g.fillStyle = '#4cc9f0'; g.font = `800 ${Math.max(10, Math.round(ch * 0.13))}px sans-serif`;
+      g.fillText('💬 СООБЩЕНИЕ  •  Алиса ❤️', cx + 16, cy + ch * 0.26);
+      g.textAlign = 'right'; g.fillStyle = '#8ea1bd'; g.font = `700 ${Math.max(10, Math.round(ch * 0.12))}px monospace`;
+      g.fillText('сейчас', cx + cw - 16, cy + ch * 0.26);
 
       g.textAlign = 'left'; g.fillStyle = '#ffffff';
-      const smsFont = Math.max(14, Math.round(cw * 0.044));
+      const smsFont = Math.max(13, Math.round(Math.min(cw * 0.042, ch * 0.20)));
       g.font = `600 ${smsFont}px sans-serif`;
       const mainMsg = 'Задержусь у Кати, не волнуйся';
-      g.fillText(mainMsg, cx + 16, cy + 64);
+      g.fillText(mainMsg, cx + 16, cy + ch * 0.60);
 
-      // Subtle eerie crimson pulse on the suspicious period "." at the end!
       const mW = g.measureText(mainMsg).width;
       const pPulse = 0.55 + Math.sin(sec * 6) * 0.45;
       g.fillStyle = `rgba(255, 72, 88, ${pPulse})`;
-      g.font = `900 ${smsFont + 6}px sans-serif`;
-      g.fillText('.', cx + 16 + mW + 1, cy + 64);
+      g.font = `900 ${smsFont + 5}px sans-serif`;
+      g.fillText('.', cx + 16 + mW + 1, cy + ch * 0.60);
 
-      g.fillStyle = 'rgba(255, 130, 142, 0.82)'; g.font = '700 11px sans-serif';
-      g.fillText('⚠ Точка в конце... и «Катя» вместо «Катька»', cx + 16, cy + 88);
+      g.fillStyle = 'rgba(255, 130, 142, 0.88)'; g.font = `700 ${Math.max(10, Math.round(ch * 0.125))}px sans-serif`;
+      g.fillText('⚠ Точка в конце... и «Катя» вместо «Катька»', cx + 16, cy + ch * 0.85);
       g.restore();
     }
 
     g.restore();
 
-    // Smooth cross-fade veil between slides
     const alpha = Math.min(fadeIn, fadeOut);
     if (alpha < 1) {
       g.fillStyle = `rgba(3, 5, 10, ${1 - alpha})`;
@@ -2816,7 +2921,7 @@
     document.getElementById('titleScreen').classList.add('hidden');
     applyGraphicsQuality(); advanceClock(0); updateHUD(); applyMusicVolume();
     audio.setEnvironment(state.cam.z > 2.0);
-    if (reset) setDialogue('АНДРЕЙ', '21:14... Дождь не утихает. Странное СМС от Алисы с точкой в конце. Зайду в дом и проверю все ящики в её комнате.', 'andrey');
+    if (reset) setDialogue('АНДРЕЙ', '21:14... Дождь не утихает. Зайду в дом и проверю комнату Алисы...', 'andrey', '', true);
     else showToast('▶ Расследование загружено');
   }
 
@@ -2949,24 +3054,50 @@
       }
     }
 
-    // Handle Hybrid Intro progression & 3D Flythrough Camera!
+    // Handle Hybrid Intro progression (with TTS finish detection, breathing pauses & pause button!)
     if (intro.active) {
+      const sc = INTRO_SCENES[intro.sceneIdx];
+      if (!intro.paused && sc && (intro.mode === 'slides' || intro.mode === 'flythrough')) {
+        // Gentle 0.65s lead-in after slide fades in before starting narrator voice
+        if (!intro.voiceStarted && intro.elapsed >= 0.65) {
+          intro.voiceStarted = true;
+          audio.speak(sc.text, sc.voice);
+        }
+        // Track whether TTS is still speaking (when AndroidNative.isSpeaking() is available)
+        if (intro.voiceStarted && audio.voiceEnabled && audio.hasNativeSpeakCheck()) {
+          if (audio.isSpeaking()) {
+            intro.sawSpeaking = true;
+            intro.silenceAfterVoice = 0;
+          } else if (intro.sawSpeaking) {
+            intro.silenceAfterVoice += dt;
+          }
+        }
+      }
+
       if (intro.mode === 'slides') {
-        const sc = INTRO_SCENES[intro.sceneIdx];
-        intro.elapsed += dt;
+        if (!intro.paused) intro.elapsed += dt;
         const totalSlides = INTRO_SCENES.length;
-        const pct = ((intro.sceneIdx + Math.min(1, intro.elapsed / sc.duration)) / totalSlides) * 100;
+        const pct = ((intro.sceneIdx + Math.min(1, intro.elapsed / intro.sceneDur)) / totalSlides) * 100;
         introProgFill.style.width = `${pct.toFixed(1)}%`;
         drawIntroCanvas(dt, sec);
-        if (intro.elapsed >= sc.duration) setIntroScene(intro.sceneIdx + 1);
+
+        // Never cut off audio mid-sentence! Wait for voice to finish + 1.5s calm pause (or generous dynamic fallback)
+        const ttsDoneWithPause = intro.sawSpeaking && intro.silenceAfterVoice >= 1.5;
+        const fallbackDone = !intro.sawSpeaking && intro.elapsed >= intro.sceneDur;
+        const safetyCap = intro.elapsed >= (intro.sceneDur + 6.0);
+        if (!intro.paused && (ttsDoneWithPause || fallbackDone || safetyCap)) {
+          setIntroScene(intro.sceneIdx + 1);
+        }
       } else if (intro.mode === 'flythrough') {
-        intro.flyElapsed += dt;
+        if (!intro.paused) {
+          intro.elapsed += dt;
+          intro.flyElapsed += dt;
+        }
         const u = Math.min(1, intro.flyElapsed / intro.flyDur);
-        const s = u * u * (3 - 2 * u); // Smoothstep easing
+        const s = u * u * (3 - 2 * u);
         const pct = (((INTRO_SCENES.length - 1) + u) / INTRO_SCENES.length) * 100;
         introProgFill.style.width = `${pct.toFixed(1)}%`;
 
-        // Curved sweeping 3D flythrough across the rainy yard -> porch -> Andrey's eyes!
         const endX = state.cam.x, endY = 1.60, endZ = state.cam.z;
         const p0x = -5.6, p0y = 4.2, p0z = 12.6;
         const p1x =  3.4, p1y = 2.6, p1z = 8.4;
@@ -2976,13 +3107,16 @@
         const fz = inv * inv * p0z + 2 * inv * s * p1z + s * s * endZ;
         camera.position.set(fx, fy, fz);
 
-        // Look first at the lit bedroom window & porch lantern, then align straight ahead into Andrey's view
         const lx = (-2.6) * (1 - s) + (endX) * s;
         const ly = (1.95) * (1 - s) + (endY - 0.16) * s;
         const lz = (-0.5) * (1 - s) + (endZ - 5.0) * s;
         camera.lookAt(lx, ly, lz);
 
-        if (u >= 1) finishHybridIntro();
+        // Wait until BOTH camera finishes arriving AND voice finished speaking cleanly (+1.2s calm rain)
+        const voiceReady = !audio.voiceEnabled || !audio.hasNativeSpeakCheck() || (intro.sawSpeaking ? intro.silenceAfterVoice >= 1.2 : intro.flyElapsed >= intro.flyDur);
+        if (!intro.paused && u >= 1 && (voiceReady || intro.flyElapsed >= intro.flyDur + 4.5)) {
+          finishHybridIntro(false);
+        }
       }
     } else {
       // Standard First-Person Camera Transform
