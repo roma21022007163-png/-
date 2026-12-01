@@ -3858,6 +3858,8 @@
     }
   }
 
+  let walkBob = 0, bobAmp = 0, lastStepAt = 0, lightning = 0;
+
   function beginGame(reset) {
     audio.init(); audio.sfx('click');
     if (reset) { state = JSON.parse(JSON.stringify(defaultState)); state.started = true; saveState(); }
@@ -3901,19 +3903,22 @@
       localStorage.removeItem('svt_pending_ch1');
       const cur = document.getElementById('chCurtain');
       if (cur) cur.classList.add('show');
-      beginGame(true);
+      try { beginGame(true); } catch (e) { console.error(e); }
       document.body.classList.remove('from-prologue');
       setTimeout(() => { if (cur) cur.classList.add('fade'); }, 750);
       setTimeout(() => { if (cur) cur.classList.remove('show', 'fade'); }, 1650);
     }
-  } catch (_) {}
+  } catch (_) {
+    const cur = document.getElementById('chCurtain');
+    if (cur) cur.classList.remove('show', 'fade');
+    document.body.classList.remove('from-prologue');
+  }
   window.addEventListener('load', bootAudioNow, { once: true });
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
     window.addEventListener(ev, bootAudioNow, { once: true, passive: true });
   });
 
   // Animation loop
-  let walkBob = 0, bobAmp = 0, lastStepAt = 0, lightning = 0;
   let prevMs = performance.now(), smoothDt = 0.016;
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 

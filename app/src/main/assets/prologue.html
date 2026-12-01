@@ -652,6 +652,7 @@
     const t = new THREE.CanvasTexture(c);
     t.encoding = THREE.sRGBEncoding;
     if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return t;
   }
 
@@ -748,138 +749,137 @@
         g.fillText('ШКОЛА №4 • ДОСКА ОБЪЯВЛЕНИЙ', x + w / 2, y + 152);
       });
     }),
-    aliceMirror: makeTex(512, (g, s) => {
-      // Warm sunlit bedroom reflection background
+    mirrorEmpty: makeTex(512, (g, s) => {
+      // Clean reflective bedroom glass (visible when Alice is NOT standing in front of it)
       const bg = g.createLinearGradient(0, 0, s, s);
-      bg.addColorStop(0, '#3a4c68'); bg.addColorStop(0.45, '#596b85'); bg.addColorStop(1, '#26344a');
+      bg.addColorStop(0, '#445873'); bg.addColorStop(0.45, '#5d738f'); bg.addColorStop(1, '#2b3a52');
       g.fillStyle = bg; g.fillRect(0, 0, s, s);
-      // Warm window light reflection on the left
-      const sunG = g.createRadialGradient(90, 120, 20, 160, 180, 320);
-      sunG.addColorStop(0, 'rgba(255, 224, 160, 0.55)'); sunG.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      // Soft reflected sunlit bedroom window on the opposite wall
+      const sunG = g.createRadialGradient(130, 170, 20, 180, 200, 280);
+      sunG.addColorStop(0, 'rgba(255, 228, 170, 0.45)'); sunG.addColorStop(1, 'rgba(255, 220, 155, 0)');
       g.fillStyle = sunG; g.fillRect(0, 0, s, s);
+      g.fillStyle = 'rgba(255, 238, 196, 0.22)'; g.fillRect(72, 110, 130, 165);
+      // Crisp diagonal glass shine streaks
+      g.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      g.beginPath(); g.moveTo(45, 0); g.lineTo(135, 0); g.lineTo(0, 165); g.lineTo(0, 80); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(380, 512); g.lineTo(465, 512); g.lineTo(512, 445); g.lineTo(512, 365); g.closePath(); g.fill();
+    }),
+    aliceMirror: makeTex(512, (g, s) => {
+      // Transparent background so it overlays cleanly onto the mirror glass ONLY when Alice approaches!
+      g.clearRect(0, 0, s, s);
+      const cx = 256, cy = 228;
 
-      const cx = 256, cy = 225;
-      // Back flowing chestnut-brown hair with warm golden sheen
-      const hairBackG = g.createLinearGradient(cx - 120, cy - 130, cx + 120, cy + 220);
-      hairBackG.addColorStop(0, '#4a2b1a'); hairBackG.addColorStop(0.5, '#6b3e24'); hairBackG.addColorStop(1, '#2c180e');
-      g.fillStyle = hairBackG;
+      // Soft warm golden backlight halo around blonde hair
+      const halo = g.createRadialGradient(cx, cy, 40, cx, cy, 180);
+      halo.addColorStop(0, 'rgba(255, 226, 155, 0.28)'); halo.addColorStop(1, 'rgba(255, 226, 155, 0)');
+      g.fillStyle = halo; g.fillRect(0, 0, s, s);
+
+      // Flowing wavy golden-blonde back hair (matching video_1.mp4!)
+      const hairBack = g.createLinearGradient(cx - 110, cy - 120, cx + 110, cy + 220);
+      hairBack.addColorStop(0, '#f2d085'); hairBack.addColorStop(0.45, '#d9ab5b'); hairBack.addColorStop(1, '#9e7232');
+      g.fillStyle = hairBack;
       g.beginPath();
-      g.moveTo(cx - 102, cy - 30);
-      g.bezierCurveTo(cx - 125, cy + 80, cx - 135, cy + 210, cx - 95, 512);
-      g.lineTo(cx + 95, 512);
-      g.bezierCurveTo(cx + 135, cy + 210, cx + 125, cy + 80, cx + 102, cy - 30);
-      g.arc(cx, cy - 22, 104, 0, Math.PI, true);
+      g.moveTo(cx - 98, cy - 25);
+      g.bezierCurveTo(cx - 126, cy + 65, cx - 124, cy + 165, cx - 96, 445);
+      g.quadraticCurveTo(cx, 468, cx + 96, 445);
+      g.bezierCurveTo(cx + 124, cy + 165, cx + 126, cy + 65, cx + 98, cy - 25);
+      g.arc(cx, cy - 26, 100, 0, Math.PI, true);
       g.closePath(); g.fill();
 
-      // Shoulders & cozy dark-blue school cardigan + white blouse collar & ribbon
-      g.fillStyle = '#243552';
-      g.beginPath(); g.moveTo(cx - 145, 512); g.quadraticCurveTo(cx - 120, 378, cx - 42, 362);
-      g.lineTo(cx + 42, 362); g.quadraticCurveTo(cx + 120, 378, cx + 145, 512); g.closePath(); g.fill();
-      // White blouse V-neck & neat collar
-      g.fillStyle = '#f5f2eb';
-      g.beginPath(); g.moveTo(cx - 46, 362); g.lineTo(cx, 438); g.lineTo(cx + 46, 362); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(cx - 46, 362); g.lineTo(cx - 64, 396); g.lineTo(cx - 14, 412); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(cx + 46, 362); g.lineTo(cx + 64, 396); g.lineTo(cx + 14, 412); g.closePath(); g.fill();
-      // Cute burgundy school ribbon
-      g.fillStyle = '#9e3242';
-      g.beginPath(); g.ellipse(cx, 416, 11, 9, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.moveTo(cx - 5, 420); g.lineTo(cx - 22, 466); g.lineTo(cx - 6, 462); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(cx + 5, 420); g.lineTo(cx + 22, 466); g.lineTo(cx + 6, 462); g.closePath(); g.fill();
+      // Cozy cream knit sweater (matching video_1.mp4!)
+      const swG = g.createLinearGradient(cx - 120, 360, cx + 120, 512);
+      swG.addColorStop(0, '#f5ebd8'); swG.addColorStop(0.55, '#e6d5b8'); swG.addColorStop(1, '#bfa98a');
+      g.fillStyle = swG;
+      g.beginPath(); g.moveTo(cx - 148, 512); g.quadraticCurveTo(cx - 116, 374, cx - 44, 358);
+      g.lineTo(cx + 44, 358); g.quadraticCurveTo(cx + 116, 374, cx + 148, 512); g.closePath(); g.fill();
+      // Subtle knit texture lines
+      g.strokeStyle = 'rgba(155, 130, 98, 0.25)'; g.lineWidth = 3;
+      for (let kx = cx - 90; kx <= cx + 90; kx += 22) {
+        g.beginPath(); g.moveTo(kx, 375); g.quadraticCurveTo(kx + 5, 440, kx - 4, 512); g.stroke();
+      }
+      // Sweater neckline
+      g.strokeStyle = '#cdb899'; g.lineWidth = 5;
+      g.beginPath(); g.arc(cx, 354, 44, 0.2, Math.PI - 0.2); g.stroke();
 
-      // Slender neck with soft shadow under chin
-      const neckG = g.createLinearGradient(cx, 300, cx, 390);
-      neckG.addColorStop(0, '#d8a68a'); neckG.addColorStop(0.5, '#f2ccb4'); neckG.addColorStop(1, '#eac0a5');
-      g.fillStyle = neckG;
-      g.beginPath(); g.roundRect(cx - 26, 305, 52, 74, 18); g.fill();
+      // Slender neck with soft chin shadow
+      const neckG = g.createLinearGradient(cx, 305, cx, 385);
+      neckG.addColorStop(0, '#d8a88e'); neckG.addColorStop(0.45, '#f7d5be'); neckG.addColorStop(1, '#edc2a8');
+      g.fillStyle = neckG; g.beginPath(); g.roundRect(cx - 24, 306, 48, 70, 18); g.fill();
 
-      // Delicate oval face with warm luminous skin gradient
-      const skinG = g.createRadialGradient(cx - 16, cy - 18, 12, cx, cy + 10, 118);
-      skinG.addColorStop(0, '#ffe4d2'); skinG.addColorStop(0.55, '#f5cbb2'); skinG.addColorStop(0.88, '#dfa88d'); skinG.addColorStop(1, '#c48d72');
+      // Delicate oval face with luminous sunlit skin
+      const skinG = g.createRadialGradient(cx - 20, cy - 16, 12, cx, cy + 10, 114);
+      skinG.addColorStop(0, '#fff0e2'); skinG.addColorStop(0.52, '#f8d4bc'); skinG.addColorStop(0.86, '#e2b094'); skinG.addColorStop(1, '#c99378');
       g.fillStyle = skinG;
       g.beginPath();
-      g.moveTo(cx - 76, cy - 20);
-      g.bezierCurveTo(cx - 78, cy + 56, cx - 34, cy + 106, cx, cy + 108);
-      g.bezierCurveTo(cx + 34, cy + 106, cx + 78, cy + 56, cx + 76, cy - 20);
-      g.bezierCurveTo(cx + 76, cy - 92, cx - 76, cy - 92, cx - 76, cy - 20);
+      g.moveTo(cx - 72, cy - 22);
+      g.bezierCurveTo(cx - 74, cy + 52, cx - 32, cy + 102, cx, cy + 104);
+      g.bezierCurveTo(cx + 32, cy + 102, cx + 74, cy + 52, cx + 72, cy - 22);
+      g.bezierCurveTo(cx + 72, cy - 90, cx - 72, cy - 90, cx - 72, cy - 22);
       g.closePath(); g.fill();
 
-      // Soft warm blush on cheeks
-      const drawBlush = (bx, by) => {
-        const bl = g.createRadialGradient(bx, by, 2, bx, by, 28);
-        bl.addColorStop(0, 'rgba(235, 125, 130, 0.34)'); bl.addColorStop(1, 'rgba(235, 125, 130, 0)');
-        g.fillStyle = bl; g.beginPath(); g.arc(bx, by, 28, 0, Math.PI * 2); g.fill();
-      };
-      drawBlush(cx - 44, cy + 30); drawBlush(cx + 44, cy + 30);
+      // Soft rosy blush
+      [cx - 42, cx + 42].forEach(bx => {
+        const bl = g.createRadialGradient(bx, cy + 28, 2, bx, cy + 28, 26);
+        bl.addColorStop(0, 'rgba(235, 130, 135, 0.30)'); bl.addColorStop(1, 'rgba(235, 130, 135, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(bx, cy + 28, 26, 0, Math.PI * 2); g.fill();
+      });
 
-      // Expressive luminous hazel-green eyes with curved eyelashes & sparkles
+      // Soft expressive blue-green eyes with delicate lashes
       const drawEye = (ex, ey, dir) => {
         g.save();
         g.beginPath();
-        g.moveTo(ex - 22, ey + 2);
-        g.quadraticCurveTo(ex, ey - 18, ex + 22, ey + 2);
-        g.quadraticCurveTo(ex, ey + 15, ex - 22, ey + 2);
+        g.moveTo(ex - 20, ey + 2);
+        g.quadraticCurveTo(ex, ey - 16, ex + 20, ey + 2);
+        g.quadraticCurveTo(ex, ey + 13, ex - 20, ey + 2);
         g.closePath();
-        g.fillStyle = '#fbfcff'; g.fill(); g.clip();
-        const ir = g.createRadialGradient(ex, ey + 1, 2, ex, ey + 1, 13);
-        ir.addColorStop(0, '#1a2822'); ir.addColorStop(0.35, '#3b735f'); ir.addColorStop(0.75, '#599c7c'); ir.addColorStop(1, '#20382e');
-        g.fillStyle = ir; g.beginPath(); g.arc(ex, ey + 1, 13, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#0d1216'; g.beginPath(); g.arc(ex, ey + 1, 5.5, 0, Math.PI * 2); g.fill();
-        // Bright catchlights
-        g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(ex - 4.2, ey - 3.5, 3.2, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(ex + 4.5, ey + 4.2, 1.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#fcfdff'; g.fill(); g.clip();
+        const ir = g.createRadialGradient(ex, ey + 1, 2, ex, ey + 1, 11.5);
+        ir.addColorStop(0, '#182a33'); ir.addColorStop(0.38, '#46828c'); ir.addColorStop(0.78, '#6fa8b0'); ir.addColorStop(1, '#26464f');
+        g.fillStyle = ir; g.beginPath(); g.arc(ex, ey + 1, 11.5, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#0e161c'; g.beginPath(); g.arc(ex, ey + 1, 4.8, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.95)'; g.beginPath(); g.arc(ex - 3.8, ey - 3.2, 2.8, 0, Math.PI * 2); g.fill();
         g.restore();
-        // Upper lash line & subtle wing
-        g.strokeStyle = '#241714'; g.lineWidth = 3.8; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex - 23, ey + 2); g.quadraticCurveTo(ex, ey - 18, ex + 23, ey + 2); g.stroke();
-        g.lineWidth = 2.4;
-        g.beginPath(); g.moveTo(ex + dir * 21, ey + 1); g.lineTo(ex + dir * 26, ey - 4); g.stroke();
-        // Soft eyelid crease
-        g.strokeStyle = 'rgba(135, 86, 68, 0.45)'; g.lineWidth = 1.6;
-        g.beginPath(); g.moveTo(ex - 16, ey - 13); g.quadraticCurveTo(ex, ey - 22, ex + 16, ey - 13); g.stroke();
+        g.strokeStyle = '#38251a'; g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex - 21, ey + 2); g.quadraticCurveTo(ex, ey - 16, ex + 21, ey + 2); g.stroke();
+        g.strokeStyle = 'rgba(145, 96, 76, 0.38)'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(ex - 15, ey - 11); g.quadraticCurveTo(ex, ey - 19, ex + 15, ey - 11); g.stroke();
       };
-      drawEye(cx - 34, cy + 4, -1);
-      drawEye(cx + 34, cy + 4,  1);
+      drawEye(cx - 32, cy + 4, -1);
+      drawEye(cx + 32, cy + 4,  1);
 
-      // Graceful arched eyebrows
-      g.strokeStyle = '#472b1c'; g.lineWidth = 3.4; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 56, cy - 22); g.quadraticCurveTo(cx - 34, cy - 31, cx - 15, cy - 25); g.stroke();
-      g.beginPath(); g.moveTo(cx + 56, cy - 22); g.quadraticCurveTo(cx + 34, cy - 31, cx + 15, cy - 25); g.stroke();
+      // Soft golden-brown arched brows
+      g.strokeStyle = '#8c6434'; g.lineWidth = 3.0; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 52, cy - 20); g.quadraticCurveTo(cx - 32, cy - 28, cx - 14, cy - 22); g.stroke();
+      g.beginPath(); g.moveTo(cx + 52, cy - 20); g.quadraticCurveTo(cx + 32, cy - 28, cx + 14, cy - 22); g.stroke();
 
-      // Delicate nose bridge & tip highlight
-      g.strokeStyle = 'rgba(165, 112, 90, 0.55)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(cx - 2, cy + 16); g.quadraticCurveTo(cx - 4, cy + 36, cx + 3, cy + 40); g.stroke();
-      g.fillStyle = 'rgba(255, 245, 238, 0.55)'; g.beginPath(); g.arc(cx, cy + 35, 3, 0, Math.PI * 2); g.fill();
-
-      // Soft warm smiling lips
-      g.fillStyle = '#cf7478';
+      // Delicate nose & warm gentle smile
+      g.strokeStyle = 'rgba(170, 118, 96, 0.45)'; g.lineWidth = 1.8;
+      g.beginPath(); g.moveTo(cx - 2, cy + 16); g.quadraticCurveTo(cx - 4, cy + 34, cx + 3, cy + 38); g.stroke();
+      g.fillStyle = '#d97c80';
       g.beginPath();
-      g.moveTo(cx - 21, cy + 64);
-      g.quadraticCurveTo(cx - 9, cy + 56, cx, cy + 60);
-      g.quadraticCurveTo(cx + 9, cy + 56, cx + 21, cy + 64);
-      g.quadraticCurveTo(cx, cy + 79, cx - 21, cy + 64);
+      g.moveTo(cx - 20, cy + 62);
+      g.quadraticCurveTo(cx - 8, cy + 55, cx, cy + 59);
+      g.quadraticCurveTo(cx + 8, cy + 55, cx + 20, cy + 62);
+      g.quadraticCurveTo(cx, cy + 76, cx - 20, cy + 62);
       g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(130, 50, 58, 0.65)'; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(cx - 20, cy + 64); g.quadraticCurveTo(cx, cy + 70, cx + 20, cy + 64); g.stroke();
-      g.fillStyle = 'rgba(255, 225, 225, 0.5)'; g.beginPath(); g.ellipse(cx, cy + 69, 8, 2.5, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(145, 62, 68, 0.55)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(cx - 19, cy + 62); g.quadraticCurveTo(cx, cy + 67, cx + 19, cy + 62); g.stroke();
 
-      // Front soft bangs & side locks framing her face + golden sun highlights
-      g.fillStyle = '#4e2e1c';
+      // Golden-blonde wavy front strands & side-parted bangs
+      const hairFront = g.createLinearGradient(cx - 85, cy - 115, cx + 85, cy + 20);
+      hairFront.addColorStop(0, '#fae09e'); hairFront.addColorStop(0.5, '#e3b866'); hairFront.addColorStop(1, '#bd8e42');
+      g.fillStyle = hairFront;
       g.beginPath();
-      g.moveTo(cx - 92, cy - 30);
-      g.quadraticCurveTo(cx - 86, cy - 118, cx, cy - 118);
-      g.quadraticCurveTo(cx + 86, cy - 118, cx + 92, cy - 30);
-      g.quadraticCurveTo(cx + 68, cy - 72, cx + 28, cy - 76);
-      g.quadraticCurveTo(cx - 4, cy - 42, cx - 34, cy - 68);
-      g.quadraticCurveTo(cx - 68, cy - 55, cx - 92, cy - 30);
+      g.moveTo(cx - 88, cy - 12);
+      g.quadraticCurveTo(cx - 84, cy - 116, cx, cy - 116);
+      g.quadraticCurveTo(cx + 84, cy - 116, cx + 88, cy - 12);
+      g.quadraticCurveTo(cx + 68, cy - 68, cx + 20, cy - 78);
+      g.quadraticCurveTo(cx - 12, cy - 48, cx - 44, cy - 66);
+      g.quadraticCurveTo(cx - 72, cy - 46, cx - 88, cy - 12);
       g.closePath(); g.fill();
-      // Golden sunlit hair sheen
-      g.strokeStyle = 'rgba(255, 206, 130, 0.42)'; g.lineWidth = 5; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx - 6, cy - 48, 66, Math.PI * 1.15, Math.PI * 1.78); g.stroke();
-
-      // Diagonal mirror glass shine streaks
-      g.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      g.beginPath(); g.moveTo(40, 0); g.lineTo(125, 0); g.lineTo(0, 155); g.lineTo(0, 75); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(390, 512); g.lineTo(465, 512); g.lineTo(512, 445); g.lineTo(512, 370); g.closePath(); g.fill();
+      // Bright sunlight highlights on blonde waves
+      g.strokeStyle = 'rgba(255, 248, 210, 0.58)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 10, cy - 48, 64, Math.PI * 1.12, Math.PI * 1.72); g.stroke();
     })
   };
 
@@ -955,7 +955,12 @@
 
   // Clear Warm Mirror on right wall (contrasts with frosted mirror in Chapter I!)
   addBox(0.09, 1.62, 1.12, mWood, 4.78, 1.62, -2.1, homeGroup);
-  addBox(0.04, 1.44, 0.94, new THREE.MeshStandardMaterial({ map: TEX.aliceMirror, roughness: 0.16, metalness: 0.25 }), 4.73, 1.62, -2.1, homeGroup);
+  addBox(0.04, 1.44, 0.94, new THREE.MeshStandardMaterial({ map: TEX.mirrorEmpty, roughness: 0.14, metalness: 0.35 }), 4.73, 1.62, -2.1, homeGroup);
+  const aliceReflMat = new THREE.MeshBasicMaterial({ map: TEX.aliceMirror, transparent: true, opacity: 0.0, depthWrite: false });
+  const aliceReflMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.40), aliceReflMat);
+  aliceReflMesh.position.set(4.702, 1.62, -2.1);
+  aliceReflMesh.rotation.y = -Math.PI / 2;
+  homeGroup.add(aliceReflMesh);
 
   // Carpet
   addBox(3.5, 0.015, 2.6, new THREE.MeshStandardMaterial({ color: 0x5c2b36, roughness: 0.92 }), 0.2, 0.168, -1.65, homeGroup);
@@ -976,14 +981,14 @@
   addBox(0.16, 3.3, 16.5, mSWall, -2.48, 1.6, -5.0, schoolGroup);
   addBox(0.16, 3.3, 16.5, mSWall,  2.48, 1.6, -5.0, schoolGroup);
   addBox(5.0, 3.3, 0.16, mSWall, 0, 1.6, 3.2, schoolGroup);
-  // Far end wall with big golden sunset window!
-  addBox(5.0, 1.0, 0.16, mSWall, 0, 0.5, -13.2, schoolGroup);
-  addBox(5.0, 0.7, 0.16, mSWall, 0, 2.95, -13.2, schoolGroup);
-  addBox(1.1, 1.7, 0.16, mSWall, -1.95, 1.8, -13.2, schoolGroup);
-  addBox(1.1, 1.7, 0.16, mSWall,  1.95, 1.8, -13.2, schoolGroup);
-  addBox(2.8, 1.68, 0.05, new THREE.MeshBasicMaterial({ color: 0xffb86c }), 0, 1.82, -13.15, schoolGroup);
-  addBox(0.08, 1.68, 0.09, mWood, 0, 1.82, -13.10, schoolGroup);
-  addBox(2.8, 0.08, 0.09, mWood, 0, 1.82, -13.10, schoolGroup);
+  // Far end wall with big golden sunset window (ZERO overlapping faces -> zero Z-fighting!)
+  addBox(4.84, 0.98, 0.16, mSWall, 0, 0.49, -13.2, schoolGroup);
+  addBox(4.84, 0.68, 0.16, mSWall, 0, 2.96, -13.2, schoolGroup);
+  addBox(1.02, 1.64, 0.16, mSWall, -1.91, 1.80, -13.2, schoolGroup);
+  addBox(1.02, 1.64, 0.16, mSWall,  1.91, 1.80, -13.2, schoolGroup);
+  addBox(2.80, 1.64, 0.04, new THREE.MeshBasicMaterial({ color: 0xffc178 }), 0, 1.80, -13.22, schoolGroup);
+  addBox(0.08, 1.64, 0.08, mWood, 0, 1.80, -13.12, schoolGroup);
+  addBox(2.80, 0.08, 0.08, mWood, 0, 1.80, -13.12, schoolGroup);
 
   // Row of Numbered Metal Lockers (№11 .. №18) — ONLY Alice's Locker №14 (z = -4.2) opens!
   function makeLockerTex(num, isAlice) {
@@ -1123,7 +1128,9 @@
             imgWrap.style.cssText = 'width:min(270px,100%);aspect-ratio:1/1;margin:0 auto;border-radius:14px;overflow:hidden;border:3px solid #9c6e44;box-shadow:0 12px 32px rgba(0,0,0,0.65)';
             const c = document.createElement('canvas'); c.width = 512; c.height = 512;
             c.style.cssText = 'width:100%;height:100%;display:block';
-            c.getContext('2d').drawImage(TEX.aliceMirror.image, 0, 0);
+            const mg = c.getContext('2d');
+            mg.drawImage(TEX.mirrorEmpty.image, 0, 0);
+            mg.drawImage(TEX.aliceMirror.image, 0, 0);
             imgWrap.appendChild(c); body.appendChild(imgWrap);
             const cap = document.createElement('div');
             cap.style.cssText = 'font-size:12.5px;color:var(--muted);text-align:center;line-height:1.45';
@@ -1453,7 +1460,7 @@
 
       const s = Math.min(W, H) * 0.0024;
       // Alice on left, Andrey on right across cozy breakfast table
-      drawPortraitChar(W * 0.34, H * 0.36, s, { longHair: true, hair: '#4e2e1c', coat: '#243552', collar: true, eyeCol: '#3f7d67', lookX: 1.8 });
+      drawPortraitChar(W * 0.34, H * 0.36, s, { longHair: true, hair: '#e0b45c', coat: '#e8d8be', collar: false, eyeCol: '#4a858f', lookX: 1.8 });
       drawPortraitChar(W * 0.66, H * 0.33, s * 1.12, { longHair: false, hair: '#2a2628', coat: '#3c4959', eyeCol: '#3b4e66', skin: '#e6bda3', lookX: -1.8 });
       // Wooden kitchen table & two steaming tea mugs
       g.fillStyle = '#472c1b'; g.fillRect(W * 0.16, H * 0.56, W * 0.68, H * 0.10);
@@ -1482,8 +1489,8 @@
       }
       const s = Math.min(W, H) * 0.0026;
       // Alice (left, smiling warmly) & Egor (right, looking at her shyly)
-      drawPortraitChar(W * 0.40, H * 0.37, s, { longHair: true, hair: '#4e2e1c', coat: '#243552', collar: true, eyeCol: '#3f7d67', lookX: 2.0 });
-      drawPortraitChar(W * 0.60, H * 0.34, s * 1.08, { longHair: false, hair: '#3b2a1e', coat: '#2e4560', eyeCol: '#38526e', skin: '#ecc4aa', lookX: -2.0 });
+      drawPortraitChar(W * 0.40, H * 0.37, s, { longHair: true, hair: '#e0b45c', coat: '#e8d8be', collar: false, eyeCol: '#4a858f', lookX: 2.0 });
+      drawPortraitChar(W * 0.60, H * 0.34, s * 1.08, { longHair: false, hair: '#2e221b', coat: '#243e5c', collar: true, eyeCol: '#3b546e', skin: '#ecc4aa', lookX: -2.0 });
     } else if (sc.art === 'katya_jealous') {
       const bg = g.createLinearGradient(0, 0, W, 0);
       bg.addColorStop(0, '#070b14'); bg.addColorStop(0.55, '#131d30'); bg.addColorStop(1, '#3b2420');
@@ -1730,6 +1737,15 @@
     const sec = nowMs * 0.001;
 
     braceletMesh.rotation.z = sec * 1.4;
+    if (pState.act === 'home') {
+      const mDist = Math.hypot(4.73 - pState.cam.x, -2.1 - pState.cam.z);
+      const inFront = pState.cam.x > 1.8 && Math.abs(pState.cam.z + 2.1) < 1.35;
+      const targetOp = (inFront && mDist < 2.65) ? Math.min(0.96, (2.65 - mDist) / 1.15) : 0.0;
+      aliceReflMat.opacity += (targetOp - aliceReflMat.opacity) * (1 - Math.exp(-8 * dt));
+      aliceReflMesh.visible = aliceReflMat.opacity > 0.015;
+      // Subtle real-mirror horizontal parallax shift
+      aliceReflMesh.position.z = -2.1 + Math.max(-0.18, Math.min(0.18, (pState.cam.z + 2.1) * 0.22));
+    }
     egorNpc.position.y = Math.sin(sec * 2.1) * 0.012;
     if (locker14DoorPivot) {
       const targetA = (pState.lockerOpen && !pState.egorTalked) ? -1.45 : 0;
