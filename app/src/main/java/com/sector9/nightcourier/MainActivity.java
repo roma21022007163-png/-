@@ -2,6 +2,7 @@ package com.sector9.nightcourier;
 
 import android.app.Activity;
 import android.content.Context;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.VibrationEffect;
@@ -13,6 +14,8 @@ import android.view.Window;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -20,14 +23,19 @@ import android.webkit.WebViewClient;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.ByteArrayInputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public class MainActivity extends Activity implements TextToSpeech.OnInitListener {
+    private static final String VIRTUAL_HOST = "game.local";
     private WebView webView;
     private TextToSpeech tts;
     private boolean ttsReady = false;
@@ -62,16 +70,88 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         settings.setMediaPlaybackRequiresUserGesture(false);
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
 
         webView.addJavascriptInterface(new NativeBridge(this), "AndroidNative");
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new LocalAssetWebViewClient());
         webView.setWebChromeClient(new WebChromeClient());
         webView.setBackgroundColor(0xFF05080E);
 
         setContentView(webView);
         hideSystemUI();
 
-        webView.loadUrl("file:///android_asset/index.html");
+        webView.loadUrl("https://" + VIRTUAL_HOST + "/index.html");
+    }
+
+    private class LocalAssetWebViewClient extends WebViewClient {
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP && request != null) {
+                Uri uri = request.getUrl();
+                if (uri != null && VIRTUAL_HOST.equalsIgnoreCase(uri.getHost())) {
+                    return serveLocalAsset(uri.getPath());
+                }
+            }
+            return super.shouldInterceptRequest(view, request);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public WebResourceResponse shouldInterceptRequest(WebView view, String url) {
+            if (url != null) {
+                Uri uri = Uri.parse(url);
+                if (uri != null && VIRTUAL_HOST.equalsIgnoreCase(uri.getHost())) {
+                    return serveLocalAsset(uri.getPath());
+                }
+            }
+            return super.shouldInterceptRequest(view, url);
+        }
+
+        private WebResourceResponse serveLocalAsset(String rawPath) {
+            String path = rawPath == null ? "index.html" : rawPath;
+            while (path.startsWith("/")) path = path.substring(1);
+            if (path.isEmpty()) path = "index.html";
+
+            try {
+                InputStream is = getAssets().open(path);
+                String mime = guessMime(path);
+                String encoding = (mime.startsWith("text/") || mime.contains("javascript") || mime.contains("json")) ? "UTF-8" : null;
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Access-Control-Allow-Origin", "*");
+                    return new WebResourceResponse(mime, encoding, 200, "OK", headers, is);
+                }
+                return new WebResourceResponse(mime, encoding, is);
+            } catch (Exception e) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    Map<String, String> headers = new HashMap<>();
+                    headers.put("Access-Control-Allow-Origin", "*");
+                    return new WebResourceResponse(
+                            "text/plain", "UTF-8", 404, "Not Found", headers,
+                            new ByteArrayInputStream("Not Found".getBytes())
+                    );
+                }
+                return null;
+            }
+        }
+
+        private String guessMime(String path) {
+            String p = path.toLowerCase(Locale.ROOT);
+            if (p.endsWith(".html") || p.endsWith(".htm")) return "text/html";
+            if (p.endsWith(".js")) return "application/javascript";
+            if (p.endsWith(".css")) return "text/css";
+            if (p.endsWith(".json") || p.endsWith(".gltf")) return "application/json";
+            if (p.endsWith(".glb")) return "model/gltf-binary";
+            if (p.endsWith(".bin")) return "application/octet-stream";
+            if (p.endsWith(".png")) return "image/png";
+            if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+            if (p.endsWith(".webp")) return "image/webp";
+            if (p.endsWith(".svg")) return "image/svg+xml";
+            if (p.endsWith(".mp3")) return "audio/mpeg";
+            if (p.endsWith(".wav")) return "audio/wav";
+            if (p.endsWith(".ogg")) return "audio/ogg";
+            return "application/octet-stream";
+        }
     }
 
     @Override
@@ -264,7 +344,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     public void onBackPressed() {
-        // Ignore accidental back presses during gameplay
     }
 
     @Override
@@ -276,5 +355,3 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         super.onDestroy();
     }
 }
-
-
