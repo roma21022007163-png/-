@@ -911,7 +911,58 @@
     })
   };
 
-  function addBox(w, h, d, mat, x, y, z, parent) {
+  function makeBumpFromTex(srcTex, strength = 1.0) {
+    const img = srcTex.image;
+    if (!img) return null;
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height);
+    const px = d.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const lum = Math.min(255, Math.max(0, (px[i] * 0.3 + px[i+1] * 0.59 + px[i+2] * 0.11) * strength));
+      px[i] = px[i+1] = px[i+2] = lum;
+    }
+    g.putImageData(d, 0, 0);
+    const bt = new THREE.CanvasTexture(c);
+    bt.wrapS = srcTex.wrapS; bt.wrapT = srcTex.wrapT; bt.repeat.copy(srcTex.repeat);
+    return bt;
+  }
+
+  TEX.dirtPath = makeTex(256, (g, s) => {
+    g.fillStyle = '#382c21'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 2200; i++) {
+      const r = Math.random();
+      g.fillStyle = r < 0.35 ? '#4a3a2b' : (r < 0.72 ? '#261d15' : '#574636');
+      g.fillRect(Math.random() * s, Math.random() * s, 2 + Math.random() * 4, 2 + Math.random() * 4);
+    }
+    // Wheel ruts & damp patches
+    g.fillStyle = 'rgba(15, 19, 26, 0.32)';
+    g.fillRect(s * 0.22, 0, 22, s);
+    g.fillRect(s * 0.70, 0, 22, s);
+  }, 2, 10);
+
+  TEX.pineNeedle = makeTex(256, (g, s) => {
+    g.fillStyle = '#11291c'; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 2200; i++) {
+      const x = Math.random() * s, y = Math.random() * s;
+      const c = Math.random();
+      g.strokeStyle = c < 0.45 ? '#1c422d' : (c < 0.8 ? '#0a1c13' : '#2a573d');
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + (Math.random() - 0.5) * 14, y + 9); g.stroke();
+    }
+  }, 2, 2);
+
+  TEX.barkTex = makeTex(128, (g, s) => {
+    g.fillStyle = '#2e1f14'; g.fillRect(0, 0, s, s);
+    for (let x = 0; x < s; x += 3) {
+      g.fillStyle = `rgb(${34 + Math.random() * 28},${22 + Math.random() * 18},${14 + Math.random() * 12})`;
+      g.fillRect(x, 0, 2, s);
+    }
+  }, 1, 3);
+
+  function addBox(w, h, d, mat, x, y, z, parent) {"
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
     m.position.set(x, y, z);
     parent.add(m);
@@ -929,8 +980,10 @@
   const homeGroup = new THREE.Group();
   scene.add(homeGroup);
 
-  const mWood = new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.72 });
-  const mFloor = new THREE.MeshStandardMaterial({ map: TEX.floor, roughness: 0.65 });
+  const bumpWood = makeBumpFromTex(TEX.wood, 1.1);
+  const bumpFloor = makeBumpFromTex(TEX.floor, 1.2);
+  const mWood = new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: bumpWood, bumpScale: 0.014, roughness: 0.72 });
+  const mFloor = new THREE.MeshStandardMaterial({ map: TEX.floor, bumpMap: bumpFloor, bumpScale: 0.016, roughness: 0.65 });
   const mWall = new THREE.MeshStandardMaterial({ map: TEX.wallpaper, roughness: 0.85 });
   const mCeil = new THREE.MeshStandardMaterial({ color: 0x3a4352, roughness: 0.9 });
   const mBrass = new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.3, metalness: 0.85 });
@@ -1256,21 +1309,76 @@
   pathGroup.visible = false;
   scene.add(pathGroup);
 
-  const mPathGround = new THREE.MeshStandardMaterial({ color: 0x1d2b1f, roughness: 0.95 });
-  const mDirt = new THREE.MeshStandardMaterial({ color: 0x3b3228, roughness: 0.92 });
-  const mPineBark = new THREE.MeshStandardMaterial({ color: 0x362418, roughness: 0.92 });
-  const mPineLeaf = new THREE.MeshStandardMaterial({ color: 0x163322, roughness: 0.88 });
-  addBox(22, 0.12, 26, mPathGround, 0, -0.06, -9.0, pathGroup);
-  addBox(2.8, 0.04, 24, mDirt, 0, 0.01, -9.0, pathGroup);
+  const bumpDirt = makeBumpFromTex(TEX.dirtPath, 1.4);
+  const bumpPine = makeBumpFromTex(TEX.pineNeedle, 1.3);
+  const mPathGround = new THREE.MeshStandardMaterial({ map: TEX.pineNeedle, bumpMap: bumpPine, bumpScale: 0.025, color: 0x1d3022, roughness: 0.94 });
+  const mDirt = new THREE.MeshStandardMaterial({ map: TEX.dirtPath, bumpMap: bumpDirt, bumpScale: 0.025, roughness: 0.88 });
+  const mPineBark = new THREE.MeshStandardMaterial({ map: TEX.barkTex, bumpMap: makeBumpFromTex(TEX.barkTex, 1.3), bumpScale: 0.02, roughness: 0.94 });
+  const mPineLeaf = new THREE.MeshStandardMaterial({ map: TEX.pineNeedle, bumpMap: bumpPine, bumpScale: 0.02, color: 0x1e422c, roughness: 0.88 });
+  const mPineLeafDark = new THREE.MeshStandardMaterial({ map: TEX.pineNeedle, bumpMap: bumpPine, bumpScale: 0.02, color: 0x122b1e, roughness: 0.92 });
+  addBox(34, 0.12, 34, mPathGround, 0, -0.06, -9.0, pathGroup);
+  addBox(2.65, 0.04, 24, mDirt, 0, 0.012, -9.0, pathGroup);
 
-  // Pine trees & wooden posts lining the misty path
-  const tTrunkG = new THREE.CylinderGeometry(0.14, 0.18, 1.8, 8);
-  const tConeG = new THREE.ConeGeometry(0.95, 2.4, 8);
-  for (let pz = 2.0; pz >= -20.0; pz -= 2.4) {
-    [-3.1, 3.1].forEach((px, side) => {
-      const tr = new THREE.Mesh(tTrunkG, mPineBark); tr.position.set(px + (side ? 0.3 : -0.3), 0.9, pz); pathGroup.add(tr);
-      const cn = new THREE.Mesh(tConeG, mPineLeaf); cn.position.set(px + (side ? 0.3 : -0.3), 2.5, pz); pathGroup.add(cn);
-      addBox(0.12, 0.95, 0.12, mWood, side ? 1.85 : -1.85, 0.48, pz, pathGroup);
+  // Multi-tiered varied forest pines, bushes & mossy rocks along the misty trail
+  const tTrunkG = new THREE.CylinderGeometry(0.11, 0.19, 1.0, 8);
+  const tConeG = new THREE.ConeGeometry(0.55, 1.0, 9);
+  const bushG = new THREE.DodecahedronGeometry(0.42, 1);
+  const stoneG = new THREE.DodecahedronGeometry(0.22, 0);
+  const stoneM = new THREE.MeshStandardMaterial({ color: 0x2a3440, roughness: 0.42, metalness: 0.15 });
+  const pathPines = [];
+
+  function addMultiPine(x, z, h, r, leanX, leanZ, idx) {
+    const grp = new THREE.Group();
+    grp.position.set(x, 0, z);
+    grp.rotation.set(leanX, idx * 0.9, leanZ);
+    const tr = new THREE.Mesh(tTrunkG, mPineBark);
+    tr.scale.set(r * 1.15, h * 0.44, r * 1.15);
+    tr.position.y = h * 0.22;
+    grp.add(tr);
+
+    const tiers = [
+      { y: h * 0.45, rad: r * 2.35, hei: h * 0.36, mat: mPineLeafDark },
+      { y: h * 0.66, rad: r * 1.85, hei: h * 0.34, mat: mPineLeaf },
+      { y: h * 0.85, rad: r * 1.32, hei: h * 0.30, mat: mPineLeafDark },
+      { y: h * 1.02, rad: r * 0.82, hei: h * 0.24, mat: mPineLeaf }
+    ];
+    tiers.forEach(trd => {
+      const c = new THREE.Mesh(tConeG, trd.mat);
+      c.scale.set(trd.rad, trd.hei, trd.rad);
+      c.position.y = trd.y;
+      grp.add(c);
+    });
+    pathGroup.add(grp);
+    pathPines.push({ grp, phase: x * 0.6 + z * 0.25, amp: 0.008 + (idx % 4) * 0.004 });
+  }
+
+  let pIdx = 0;
+  for (let pz = 2.4; pz >= -21.0; pz -= 2.15) {
+    [-1, 1].forEach(side => {
+      const jx = ((pIdx * 17) % 10) * 0.08 - 0.35;
+      const jz = ((pIdx * 29) % 10) * 0.08 - 0.35;
+      const h1 = 4.2 + ((pIdx * 13) % 7) * 0.42;
+      const r1 = 0.85 + ((pIdx * 7) % 5) * 0.11;
+      addMultiPine(side * (2.65 + ((pIdx * 11) % 5) * 0.18) + jx, pz + jz, h1, r1, (pIdx % 3 - 1) * 0.02, side * -0.025, pIdx++);
+
+      // Second deeper forest row for dense woods silhouette
+      const h2 = 5.0 + ((pIdx * 19) % 8) * 0.48;
+      const r2 = 1.0 + ((pIdx * 5) % 4) * 0.14;
+      addMultiPine(side * (5.4 + ((pIdx * 23) % 7) * 0.45), pz - 0.7, h2, r2, ((pIdx + 1) % 3 - 1) * 0.025, side * -0.02, pIdx++);
+
+      // Low forest undergrowth bushes & rocks along path edge
+      const bsh = new THREE.Mesh(bushG, (pIdx % 2 === 0) ? mPineLeaf : mPineLeafDark);
+      const bSc = 0.75 + (pIdx % 4) * 0.22;
+      bsh.position.set(side * (1.72 + (pIdx % 3) * 0.24), 0.28 * bSc, pz + 0.55);
+      bsh.scale.set(bSc * 1.2, bSc * 0.8, bSc);
+      pathGroup.add(bsh);
+
+      if (pIdx % 2 === 0) {
+        const rk = new THREE.Mesh(stoneG, stoneM);
+        rk.position.set(side * 1.48, 0.10, pz - 0.4);
+        rk.scale.set(1.25, 0.65, 0.95);
+        pathGroup.add(rk);
+      }
     });
   }
   // Flickering Streetlamp mid-path
@@ -1291,7 +1399,8 @@
   pathGroup.add(fallenBranch);
 
   // Trouble #2: Eerie Watcher Shadow darting between trees near z = -12.5!
-  const pathShadow = makePersonMesh(0x0a0e16, 0x05070c, null, 1.85, false);
+  const pathShadow = makePersonMesh(0x060911, 0x030509, null, 1.92, false);
+  pathShadow.traverse(ch => { if (ch.isMesh && ch.material) { ch.material = new THREE.MeshBasicMaterial({ color: 0x04070e, transparent: true, opacity: 0.86 }); } });
   pathShadow.position.set(-2.4, 0, -13.2);
   pathShadow.visible = false;
   pathGroup.add(pathShadow);
@@ -2065,6 +2174,10 @@
       lampConeMat.opacity = Math.max(0.02, lampFlick * 0.042);
       for (let mi = 0; mi < pathMistLayers.length; mi++) {
         pathMistLayers[mi].mesh.position.x = pathMistLayers[mi].baseX + Math.sin(sec * 0.22 + pathMistLayers[mi].phase) * 0.95;
+      }
+      for (let pi = 0; pi < pathPines.length; pi++) {
+        const pp = pathPines[pi];
+        pp.grp.rotation.z = Math.sin(sec * 1.15 + pp.phase) * pp.amp;
       }
       // Trouble #2: Eerie shadow darts across the misty path when Alice passes z < -9.2!
       if (!pState.shadowScareDone && pState.cam.z < -9.2) {
