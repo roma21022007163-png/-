@@ -370,6 +370,152 @@
     text-align: center; max-width: 90vw;
   }
   .toast.show { opacity: 1; }
+
+  /* ===================================================================== */
+  /* HYBRID CINEMATIC INTRO OVERLAY (Slides / Custom MP4 + 3D Flythrough)  */
+  /* ===================================================================== */
+  body.cinema-mode .top-hud,
+  body.cinema-mode .obj-wrap,
+  body.cinema-mode #crosshair,
+  body.cinema-mode #targetLabel,
+  body.cinema-mode #joyZone,
+  body.cinema-mode .right-pad,
+  body.cinema-mode .bottom-dock {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transition: opacity 0.45s ease;
+  }
+  .top-hud, .obj-wrap, #joyZone, .right-pad, .bottom-dock {
+    transition: opacity 0.55s ease;
+  }
+
+  #introOverlay {
+    position: fixed; inset: 0; z-index: 55;
+    pointer-events: none;
+    display: none;
+  }
+  #introOverlay.active {
+    display: block;
+    pointer-events: auto;
+  }
+  #introCanvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    display: block;
+    background: #04070d;
+    transition: opacity 1.1s ease;
+  }
+  #introCanvas.faded {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #introVideo {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    background: #000;
+    display: none;
+    transition: opacity 0.9s ease;
+  }
+  #introVideo.show { display: block; opacity: 1; }
+  #introVideo.faded { opacity: 0; }
+
+  /* Cinematic Letterbox Bars */
+  .cinema-bar {
+    position: absolute; left: 0; right: 0;
+    height: clamp(46px, 11vh, 76px);
+    background: #03050a;
+    z-index: 5;
+    transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .cinema-bar.top { top: 0; transform: translateY(-105%); border-bottom: 1px solid rgba(135, 175, 225, 0.16); }
+  .cinema-bar.bottom { bottom: 0; transform: translateY(105%); border-top: 1px solid rgba(135, 175, 225, 0.16); }
+  #introOverlay.bars-in .cinema-bar.top,
+  #introOverlay.bars-in .cinema-bar.bottom { transform: translateY(0); }
+
+  /* Top Cinematic Header (Time + Scene Title + Skip) */
+  .intro-top-bar {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: clamp(46px, 11vh, 76px);
+    padding: max(6px, env(safe-area-inset-top)) 14px 6px;
+    z-index: 8;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .intro-stamp-wrap { display: flex; align-items: center; gap: 8px; }
+  .intro-time-pill {
+    font-size: 12px; font-weight: 900; font-variant-numeric: tabular-nums;
+    padding: 4px 9px; border-radius: 7px;
+    background: rgba(232, 168, 56, 0.16); border: 1px solid rgba(232, 168, 56, 0.55);
+    color: var(--amber); letter-spacing: 0.8px;
+  }
+  .intro-time-pill.cold {
+    background: rgba(76, 201, 240, 0.14); border-color: rgba(76, 201, 240, 0.55);
+    color: var(--cyan);
+  }
+  .intro-time-pill.alert {
+    background: rgba(230, 57, 70, 0.18); border-color: rgba(230, 57, 70, 0.65);
+    color: #ff8a93;
+  }
+  .intro-scene-title {
+    font-size: 11.5px; font-weight: 800; letter-spacing: 1.4px;
+    text-transform: uppercase; color: rgba(234, 242, 252, 0.88);
+  }
+  .intro-skip-btn {
+    padding: 7px 12px; border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    background: rgba(15, 23, 38, 0.85); color: #dce8f8;
+    font-size: 11.5px; font-weight: 800; letter-spacing: 0.5px;
+    cursor: pointer;
+  }
+  .intro-skip-btn:active { transform: scale(0.95); background: rgba(232,168,56,0.28); border-color: var(--amber); }
+
+  /* Bottom Subtitle & Progress Bar */
+  .intro-bottom-box {
+    position: absolute; left: 0; right: 0; bottom: 0;
+    z-index: 8;
+    padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.92) 38%, rgba(3,5,10,0.98) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .intro-sub-card {
+    max-width: 560px; width: 100%;
+    text-align: center;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: rgba(8, 13, 24, 0.72);
+    border: 1px solid rgba(135, 175, 225, 0.2);
+  }
+  .intro-spk {
+    display: inline-block; font-size: 10px; font-weight: 900; letter-spacing: 1.2px;
+    text-transform: uppercase; color: var(--amber); margin-bottom: 3px;
+  }
+  .intro-spk.cyan { color: var(--cyan); }
+  .intro-spk.crimson { color: var(--crimson); }
+  .intro-line {
+    font-size: clamp(13px, 3.6vw, 15px); line-height: 1.45; color: #f1f6fd;
+    font-weight: 500;
+  }
+  .intro-controls-row {
+    max-width: 560px; width: 100%;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .intro-prog-track {
+    flex: 1; height: 4px; border-radius: 99px;
+    background: rgba(255, 255, 255, 0.14); overflow: hidden;
+  }
+  .intro-prog-fill {
+    width: 0%; height: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, var(--amber), var(--cyan));
+    transition: width 0.12s linear;
+  }
+  .intro-next-btn {
+    padding: 6px 12px; border-radius: 8px;
+    border: 1px solid rgba(76, 201, 240, 0.45);
+    background: rgba(76, 201, 240, 0.14); color: #ccf2ff;
+    font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  .intro-next-btn:active { transform: scale(0.95); }
+
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -382,6 +528,32 @@
   <div id="toast" class="toast"></div>
   <div id="saveBadge">💾 СОХРАНЕНО</div>
 
+  
+  <!-- Hybrid Cinematic Intro Layer -->
+  <div id="introOverlay">
+    <canvas id="introCanvas"></canvas>
+    <video id="introVideo" playsinline preload="none"></video>
+    <div class="cinema-bar top"></div>
+    <div class="cinema-bar bottom"></div>
+    <div class="intro-top-bar">
+      <div class="intro-stamp-wrap">
+        <span class="intro-time-pill" id="introTimePill">18:30</span>
+        <span class="intro-scene-title" id="introSceneTitle">ОБЫЧНЫЙ ВЕЧЕР</span>
+      </div>
+      <button class="intro-skip-btn" id="btnIntroSkip">Пропустить ⏭</button>
+    </div>
+    <div class="intro-bottom-box" id="introBottomBox">
+      <div class="intro-sub-card">
+        <span class="intro-spk" id="introSpeaker">АЛИСА</span>
+        <div class="intro-line" id="introLine"></div>
+      </div>
+      <div class="intro-controls-row">
+        <div class="intro-prog-track"><div class="intro-prog-fill" id="introProgFill"></div></div>
+        <button class="intro-next-btn" id="btnIntroNext">Далее ▸</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Title Screen -->
   <div id="titleScreen">
     <div class="title-emblem">🌲</div>
@@ -393,7 +565,8 @@
     <div class="save-info-chip" id="titleSaveInfo" style="display:none"></div>
     <div class="title-btns">
       <button class="btn-main" id="btnContinue" style="display:none">▶ ПРОДОЛЖИТЬ РАССЛЕДОВАНИЕ</button>
-      <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ГЛАВУ I (3D)</button>
+      <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ГЛАВУ I (С ИНТРО)</button>
+      <button class="btn-sec" id="btnReplayIntroTitle">🎬 Посмотреть интро-предысторию</button>
       <button class="btn-sec" id="btnTitleChapters">📚 Главы и сохранения</button>
       <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки (Графика • Чувствительность • Голос)</button>
     </div>
@@ -638,6 +811,28 @@
       else if (kind === 'objection') { tone(110, 42, 0.52, 'sawtooth', 0.2); tone(440, 220, 0.38, 'square', 0.08); this.vibrate(90); }
       else if (kind === 'bell') { tone(220, 218, 2.0, 'sine', 0.13); tone(441, 438, 1.6, 'triangle', 0.05); }
       else if (kind === 'wipe') tone(1200, 700, 0.05, 'sine', 0.025);
+      else if (kind === 'intro_warm') {
+        // Warm nostalgic evening piano chord (Fmaj7)
+        [349.23, 440.0, 523.25, 659.25].forEach((f, idx) => {
+          setTimeout(() => this.playNote(f, 2.4, 'triangle', 0.055), idx * 140);
+        });
+      } else if (kind === 'intro_fog') {
+        // Eerie waterfront bell + cold wind shimmer
+        tone(196, 185, 2.2, 'sine', 0.09);
+        setTimeout(() => tone(587.33, 554.37, 1.8, 'sine', 0.04), 450);
+      } else if (kind === 'intro_call') {
+        // Realistic phone unanswered dial ring -> busy disconnect beeps
+        tone(425, 425, 0.45, 'sine', 0.065);
+        setTimeout(() => tone(425, 425, 0.22, 'sine', 0.06), 750);
+        setTimeout(() => tone(425, 425, 0.22, 'sine', 0.06), 1150);
+        setTimeout(() => tone(425, 425, 0.22, 'sine', 0.06), 1550);
+      } else if (kind === 'intro_sms') {
+        // Phone vibration + sharp SMS notification ping + dark bass hit
+        this.vibrate(110);
+        tone(987.77, 1318.5, 0.14, 'sine', 0.09);
+        setTimeout(() => tone(1318.5, 1318.5, 0.22, 'sine', 0.075), 110);
+        setTimeout(() => tone(92, 38, 1.2, 'sawtooth', 0.12), 260);
+      }
     }
     startRadioStatic(clarity = 0) {
       this.init();
@@ -875,7 +1070,7 @@
   document.getElementById('modalBackdrop').addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
   // Track loaded external .glb models for status display
-  const loadedGlbModels = { katya: false, radio: false, bed: false };
+  const loadedGlbModels = { katya: false, radio: false, bed: false, introVideo: false };
 
   function openSettingsModal(initialTab = 'controls', showPauseActions = false) {
     let activeTab = initialTab;
@@ -943,7 +1138,8 @@
           glbInfo.innerHTML = `
             <div class="setting-row"><span>🧊 3D-модели (.glb)</span><span class="setting-val">${loadedGlbModels.katya ? 'katya.glb АКТИВНА' : 'Встроенные'}</span></div>
             <div style="font-size:11px;color:var(--muted);line-height:1.4">
-              Папка <code>assets/models/</code>: Катя — <strong>${loadedGlbModels.katya ? '✅ .glb' : 'встроенная'}</strong>, Радио — <strong>${loadedGlbModels.radio ? '✅ .glb' : 'встроенное'}</strong>, Кровать — <strong>${loadedGlbModels.bed ? '✅ .glb' : 'встроенная'}</strong>.
+              <code>assets/models/</code>: Катя — <strong>${loadedGlbModels.katya ? '✅ .glb' : 'встроенная'}</strong>, Радио — <strong>${loadedGlbModels.radio ? '✅ .glb' : 'встроенное'}</strong>, Кровать — <strong>${loadedGlbModels.bed ? '✅ .glb' : 'встроенная'}</strong>.<br>
+              <code>assets/video/intro.mp4</code>: <strong>${loadedGlbModels.introVideo ? '✅ видеофайл найден' : 'встроенное кино-интро'}</strong>.
             </div>
           `;
           body.appendChild(glbInfo);
@@ -1012,12 +1208,13 @@
           c1.innerHTML = `
             <div class="ch-head"><span class="ch-title">Глава I: Комната без отражения</span><span class="ch-status ${ch1Done ? 'ok' : ''}">${ch1Done ? '✅ ПРОЙДЕНА' : (hasCur ? '⏳ В ПРОЦЕССЕ' : 'ДОСТУПНА')}</span></div>
             <div class="ch-meta">Рекорд улик: <strong>${Math.max(chaptersMeta.ch1CluesMax, state.clues.length)}/11</strong><br>${choiceLabel}${hasCur && hasCur.savedAt ? `<br>Сохранено в: <strong>${hasCur.savedAt}</strong>` : ''}</div>
-            <div class="ch-actions">${hasCur ? '<button class="btn-main" id="ch1Cont">▶ ПРОДОЛЖИТЬ</button>' : ''}<button class="btn-sec" id="ch1Replay">↺ ${hasCur || ch1Done ? 'ПЕРЕПРОЙТИ ЗАНОВО' : 'НАЧАТЬ ГЛАВУ I'}</button></div>
+            <div class="ch-actions">${hasCur ? '<button class="btn-main" id="ch1Cont">▶ ПРОДОЛЖИТЬ</button>' : ''}<button class="btn-sec" id="ch1Replay">↺ ${hasCur || ch1Done ? 'ПЕРЕПРОЙТИ ЗАНОВО' : 'НАЧАТЬ ГЛАВУ I'}</button></div><button class="btn-sec" id="ch1IntroOnly" style="margin-top:4px;font-size:11.5px">🎬 Посмотреть интро Главы I</button>
           `;
           body.appendChild(c1);
           const bCont = c1.querySelector('#ch1Cont');
           if (bCont) bCont.onclick = () => { closeModal(); beginGame(false); };
           c1.querySelector('#ch1Replay').onclick = () => { closeModal(); beginGame(true); };
+          c1.querySelector('#ch1IntroOnly').onclick = () => { closeModal(); startHybridIntro(false); };
 
           const c2 = document.createElement('div');
           c2.className = 'chapter-card locked';
@@ -2082,6 +2279,461 @@
     });
   }
 
+
+  // =========================================================================
+  // 6B. HYBRID CINEMATIC INTRO (Custom video/intro.mp4 OR 4-Scene Story + 3D Flythrough)
+  // =========================================================================
+  const INTRO_SCENES = [
+    {
+      time: '18:30', stampClass: '', title: 'ОБЫЧНЫЙ ВЕЧЕР',
+      speaker: 'АЛИСА', spkClass: '', voice: 'alice',
+      text: '«Пап, мы с Катькой пройдёмся до набережной — хочу сделать пару фото на закате. Вернусь к девяти, завтра контрольная, да и ливень обещают. Напишу, как выйду!»',
+      duration: 8.6, cue: 'intro_warm', mode: 'room'
+    },
+    {
+      time: '19:45', stampClass: 'cold', title: 'НАБЕРЕЖНАЯ В ТУМАНЕ',
+      speaker: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator',
+      text: 'К восьми на берег опустился ледяной туман. Девушки свернули к старой набережной ради пары кадров у воды — туда, где в темноте маячит заброшенный причал.',
+      duration: 8.4, cue: 'intro_fog', mode: 'mystic'
+    },
+    {
+      time: '20:35', stampClass: 'alert', title: 'ОБРЫВ СВЯЗИ',
+      speaker: 'АНДРЕЙ', spkClass: '', voice: 'andrey',
+      text: 'За окном стеной пошёл ливень. Девять часов всё ближе, а Алиса не отвечает. Три звонка подряд — и только короткие гудки: «Абонент недоступен».',
+      duration: 7.8, cue: 'intro_call', mode: 'exterior'
+    },
+    {
+      time: '21:14', stampClass: 'alert', title: 'ТО САМОЕ СМС',
+      speaker: 'АНДРЕЙ', spkClass: 'crimson', voice: 'andrey',
+      text: 'В 21:14 экран вспыхнул от сообщения: «Задержусь у Кати, не волнуйся.» Слишком сухо... Алиса никогда не называла подругу «Катя» и не ставила точку в конце.',
+      duration: 8.6, cue: 'intro_sms', mode: 'mystic'
+    },
+    {
+      time: '21:30', stampClass: 'cold', title: 'НОЧНОЙ ДВОР',
+      speaker: 'АНДРЕЙ', spkClass: '', voice: 'andrey',
+      text: 'Сердце не на месте. Нужно зайти в дом и осмотреть комнату Алисы — если что-то случилось, она оставила бы подсказку.',
+      duration: 6.8, cue: 'thunder', mode: 'exterior', isFlythrough: true
+    }
+  ];
+
+  const introOverlay = document.getElementById('introOverlay');
+  const introCanvas = document.getElementById('introCanvas');
+  const introCtx = introCanvas.getContext('2d');
+  const introVideo = document.getElementById('introVideo');
+  const introTimePill = document.getElementById('introTimePill');
+  const introSceneTitle = document.getElementById('introSceneTitle');
+  const introSpeaker = document.getElementById('introSpeaker');
+  const introLine = document.getElementById('introLine');
+  const introProgFill = document.getElementById('introProgFill');
+  const introBottomBox = document.getElementById('introBottomBox');
+
+  const intro = {
+    active: false,
+    mode: 'idle', // 'video' | 'slides' | 'flythrough'
+    sceneIdx: 0,
+    elapsed: 0,
+    flyElapsed: 0,
+    flyDur: 6.8,
+    startNewGameAfter: false,
+    returnToTitleAfter: false
+  };
+
+  // Probe once if user placed custom assets/video/intro.mp4
+  (function probeCustomIntroVideo() {
+    try {
+      fetch('video/intro.mp4', { method: 'HEAD' })
+        .then(r => { if (r && r.ok) loadedGlbModels.introVideo = true; })
+        .catch(() => {});
+    } catch (_) {}
+  })();
+
+  function resizeIntroCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    introCanvas.width = Math.max(320, Math.floor(window.innerWidth * dpr));
+    introCanvas.height = Math.max(240, Math.floor(window.innerHeight * dpr));
+  }
+  window.addEventListener('resize', resizeIntroCanvas);
+  resizeIntroCanvas();
+
+  function setIntroScene(idx) {
+    if (idx >= INTRO_SCENES.length) {
+      finishHybridIntro();
+      return;
+    }
+    intro.sceneIdx = idx;
+    intro.elapsed = 0;
+    const sc = INTRO_SCENES[idx];
+
+    introTimePill.textContent = sc.time;
+    introTimePill.className = 'intro-time-pill ' + (sc.stampClass || '');
+    introSceneTitle.textContent = sc.title;
+    introSpeaker.textContent = sc.speaker;
+    introSpeaker.className = 'intro-spk ' + (sc.spkClass || '');
+    introLine.textContent = sc.text;
+    introBottomBox.style.display = 'flex';
+
+    audio.setMode(sc.mode || 'exterior');
+    if (sc.cue) audio.sfx(sc.cue);
+    audio.speak(sc.text, sc.voice);
+
+    if (sc.isFlythrough) {
+      intro.mode = 'flythrough';
+      intro.flyElapsed = 0;
+      intro.flyDur = sc.duration;
+      introCanvas.classList.add('faded');
+      audio.setEnvironment(true);
+    } else {
+      intro.mode = 'slides';
+      introCanvas.classList.remove('faded');
+    }
+  }
+
+  function startHybridIntro(isNewGame = true) {
+    audio.init();
+    audio.sfx('click');
+    audio.stopSpeak();
+    resizeIntroCanvas();
+
+    intro.active = true;
+    intro.startNewGameAfter = isNewGame;
+    intro.returnToTitleAfter = !isNewGame && !state.started;
+
+    if (isNewGame) {
+      state = JSON.parse(JSON.stringify(defaultState));
+      state.started = true;
+      saveState();
+      MAT.mirror.map = TEX.mirrorFrosted;
+      MAT.mirror.needsUpdate = true;
+    }
+
+    document.getElementById('titleScreen').classList.add('hidden');
+    document.body.classList.add('cinema-mode');
+    introOverlay.classList.add('active');
+    requestAnimationFrame(() => introOverlay.classList.add('bars-in'));
+
+    applyGraphicsQuality();
+    advanceClock(0);
+    updateHUD();
+    applyMusicVolume();
+
+    // Check if user uploaded a custom video/intro.mp4
+    if (loadedGlbModels.introVideo) {
+      intro.mode = 'video';
+      introCanvas.classList.add('faded');
+      introBottomBox.style.display = 'none';
+      introTimePill.textContent = 'ИНТРО';
+      introTimePill.className = 'intro-time-pill';
+      introSceneTitle.textContent = 'СЛЕД В ТИШИНЕ';
+      introVideo.src = 'video/intro.mp4';
+      introVideo.classList.add('show');
+      introVideo.classList.remove('faded');
+      introVideo.currentTime = 0;
+      // Mute ambient drone during custom video
+      if (audio.rainGain && audio.ctx) audio.rainGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.15);
+      if (audio.droneGain && audio.ctx) audio.droneGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.15);
+
+      const startFlyAfterVideo = () => {
+        introVideo.pause();
+        introVideo.classList.add('faded');
+        setTimeout(() => { introVideo.classList.remove('show'); }, 800);
+        applyMusicVolume();
+        setIntroScene(INTRO_SCENES.length - 1); // Smooth transition into 3D Yard Flythrough!
+      };
+      introVideo.onended = startFlyAfterVideo;
+      introVideo.onerror = () => {
+        loadedGlbModels.introVideo = false;
+        introVideo.classList.remove('show');
+        applyMusicVolume();
+        setIntroScene(0);
+      };
+      introVideo.play().catch(() => {
+        introVideo.classList.remove('show');
+        applyMusicVolume();
+        setIntroScene(0);
+      });
+    } else {
+      introVideo.classList.remove('show');
+      setIntroScene(0);
+    }
+  }
+
+  function finishHybridIntro() {
+    if (!intro.active) return;
+    intro.active = false;
+    intro.mode = 'idle';
+    audio.stopSpeak();
+    try { introVideo.pause(); introVideo.classList.remove('show', 'faded'); } catch (_) {}
+
+    // Retract letterbox bars smoothly and hand over control
+    introOverlay.classList.remove('bars-in');
+    introCanvas.classList.add('faded');
+    document.body.classList.remove('cinema-mode');
+    setTimeout(() => {
+      if (!intro.active) {
+        introOverlay.classList.remove('active');
+        introCanvas.classList.remove('faded');
+      }
+    }, 650);
+
+    if (intro.returnToTitleAfter) {
+      refreshTitleScreen();
+      document.getElementById('titleScreen').classList.remove('hidden');
+      return;
+    }
+
+    // Align camera cleanly at player's position
+    camTarget.yaw = state.cam.yaw;
+    camTarget.pitch = state.cam.pitch;
+    bobAmp = 0;
+    applyMusicVolume();
+    audio.setEnvironment(state.cam.z > 2.0);
+    updateHUD();
+    if (intro.startNewGameAfter) {
+      setDialogue('АНДРЕЙ', 'Дождь не утихает. Зайду в дом и проверю комнату Алисы...', 'andrey');
+    }
+  }
+
+  document.getElementById('btnIntroSkip').onclick = e => {
+    e.stopPropagation();
+    audio.sfx('click');
+    finishHybridIntro();
+  };
+
+  document.getElementById('btnIntroNext').onclick = e => {
+    e.stopPropagation();
+    audio.sfx('click');
+    if (intro.mode === 'video') {
+      try { introVideo.pause(); introVideo.classList.remove('show'); } catch (_) {}
+      applyMusicVolume();
+      setIntroScene(INTRO_SCENES.length - 1);
+    } else {
+      setIntroScene(intro.sceneIdx + 1);
+    }
+  };
+
+  introCanvas.addEventListener('pointerdown', () => {
+    if (intro.active && intro.mode === 'slides' && intro.elapsed > 0.6) {
+      audio.sfx('click');
+      setIntroScene(intro.sceneIdx + 1);
+    }
+  });
+
+  // Procedural Atmospheric Story Illustrator (4 High-Craft Animated Scenes)
+  function drawIntroCanvas(dt, sec) {
+    const W = introCanvas.width, H = introCanvas.height;
+    const g = introCtx;
+    const sc = INTRO_SCENES[intro.sceneIdx];
+    const t = intro.elapsed;
+    const norm = Math.min(1, t / sc.duration);
+    const fadeIn = Math.min(1, t / 0.75);
+    const fadeOut = Math.min(1, Math.max(0, (sc.duration - t) / 0.65));
+    const zoom = 1.0 + norm * 0.06;
+
+    g.save();
+    g.clearRect(0, 0, W, H);
+    // Subtle Ken Burns camera zoom
+    g.translate(W * 0.5, H * 0.5);
+    g.scale(zoom, zoom);
+    g.translate(-W * 0.5, -H * 0.5);
+
+    if (intro.sceneIdx === 0) {
+      // SCENE 0: 18:30 — Warm Amber Sunset Apartment Window + Alice Silhouette
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#1d1424'); bg.addColorStop(0.55, '#592e28'); bg.addColorStop(1, '#1a1118');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      // Large Golden Sunset Window
+      const wx = W * 0.14, wy = H * 0.16, ww = W * 0.44, wh = H * 0.54;
+      const sun = g.createLinearGradient(wx, wy, wx, wy + wh);
+      sun.addColorStop(0, '#ff8e53'); sun.addColorStop(0.55, '#ffbe6b'); sun.addColorStop(1, '#ffe3a8');
+      g.fillStyle = sun; g.fillRect(wx, wy, ww, wh);
+      // Warm light beam spilling into room
+      const beam = g.createLinearGradient(wx + ww, wy, W * 0.85, H * 0.88);
+      beam.addColorStop(0, 'rgba(255, 192, 105, 0.28)'); beam.addColorStop(1, 'rgba(255, 180, 90, 0)');
+      g.fillStyle = beam;
+      g.beginPath(); g.moveTo(wx, wy + wh); g.lineTo(wx + ww, wy); g.lineTo(W * 0.92, H * 0.85); g.lineTo(W * 0.3, H); g.closePath(); g.fill();
+      // Window frame crossbars
+      g.strokeStyle = '#22141a'; g.lineWidth = Math.max(5, W * 0.01);
+      g.strokeRect(wx, wy, ww, wh);
+      g.beginPath(); g.moveTo(wx + ww * 0.5, wy); g.lineTo(wx + ww * 0.5, wy + wh);
+      g.moveTo(wx, wy + wh * 0.52); g.lineTo(wx + ww, wy + wh * 0.52); g.stroke();
+
+      // Alice warm silhouette holding backpack & waving goodbye
+      const ax = W * 0.69, ay = H * 0.68;
+      const scA = Math.min(W, H) * 0.0024;
+      g.fillStyle = '#140d16';
+      g.beginPath(); g.arc(ax, ay - 96 * scA, 28 * scA, 0, Math.PI * 2); g.fill(); // Head
+      // Ponytail / hair
+      g.beginPath(); g.ellipse(ax + 24 * scA, ay - 90 * scA, 14 * scA, 34 * scA, -0.3, 0, Math.PI * 2); g.fill();
+      // Shoulders & coat
+      g.beginPath();
+      g.moveTo(ax - 44 * scA, ay + 90 * scA);
+      g.quadraticCurveTo(ax - 38 * scA, ay - 56 * scA, ax, ay - 62 * scA);
+      g.quadraticCurveTo(ax + 44 * scA, ay - 56 * scA, ax + 48 * scA, ay + 90 * scA);
+      g.closePath(); g.fill();
+      // Subtle rim highlight from sunset
+      g.strokeStyle = 'rgba(255, 210, 130, 0.65)'; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(ax, ay - 96 * scA, 28 * scA, Math.PI * 0.7, Math.PI * 1.45); g.stroke();
+
+      // Floating warm golden dust motes
+      for (let i = 0; i < 28; i++) {
+        const mx = ((i * 97 + sec * 14) % W);
+        const my = ((i * 53 + Math.sin(sec + i) * 18 + H) % H);
+        g.fillStyle = `rgba(255, 224, 150, ${0.22 + Math.sin(sec * 2 + i) * 0.14})`;
+        g.beginPath(); g.arc(mx, my, 1.5 + (i % 3), 0, Math.PI * 2); g.fill();
+      }
+    } else if (intro.sceneIdx === 1) {
+      // SCENE 1: 19:45 — Misty Twilight Waterfront & Distant Pier-4 Silhouette
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#07111f'); bg.addColorStop(0.55, '#132d42'); bg.addColorStop(1, '#060d18');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      // Pale moon behind mist
+      const mx = W * 0.28, my = H * 0.28;
+      const mg = g.createRadialGradient(mx, my, 8, mx, my, W * 0.18);
+      mg.addColorStop(0, 'rgba(215, 240, 255, 0.9)'); mg.addColorStop(0.25, 'rgba(120, 195, 235, 0.35)'); mg.addColorStop(1, 'rgba(120, 195, 235, 0)');
+      g.fillStyle = mg; g.beginPath(); g.arc(mx, my, W * 0.18, 0, Math.PI * 2); g.fill();
+
+      // Dark rippling water
+      const hor = H * 0.58;
+      g.fillStyle = '#071422'; g.fillRect(0, hor, W, H - hor);
+      for (let i = 0; i < 24; i++) {
+        const wy = hor + 8 + i * ((H - hor) / 24);
+        const sh = Math.sin(sec * 2 + i) * 18;
+        g.fillStyle = `rgba(110, 195, 235, ${0.14 - i * 0.004})`;
+        g.fillRect(mx - 45 + sh, wy, 90 - i * 2, 2);
+      }
+
+      // Distant Pier-4 Wooden Dock & Clock Tower Silhouette
+      g.fillStyle = '#050a12';
+      g.fillRect(W * 0.52, hor - 10, W * 0.48, 12);
+      for (let px = W * 0.56; px < W; px += W * 0.08) g.fillRect(px, hor, 6, 48);
+      // Old tower
+      const tx = W * 0.76;
+      g.fillRect(tx - 16, hor - 115, 32, 110);
+      g.beginPath(); g.moveTo(tx - 24, hor - 112); g.lineTo(tx, hor - 148); g.lineTo(tx + 24, hor - 112); g.fill();
+      // Glowing amber tower lantern
+      g.fillStyle = `rgba(255, 195, 90, ${0.7 + Math.sin(sec * 3) * 0.25})`;
+      g.beginPath(); g.arc(tx, hor - 92, 6, 0, Math.PI * 2); g.fill();
+
+      // Two teen silhouettes (Alice & Katya) walking on the pier
+      const drawPerson = (px, py, scP) => {
+        g.fillStyle = '#070c14';
+        g.beginPath(); g.arc(px, py - 58 * scP, 11 * scP, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.roundRect(px - 12 * scP, py - 46 * scP, 24 * scP, 48 * scP, 8); g.fill();
+      };
+      const pSc = Math.min(W, H) * 0.0022;
+      drawPerson(W * 0.58 + norm * 24, hor - 6, pSc);
+      drawPerson(W * 0.63 + norm * 24, hor - 5, pSc * 0.96);
+
+      // Drifting cold cyan fog banks
+      for (let f = 0; f < 5; f++) {
+        const fx = ((sec * (18 + f * 6) + f * 240) % (W + 300)) - 150;
+        const fy = hor - 25 + f * 28;
+        const fg = g.createRadialGradient(fx, fy, 10, fx, fy, 180);
+        fg.addColorStop(0, 'rgba(130, 210, 240, 0.22)'); fg.addColorStop(1, 'rgba(130, 210, 240, 0)');
+        g.fillStyle = fg; g.fillRect(fx - 180, fy - 70, 360, 140);
+      }
+    } else if (intro.sceneIdx === 2) {
+      // SCENE 2: 20:35 — Rainy Window + Unanswered Phone Call UI
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#060a14'); bg.addColorStop(1, '#0e1726');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+
+      // Heavy diagonal storm rain
+      g.strokeStyle = 'rgba(140, 195, 245, 0.26)'; g.lineWidth = 1.5;
+      for (let i = 0; i < 85; i++) {
+        const rx = ((i * 73 + sec * 180) % (W + 120)) - 60;
+        const ry = ((i * 41 + sec * 520) % (H + 100)) - 50;
+        g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx - 14, ry + 36); g.stroke();
+      }
+
+      // Centered Smartphone Screen (Calling Alice -> Missed)
+      const pw = Math.min(W * 0.58, 250), ph = Math.min(H * 0.56, 320);
+      const px = (W - pw) * 0.5, py = (H - ph) * 0.44;
+      g.fillStyle = '#090e1a';
+      g.strokeStyle = '#334869'; g.lineWidth = 3;
+      g.beginPath(); g.roundRect(px, py, pw, ph, 24); g.fill(); g.stroke();
+
+      // Pulsing Call Rings
+      const pulse = (sec * 1.4) % 1;
+      const failed = t > 3.2;
+      const ringCol = failed ? '230, 57, 70' : '76, 201, 240';
+      g.strokeStyle = `rgba(${ringCol}, ${(1 - pulse) * 0.65})`; g.lineWidth = 3;
+      g.beginPath(); g.arc(W * 0.5, py + ph * 0.34, 24 + pulse * 44, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = failed ? '#3a141d' : '#13283d';
+      g.beginPath(); g.arc(W * 0.5, py + ph * 0.34, 28, 0, Math.PI * 2); g.fill();
+
+      g.fillStyle = '#ffffff'; g.textAlign = 'center';
+      g.font = `800 ${Math.round(pw * 0.11)}px sans-serif`;
+      g.fillText('Алиса ❤️', W * 0.5, py + ph * 0.58);
+      g.fillStyle = failed ? '#ff6b78' : '#7ad9f5';
+      g.font = `700 ${Math.round(pw * 0.068)}px monospace`;
+      g.fillText(failed ? 'Абонент недоступен' : 'Вызов...', W * 0.5, py + ph * 0.69);
+      if (failed) {
+        g.fillStyle = 'rgba(230, 57, 70, 0.22)';
+        g.beginPath(); g.roundRect(px + 20, py + ph * 0.76, pw - 40, 32, 10); g.fill();
+        g.fillStyle = '#ffa3ab'; g.font = `800 ${Math.round(pw * 0.056)}px sans-serif`;
+        g.fillText('✕  3 пропущенных вызова', W * 0.5, py + ph * 0.76 + 21);
+      }
+    } else if (intro.sceneIdx === 3) {
+      // SCENE 3: 21:14 — Glowing Incoming SMS in the Dark ("Задержусь у Кати, не волнуйся.")
+      g.fillStyle = '#03060c'; g.fillRect(0, 0, W, H);
+      // Cold eerie cyan/red glow behind notification
+      const glow = g.createRadialGradient(W * 0.5, H * 0.44, 15, W * 0.5, H * 0.44, Math.max(W, H) * 0.42);
+      glow.addColorStop(0, 'rgba(76, 201, 240, 0.22)'); glow.addColorStop(0.6, 'rgba(20, 42, 68, 0.12)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = glow; g.fillRect(0, 0, W, H);
+
+      // Giant lock-screen clock 21:14
+      g.textAlign = 'center';
+      g.fillStyle = 'rgba(234, 242, 252, 0.92)';
+      g.font = `900 ${Math.round(Math.min(W, H) * 0.13)}px monospace`;
+      g.fillText('21:14', W * 0.5, H * 0.34);
+
+      // Incoming SMS Card slides up cleanly
+      const pop = Math.min(1, t / 0.55);
+      const cw = Math.min(W * 0.84, 420), ch = 104;
+      const cx = (W - cw) * 0.5, cy = H * 0.43 + (1 - pop) * 28;
+      g.save();
+      g.globalAlpha = pop;
+      g.fillStyle = 'rgba(13, 21, 38, 0.96)';
+      g.strokeStyle = 'rgba(76, 201, 240, 0.65)'; g.lineWidth = 2;
+      g.beginPath(); g.roundRect(cx, cy, cw, ch, 16); g.fill(); g.stroke();
+
+      g.textAlign = 'left';
+      g.fillStyle = '#4cc9f0'; g.font = '800 12px sans-serif';
+      g.fillText('💬 СООБЩЕНИЕ  •  Алиса ❤️', cx + 16, cy + 28);
+      g.textAlign = 'right'; g.fillStyle = '#8ea1bd'; g.font = '700 11px monospace';
+      g.fillText('сейчас', cx + cw - 16, cy + 28);
+
+      g.textAlign = 'left'; g.fillStyle = '#ffffff';
+      const smsFont = Math.max(14, Math.round(cw * 0.044));
+      g.font = `600 ${smsFont}px sans-serif`;
+      const mainMsg = 'Задержусь у Кати, не волнуйся';
+      g.fillText(mainMsg, cx + 16, cy + 64);
+
+      // Subtle eerie crimson pulse on the suspicious period "." at the end!
+      const mW = g.measureText(mainMsg).width;
+      const pPulse = 0.55 + Math.sin(sec * 6) * 0.45;
+      g.fillStyle = `rgba(255, 72, 88, ${pPulse})`;
+      g.font = `900 ${smsFont + 6}px sans-serif`;
+      g.fillText('.', cx + 16 + mW + 1, cy + 64);
+
+      g.fillStyle = 'rgba(255, 130, 142, 0.82)'; g.font = '700 11px sans-serif';
+      g.fillText('⚠ Точка в конце... и «Катя» вместо «Катька»', cx + 16, cy + 88);
+      g.restore();
+    }
+
+    g.restore();
+
+    // Smooth cross-fade veil between slides
+    const alpha = Math.min(fadeIn, fadeOut);
+    if (alpha < 1) {
+      g.fillStyle = `rgba(3, 5, 10, ${1 - alpha})`;
+      g.fillRect(0, 0, W, H);
+    }
+  }
+
   // =========================================================================
   // 7. HUD WIRING & MAIN LOOP
   // =========================================================================
@@ -2168,7 +2820,8 @@
     else showToast('▶ Расследование загружено');
   }
 
-  document.getElementById('btnNewGame').onclick = () => beginGame(true);
+  document.getElementById('btnNewGame').onclick = () => startHybridIntro(true);
+  document.getElementById('btnReplayIntroTitle').onclick = () => startHybridIntro(false);
   document.getElementById('btnContinue').onclick = () => beginGame(false);
 
   loadState();
@@ -2241,7 +2894,7 @@
     flashLight.intensity = state.flashlightOn ? 2.6 : 0.0;
 
     // Player movement & camera
-    if (state.started && !modalOpen) {
+    if (state.started && !modalOpen && !intro.active) {
       let strafe = joy.dx, fwd = -joy.dy;
       if (keys.has('w') || keys.has('arrowup')) fwd += 1;
       if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
@@ -2296,10 +2949,47 @@
       }
     }
 
-    // Update Three.js camera transform (note: Three.js looks along -Z, positive yaw in our coords turns right -> rotation.y = -yaw)
-    camera.position.set(state.cam.x, state.cam.y + Math.sin(walkBob) * 0.03 * bobAmp, state.cam.z);
-    euler.set(state.cam.pitch, -state.cam.yaw, 0);
-    camera.quaternion.setFromEuler(euler);
+    // Handle Hybrid Intro progression & 3D Flythrough Camera!
+    if (intro.active) {
+      if (intro.mode === 'slides') {
+        const sc = INTRO_SCENES[intro.sceneIdx];
+        intro.elapsed += dt;
+        const totalSlides = INTRO_SCENES.length;
+        const pct = ((intro.sceneIdx + Math.min(1, intro.elapsed / sc.duration)) / totalSlides) * 100;
+        introProgFill.style.width = `${pct.toFixed(1)}%`;
+        drawIntroCanvas(dt, sec);
+        if (intro.elapsed >= sc.duration) setIntroScene(intro.sceneIdx + 1);
+      } else if (intro.mode === 'flythrough') {
+        intro.flyElapsed += dt;
+        const u = Math.min(1, intro.flyElapsed / intro.flyDur);
+        const s = u * u * (3 - 2 * u); // Smoothstep easing
+        const pct = (((INTRO_SCENES.length - 1) + u) / INTRO_SCENES.length) * 100;
+        introProgFill.style.width = `${pct.toFixed(1)}%`;
+
+        // Curved sweeping 3D flythrough across the rainy yard -> porch -> Andrey's eyes!
+        const endX = state.cam.x, endY = 1.60, endZ = state.cam.z;
+        const p0x = -5.6, p0y = 4.2, p0z = 12.6;
+        const p1x =  3.4, p1y = 2.6, p1z = 8.4;
+        const inv = 1 - s;
+        const fx = inv * inv * p0x + 2 * inv * s * p1x + s * s * endX;
+        const fy = inv * inv * p0y + 2 * inv * s * p1y + s * s * endY;
+        const fz = inv * inv * p0z + 2 * inv * s * p1z + s * s * endZ;
+        camera.position.set(fx, fy, fz);
+
+        // Look first at the lit bedroom window & porch lantern, then align straight ahead into Andrey's view
+        const lx = (-2.6) * (1 - s) + (endX) * s;
+        const ly = (1.95) * (1 - s) + (endY - 0.16) * s;
+        const lz = (-0.5) * (1 - s) + (endZ - 5.0) * s;
+        camera.lookAt(lx, ly, lz);
+
+        if (u >= 1) finishHybridIntro();
+      }
+    } else {
+      // Standard First-Person Camera Transform
+      camera.position.set(state.cam.x, state.cam.y + Math.sin(walkBob) * 0.03 * bobAmp, state.cam.z);
+      euler.set(state.cam.pitch, -state.cam.yaw, 0);
+      camera.quaternion.setFromEuler(euler);
+    }
 
     // Update Batched 3D Rain
     const rainCount = settings.graphics === 'low' ? 60 : (settings.graphics === 'medium' ? 130 : MAX_RAIN);
