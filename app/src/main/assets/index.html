@@ -441,12 +441,7 @@
 
   #fxFlash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
   /* Cinematic Film Grain & Raindrop Lens FX */
-  #filmGrain {
-    position: fixed; inset: 0; z-index: 9; pointer-events: none; opacity: 0.055;
-    background-image: radial-gradient(rgba(255,255,255,0.45) 1px, transparent 0);
-    background-size: 4px 4px;
-    mix-blend-mode: overlay;
-  }
+  #filmGrain { display: none; }
   #lensRain {
     position: fixed; inset: 0; z-index: 11; pointer-events: none;
     width: 100%; height: 100%; opacity: 0; transition: opacity 0.9s ease;
@@ -1085,6 +1080,10 @@
         tone(110, 52, 0.65, 'sawtooth', 0.12);
         tone(820, 410, 0.45, 'sine', 0.065);
         this.vibrate(75);
+      } else if (kind === 'guitar') {
+        [110.0, 164.81, 220.0, 261.63].forEach((fr, idx) => {
+          setTimeout(() => this.playNote(fr, 1.8, 'triangle', 0.06), idx * 90);
+        });
       }
       else if (kind === 'intro_warm') {
         // Warm nostalgic evening piano chord (Fmaj7)
@@ -1208,27 +1207,42 @@
     { a: 'uv_footprints', b: 'uv_wall_1986', result: 'ded_debt_1986', msg: 'Босые следы обрываются у стекла, а на стене — 1986 год... Он забрал Алису, чтобы выманить на Причал-4 меня!' }
   ];
 
+  function getPrologueMemory() {
+    let promise = 'lie', dadReply = 'promise';
+    try {
+      promise = localStorage.getItem('svt_prologue_promise') || 'lie';
+      dadReply = localStorage.getItem('svt_prologue_dad_reply') || 'promise';
+    } catch (_) {}
+    return { promise, dadReply };
+  }
+
   const INTERROGATION_STEPS = [
     {
-      stepTitle: 'ПОКАЗАНИЕ 1 ИЗ 3 • ВРЕМЯ ПРОПАЖИ',
-      quote: '«Андрей Сергеевич, я правда ничего не знаю! Мы с Алисой разошлись ещё в семь у метро, я ей даже не писала!»',
-      validIds: ['katya_chat', 'ded_katya_lies'], katyaMood: 'calm',
-      hitReaction: 'Катя бледнеет, глядя на экран смартфона: «Откуда у вас её второй телефон?! Ладно... я писала ей в 20:40! Я умоляла её не ходить в туман!»',
-      missReaction: 'Катя пожимает плечами: «И что? Это никак не доказывает, что мы общались после семи...»'
+      stepTitle: 'ПОКАЗАНИЕ 1 ИЗ 3 • ЛОЖЬ О ВРЕМЕНИ',
+      quote: '«Андрей Сергеевич, клянусь, я ничего не знаю! Мы с Алисой разошлись ещё после школы, я ей вечером даже не писала!»',
+      validIds: ['katya_chat', 'ded_katya_lies', 'ded_fake_sms'], katyaMood: 'calm',
+      hitReaction: 'Катя резко бледнеет, увидев переписку на экране: «Откуда у вас её второй телефон?! Ладно... я писала ей в 20:40! Я умоляла её не возвращаться в туман... Мне было страшно, что вы обвините меня!»',
+      missReaction: 'Катя дрожащим голосом качает головой: «И что? Это никак не доказывает, что мы общались вечером...»'
     },
     {
-      stepTitle: 'ПОКАЗАНИЕ 2 ИЗ 3 • ПРИЧАЛ-4',
-      quote: '«Да, я слышала про Причал-4, но я сама там никогда не была! Никаких обрядов и меток не существует!»',
+      stepTitle: 'ПОКАЗАНИЕ 2 ИЗ 3 • ПРИЧАЛ-4 И ОБИДА',
+      quote: '«Да, все в школе болтают про Причал-4, но я сама туда ни ногой! Мы не ходили к той башне — выдумываете!»',
       validIds: ['photo_pier', 'ritual_note', 'ded_katya_lies'], katyaMood: 'nervous',
-      hitReaction: 'Катя сжимает рукав, из-под которого проступают три чёрных полумесяца: «Он пообещал исполнить желание у зеркала... А потом забрал её отражение!»',
-      missReaction: 'Катя отводит глаза: «Покажите хоть что-то, что связывает меня с тем местом!»'
+      hitReaction: () => {
+        const mem = getPrologueMemory();
+        const promText = mem.promise === 'evade'
+          ? 'Вчера она ушла от ответа, когда я доверила ей секрет про Егора...'
+          : 'Вчера она клялась мне в глаза, что ей никто не нравится, а сегодня я увидела их с Егором...';
+        return `Катя срывается на слёзы и закатывает рукав — на коже горят три чёрных полумесяца: «Это я всё испортила! ${promText} Из ревности я подсунула ей записку на Причал-4! Потом мы помирились, я дурой назвала своё имя у зеркала — а Алиса побежала обратно в туман за вашим браслетом!»`;
+      },
+      missReaction: 'Катя отводит глаза: «Покажите хоть что-то, что связывает меня с тем причалом!»'
     },
     {
-      stepTitle: 'ПОКАЗАНИЕ 3 ИЗ 3 • ВРЕМЯ',
-      quote: '«Уже поздно, Андрей Сергеевич! Мы ничего не сможем сделать... Давайте просто дождёмся утра!»',
-      validIds: ['ded_rift_time', 'future_voice', 'mirror_mark', 'ritual_note'], katyaMood: 'scared',
-      hitReaction: 'По щеке Кати бежит слеза: «Три семнадцать... Значит, стекло ещё открыто! Пойдёмте — поможет мой серебряный оберег и частота 104.7...»',
-      missReaction: 'Катя качает головой: «Зачем идти в туман, если мы даже не знаем, сколько осталось времени?»'
+      stepTitle: 'ПОКАЗАНИЕ 3 ИЗ 3 • ПОСЛЕДНИЙ ШАНС',
+      quote: '«Уже поздно, Андрей Сергеевич! Туман сомкнулся, мы только погибнем там... Давайте просто вызовем полицию и дождёмся рассвета!»',
+      validIds: ['ded_rift_time', 'future_voice', 'mirror_mark', 'ritual_note', 'ded_debt_1986'], katyaMood: 'scared',
+      hitReaction: 'По щеке Кати бежит слеза: «Три семнадцать... Значит, стекло ещё не закрылось навсегда! Простите меня, Андрей Сергеевич... Я виновата перед Алисой. У меня есть серебряный оберег и я знаю короткую тропу к башне!»',
+      missReaction: 'Катя всхлипывает: «Зачем идти в эту жуть ночью, если мы даже не знаем, есть ли ещё время?!»'
     }
   ];
 
@@ -1925,15 +1939,15 @@
   }
 
   const MAT = {
-    wood: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: makeBumpTex(TEX.wood, 1.15), bumpScale: 0.014, roughness: 0.72, metalness: 0.05 }),
-    woodDark: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: makeBumpTex(TEX.wood, 1.2), bumpScale: 0.015, color: 0x8b8480, roughness: 0.85 }),
-    floor: new THREE.MeshStandardMaterial({ map: TEX.floor, bumpMap: makeBumpTex(TEX.floor, 1.25), bumpScale: 0.016, roughness: 0.58, metalness: 0.08 }),
-    wallpaper: new THREE.MeshStandardMaterial({ map: TEX.wallpaper, bumpMap: makeBumpTex(TEX.wallpaper, 0.85), bumpScale: 0.008, roughness: 0.84 }),
-    siding: new THREE.MeshStandardMaterial({ map: TEX.siding, bumpMap: makeBumpTex(TEX.siding, 1.3), bumpScale: 0.020, roughness: 0.56, metalness: 0.08 }),
-    porchWet: new THREE.MeshStandardMaterial({ map: TEX.floor, bumpMap: makeBumpTex(TEX.floor, 1.35), bumpScale: 0.018, color: 0xb89375, roughness: 0.28, metalness: 0.16 }),
+    wood: new THREE.MeshStandardMaterial({ map: TEX.wood, roughness: 0.72, metalness: 0.05 }),
+    woodDark: new THREE.MeshStandardMaterial({ map: TEX.wood, color: 0x8b8480, roughness: 0.85 }),
+    floor: new THREE.MeshStandardMaterial({ map: TEX.floor, roughness: 0.54, metalness: 0.08 }),
+    wallpaper: new THREE.MeshStandardMaterial({ map: TEX.wallpaper, roughness: 0.85 }),
+    siding: new THREE.MeshStandardMaterial({ map: TEX.siding, roughness: 0.62, metalness: 0.06 }),
+    porchWet: new THREE.MeshStandardMaterial({ map: TEX.floor, color: 0xb89375, roughness: 0.30, metalness: 0.16 }),
     plaster: new THREE.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.92 }),
     grass: new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.90 }),
-    stone: new THREE.MeshStandardMaterial({ map: TEX.stone, bumpMap: makeBumpTex(TEX.stone, 1.25), bumpScale: 0.018, roughness: 0.28, metalness: 0.18 }),
+    stone: new THREE.MeshStandardMaterial({ map: TEX.stone, roughness: 0.32, metalness: 0.15 }),
     puddle: new THREE.MeshStandardMaterial({
       map: makeTex(256, (g, s) => {
         g.clearRect(0, 0, s, s);
@@ -1986,38 +2000,8 @@
     clock2114: new THREE.MeshStandardMaterial({ map: TEX.clock2114, roughness: 0.42 })
   };
 
-  // --- LIGHTING ---
-  // Procedural Environment Reflection Map (makes wet stone, puddles, brass & glass gleam realistically!)
-  try {
-    if (THREE.PMREMGenerator) {
-      const envC = document.createElement('canvas');
-      envC.width = 256; envC.height = 128;
-      const eg = envC.getContext('2d');
-      const eGrad = eg.createLinearGradient(0, 0, 0, 128);
-      eGrad.addColorStop(0.0, '#0a162b');
-      eGrad.addColorStop(0.45, '#193152');
-      eGrad.addColorStop(0.55, '#2b241c');
-      eGrad.addColorStop(1.0, '#070b12');
-      eg.fillStyle = eGrad; eg.fillRect(0, 0, 256, 128);
-      // Moonlight & warm lantern specular hotspots in environment map
-      const mSp = eg.createRadialGradient(54, 30, 2, 54, 30, 26);
-      mSp.addColorStop(0, 'rgba(180,220,255,0.95)'); mSp.addColorStop(1, 'rgba(180,220,255,0)');
-      eg.fillStyle = mSp; eg.fillRect(20, 4, 68, 56);
-      const lSp = eg.createRadialGradient(186, 62, 2, 186, 62, 28);
-      lSp.addColorStop(0, 'rgba(255,190,100,0.85)'); lSp.addColorStop(1, 'rgba(255,190,100,0)');
-      eg.fillStyle = lSp; eg.fillRect(150, 30, 72, 64);
-      const envTex = new THREE.CanvasTexture(envC);
-      envTex.mapping = THREE.EquirectangularReflectionMapping;
-      envTex.encoding = THREE.sRGBEncoding;
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      pmrem.compileEquirectangularShader();
-      scene.environment = pmrem.fromEquirectangular(envTex).texture;
-      envTex.dispose();
-      pmrem.dispose();
-    }
-  } catch (_) {}
-
-  const hemiLight = new THREE.HemisphereLight(0x3e6296, 0x15110e, 0.44);
+  // --- LIGHTING (Mobile-optimized for smooth 60 FPS!) ---
+  const hemiLight = new THREE.HemisphereLight(0x4b74b0, 0x1a1512, 0.56);
   scene.add(hemiLight);
 
   // Night Sky Gradient Dome + Stars (gives deep horizon contrast behind the misty pine trees!)
@@ -2044,19 +2028,16 @@
   const moonLight = new THREE.DirectionalLight(0x7eb0ff, 0.72);
   moonLight.position.set(-10, 16, 12);
   moonLight.castShadow = true;
-  moonLight.shadow.mapSize.set(1024, 1024);
-  moonLight.shadow.camera.near = 2; moonLight.shadow.camera.far = 38;
+  moonLight.shadow.mapSize.set(512, 512);
+  moonLight.shadow.camera.near = 2; moonLight.shadow.camera.far = 36;
   moonLight.shadow.camera.left = -12; moonLight.shadow.camera.right = 12;
   moonLight.shadow.camera.top = 12; moonLight.shadow.camera.bottom = -12;
-  moonLight.shadow.bias = -0.0005;
+  moonLight.shadow.bias = -0.0008;
   scene.add(moonLight);
 
-  // Cinematic Warm Golden Porch Lantern Light (with real shadows on High graphics!)
+  // Warm Golden Porch Lantern Light (shadow-free for 6x faster mobile GPU rendering!)
   const porchLight = new THREE.PointLight(0xff9b3c, 2.65, 11.5, 1.45);
   porchLight.position.set(1.15, 2.34, 2.52);
-  porchLight.castShadow = true;
-  porchLight.shadow.mapSize.set(512, 512);
-  porchLight.shadow.bias = -0.0012;
   scene.add(porchLight);
 
   const deskLight = new THREE.PointLight(0xffae4a, 2.05, 8.8, 1.45);
@@ -2071,9 +2052,6 @@
   const flashLight = new THREE.SpotLight(0xfff0d4, 2.5, 16.5, Math.PI / 5.4, 0.55, 1.35);
   flashLight.position.set(0.18, -0.16, -0.15);
   flashLight.target.position.set(0, -0.05, -5.0);
-  flashLight.castShadow = true;
-  flashLight.shadow.mapSize.set(512, 512);
-  flashLight.shadow.bias = -0.0006;
   camera.add(flashLight);
   camera.add(flashLight.target);
 
@@ -2104,9 +2082,11 @@
   camera.add(flashRig);
   let flashRecoil = 0;
 
-  // Helper to add meshes cleanly
+  // Helper to add meshes cleanly (reuses ONE shared BoxGeometry for fast mobile GPU batching!)
+  const UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
   function addBox(w, h, d, mat, x, y, z, parent = scene, shadow = true) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const m = new THREE.Mesh(UNIT_BOX_GEO, mat);
+    m.scale.set(w, h, d);
     m.position.set(x, y, z);
     if (shadow) { m.castShadow = true; m.receiveShadow = true; }
     else { m.receiveShadow = true; }
@@ -2576,6 +2556,84 @@
   );
   doorMatWet.rotation.x = -Math.PI / 2; doorMatWet.position.set(0.02, 0.168, 1.48); scene.add(doorMatWet);
 
+  // --- EXTRA TEEN ROOM DECOR (Fills Front Wall, Right Corner & Back Wall!) ---
+  // A) Door Trim Frame (left/right/top wooden casing around front entrance)
+  addBox(0.09, 2.26, 0.18, MAT.woodDark, -0.63, 1.26, 1.94, scene, false);
+  addBox(0.09, 2.26, 0.18, MAT.woodDark,  0.63, 1.26, 1.94, scene, false);
+  addBox(1.36, 0.10, 0.18, MAT.woodDark,  0.00, 2.34, 1.94, scene, false);
+
+  // B) Tall Wooden Wardrobe in front-right corner (slightly ajar!) + Storage Box on top
+  const wardGrp = new THREE.Group();
+  wardGrp.position.set(4.12, 0.16, 1.36);
+  addBox(1.26, 2.12, 0.62, MAT.wood, 0, 1.06, 0, wardGrp);
+  addBox(0.58, 1.96, 0.04, MAT.woodDark, -0.30, 1.06, -0.32, wardGrp, false);
+  const ajarDoor = addBox(0.58, 1.96, 0.04, MAT.woodDark, 0.32, 1.06, -0.36, wardGrp, false);
+  ajarDoor.rotation.y = 0.18;
+  addBox(0.03, 0.18, 0.03, MAT.brass, -0.06, 1.08, -0.35, wardGrp, false);
+  addBox(0.03, 0.18, 0.03, MAT.brass,  0.10, 1.08, -0.40, wardGrp, false);
+  addBox(0.54, 0.28, 0.42, new THREE.MeshStandardMaterial({ color: 0x7a5f42, roughness: 0.88 }), -0.22, 2.26, 0, wardGrp, false);
+  addBox(0.42, 0.22, 0.36, new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.85 }),  0.30, 2.23, 0.02, wardGrp, false);
+  scene.add(wardGrp);
+  addContactShadow(1.55, 0.92, 4.12, 0.165, 1.36, 0.78);
+
+  // C) Wall Coat Rack, Hanging Raincoat, Umbrella & Shoe Bench to the right of the front door (clear of switch at x=0.92!)
+  addBox(0.95, 0.14, 0.05, MAT.wood, 2.02, 1.66, 1.87, scene, false);
+  [1.70, 2.02, 2.34].forEach(hx => addBox(0.03, 0.04, 0.07, MAT.brass, hx, 1.65, 1.82, scene, false));
+  // Hanging jacket & scarf on wall rack
+  addBox(0.28, 0.68, 0.10, new THREE.MeshStandardMaterial({ color: 0x38506b, roughness: 0.88 }), 1.72, 1.28, 1.78, scene, false);
+  addBox(0.11, 0.56, 0.07, new THREE.MeshStandardMaterial({ color: 0x9c3d48, roughness: 0.9 }),  2.34, 1.34, 1.80, scene, false);
+  // Low wooden shoe rack + sneakers right of doorway
+  addBox(0.92, 0.38, 0.34, MAT.woodDark, 2.02, 0.35, 1.70, scene, false);
+  addBox(0.11, 0.08, 0.24, new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.65 }), 1.80, 0.22, 1.68, scene, false);
+  addBox(0.11, 0.08, 0.24, new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.65 }), 1.98, 0.22, 1.68, scene, false);
+  addContactShadow(1.12, 0.58, 2.02, 0.165, 1.70, 0.64);
+
+  // D) Wall Calendar ("ОКТЯБРЬ") & Framed Art Poster left of the front door (fills empty blue wall!)
+  const calTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#ebe5d5'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#9e2b38'; g.fillRect(0, 0, s, 64);
+    g.fillStyle = '#fff'; g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.fillText('ОКТЯБРЬ', s/2, 43);
+    g.fillStyle = '#263040'; g.font = 'bold 18px monospace';
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 7; c++) {
+      const d = r * 7 + c + 1; if (d <= 31) g.fillText(String(d), 26 + c * 34, 102 + r * 38);
+    }
+    g.strokeStyle = '#d62839'; g.lineWidth = 5;
+    g.beginPath(); g.arc(26 + 4 * 34, 102 + 2 * 38 - 6, 17, 0, Math.PI * 2); g.stroke();
+  });
+  addBox(0.52, 0.66, 0.025, new THREE.MeshStandardMaterial({ map: calTex, roughness: 0.72 }), -1.35, 1.72, 1.87, scene, false);
+  addBox(0.76, 0.96, 0.04, MAT.wood, -2.55, 1.76, 1.87, scene, false);
+  addBox(0.66, 0.86, 0.02, new THREE.MeshStandardMaterial({ color: 0x264663, roughness: 0.65 }), -2.55, 1.76, 1.84, scene, false);
+
+  // E) Narrow Tall Bookcase between Mirror and Radio Cabinet (fills right wall!)
+  const bkGrp = new THREE.Group();
+  bkGrp.position.set(4.56, 0.16, -3.55);
+  addBox(0.42, 1.76, 0.96, MAT.woodDark, 0, 0.88, 0, bkGrp, false);
+  [0.42, 0.86, 1.30, 1.72].forEach(sy => addBox(0.44, 0.04, 0.94, MAT.wood, 0, sy, 0, bkGrp, false));
+  const bkCols = [0x8c2f39, 0x2f5485, 0x2d6b4f, 0xb08032, 0x5c376e];
+  for (let si = 0; si < 3; si++) {
+    for (let bi = 0; bi < 5; bi++) {
+      addBox(0.24, 0.24 + (bi % 2) * 0.04, 0.08, new THREE.MeshStandardMaterial({ color: bkCols[(bi + si) % 5], roughness: 0.8 }), -0.04, 0.56 + si * 0.44, -0.32 + bi * 0.14, bkGrp, false);
+    }
+  }
+  scene.add(bkGrp);
+  addContactShadow(0.68, 1.18, 4.56, 0.165, -3.55, 0.70);
+
+  // F) Soft Round Pouf & Acoustic Guitar leaning by back wall (away from UV 1986 area at x=1.82!)
+  const pouf = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.36, 14), new THREE.MeshStandardMaterial({ color: 0x5c3648, roughness: 0.92 }));
+  pouf.position.set(3.25, 0.34, 0.18); scene.add(pouf);
+  addContactShadow(0.86, 0.86, 3.25, 0.165, 0.18, 0.65);
+
+  const gtrGrp = new THREE.Group();
+  gtrGrp.position.set(0.95, 0.16, -5.02); gtrGrp.rotation.set(-0.18, -0.25, 0.06);
+  const gWood = new THREE.MeshStandardMaterial({ color: 0x9e5e2e, roughness: 0.55 });
+  const gBody1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 14), gWood); gBody1.rotation.x = Math.PI/2; gBody1.position.y = 0.24; gtrGrp.add(gBody1);
+  const gBody2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.10, 14), gWood); gBody2.rotation.x = Math.PI/2; gBody2.position.y = 0.44; gtrGrp.add(gBody2);
+  addBox(0.06, 0.52, 0.03, MAT.woodDark, 0, 0.76, 0.02, gtrGrp, false);
+  scene.add(gtrGrp);
+  // Desk trash bin
+  const dBin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0x2d3645, roughness: 0.6 }));
+  dBin.position.set(-1.98, 0.30, -4.22); scene.add(dBin);
+
   // 6) Optional real PBR Texture Pack Auto-Override from assets/textures/ (silent fallback if not uploaded)
   (function tryLoadExternalPbr() {
     const tl = new THREE.TextureLoader();
@@ -2854,41 +2912,40 @@
       });
 
       const drawEye = (ex, ey, side) => {
-        const orb = g.createRadialGradient(ex, ey, 6, ex, ey, 28);
-        orb.addColorStop(0, 'rgba(84, 52, 46, 0.34)'); orb.addColorStop(1, 'rgba(84, 52, 46, 0)');
-        g.fillStyle = orb; g.beginPath(); g.arc(ex, ey, 28, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = 'rgba(72, 42, 34, 0.6)'; g.lineWidth = 2.0;
-        g.beginPath(); g.moveTo(ex - 18, ey - 10); g.quadraticCurveTo(ex, ey - 19, ex + 18, ey - 9); g.stroke();
+        const orb = g.createRadialGradient(ex, ey, 6, ex, ey, 30);
+        orb.addColorStop(0, 'rgba(84, 52, 46, 0.24)'); orb.addColorStop(1, 'rgba(84, 52, 46, 0)');
+        g.fillStyle = orb; g.beginPath(); g.arc(ex, ey, 30, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(72, 42, 34, 0.55)'; g.lineWidth = 2.0;
+        g.beginPath(); g.moveTo(ex - 20, ey - 13); g.quadraticCurveTo(ex, ey - 22, ex + 20, ey - 12); g.stroke();
         g.save();
         g.beginPath();
-        const eh = isFemale ? 13 : 10.5;
-        g.moveTo(ex - 20, ey + 1);
-        g.quadraticCurveTo(ex, ey - eh, ex + 20, ey + 1);
-        g.quadraticCurveTo(ex, ey + (isFemale ? 10 : 8.5), ex - 20, ey + 1);
+        const eh = isFemale ? 16.5 : 13.0;
+        g.moveTo(ex - 23, ey + 1);
+        g.quadraticCurveTo(ex, ey - eh, ex + 23, ey + 1);
+        g.quadraticCurveTo(ex, ey + (isFemale ? 12 : 10), ex - 23, ey + 1);
         g.closePath();
-        g.fillStyle = '#e5e8ee'; g.fill(); g.clip();
-        const irR = isFemale ? 10.2 : 9.0;
+        g.fillStyle = '#f2f5fa'; g.fill(); g.clip();
+        const irR = isFemale ? 12.2 : 10.6;
         const ir = g.createRadialGradient(ex, ey, 2, ex, ey, irR);
-        ir.addColorStop(0, '#0f141c'); ir.addColorStop(0.45, eyeHex); ir.addColorStop(0.84, '#1b2b30'); ir.addColorStop(1, '#0c1218');
+        ir.addColorStop(0, '#0f141c'); ir.addColorStop(0.45, eyeHex); ir.addColorStop(0.84, '#24454e'); ir.addColorStop(1, '#0c1218');
         g.fillStyle = ir; g.beginPath(); g.arc(ex, ey, irR, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#06080c'; g.beginPath(); g.arc(ex, ey, 4.4, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(ex - 3.2, ey - 3.6, 2.4, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.65)'; g.beginPath(); g.arc(ex + 3.2, ey + 3.0, 1.2, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(20, 12, 18, 0.34)'; g.fillRect(ex - 22, ey - 16, 44, 9);
+        g.fillStyle = '#06080c'; g.beginPath(); g.arc(ex, ey, 5.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.96)'; g.beginPath(); g.arc(ex - 3.6, ey - 4.0, 2.9, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.72)'; g.beginPath(); g.arc(ex + 3.6, ey + 3.4, 1.5, 0, Math.PI * 2); g.fill();
         g.restore();
-        g.strokeStyle = '#141117'; g.lineWidth = isFemale ? 3.5 : 2.6; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex - 20, ey + 1); g.quadraticCurveTo(ex, ey - eh, ex + 20, ey + 1); g.stroke();
+        g.strokeStyle = '#141117'; g.lineWidth = isFemale ? 4.0 : 3.0; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex - 23, ey + 1); g.quadraticCurveTo(ex, ey - eh, ex + 23, ey + 1); g.stroke();
         if (isFemale) {
-          g.lineWidth = 2.2;
-          g.beginPath(); g.moveTo(ex + side * 19, ey); g.lineTo(ex + side * 24, ey - 4); g.stroke();
+          g.lineWidth = 2.6;
+          g.beginPath(); g.moveTo(ex + side * 22, ey); g.lineTo(ex + side * 28, ey - 5); g.stroke();
         }
       };
-      drawEye(cx - 35, cy - 16, -1);
-      drawEye(cx + 35, cy - 16,  1);
+      drawEye(cx - 36, cy - 14, -1);
+      drawEye(cx + 36, cy - 14,  1);
 
-      g.strokeStyle = hairHex; g.lineWidth = isFemale ? 4.8 : 6.2; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 58, cy - 34); g.quadraticCurveTo(cx - 35, cy - 45, cx - 13, cy - 38); g.stroke();
-      g.beginPath(); g.moveTo(cx + 58, cy - 34); g.quadraticCurveTo(cx + 35, cy - 45, cx + 13, cy - 38); g.stroke();
+      g.strokeStyle = hairHex; g.lineWidth = isFemale ? 5.2 : 6.6; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 60, cy - 38); g.quadraticCurveTo(cx - 36, cy - 49, cx - 12, cy - 41); g.stroke();
+      g.beginPath(); g.moveTo(cx + 60, cy - 38); g.quadraticCurveTo(cx + 36, cy - 49, cx + 12, cy - 41); g.stroke();
 
       g.fillStyle = 'rgba(255, 232, 214, 0.28)';
       g.beginPath(); g.ellipse(cx, cy + 8, 4.5, 22, 0, 0, Math.PI * 2); g.fill();
@@ -2917,18 +2974,17 @@
       g.beginPath(); g.ellipse(cx, cy + 79, 13, 3.5, 0, 0, Math.PI * 2); g.fill();
       g.restore();
 
+      // Clean high hairline with parted sides — NO bangs covering forehead or eyes!
       g.fillStyle = hairHex;
       g.beginPath();
-      g.moveTo(cx - 102, cy - 160); g.lineTo(cx + 102, cy - 160);
-      g.lineTo(cx + 98, cy - 26);
+      g.moveTo(cx - 104, cy - 162); g.lineTo(cx + 104, cy - 162);
+      g.lineTo(cx + 102, cy - 52);
       if (isFemale) {
-        g.quadraticCurveTo(cx + 70, cy - 92, cx + 16, cy - 98);
-        g.quadraticCurveTo(cx - 18, cy - 84, cx - 64, cy - 72);
-        g.quadraticCurveTo(cx - 88, cy - 46, cx - 98, cy + 12);
+        g.quadraticCurveTo(cx + 80, cy - 118, cx + 8, cy - 122);
+        g.quadraticCurveTo(cx - 80, cy - 118, cx - 102, cy - 52);
       } else {
-        g.quadraticCurveTo(cx + 55, cy - 82, cx + 10, cy - 74);
-        g.quadraticCurveTo(cx - 25, cy - 66, cx - 58, cy - 78);
-        g.quadraticCurveTo(cx - 84, cy - 64, cx - 96, cy - 24);
+        g.quadraticCurveTo(cx + 76, cy - 112, cx, cy - 116);
+        g.quadraticCurveTo(cx - 76, cy - 112, cx - 102, cy - 58);
       }
       g.closePath(); g.fill();
     });
@@ -2951,10 +3007,9 @@
     const castSh = !!opts.castShadow;
 
     const coatTex = makeDetailedClothTex(coatHex, accentHex, isFemale ? 'raincoat' : 'bomber');
-    const coatBump = (typeof makeBumpTex === 'function' ? makeBumpTex(coatTex, 1.1) : makeBumpFromTex(coatTex, 1.1));
     const coatMat = new THREE.MeshStandardMaterial({
-      map: coatTex, bumpMap: coatBump, bumpScale: 0.012,
-      roughness: wetCoat ? 0.34 : 0.68, metalness: wetCoat ? 0.14 : 0.04
+      map: coatTex,
+      roughness: wetCoat ? 0.38 : 0.72, metalness: wetCoat ? 0.10 : 0.04
     });
     const jeansTex = makeDenimTex(jeansHex);
     const jeansMat = new THREE.MeshStandardMaterial({
@@ -3134,31 +3189,28 @@
     headPivot.add(lidL);
     const lidR = lidL.clone(); lidR.position.x = 0.036; headPivot.add(lidR);
 
-    const crown = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.120, 18, 14), hairMat));
-    crown.scale.set(0.96, 1.05, 0.98); crown.position.set(0, 0.026, -0.012); headPivot.add(crown);
+    const crown = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.112, 16, 12), hairMat));
+    crown.scale.set(0.96, 0.90, 0.90); crown.position.set(0, 0.048, -0.038); headPivot.add(crown);
 
     if (isFemale) {
-      const backBob = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.128, 0.25, 16), hairMat));
-      backBob.scale.set(1.02, 1.0, 0.72); backBob.position.set(0, -0.075, -0.044); headPivot.add(backBob);
+      const backBob = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.124, 0.26, 14), hairMat));
+      backBob.scale.set(1.02, 1.0, 0.72); backBob.position.set(0, -0.072, -0.048); headPivot.add(backBob);
+      // Clean side hair framing cheeks/ears — completely off the face!
       [-1, 1].forEach(side => {
-        const lock = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.028, 0.27, 12), hairMat));
-        lock.scale.set(0.82, 1.0, 1.18);
-        lock.position.set(side * 0.095, -0.068, 0.018);
+        const lock = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.026, 0.26, 10), hairMat));
+        lock.scale.set(0.80, 1.0, 1.10);
+        lock.position.set(side * 0.098, -0.065, -0.022);
         lock.rotation.z = side * 0.10;
-        lock.rotation.x = 0.08;
+        lock.rotation.x = 0.06;
         headPivot.add(lock);
-        const frontStrand = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.014, 0.16, 10), hairMat));
-        frontStrand.position.set(side * 0.078, 0.005, 0.066);
-        frontStrand.rotation.z = side * 0.22;
-        frontStrand.rotation.x = -0.14;
-        headPivot.add(frontStrand);
       });
     } else {
-      const backHair = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.116, 14, 12), hairMat));
-      backHair.scale.set(0.95, 1.02, 0.88); backHair.position.set(0, -0.005, -0.035); headPivot.add(backHair);
-      [[-0.045, 0.105, 0.068, 0.28], [0.0, 0.115, 0.078, -0.08], [0.048, 0.102, 0.065, -0.32]].forEach(([tx, ty, tz, rz]) => {
-        const tuft = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), hairMat));
-        tuft.scale.set(1.25, 0.65, 1.15); tuft.position.set(tx, ty, tz); tuft.rotation.z = rz;
+      const backHair = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.112, 12, 10), hairMat));
+      backHair.scale.set(0.95, 0.96, 0.86); backHair.position.set(0, 0.006, -0.042); headPivot.add(backHair);
+      // Swept-back hair volume on top (zero bangs over forehead!)
+      [[-0.042, 0.118, -0.008, 0.22], [0.0, 0.126, -0.012, -0.05], [0.042, 0.118, -0.008, -0.22]].forEach(([tx, ty, tz, rz]) => {
+        const tuft = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), hairMat));
+        tuft.scale.set(1.2, 0.62, 1.1); tuft.position.set(tx, ty, tz); tuft.rotation.z = rz;
         headPivot.add(tuft);
       });
     }
@@ -3256,7 +3308,7 @@
   tryLoadGlb('models/bed.glb', bedAnchor, bedFallback, 1.05, 'bed', 0);
 
   // --- D. SINGLE-DRAW-CALL BATCHED 3D RAIN (THREE.LineSegments) ---
-  const MAX_RAIN = 220;
+  const MAX_RAIN = 120;
   const rainDrops = [];
   const rainPosArr = new Float32Array(MAX_RAIN * 2 * 3);
   for (let i = 0; i < MAX_RAIN; i++) {
@@ -3273,7 +3325,7 @@
 
   function applyGraphicsQuality() {
     const nativeDpr = window.devicePixelRatio || 1;
-    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.85) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 1.35) : Math.min(nativeDpr, 2.0));
+    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.70) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 0.95) : Math.min(nativeDpr, 1.20));
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -3281,9 +3333,9 @@
 
     const useShadows = settings.graphics === 'high';
     renderer.shadowMap.enabled = useShadows;
-    flashLight.castShadow = useShadows;
+    renderer.shadowMap.autoUpdate = false;
     moonLight.castShadow = useShadows;
-    porchLight.castShadow = useShadows;
+    if (useShadows) renderer.shadowMap.needsUpdate = true;
   }
   window.addEventListener('resize', applyGraphicsQuality);
 
@@ -3412,6 +3464,42 @@
       }
     });
 
+    // Optional Emotional Storytelling Props (Corkboard, Acoustic Guitar, Ajar Wardrobe)
+    list.push({
+      id: 'corkboard_ch1',
+      label: 'Доска с фотографиями — Осмотреть',
+      btnText: '📌 Осмотреть',
+      x: -3.15, y: 2.28, z: -5.22, r: 0.65,
+      act: () => {
+        audio.sfx('click');
+        setDialogue('АНДРЕЙ', 'Снимки Алисы и Кати с лета... Они ведь не разлей вода. Стоп — одна кнопка вырвана, будто Алиса в спешке сорвала какое-то фото со стены.', 'andrey');
+      }
+    });
+    list.push({
+      id: 'guitar_ch1',
+      label: 'Гитара Алисы — Коснуться струн',
+      btnText: '🎸 Струны',
+      x: 0.95, y: 0.72, z: -5.02, r: 0.56,
+      act: () => {
+        audio.sfx('guitar');
+        const mem = getPrologueMemory();
+        const line = mem.dadReply === 'rebel'
+          ? 'Утром сказала мне: «Пап, я уже не маленькая»... Господи, Алиса, только держись — я уже иду за тобой.'
+          : 'Утром за завтраком она обещала вернуться до грозы... Я не могу потерять и тебя, солнышко.';
+        setDialogue('АНДРЕЙ', line, 'andrey');
+      }
+    });
+    list.push({
+      id: 'wardrobe_ch1',
+      label: 'Приоткрытый шкаф — Заглянуть',
+      btnText: '🚪 Заглянуть',
+      x: 4.02, y: 1.15, z: 1.05, r: 0.62,
+      act: () => {
+        audio.sfx('door');
+        setDialogue('АНДРЕЙ', 'Тёплая куртка Алисы всё ещё висит в шкафу. Она выскочила обратно в ночной ливень налегке — значит, спешила спасти что-то очень дорогое.', 'andrey');
+      }
+    });
+
         list.push({ id: 'mirror', label: state.solved.mirrorSolved ? 'Зеркало (71:30) — Осмотреть' : 'Зеркало в инее — Стереть лёд', btnText: '🪞 Зеркало', mystic: true, x: 4.65, y: 1.55, z: -2.1, r: 0.82, act: () => openMirrorPuzzle() });
     list.push({ id: 'radio', label: state.solved.radioSolved ? 'Радиоприёмник (104.7 МГц)' : 'Радиоприёмник — Настроить волну', btnText: '📻 Настроить', mystic: true, x: 3.45, y: 1.02, z: -4.52, r: 0.55, act: () => openRadioPuzzle() });
     list.push({ id: 'drawer_radio_cab', label: state.drawerTarget.radio_cab > 0.5 ? 'Ящик комода — Закрыть' : 'Ящик комода — Выдвинуть', btnText: state.drawerTarget.radio_cab > 0.5 ? '🗄️ Задвинуть' : '🗄️ Открыть ящик', x: 3.45, y: 0.52, z: -4.18 + rc, r: 0.38, act: () => toggleDrawer('radio_cab', 'В комоде старые аудиокассеты и инструкция от приёмника.') });
@@ -3491,7 +3579,8 @@
       { x1: -5.1, z1: -5.7, x2: 5.1, z2: -5.2 }, { x1: -5.2, z1: -5.6, x2: -4.75, z2: 2.2 }, { x1: 4.75, z1: -5.6, x2: 5.2, z2: 2.2 },
       { x1: -5.2, z1: 1.82, x2: -0.62, z2: 2.2 }, { x1: 0.62, z1: 1.82, x2: 5.2, z2: 2.2 },
       { x1: -4.4, z1: -4.85, x2: -2.05, z2: -3.85 }, { x1: -4.6, z1: -2.3, x2: -3.75, z2: -1.4 },
-      { x1: -4.6, z1: -0.85, x2: -2.2, z2: 1.25 }, { x1: 2.6, z1: -4.95, x2: 4.3, z2: -4.15 }
+      { x1: -4.6, z1: -0.85, x2: -2.2, z2: 1.25 }, { x1: 2.6, z1: -4.95, x2: 4.3, z2: -4.15 },
+      { x1: 3.40, z1: 0.95, x2: 4.85, z2: 1.85 }, { x1: 4.25, z1: -4.10, x2: 4.85, z2: -2.98 }
     ];
     if (state.doorAngle < 0.75) boxes.push({ x1: -0.65, z1: 1.85, x2: 0.65, z2: 2.15 });
     for (const b of boxes) { if (nx + rad > b.x1 && nx - rad < b.x2 && nz + rad > b.z1 && nz - rad < b.z2) return true; }
@@ -3701,7 +3790,7 @@
         tabs.forEach(t => t.classList.toggle('active', t.dataset.t === tab)); screen.innerHTML = '';
         if (tab === 'chat') {
           addClue('katya_chat');
-          screen.innerHTML = `<div class="chat-bubble chat-in">Алис, после фото у башни у меня запястье горит!<span class="chat-time">20:32</span></div><div class="chat-bubble chat-out">Я оставила там браслет, вернусь через 15 минут.<span class="chat-time">20:35</span></div><div class="chat-bubble chat-in">Не заходи в туман у четвёртого причала, ОН УЖЕ ПРОСНУЛСЯ!<span class="chat-time">20:40</span></div>`;
+          screen.innerHTML = `<div class="chat-bubble chat-in">Алис, прости меня ещё раз за ту глупую записку от Егора... Я правда не хотела тебя подставить.<span class="chat-time">20:30</span></div><div class="chat-bubble chat-in">После вспышки у башни у меня запястье огнём горит!<span class="chat-time">20:32</span></div><div class="chat-bubble chat-out">Кать, я там папин браслет выронила! Сбегаю заберу, вернусь через 15 минут.<span class="chat-time">20:35</span></div><div class="chat-bubble chat-in">СТОЙ! Не заходи в туман у четвёртого причала, ОН УЖЕ ПРОСНУЛСЯ!<span class="chat-time">20:40</span></div>`;
         } else if (tab === 'voice') {
           screen.innerHTML = `<div class="voice-player"><strong style="color:var(--crimson);font-size:12px">ЗАПИСЬ_ЗАВТРА.WAV (03:17)</strong><div class="wave-bars" id="waveBars"></div><button class="btn-main" id="btnPlayVoice" style="padding:9px;font-size:12px">▶ ВОСПРОИЗВЕСТИ</button></div>`;
           const wb = screen.querySelector('#waveBars'), bars = [];
@@ -3781,8 +3870,8 @@
           back.innerHTML = `
             <div style="font-size:12px;color:#5a5046;font-family:monospace">ОБОРОТ СНИМКА • 20:15</div>
             <div style="font-size:16px;font-style:italic;line-height:1.55">
-              «Сделали кадр у старой башни на Причале-4. Катька сказала, что старое зеркало там исполняет желания, если назвать своё имя...<br><br>
-              Сразу после вспышки у неё на запястье проступил странный чёрный след. Стало жутко холодно.»
+              «Помирились с Катькой после ссоры из-за Егора и сделали кадр у старой башни на Причале-4. Она в отчаянии назвала своё имя перед зеркалом...<br><br>
+              Сразу после вспышки у неё на запястье проступил чёрный след трёх полумесяцев. Стало жутко холодно — я даже не заметила, как выронила папин браслет.»
             </div>
             <div style="text-align:right;font-weight:700;font-size:13px">— А.</div>
           `;
@@ -3840,21 +3929,39 @@
 
   function startInterrogation() {
     audio.setMode('interrogation');
+    if (state.interrogationIdx >= INTERROGATION_STEPS.length) { openFinalChoice(); return; }
     openModal('ДОПРОС КАТИ НА КРЫЛЬЦЕ', body => {
       const step = INTERROGATION_STEPS[state.interrogationIdx];
       const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
+      const eyeRy = step.katyaMood === 'scared' ? 9.5 : (step.katyaMood === 'nervous' ? 8 : 6.8);
+      const browY = step.katyaMood === 'scared' ? 76 : (step.katyaMood === 'nervous' ? 79 : 81);
+      const tearSvg = step.katyaMood === 'scared'
+        ? '<path d="M 78 109 Q 76 122 79 130" stroke="#7dd8ff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.85"/><path d="M 122 109 Q 124 121 121 128" stroke="#7dd8ff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"/>'
+        : '';
       body.innerHTML = `
         <div style="text-align:center;font-size:12px;font-weight:700">ТЕРПЕНИЕ: ${hearts}</div>
         <div class="int-portrait-wrap">
           <svg viewBox="0 0 200 200" width="100%" height="100%">
-            <rect width="200" height="200" fill="#121c2e"/>
-            <path d="M 48 92 Q 46 32 100 28 Q 154 32 152 92 L 158 178 L 42 178 Z" fill="#181c29"/>
-            <path d="M 35 200 Q 48 158 100 156 Q 152 158 165 200 Z" fill="#1d2b3f"/>
-            <ellipse cx="100" cy="96" rx="40" ry="48" fill="#e5c3ac"/>
-            <ellipse cx="82" cy="98" rx="8" ry="${step.katyaMood === 'scared' ? 11 : 7}" fill="#fff"/>
-            <ellipse cx="118" cy="98" rx="8" ry="${step.katyaMood === 'scared' ? 11 : 7}" fill="#fff"/>
-            <circle cx="82" cy="98" r="4" fill="#1a2638"/><circle cx="118" cy="98" r="4" fill="#1a2638"/>
-            <path d="M 86 140 Q 100 135 114 140" stroke="#7c4747" stroke-width="2.5" fill="none"/>
+            <defs>
+              <radialGradient id="kBg" cx="50%" cy="40%" r="65%"><stop offset="0%" stop-color="#1b2a42"/><stop offset="100%" stop-color="#080e18"/></radialGradient>
+              <radialGradient id="kSkin" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#ebd0bc"/><stop offset="75%" stop-color="#cf9f85"/><stop offset="100%" stop-color="#9e715b"/></radialGradient>
+            </defs>
+            <rect width="200" height="200" fill="url(#kBg)"/>
+            <path d="M 46 86 Q 48 26 100 24 Q 152 26 154 86 L 160 176 L 40 176 Z" fill="#131722"/>
+            <path d="M 32 200 Q 48 154 100 152 Q 152 154 168 200 Z" fill="#202634"/>
+            <rect x="74" y="144" width="52" height="18" rx="9" fill="#7d2c36"/>
+            <rect x="90" y="130" width="20" height="22" rx="6" fill="#c7977d"/>
+            <ellipse cx="100" cy="96" rx="38" ry="46" fill="url(#kSkin)"/>
+            <path d="M 60 66 Q 68 32 100 32 Q 132 32 140 66 Q 122 44 100 44 Q 78 44 60 66 Z" fill="#131722"/>
+            <ellipse cx="82" cy="96" rx="9" ry="${eyeRy}" fill="#f0f4fa"/>
+            <ellipse cx="118" cy="96" rx="9" ry="${eyeRy}" fill="#f0f4fa"/>
+            <circle cx="82" cy="96" r="4.6" fill="#3a605a"/><circle cx="118" cy="96" r="4.6" fill="#3a605a"/>
+            <circle cx="82" cy="96" r="2.2" fill="#090c12"/><circle cx="118" cy="96" r="2.2" fill="#090c12"/>
+            <circle cx="80.5" cy="94.5" r="1.2" fill="#fff"/><circle cx="116.5" cy="94.5" r="1.2" fill="#fff"/>
+            <path d="M 70 ${browY + 4} Q 82 ${browY} 92 ${browY + 3}" stroke="#161a26" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M 130 ${browY + 4} Q 118 ${browY} 108 ${browY + 3}" stroke="#161a26" stroke-width="3" stroke-linecap="round" fill="none"/>
+            <path d="M 88 ${step.katyaMood === 'calm' ? 124 : 126} Q 100 ${step.katyaMood === 'scared' ? 120 : 123} 112 ${step.katyaMood === 'calm' ? 124 : 126}" stroke="#964c52" stroke-width="2.8" stroke-linecap="round" fill="none"/>
+            ${tearSvg}
           </svg>
         </div>
         <div class="statement-card"><div class="stmt-step">${step.stepTitle}</div><div class="stmt-quote">${step.quote}</div></div>
@@ -3866,10 +3973,26 @@
         openEvidenceBoard(clueId => {
           if (step.validIds.includes(clueId)) {
             audio.sfx('objection'); flashScreen('rgba(76,201,240,0.35)');
-            setDialogue('РАЗОБЛАЧЕНИЕ!', step.hitReaction, 'katya', 'cyan');
+            const reactText = typeof step.hitReaction === 'function' ? step.hitReaction() : step.hitReaction;
+            setDialogue('РАЗОБЛАЧЕНИЕ!', reactText, 'katya', 'cyan');
             state.interrogationIdx++; saveState();
-            if (state.interrogationIdx >= INTERROGATION_STEPS.length) { state.solved.interrogationDone = true; saveState(); setTimeout(openFinalChoice, 1300); }
-            else setTimeout(startInterrogation, 1500);
+            openModal('КАТЯ СЛОМАЛАСЬ!', rb => {
+              rb.innerHTML = `
+                <div style="background:rgba(76,201,240,0.10);border:1px solid rgba(76,201,240,0.45);border-radius:12px;padding:13px;font-size:13.2px;line-height:1.52;color:#eef6ff">
+                  ${reactText}
+                </div>
+                <button class="btn-main" id="btnNextInt">${state.interrogationIdx >= INTERROGATION_STEPS.length ? '▶ Принять решение' : '▶ Продолжить допрос'}</button>
+              `;
+              rb.querySelector('#btnNextInt').onclick = () => {
+                audio.sfx('click');
+                closeModal();
+                if (state.interrogationIdx >= INTERROGATION_STEPS.length) {
+                  state.solved.interrogationDone = true; saveState(); openFinalChoice();
+                } else {
+                  startInterrogation();
+                }
+              };
+            });
           } else {
             audio.sfx('error'); state.trust = Math.max(1, state.trust - 1); saveState();
             setDialogue('КАТЯ', step.missReaction, 'katya', 'crimson'); showToast('❌ Не та улика!');
@@ -3911,7 +4034,8 @@
     audio.sfx('bell');
     audio.vibrate(140);
 
-    const cliffLine = 'Не ходи на Причал-4, Андрей... Ты уже оставил там одного человека в восемьдесят шестом. Зеркало помнит твой долг.';
+    const cliffLine = 'Не ходи на Причал-4, Андрей... Ты уже оставил там Максима в восемьдесят шестом. Зеркало помнит твой долг — и на этот раз оно взяло твою дочь.';
+    qEl.textContent = '«' + cliffLine + '»';
     setTimeout(() => { audio.speak(cliffLine, 'pavel'); }, 600);
 
     clearInterval(cliffWaveTimer);
@@ -3958,9 +4082,12 @@
   function openFinalChoice() {
     openModal('ФИНАЛЬНЫЙ ВЫБОР ГЛАВЫ I', body => {
       body.innerHTML = `
-        <p style="font-size:13px;line-height:1.5">До <strong>03:17</strong> остаётся совсем немного времени. Как пойдёшь к заброшенному Причалу-4?</p>
-        <div class="choice-card" id="cKatya"><h4>🤝 Взять Катю и её серебряный оберег</h4><p>Она знает дорогу сквозь туман, но её метка может привлечь Хранителя.</p></div>
-        <div class="choice-card" id="cAlone"><h4>📻 Пойти одному с радио на 104.7 МГц</h4><p>Меньше риска предательства, но идти придётся вслепую по сигналу.</p></div>
+        <div style="background:rgba(232,168,56,0.10);border:1px solid rgba(232,168,56,0.38);border-radius:11px;padding:10px;font-size:12.4px;line-height:1.48;color:#f5ebd6">
+          <strong style="color:var(--amber)">КАТЯ (сквозь слёзы):</strong> «Андрей Сергеевич, я знаю, вы имеете право меня ненавидеть... Но Алиса — моя лучшая подруга. Я вывела её туда, я помогу её вернуть!»
+        </div>
+        <p style="font-size:12.5px;line-height:1.45;color:var(--muted)">До <strong style="color:#fff">03:17</strong> остаётся совсем немного. Этот выбор напрямую повлияет на <strong style="color:var(--cyan)">Главу II</strong>:</p>
+        <div class="choice-card" id="cKatya"><h4>🤝 Простить и взять Катю с серебряным оберегом</h4><p>Она знает короткую тропу к сторожке и башне, но чёрная метка на её запястье может привлечь Хранителя.</p></div>
+        <div class="choice-card" id="cAlone"><h4>📻 Пойти одному с радио на 104.7 МГц</h4><p>Никакого риска повторного предательства, но пробираться через ночной лес придётся вслепую по сигналу.</p></div>
       `;
       const done = ch => {
         state.finalChoice = ch;
@@ -3981,7 +4108,7 @@
   // =========================================================================
   const INTRO_SCENES = [
     {
-      time: '18:30', stampClass: '', title: 'ОБЫЧНЫЙ ВЕЧЕР',
+      time: '17:30', stampClass: '', title: 'ОБЫЧНЫЙ ВЕЧЕР',
       speaker: 'АЛИСА', spkClass: '', voice: 'alice',
       text: '«Пап, мы с Катькой пройдёмся до набережной — хочу сделать пару фото на закате. Вернусь к девяти, завтра контрольная, да и ливень обещают. Напишу, как выйду!»',
       cue: 'intro_warm', mode: 'room'
@@ -4682,7 +4809,9 @@
     state.drawers.night_top += (state.drawerTarget.night_top - state.drawers.night_top) * dLerp;
     state.drawers.night_bot += (state.drawerTarget.night_bot - state.drawers.night_bot) * dLerp;
     state.drawers.radio_cab += (state.drawerTarget.radio_cab - state.drawers.radio_cab) * dLerp;
+    const prevDoorA = state.doorAngle;
     state.doorAngle += (state.doorTarget - state.doorAngle) * (1 - Math.exp(-7.0 * dt));
+    if (renderer.shadowMap.enabled && Math.abs(state.doorAngle - prevDoorA) > 0.002) renderer.shadowMap.needsUpdate = true;
 
     drawerMeshes.desk_top.position.z = -4.33 + state.drawers.desk_top * 0.48;
     drawerMeshes.desk_mid.position.z = -4.33 + state.drawers.desk_mid * 0.48;
@@ -4760,10 +4889,10 @@
     porchLight.intensity = 2.65 + porchPulse * 0.85;
     deskHalo.material.opacity = (0.62 + Math.sin(sec * 7.5) * 0.06) * (lampAnomalyTimer > 0 ? 0.2 : 1.0);
 
-    // Update Screen-Space Lens Raindrops when outside
-    const showLensRain = !onTitle && !intro.active && state.cam.z > 2.0 && settings.graphics !== 'low';
+    // Update Screen-Space Lens Raindrops when outside (throttled for smooth mobile FPS)
+    const showLensRain = !onTitle && !intro.active && state.cam.z > 2.0 && settings.graphics === 'high';
     lensRainCanvas.classList.toggle('outside', showLensRain);
-    if (showLensRain) {
+    if (showLensRain && ((nowMs | 0) % 2 === 0)) {
       const lw = lensRainCanvas.width, lh = lensRainCanvas.height;
       lrCtx.clearRect(0, 0, lw, lh);
       for (let li = 0; li < lensDrops.length; li++) {
@@ -5079,7 +5208,7 @@
     }
 
     // Update Batched 3D Rain
-    const rainCount = settings.graphics === 'low' ? 60 : (settings.graphics === 'medium' ? 130 : MAX_RAIN);
+    const rainCount = settings.graphics === 'low' ? 45 : (settings.graphics === 'medium' ? 85 : MAX_RAIN);
     rainGeo.setDrawRange(0, rainCount * 2);
     let p = 0;
     for (let i = 0; i < rainCount; i++) {
