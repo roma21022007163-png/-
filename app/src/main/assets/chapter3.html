@@ -327,11 +327,11 @@
   .vn-stage {
     position: absolute; inset: 0; z-index: 6; pointer-events: none;
     display: flex; align-items: flex-end; justify-content: space-between;
-    padding: 0 clamp(6px, 4vw, 48px) clamp(56px, 14vh, 96px);
+    padding: 0 clamp(2px, 1.5vw, 24px) clamp(82px, 22vh, 128px);
     overflow: hidden;
   }
   .vn-slot {
-    height: min(78vh, 420px); aspect-ratio: 420 / 520;
+    height: min(68vh, 360px); aspect-ratio: 420 / 520;
     display: flex; align-items: flex-end; justify-content: center;
     opacity: 0; transform: translateY(18px) scale(0.94);
     transition: opacity 0.34s ease, transform 0.36s cubic-bezier(0.22,1,0.36,1), filter 0.3s ease;
@@ -473,9 +473,10 @@
 
   /* VN Choice Overlay inside Cinema Stage */
   .vn-choices {
-    position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%); z-index: 12;
-    width: min(500px, 88vw); display: none; flex-direction: column; gap: 10px;
+    position: absolute; left: 50%; top: 39%; transform: translate(-50%, -50%); z-index: 12;
+    width: min(350px, 46vw); display: none; flex-direction: column; gap: 8px;
   }
+  @media (orientation: portrait) { .vn-choices { width: min(350px, 84vw); top: 45%; } }
   .vn-choices.show { display: flex; }
   .vn-choice-btn {
     padding: 12px 15px; border-radius: 14px;
@@ -618,7 +619,7 @@
     <div class="end-card" id="endSummary"></div>
     <div style="display:flex;gap:10px;width:min(340px,90vw)">
       <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
-      <button class="btn-main" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
+      <button class="btn-main" id="btnEndCh4" style="flex:1">▶ Глава IV</button>
     </div>
   </div>
 
@@ -1461,6 +1462,23 @@
   });
   addUvDecal(2.8, 2.8, uvTowerTex, 0, 0.05, -0.8, -Math.PI/2, 0, 0, tw);
 
+  // Extra Pier-4 Atmosphere: Drifting Ice Floes on Black Lake, Lighthouse Crates & Carved Clock Tower Pillars!
+  [[-6.5, 4.2, 2.2], [5.8, -3.5, 1.9], [-7.8, -11.5, 2.6], [6.4, -18.2, 2.1], [-5.2, -21.0, 1.7]].forEach(([ix, iz, sc], ii) => {
+    const floe = new THREE.Mesh(new THREE.CylinderGeometry(sc * 0.65, sc * 0.72, 0.14, 7), M.ice);
+    floe.position.set(ix, -0.32, iz); floe.rotation.y = ii * 1.1; scene.add(floe);
+  });
+  // Supply crates & coiled hawser rope beside the Lighthouse Beacon
+  addBox(0.62, 0.48, 0.56, mArchWood, 1.24, 0.25, -12.4);
+  addBox(0.46, 0.36, 0.44, mArchWood, 1.28, 0.66, -12.45);
+  // Carved Stone Archway Pilasters & Brass Lanterns framing the Clock Tower Entrance!
+  [-1.08, 1.08].forEach(px => {
+    addBox(0.32, 2.65, 0.32, M.stone, px, 1.32, 3.25, tw);
+    const tl = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), M.ice);
+    tl.position.set(px, 2.78, 3.25); tw.add(tl);
+    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
+    hl.position.set(px, 2.78, 3.28); hl.scale.set(1.4, 1.4, 1); tw.add(hl);
+  });
+
   // Floating Glowing Lake Mist Embers (Magical Dark-Fantasy Atmosphere!)
   const EMBER_N = 65;
   const embArr = new Float32Array(EMBER_N * 3);
@@ -1512,7 +1530,6 @@
       };
     }
 
-    // Check if user provided custom PNG in portraits/
     const keyM = `${charId}_${mood}`, keyB = `${charId}`;
     const drawImgCover = (img) => {
       g.clearRect(0, 0, W, H);
@@ -1523,7 +1540,6 @@
     if (VN_PNG_CACHE[keyM] && VN_PNG_CACHE[keyM] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyM]); return; }
     if (VN_PNG_CACHE[keyB] && VN_PNG_CACHE[keyB] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyB]); return; }
 
-    // Trigger background probe once per key (instant fallback to procedural art!)
     if (!VN_PNG_CACHE[keyM]) {
       VN_PNG_CACHE[keyM] = 'miss';
       const im = new Image();
@@ -1543,313 +1559,364 @@
     const cx = W * 0.5;
     const cy = H * 0.34;
 
-    // Scene-matched rim light color
-    const rimCol = tone === 'cold' ? 'rgba(95, 215, 255, 0.55)'
-      : (tone === 'fire' ? 'rgba(255, 165, 78, 0.52)'
-      : (tone === 'noir' ? 'rgba(130, 175, 235, 0.42)' : 'rgba(255, 216, 138, 0.55)'));
+    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.52)'
+      : (tone === 'fire' ? 'rgba(255, 175, 88, 0.50)'
+      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.44)' : 'rgba(255, 218, 145, 0.48)'));
 
     const CFG = {
-      alice:  { female: true,  skin1:'#fff4ea', skin2:'#f7cfb6', skin3:'#cc977e', hair1:'#ffefb8', hair2:'#dfa950', hair3:'#946321', eye1:'#103a6e', eye2:'#2992e0', eye3:'#7fe4ff', coat1:'#d98c2e', coat2:'#a85d14', coat3:'#693608', scarf:null,      brow:'#855829', lip:'#dc6e78', longHair:true,  age:0 },
-      katya:  { female: true,  skin1:'#f7dfd0', skin2:'#e2b9a0', skin3:'#b3826b', hair1:'#2c3347', hair2:'#151926', hair3:'#090b12', eye1:'#18332f', eye2:'#3d756c', eye3:'#88c4b8', coat1:'#293347', coat2:'#1a2130', coat3:'#0f131d', scarf:'#8f2d3c', brow:'#181c28', lip:'#b55c64', bobHair:true,   age:0 },
-      andrey: { female: false, skin1:'#ebd0bc', skin2:'#d1a388', skin3:'#9c6e56', hair1:'#3d3a3b', hair2:'#222021', hair3:'#111012', eye1:'#182a3b', eye2:'#436a8a', eye3:'#7ea6c4', coat1:'#364354', coat2:'#222c38', coat3:'#131921', scarf:'#4d4640', brow:'#242224', lip:'#a66c62', stubble:true,   age:1 },
-      egor:   { female: false, skin1:'#f5d9c4', skin2:'#dfb295', skin3:'#b08066', hair1:'#634733', hair2:'#3e2b1d', hair3:'#21160e', eye1:'#1c344d', eye2:'#4475a6', eye3:'#85b7e0', coat1:'#2d4869', coat2:'#1e324a', coat3:'#121e2e', hood:'#7d8899',  brow:'#3d2a1c', lip:'#b8766c', messyHair:true, age:0 },
-      pavel:  { female: false, skin1:'#e5c3aa', skin2:'#c49476', skin3:'#8f6249', hair1:'#c2cad6', hair2:'#8b93a0', hair3:'#535a66', eye1:'#1c2c38', eye2:'#4c6b7d', eye3:'#88a9bc', coat1:'#4a4033', coat2:'#302920', coat3:'#1c1712', scarf:'#2b241d', brow:'#9fa7b3', lip:'#99635a', beard:true, cap:true, age:2 },
-      maxim:  { female: false, skin1:'#e8eef5', skin2:'#c4d2e0', skin3:'#869db3', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#4385b8', eye3:'#9ce0ff', coat1:'#2d4157', coat2:'#1c2a3b', coat3:'#0f1722', stripe:true,   brow:'#2e2420', lip:'#8f6e78', messyHair:true, age:0 }
+      alice:  { female: true,  skin1:'#f9e2d2', skin2:'#e5bda5', skin3:'#b88972', hair1:'#f5dc96', hair2:'#cf9e4c', hair3:'#855c22', eye1:'#143c6b', eye2:'#2d7ec2', eye3:'#78c8f5', coat1:'#c9812e', coat2:'#9a5a18', coat3:'#5c320a', scarf:null,      brow:'#7c562c', lip:'#c2686e', longHair:true,  age:0 },
+      katya:  { female: true,  skin1:'#f0d5c4', skin2:'#d9b098', skin3:'#a67963', hair1:'#262d3f', hair2:'#141824', hair3:'#090b12', eye1:'#17332f', eye2:'#3c6e66', eye3:'#78b0a5', coat1:'#263042', coat2:'#181f2c', coat3:'#0d111a', scarf:'#822b38', brow:'#181c26', lip:'#a6565c', bobHair:true,   age:0 },
+      andrey: { female: false, skin1:'#e4c5b0', skin2:'#c79b80', skin3:'#8f654e', hair1:'#3a3533', hair2:'#221f1e', hair3:'#110f0f', eye1:'#192a3b', eye2:'#3f6280', eye3:'#7096b5', coat1:'#364252', coat2:'#222b36', coat3:'#121820', scarf:'#453f3a', brow:'#262220', lip:'#99635b', stubble:true,   age:1 },
+      egor:   { female: false, skin1:'#edd0bc', skin2:'#d4a88c', skin3:'#a3765c', hair1:'#5e4330', hair2:'#3a281b', hair3:'#1f140d', eye1:'#1c344d', eye2:'#3f6d99', eye3:'#78a8d4', coat1:'#294261', coat2:'#1b2d42', coat3:'#101a28', hood:'#7e8896',  brow:'#3a271a', lip:'#a86c64', messyHair:true, age:0 },
+      pavel:  { female: false, skin1:'#dec0a8', skin2:'#bc8e70', skin3:'#855c44', hair1:'#bcc4d0', hair2:'#878f9c', hair3:'#505763', eye1:'#1c2b36', eye2:'#486678', eye3:'#7fa0b3', coat1:'#4a4033', coat2:'#302920', coat3:'#1a1510', scarf:'#29221c', brow:'#949ca8', lip:'#915c54', beard:true, cap:true, age:2 },
+      maxim:  { female: false, skin1:'#e4ebf2', skin2:'#c0cedc', skin3:'#8298ad', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#3f7eae', eye3:'#8fd4f5', coat1:'#2b3f54', coat2:'#1a2838', coat3:'#0e1620', stripe:true,   brow:'#2e2420', lip:'#8a6872', messyHair:true, age:0 },
+      elena:  { female: true,  skin1:'#fae6d8', skin2:'#e6c0aa', skin3:'#b88c75', hair1:'#e6c37a', hair2:'#b88940', hair3:'#73501e', eye1:'#1c4666', eye2:'#3e85b8', eye3:'#8fd4f5', coat1:'#3a6b94', coat2:'#264c6e', coat3:'#152e45', scarf:null,      brow:'#705028', lip:'#c26c72', longHair:true,  age:1 }
     };
     const c = CFG[charId] || CFG.andrey;
 
-    // Subtle atmospheric backlit aura behind character
-    const aura = g.createRadialGradient(cx, cy + 40, 20, cx, cy + 40, 210);
-    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.24)'));
+    // Soft atmospheric rim glow behind character
+    const aura = g.createRadialGradient(cx, cy + 32, 18, cx, cy + 32, 205);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.20)'));
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = aura; g.fillRect(0, 0, W, H);
 
-    // 1. BACK HAIR LAYER
-    const hairGrad = g.createLinearGradient(cx - 100, cy - 120, cx + 100, cy + 200);
+    const hairGrad = g.createLinearGradient(cx - 95, cy - 115, cx + 95, cy + 195);
     hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+
+    // 1. BACK HAIR WITH ORGANIC LOCKS
     if (c.longHair) {
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 88, cy - 20);
-      g.bezierCurveTo(cx - 122, cy + 68, cx - 118, cy + 185, cx - 94, H - 18);
-      g.quadraticCurveTo(cx, H + 6, cx + 94, H - 18);
-      g.bezierCurveTo(cx + 118, cy + 185, cx + 122, cy + 68, cx + 88, cy - 20);
-      g.arc(cx, cy - 22, 90, 0, Math.PI, true);
+      g.moveTo(cx - 80, cy - 28);
+      g.bezierCurveTo(cx - 112, cy + 54, cx - 108, cy + 172, cx - 88, H - 10);
+      g.quadraticCurveTo(cx, H + 10, cx + 88, H - 10);
+      g.bezierCurveTo(cx + 108, cy + 172, cx + 112, cy + 54, cx + 80, cy - 28);
+      g.arc(cx, cy - 26, 82, 0, Math.PI, true);
       g.closePath(); g.fill();
+      // Back hair strand shadows for depth
+      g.strokeStyle = 'rgba(40, 22, 8, 0.22)'; g.lineWidth = 3;
+      [-76, -58, 58, 76].forEach(ox => {
+        g.beginPath(); g.moveTo(cx + ox, cy + 16); g.quadraticCurveTo(cx + ox * 1.08, cy + 120, cx + ox * 0.92, H - 25); g.stroke();
+      });
     } else if (c.bobHair) {
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 86, cy - 18);
-      g.bezierCurveTo(cx - 104, cy + 56, cx - 94, cy + 118, cx - 64, cy + 136);
-      g.lineTo(cx + 64, cy + 136);
-      g.bezierCurveTo(cx + 94, cy + 118, cx + 104, cy + 56, cx + 86, cy - 18);
-      g.arc(cx, cy - 22, 88, 0, Math.PI, true);
+      g.moveTo(cx - 78, cy - 24);
+      g.bezierCurveTo(cx - 96, cy + 44, cx - 86, cy + 104, cx - 58, cy + 124);
+      g.lineTo(cx + 58, cy + 124);
+      g.bezierCurveTo(cx + 86, cy + 104, cx + 96, cy + 44, cx + 78, cy - 24);
+      g.arc(cx, cy - 26, 80, 0, Math.PI, true);
       g.closePath(); g.fill();
     }
 
-    // 2. SHOULDERS & DETAILED CLOTHING (Half-body bust down to bottom edge!)
-    const shW = c.female ? 128 : 158;
-    const coatG = g.createLinearGradient(cx - shW, cy + 120, cx + shW, H);
+    // 2. ANATOMICAL SHOULDERS, COAT & COLLAR STRUCTURE
+    const shW = c.female ? 122 : 156;
+    const coatG = g.createLinearGradient(cx - shW, cy + 115, cx + shW, H);
     coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
     g.fillStyle = coatG;
     g.beginPath();
-    g.moveTo(cx - shW - 18, H + 4);
-    g.bezierCurveTo(cx - shW + 4, cy + 165, cx - 72, cy + 128, cx - 34, cy + 118);
-    g.lineTo(cx + 34, cy + 118);
-    g.bezierCurveTo(cx + 72, cy + 128, cx + shW - 4, cy + 165, cx + shW + 18, H + 4);
+    g.moveTo(cx - shW - 14, H + 6);
+    g.bezierCurveTo(cx - shW + 2, cy + 158, cx - 68, cy + 125, cx - 34, cy + 116);
+    g.lineTo(cx + 34, cy + 116);
+    g.bezierCurveTo(cx + 68, cy + 125, cx + shW - 2, cy + 158, cx + shW + 14, H + 6);
     g.closePath(); g.fill();
 
-    // Rim-light stroke on shoulders
-    g.strokeStyle = rimCol; g.lineWidth = 3.5;
+    // Subtle fabric fold shadows on shoulders & chest
+    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(cx - shW + 34, cy + 148); g.quadraticCurveTo(cx - shW + 52, cy + 215, cx - shW + 44, H); g.stroke();
+    g.beginPath(); g.moveTo(cx + shW - 34, cy + 148); g.quadraticCurveTo(cx + shW - 52, cy + 215, cx + shW - 44, H); g.stroke();
+
+    // Rim-light contour on left shoulder
+    g.strokeStyle = rimCol; g.lineWidth = 3;
     g.beginPath();
-    g.moveTo(cx - shW - 6, H - 10);
-    g.bezierCurveTo(cx - shW + 8, cy + 165, cx - 70, cy + 128, cx - 34, cy + 118);
+    g.moveTo(cx - shW - 4, H - 12);
+    g.bezierCurveTo(cx - shW + 6, cy + 158, cx - 66, cy + 125, cx - 34, cy + 116);
     g.stroke();
 
-    // Inner shirt / hoodie / sweater / stripes
+    // Specific character innerwear & lapels matching 3D models
     if (c.hood) {
       g.fillStyle = c.hood;
-      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 118);
+      g.beginPath(); g.moveTo(cx - 46, cy + 116); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 116);
       g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
-      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.5; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 18, cy + 150); g.lineTo(cx - 22, cy + 230); g.moveTo(cx + 18, cy + 150); g.lineTo(cx + 22, cy + 230); g.stroke();
+      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 17, cy + 148); g.lineTo(cx - 21, cy + 225); g.moveTo(cx + 17, cy + 148); g.lineTo(cx + 21, cy + 225); g.stroke();
     } else if (c.stripe) {
       g.fillStyle = '#d4dee8';
-      g.beginPath(); g.moveTo(cx - 42, cy + 120); g.lineTo(cx + 42, cy + 120); g.lineTo(cx + 32, H); g.lineTo(cx - 32, H); g.closePath(); g.fill();
-      g.fillStyle = '#263a52';
-      for (let sy = cy + 148; sy < H; sy += 24) g.fillRect(cx - 36, sy, 72, 10);
+      g.beginPath(); g.moveTo(cx - 40, cy + 118); g.lineTo(cx + 40, cy + 118); g.lineTo(cx + 30, H); g.lineTo(cx - 30, H); g.closePath(); g.fill();
+      g.fillStyle = '#24374f';
+      for (let sy = cy + 146; sy < H; sy += 22) g.fillRect(cx - 34, sy, 68, 9);
     } else if (c.female && !c.scarf) {
-      // Alice's warm cardigan V-neck + subtle cream tee
-      g.fillStyle = '#f4eadc';
-      g.beginPath(); g.moveTo(cx - 34, cy + 118); g.lineTo(cx, cy + 215); g.lineTo(cx + 34, cy + 118); g.closePath(); g.fill();
-      g.strokeStyle = '#753d0a'; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(cx - 36, cy + 118); g.lineTo(cx, cy + 218); g.lineTo(cx + 36, cy + 118); g.stroke();
+      // Alice / Elena knit top + structured cardigan lapels
+      g.fillStyle = charId === 'elena' ? '#e8f1fa' : '#f2e8da';
+      g.beginPath(); g.moveTo(cx - 34, cy + 116); g.lineTo(cx, cy + 206); g.lineTo(cx + 34, cy + 116); g.closePath(); g.fill();
+      g.strokeStyle = c.coat3; g.lineWidth = 3.5;
+      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx, cy + 210); g.lineTo(cx + 36, cy + 116); g.stroke();
     } else {
-      // Coat lapels & placket
-      g.fillStyle = 'rgba(0,0,0,0.34)';
-      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx, cy + 225); g.lineTo(cx + 46, cy + 118); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2;
-      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx - 72, cy + 195); g.lineTo(cx - 8, cy + 235);
-      g.moveTo(cx + 46, cy + 118); g.lineTo(cx + 72, cy + 195); g.lineTo(cx + 8, cy + 235); g.stroke();
+      // Realistic dark trench/detective coat collar & lapels
+      g.fillStyle = 'rgba(0,0,0,0.38)';
+      g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx, cy + 224); g.lineTo(cx + 44, cy + 116); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222);
+      g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.stroke();
     }
 
-    // 3. NECK & CHIN SHADOW
-    const nW = c.female ? 22 : 29;
-    const neckG = g.createLinearGradient(cx, cy + 72, cx, cy + 148);
-    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.45, c.skin2); neckG.addColorStop(1, c.skin1);
+    // 3. NECK & SUBTLE COLLARBONE SHADOW
+    const nW = c.female ? 21 : 28;
+    const neckG = g.createLinearGradient(cx, cy + 68, cx, cy + 144);
+    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.42, c.skin2); neckG.addColorStop(1, c.skin1);
     g.fillStyle = neckG;
-    g.beginPath(); g.roundRect(cx - nW, cy + 70, nW * 2, 72, 16); g.fill();
+    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 14); g.fill();
 
-    // Knitted Scarf (Katya / Andrey / Pavel)
+    // Draped Knitted Scarf (Katya / Andrey / Pavel)
     if (c.scarf) {
-      g.fillStyle = c.scarf;
-      g.beginPath(); g.roundRect(cx - (nW + 24), cy + 108, (nW + 24) * 2, 42, 20); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2.5;
-      g.beginPath(); g.moveTo(cx - nW - 14, cy + 124); g.quadraticCurveTo(cx, cy + 138, cx + nW + 14, cy + 124); g.stroke();
+      const scG = g.createLinearGradient(cx - 56, cy + 106, cx + 56, cy + 150);
+      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#1a1418');
+      g.fillStyle = scG;
+      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 106, (nW + 22) * 2, 38, 18); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.34)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx - nW - 12, cy + 121); g.quadraticCurveTo(cx, cy + 135, cx + nW + 12, cy + 121); g.stroke();
       if (charId === 'katya') {
-        g.fillStyle = '#73212e';
-        g.beginPath(); g.roundRect(cx + 16, cy + 142, 34, 88, 10); g.fill();
+        g.fillStyle = '#6b1e2b';
+        g.beginPath(); g.roundRect(cx + 14, cy + 138, 30, 82, 8); g.fill();
       }
     }
 
-    // 4. SCULPTED HEAD & JAW
-    const fW = c.female ? 66 : 72, fH = c.female ? 90 : 96;
-    const skinG = g.createRadialGradient(cx - 18, cy - 18, 10, cx, cy + 6, 112);
-    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.58, c.skin2); skinG.addColorStop(1, c.skin3);
+    // 4. SCULPTED REALISTIC FACE & JAWLINE
+    const fW = c.female ? 60 : 66, fH = c.female ? 86 : 92;
     // Ears
     g.fillStyle = c.skin2;
-    [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * (fW - 2), cy + 10, 10, 18, s * 0.14, 0, Math.PI * 2); g.fill(); });
-    // Tapered graphic-novel face contour
+    [-1, 1].forEach(s => {
+      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8.5, 16, s * 0.12, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(85,52,40,0.28)'; g.lineWidth = 1.5;
+      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 5, 0.5, Math.PI - 0.5); g.stroke();
+    });
+    const skinG = g.createRadialGradient(cx - 18, cy - 20, 10, cx, cy + 8, 108);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.60, c.skin2); skinG.addColorStop(1, c.skin3);
     g.fillStyle = skinG;
     g.beginPath();
-    g.moveTo(cx - fW, cy - 18);
-    g.bezierCurveTo(cx - fW, cy + 44, cx - (c.female ? 28 : 40), cy + fH - 12, cx, cy + fH);
-    g.bezierCurveTo(cx + (c.female ? 28 : 40), cy + fH - 12, cx + fW, cy + 44, cx + fW, cy - 18);
-    g.bezierCurveTo(cx + fW, cy - 86, cx - fW, cy - 86, cx - fW, cy - 18);
+    if (c.female) {
+      g.moveTo(cx - fW, cy - 20);
+      g.bezierCurveTo(cx - fW, cy + 38, cx - 32, cy + fH - 14, cx, cy + fH);
+      g.bezierCurveTo(cx + 32, cy + fH - 14, cx + fW, cy + 38, cx + fW, cy - 20);
+      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 20);
+    } else {
+      // Structured masculine cheekbone + jaw angle
+      g.moveTo(cx - fW, cy - 20);
+      g.bezierCurveTo(cx - fW, cy + 28, cx - fW + 8, cy + 56, cx - 38, cy + fH - 12);
+      g.quadraticCurveTo(cx, cy + fH + 3, cx + 38, cy + fH - 12);
+      g.bezierCurveTo(cx + fW - 8, cy + 56, cx + fW, cy + 28, cx + fW, cy - 20);
+      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 20);
+    }
     g.closePath(); g.fill();
 
-    // Soft blush for shy / female / scared
+    // Subtle facial side-shadow for 3D painterly volume
+    const sideSh = g.createLinearGradient(cx + 8, cy, cx + fW + 8, cy);
+    sideSh.addColorStop(0, 'rgba(35,18,14,0)'); sideSh.addColorStop(1, 'rgba(35,18,14,0.22)');
+    g.save(); g.clip(); g.fillStyle = sideSh; g.fillRect(cx, cy - 90, fW + 10, 190);
+    // Cheekbone warmth
     if (c.female || mood === 'shy') {
-      const blOp = mood === 'shy' ? 0.42 : (c.female ? 0.26 : 0.12);
-      [-36, 36].forEach(bx => {
-        const bl = g.createRadialGradient(cx + bx, cy + 28, 2, cx + bx, cy + 28, 26);
-        bl.addColorStop(0, `rgba(235, 112, 124, ${blOp})`); bl.addColorStop(1, 'rgba(235, 112, 124, 0)');
-        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 28, 26, 0, Math.PI * 2); g.fill();
+      const blOp = mood === 'shy' ? 0.30 : 0.18;
+      [-33, 33].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 24, 2, cx + bx, cy + 24, 24);
+        bl.addColorStop(0, `rgba(218, 98, 108, ${blOp})`); bl.addColorStop(1, 'rgba(218, 98, 108, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 24, 24, 0, Math.PI * 2); g.fill();
       });
     }
-
-    // Subtle age/fatigue shading for Andrey & Pavel
+    // Subtle realistic fatigue / stubble for Andrey & Pavel (no cartoon circles!)
     if (c.age >= 1) {
-      g.strokeStyle = 'rgba(72, 46, 36, 0.30)'; g.lineWidth = 2;
-      g.beginPath(); g.arc(cx - 28, cy + 16, 15, 0.25, Math.PI - 0.35); g.stroke();
-      g.beginPath(); g.arc(cx + 28, cy + 16, 15, 0.35, Math.PI - 0.25); g.stroke();
+      [-26, 26].forEach(ex => {
+        const uEye = g.createRadialGradient(cx + ex, cy + 16, 2, cx + ex, cy + 16, 17);
+        uEye.addColorStop(0, 'rgba(72, 46, 42, 0.20)'); uEye.addColorStop(1, 'rgba(72, 46, 42, 0)');
+        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 16, 17, 0, Math.PI * 2); g.fill();
+      });
     }
     if (c.stubble) {
-      const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 68, 62);
-      stG.addColorStop(0, 'rgba(32, 30, 36, 0.26)'); stG.addColorStop(1, 'rgba(32, 30, 36, 0)');
-      g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 56, 34, 0, 0, Math.PI * 2); g.fill();
+      const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 66, 56);
+      stG.addColorStop(0, 'rgba(30, 26, 30, 0.25)'); stG.addColorStop(0.7, 'rgba(30, 26, 30, 0.12)'); stG.addColorStop(1, 'rgba(30, 26, 30, 0)');
+      g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 52, 34, 0, 0, Math.PI * 2); g.fill();
     }
+    g.restore();
 
-    // 5. EXPRESSIVE EYES & EYEBROWS
+    // 5. REALISTIC GRAPHIC-NOVEL EYES & BROWS
     const isAngry = mood === 'angry';
     const isSad = mood === 'sad' || mood === 'worried';
     const isScared = mood === 'scared' || mood === 'nervous';
     const isHappy = mood === 'happy';
-    const eyeY = cy + 4;
-    const eyeH = isScared ? (c.female ? 18 : 15) : (isAngry ? (c.female ? 12 : 10) : (c.female ? 16 : 12.5));
-    const pupilR = isScared ? 3.2 : (c.female ? 5.6 : 4.8);
+    const eyeY = cy + 3;
+    const eyeH = isScared ? (c.female ? 14.5 : 12) : (isAngry ? (c.female ? 10 : 8.5) : (c.female ? 12.5 : 10));
+    const pupilR = isScared ? 2.9 : (c.female ? 4.4 : 4.0);
 
     const drawEye = (ex, side) => {
+      // Soft eye-socket shading
+      const sock = g.createRadialGradient(ex, eyeY - 2, 4, ex, eyeY, 22);
+      sock.addColorStop(0, 'rgba(78, 48, 38, 0.24)'); sock.addColorStop(1, 'rgba(78, 48, 38, 0)');
+      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY, 22, 0, Math.PI * 2); g.fill();
       g.save();
       g.beginPath();
-      g.moveTo(ex - 21, eyeY + 2);
-      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 21, eyeY + 2);
-      g.quadraticCurveTo(ex, eyeY + (c.female ? 13 : 10), ex - 21, eyeY + 2);
+      g.moveTo(ex - 18, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 9.5 : 7.5), ex - 18, eyeY + 1);
       g.closePath();
-      g.fillStyle = '#f4f7fc'; g.fill(); g.clip();
-      const irR = c.female ? 13.5 : 11.2;
+      g.fillStyle = '#eff2f7'; g.fill(); g.clip();
+      const irR = c.female ? 9.8 : 8.5;
       const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
       ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
-      g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 1, irR, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 1, pupilR, 0, Math.PI * 2); g.fill();
-      // Crisp dual catchlights
-      g.fillStyle = 'rgba(255,255,255,0.96)'; g.beginPath(); g.arc(ex - 4.4, eyeY - 3.8, 3.4, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.arc(ex + 4.2, eyeY + 4.2, 1.7, 0, Math.PI * 2); g.fill();
+      g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 0.5, irR, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
+      // Upper eyelid cast shadow over top of iris (key to realistic eyes!)
+      g.fillStyle = 'rgba(12, 16, 28, 0.32)'; g.fillRect(ex - 20, eyeY - 16, 40, 10);
+      // Crisp specular catchlights
+      g.fillStyle = 'rgba(255,255,255,0.94)'; g.beginPath(); g.arc(ex - 3.2, eyeY - 2.6, 2.3, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.62)'; g.beginPath(); g.arc(ex + 3.0, eyeY + 2.6, 1.2, 0, Math.PI * 2); g.fill();
       g.restore();
-      // Upper lash line
-      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 4.2 : 3.2; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(ex - 22, eyeY + 2); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 22, eyeY + 2); g.stroke();
+      // Refined lash line
+      g.strokeStyle = '#18141a'; g.lineWidth = c.female ? 3.2 : 2.4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 18.5, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18.5, eyeY + 1); g.stroke();
       if (c.female) {
-        g.lineWidth = 2.6;
-        g.beginPath(); g.moveTo(ex + side * 20, eyeY + 1); g.lineTo(ex + side * 27, eyeY - 6); g.stroke();
+        g.lineWidth = 2.0;
+        g.beginPath(); g.moveTo(ex + side * 17, eyeY + 0.5); g.lineTo(ex + side * 22, eyeY - 4); g.stroke();
       }
-      // Eyelid crease
-      g.strokeStyle = 'rgba(95, 60, 48, 0.42)'; g.lineWidth = 1.6;
-      g.beginPath(); g.moveTo(ex - 15, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 9, ex + 15, eyeY - eyeH - 2); g.stroke();
-      // Glistening tears for scared / sad Katya or Alice
+      g.strokeStyle = 'rgba(85, 52, 40, 0.40)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(ex - 13, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 7, ex + 13, eyeY - eyeH - 2); g.stroke();
       if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
-        g.strokeStyle = 'rgba(135, 225, 255, 0.82)'; g.lineWidth = 3.2; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex + side * 6, eyeY + 13); g.quadraticCurveTo(ex + side * 9, eyeY + 30, ex + side * 5, eyeY + 42); g.stroke();
+        g.strokeStyle = 'rgba(135, 225, 255, 0.72)'; g.lineWidth = 2.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 10); g.quadraticCurveTo(ex + side * 7, eyeY + 24, ex + side * 4, eyeY + 34); g.stroke();
       }
     };
-    drawEye(cx - 29, -1);
-    drawEye(cx + 29,  1);
+    drawEye(cx - 26, -1);
+    drawEye(cx + 26,  1);
 
-    // Expressive Eyebrows
-    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.4 : 4.8; g.lineCap = 'round';
-    const bInnerY = isAngry ? eyeY - 16 : (isSad || isScared ? eyeY - 30 : eyeY - 23);
-    const bOuterY = isAngry ? eyeY - 28 : (isSad || isScared ? eyeY - 19 : eyeY - 22);
-    g.beginPath(); g.moveTo(cx - 48, bOuterY); g.quadraticCurveTo(cx - 29, Math.min(bInnerY, bOuterY) - 5, cx - 12, bInnerY); g.stroke();
-    g.beginPath(); g.moveTo(cx + 48, bOuterY); g.quadraticCurveTo(cx + 29, Math.min(bInnerY, bOuterY) - 5, cx + 12, bInnerY); g.stroke();
+    // Sculpted natural eyebrows
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.0 : 4.4; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 12 : (isSad || isScared ? eyeY - 24 : eyeY - 19);
+    const bOuterY = isAngry ? eyeY - 22 : (isSad || isScared ? eyeY - 16 : eyeY - 18);
+    g.beginPath(); g.moveTo(cx - 44, bOuterY); g.quadraticCurveTo(cx - 26, Math.min(bInnerY, bOuterY) - 4, cx - 10, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 44, bOuterY); g.quadraticCurveTo(cx + 26, Math.min(bInnerY, bOuterY) - 4, cx + 10, bInnerY); g.stroke();
 
-    // Nose shadow
-    g.strokeStyle = 'rgba(115, 72, 56, 0.48)'; g.lineWidth = 2.0; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx - 2, cy + 28); g.quadraticCurveTo(cx - 5, cy + 35, cx + 2, cy + 37); g.stroke();
+    // Sculpted Nose Bridge Highlight & Soft Shadow
+    g.fillStyle = 'rgba(255, 238, 224, 0.24)';
+    g.beginPath(); g.ellipse(cx - 1.5, cy + 16, 3.2, 16, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(98, 60, 46, 0.46)'; g.lineWidth = 1.8; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 34, cx - 5, cy + 32); g.stroke();
 
-    // 6. BEARD OR MOUTH
+    // 6. REALISTIC LIPS OR TEXTURED BEARD
     if (c.beard) {
-      const bG = g.createLinearGradient(cx, cy + 42, cx, cy + 128);
-      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#8a929e'); bG.addColorStop(1, '#58606b');
+      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
+      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#868e9a'); bG.addColorStop(1, '#525a66');
       g.fillStyle = bG;
       g.beginPath();
-      g.moveTo(cx - 56, cy + 32);
-      g.bezierCurveTo(cx - 60, cy + 92, cx - 28, cy + 126, cx, cy + 132);
-      g.bezierCurveTo(cx + 28, cy + 126, cx + 60, cy + 92, cx + 56, cy + 32);
-      g.quadraticCurveTo(cx + 36, cy + 56, cx, cy + 52);
-      g.quadraticCurveTo(cx - 36, cy + 56, cx - 56, cy + 32);
+      g.moveTo(cx - 52, cy + 30);
+      g.bezierCurveTo(cx - 54, cy + 88, cx - 24, cy + 118, cx, cy + 124);
+      g.bezierCurveTo(cx + 24, cy + 118, cx + 54, cy + 88, cx + 52, cy + 30);
+      g.quadraticCurveTo(cx + 32, cy + 54, cx, cy + 50);
+      g.quadraticCurveTo(cx - 32, cy + 54, cx - 52, cy + 30);
       g.closePath(); g.fill();
-      // Mustache
-      g.fillStyle = '#c8cfd9';
-      g.beginPath();
-      g.moveTo(cx - 34, cy + 54); g.quadraticCurveTo(cx, cy + 38, cx + 34, cy + 54);
-      g.quadraticCurveTo(cx, cy + 58, cx - 34, cy + 54); g.fill();
-      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.4;
-      g.beginPath(); g.moveTo(cx - 14, cy + 59); g.lineTo(cx + 14, cy + 59); g.stroke();
+      g.fillStyle = '#c5ccd6';
+      g.beginPath(); g.moveTo(cx - 30, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 30, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 30, cy + 52); g.fill();
+      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.0;
+      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
     } else {
-      const my = cy + 58;
-      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.8; g.lineCap = 'round';
+      const my = cy + 55;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.4; g.lineCap = 'round';
       if (isHappy) {
-        g.beginPath(); g.moveTo(cx - 19, my - 2); g.quadraticCurveTo(cx, my + 14, cx + 19, my - 2); g.stroke();
+        g.beginPath(); g.moveTo(cx - 17, my - 1); g.quadraticCurveTo(cx, my + 12, cx + 17, my - 1); g.stroke();
         g.fillStyle = 'rgba(255, 240, 240, 0.85)';
-        g.beginPath(); g.moveTo(cx - 14, my); g.quadraticCurveTo(cx, my + 9, cx + 14, my); g.closePath(); g.fill();
+        g.beginPath(); g.moveTo(cx - 12, my + 1); g.quadraticCurveTo(cx, my + 8, cx + 12, my + 1); g.closePath(); g.fill();
       } else if (isScared) {
-        g.fillStyle = '#522229';
-        g.beginPath(); g.ellipse(cx, my + 4, 11, 8.5, 0, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = c.lip; g.lineWidth = 2.2; g.stroke();
+        g.fillStyle = '#4c2026';
+        g.beginPath(); g.ellipse(cx, my + 3, 9, 6.8, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 2.0; g.stroke();
       } else if (isAngry) {
-        g.beginPath(); g.moveTo(cx - 18, my + 4); g.quadraticCurveTo(cx, my - 5, cx + 18, my + 4); g.stroke();
+        g.beginPath(); g.moveTo(cx - 16, my + 3); g.quadraticCurveTo(cx, my - 4, cx + 16, my + 3); g.stroke();
       } else if (isSad) {
-        g.beginPath(); g.moveTo(cx - 16, my + 5); g.quadraticCurveTo(cx, my - 2, cx + 16, my + 5); g.stroke();
+        g.beginPath(); g.moveTo(cx - 14, my + 4); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 4); g.stroke();
       } else {
-        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx, my + 5, cx + 16, my); g.stroke();
+        // Shaded upper & lower lip
+        g.fillStyle = c.lip;
+        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx - 5, my - 5, cx, my - 2); g.quadraticCurveTo(cx + 5, my - 5, cx + 16, my); g.quadraticCurveTo(cx, my + 2, cx - 16, my); g.fill();
+        g.fillStyle = c.female ? 'rgba(225,130,138,0.68)' : 'rgba(175,112,106,0.52)';
+        g.beginPath(); g.moveTo(cx - 14, my + 0.5); g.quadraticCurveTo(cx, my + 9, cx + 14, my + 0.5); g.closePath(); g.fill();
       }
+      // Subtle lower-lip chin shadow
+      g.fillStyle = 'rgba(82, 48, 38, 0.20)';
+      g.beginPath(); g.ellipse(cx, my + 13, 10, 2.5, 0, 0, Math.PI * 2); g.fill();
     }
 
-    // 7. FRONT HAIR & CAP
+    // 7. LAYERED FRONT HAIR WITH REAL VOLUME, PARTING & LOCKS (Matches 3D Models!)
     g.fillStyle = hairGrad;
     if (c.longHair) {
+      // Alice / Elena: natural side-swept waves & wispy strands
       g.beginPath();
-      g.moveTo(cx - 82, cy + 16);
-      g.quadraticCurveTo(cx - 84, cy - 104, cx, cy - 104);
-      g.quadraticCurveTo(cx + 84, cy - 104, cx + 82, cy + 16);
-      g.quadraticCurveTo(cx + 62, cy - 58, cx + 16, cy - 72);
-      g.quadraticCurveTo(cx - 12, cy - 40, cx - 38, cy - 62);
-      g.quadraticCurveTo(cx - 64, cy - 36, cx - 82, cy + 16);
+      g.moveTo(cx - 74, cy + 20);
+      g.bezierCurveTo(cx - 82, cy - 88, cx - 24, cy - 104, cx + 6, cy - 102);
+      g.bezierCurveTo(cx + 58, cy - 98, cx + 82, cy - 52, cx + 74, cy + 20);
+      g.quadraticCurveTo(cx + 58, cy - 48, cx + 22, cy - 66);
+      g.quadraticCurveTo(cx - 2, cy - 34, cx - 28, cy - 58);
+      g.quadraticCurveTo(cx - 56, cy - 36, cx - 74, cy + 20);
       g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(255, 250, 220, 0.68)'; g.lineWidth = 5; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx - 6, cy - 48, 56, Math.PI * 1.12, Math.PI * 1.72); g.stroke();
+      // Face-framing side locks
+      g.beginPath(); g.moveTo(cx - 74, cy - 28); g.quadraticCurveTo(cx - 66, cy + 44, cx - 48, cy + 92); g.quadraticCurveTo(cx - 60, cy + 38, cx - 58, cy - 24); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 74, cy - 28); g.quadraticCurveTo(cx + 66, cy + 44, cx + 48, cy + 92); g.quadraticCurveTo(cx + 60, cy + 38, cx + 58, cy - 24); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255, 248, 215, 0.52)'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 4, cy - 46, 52, Math.PI * 1.15, Math.PI * 1.72); g.stroke();
     } else if (c.bobHair) {
+      // Katya: sleek center-parted dark bob matching her 3D model!
       g.beginPath();
-      g.moveTo(cx - 80, cy + 28);
-      g.quadraticCurveTo(cx - 82, cy - 102, cx, cy - 102);
-      g.quadraticCurveTo(cx + 82, cy - 102, cx + 80, cy + 28);
-      g.quadraticCurveTo(cx + 66, cy - 54, cx + 12, cy - 68);
-      g.quadraticCurveTo(cx, cy - 46, cx - 10, cy - 68);
-      g.quadraticCurveTo(cx - 66, cy - 54, cx - 80, cy + 28);
+      g.moveTo(cx - 74, cy + 26);
+      g.bezierCurveTo(cx - 80, cy - 88, cx - 22, cy - 102, cx, cy - 100);
+      g.bezierCurveTo(cx + 22, cy - 102, cx + 80, cy - 88, cx + 74, cy + 26);
+      g.quadraticCurveTo(cx + 60, cy - 46, cx + 8, cy - 64);
+      g.quadraticCurveTo(cx, cy - 46, cx - 8, cy - 64);
+      g.quadraticCurveTo(cx - 60, cy - 46, cx - 74, cy + 26);
       g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(130, 170, 225, 0.35)'; g.lineWidth = 4; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx, cy - 46, 56, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+      g.strokeStyle = 'rgba(130, 175, 235, 0.32)'; g.lineWidth = 3.5; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 45, 52, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
     } else if (c.messyHair) {
+      // Egor / Maxim: layered tousled hair with organic locks
       g.beginPath();
-      g.moveTo(cx - 76, cy - 8);
-      g.quadraticCurveTo(cx - 84, cy - 100, cx, cy - 106);
-      g.quadraticCurveTo(cx + 84, cy - 100, cx + 76, cy - 8);
-      g.lineTo(cx + 58, cy - 46); g.lineTo(cx + 34, cy - 32); g.lineTo(cx + 12, cy - 54);
-      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 38, cy - 52); g.lineTo(cx - 58, cy - 36);
+      g.moveTo(cx - 70, cy - 4);
+      g.bezierCurveTo(cx - 82, cy - 92, cx - 18, cy - 108, cx + 8, cy - 104);
+      g.bezierCurveTo(cx + 76, cy - 96, cx + 80, cy - 46, cx + 70, cy - 4);
+      g.lineTo(cx + 54, cy - 46); g.lineTo(cx + 32, cy - 30); g.lineTo(cx + 12, cy - 54);
+      g.lineTo(cx - 10, cy - 28); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 56, cy - 34);
       g.closePath(); g.fill();
     } else {
-      // Short styled adult hair (Andrey / Pavel)
+      // Andrey / Pavel: structured masculine swept-back hair with natural side-part & volume!
       g.beginPath();
-      g.moveTo(cx - 74, cy - 6);
-      g.quadraticCurveTo(cx - 78, cy - 98, cx, cy - 100);
-      g.quadraticCurveTo(cx + 78, cy - 98, cx + 74, cy - 6);
-      g.quadraticCurveTo(cx + 58, cy - 64, cx, cy - 66);
-      g.quadraticCurveTo(cx - 58, cy - 64, cx - 74, cy - 6);
+      g.moveTo(cx - 68, cy - 4);
+      g.bezierCurveTo(cx - 78, cy - 62, cx - 58, cy - 104, cx - 8, cy - 106);
+      g.bezierCurveTo(cx + 46, cy - 108, cx + 78, cy - 72, cx + 68, cy - 4);
+      g.quadraticCurveTo(cx + 58, cy - 52, cx + 26, cy - 62);
+      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
+      g.quadraticCurveTo(cx - 56, cy - 56, cx - 68, cy - 4);
       g.closePath(); g.fill();
+      // Subtle hair strand highlights & silvering temples for Andrey
+      g.strokeStyle = 'rgba(205, 215, 230, 0.24)'; g.lineWidth = 2.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 34, cy - 86); g.quadraticCurveTo(cx + 6, cy - 96, cx + 42, cy - 78); g.stroke();
       if (charId === 'andrey') {
-        // Subtle silver temples
-        g.fillStyle = 'rgba(195, 205, 220, 0.45)';
-        g.fillRect(cx - 74, cy - 36, 12, 26); g.fillRect(cx + 62, cy - 36, 12, 26);
+        g.fillStyle = 'rgba(195, 205, 220, 0.42)';
+        g.beginPath(); g.ellipse(cx - 65, cy - 24, 6, 15, 0.15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 65, cy - 24, 6, 15, -0.15, 0, Math.PI * 2); g.fill();
       }
     }
 
-    // Watchman Pavel's Peaked Cap with Brass Badge
     if (c.cap) {
       g.fillStyle = '#1e2736';
-      g.beginPath(); g.moveTo(cx - 82, cy - 52); g.quadraticCurveTo(cx, cy - 118, cx + 82, cy - 52); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx - 76, cy - 52); g.quadraticCurveTo(cx, cy - 116, cx + 76, cy - 52); g.closePath(); g.fill();
       g.fillStyle = '#0e131c';
-      g.beginPath(); g.ellipse(cx, cy - 48, 86, 16, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx, cy - 48, 82, 15, 0, 0, Math.PI * 2); g.fill();
       g.fillStyle = '#e6bc58';
-      g.beginPath(); g.roundRect(cx - 14, cy - 82, 28, 18, 4); g.fill();
-      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 14, cy - 82, 28, 18);
+      g.beginPath(); g.roundRect(cx - 13, cy - 80, 26, 17, 4); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 13, cy - 80, 26, 17);
     }
 
-    // Optional Icy Frozen Glass Overlay (for Alice behind the Clock Tower mirror in Chapter 3!)
     if (tone === 'mirror_ice') {
       const ice = g.createLinearGradient(0, 0, W, H);
-      ice.addColorStop(0, 'rgba(130, 225, 255, 0.24)'); ice.addColorStop(0.5, 'rgba(30, 120, 175, 0.14)'); ice.addColorStop(1, 'rgba(170, 240, 255, 0.28)');
+      ice.addColorStop(0, 'rgba(130, 225, 255, 0.22)'); ice.addColorStop(0.5, 'rgba(30, 120, 175, 0.12)'); ice.addColorStop(1, 'rgba(170, 240, 255, 0.26)');
       g.fillStyle = ice; g.fillRect(0, 0, W, H);
-      // Frost crack lines
       g.strokeStyle = 'rgba(205, 245, 255, 0.55)'; g.lineWidth = 2;
       g.beginPath(); g.moveTo(W * 0.12, H * 0.14); g.lineTo(W * 0.34, H * 0.32); g.lineTo(W * 0.22, H * 0.54); g.stroke();
     }
@@ -2666,7 +2733,7 @@
     });
   };
   document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
-  document.getElementById('btnEndReplay').onclick = () => { try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {} location.reload(); };
+  document.getElementById('btnEndCh4').onclick = () => { audio.sfx('click'); window.location.href = 'chapter4.html'; };
 
   function findTarget() {
     const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
