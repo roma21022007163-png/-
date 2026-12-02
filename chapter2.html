@@ -1,0 +1,2631 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05080e">
+<title>СЛЕД В ТИШИНЕ — Глава II: Тропа и дом смотрителя</title>
+<style>
+  :root {
+    --bg: #05080e;
+    --bg2: #0c1322;
+    --border: rgba(135, 175, 225, 0.25);
+    --amber: #e8a838;
+    --cyan: #4cc9f0;
+    --crimson: #e63946;
+    --green: #2ec4b6;
+    --text: #eaf2fc;
+    --muted: #8ea1bd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #glCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 52%, rgba(3,6,12,0.62) 100%);
+    transition: background 0.3s ease;
+  }
+  #vignette.crouch {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 36%, rgba(2,5,10,0.84) 100%);
+  }
+  #vignette.danger {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 34%, rgba(160,18,32,0.68) 100%);
+  }
+  #uvVignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(124,77,255,0) 44%, rgba(78,34,175,0.28) 100%);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #uvVignette.show { opacity: 1; }
+  #fxFlash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+
+  /* Curtain */
+  #sceneFade {
+    position: fixed; inset: 0; z-index: 98;
+    background: #04070d;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 20px;
+    opacity: 1; pointer-events: auto;
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #sceneFade.hidden { opacity: 0; pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
+  .fade-title { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2.5px; color: #fff; }
+  .fade-sub { font-size: 12.5px; color: var(--muted); max-width: 380px; line-height: 1.45; }
+
+  /* Top HUD */
+  .top-hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: linear-gradient(180deg, rgba(5,8,14,0.88) 0%, rgba(5,8,14,0) 100%);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    pointer-events: none;
+  }
+  .hud-left, .hud-right { pointer-events: auto; display: flex; align-items: center; gap: 6px; }
+  .loc-badge {
+    background: rgba(8, 13, 24, 0.88); border: 1px solid var(--border);
+    border-radius: 10px; padding: 5px 10px;
+  }
+  .loc-ch { display: block; font-size: 8.5px; letter-spacing: 1px; color: var(--amber); font-weight: 800; text-transform: uppercase; }
+  .loc-name { font-size: 12px; font-weight: 700; color: #fff; }
+  .clock-pill {
+    font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 6px 8px; border-radius: 9px;
+    background: rgba(8, 13, 24, 0.88); border: 1px solid rgba(76,201,240,0.38);
+    color: var(--cyan);
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(8, 13, 24, 0.88);
+    color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .icon-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(76,201,240,0.16); }
+  .icon-btn.amber-on { border-color: var(--amber); color: var(--amber); background: rgba(232,168,56,0.18); }
+  .icon-btn.uv-on { border-color: #a855f7; color: #e9d5ff; background: rgba(139,92,246,0.32); box-shadow: 0 0 14px rgba(168,85,247,0.7); }
+  .icon-btn.off { opacity: 0.45; }
+
+  .obj-wrap {
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top) + 50px)); left: 12px; right: 12px;
+    z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  }
+  .obj-pill {
+    background: linear-gradient(90deg, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.25) 100%);
+    border-left: 2.5px solid var(--amber);
+    border-radius: 0 8px 8px 0; padding: 4px 10px; font-size: 11px; color: #f4e6c8;
+    max-width: min(370px, 88%); text-align: left;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  .obj-pill strong { color: var(--amber); }
+
+  /* Stealth Threat / Signal Meter */
+  #threatBarWrap {
+    display: none; align-items: center; gap: 8px;
+    background: rgba(24, 8, 14, 0.92); border: 1px solid var(--crimson);
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 800; color: #ff9ca4;
+    box-shadow: 0 0 18px rgba(230,57,70,0.45);
+  }
+  #threatBarWrap.show { display: flex; }
+  .threat-track { width: 92px; height: 6px; background: rgba(255,255,255,0.15); border-radius: 99px; overflow: hidden; }
+  .threat-fill { width: 0%; height: 100%; background: linear-gradient(90deg, var(--amber), var(--crimson)); transition: width 0.1s linear; }
+
+  /* Crosshair & Target */
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72); box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+    z-index: 12; pointer-events: none; transition: all 0.14s;
+  }
+  #crosshair.target { width: 22px; height: 22px; background: rgba(232,168,56,0.18); border: 2px solid var(--amber); box-shadow: 0 0 14px rgba(232,168,56,0.75); }
+  #crosshair.target.mystic { background: rgba(76,201,240,0.18); border-color: var(--cyan); box-shadow: 0 0 16px rgba(76,201,240,0.85); }
+  #targetLabel {
+    position: fixed; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+    z-index: 12; pointer-events: none;
+    background: rgba(6, 10, 18, 0.90); border: 1px solid rgba(232, 168, 56, 0.55);
+    color: #fff; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
+    white-space: nowrap; opacity: 0; transition: opacity 0.15s;
+  }
+  #targetLabel.show { opacity: 1; }
+  #targetLabel.mystic { border-color: var(--cyan); color: #ccf2ff; }
+
+  /* Controls */
+  #joyZone {
+    position: fixed; left: 16px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    width: 116px; height: 116px; z-index: 18; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyBase {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(10, 16, 28, 0.56); border: 1.5px solid rgba(150, 190, 235, 0.34);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyKnob {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7de0ff, #267c9e);
+    border: 1.5px solid rgba(255, 255, 255, 0.6); box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+  }
+  .right-pad {
+    position: fixed; right: 14px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    z-index: 18; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .mini-pad-row { display: flex; gap: 8px; }
+  .mini-pad-btn {
+    width: 46px; height: 46px; border-radius: 14px;
+    border: 1.5px solid rgba(150, 190, 235, 0.28); background: rgba(10, 16, 28, 0.86);
+    color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mini-pad-btn.on { border-color: var(--cyan); background: rgba(76,201,240,0.24); }
+  .mini-pad-btn.run-on { border-color: var(--amber); background: rgba(232,168,56,0.26); }
+  #btnInteract {
+    min-width: 132px; height: 54px; padding: 0 15px; border-radius: 16px;
+    border: 1.5px solid rgba(255,255,255,0.2); background: rgba(10, 16, 28, 0.86);
+    color: var(--muted); font-size: 12.5px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  #btnInteract.ready { border-color: var(--amber); color: #fff; background: linear-gradient(135deg, rgba(232,168,56,0.34), rgba(232,168,56,0.14)); box-shadow: 0 0 22px rgba(232,168,56,0.42); }
+  #btnInteract.ready.mystic { border-color: var(--cyan); background: linear-gradient(135deg, rgba(76,201,240,0.32), rgba(76,201,240,0.12)); }
+
+  /* Bottom Dock — Sleek Frosted Cinematic Dialogue Card */
+  .bottom-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.72) 42%, rgba(4,7,14,0.94) 100%);
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
+    pointer-events: none;
+  }
+  .sub-row {
+    display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+    width: min(560px, 96vw); min-height: 36px;
+    padding: 7px 12px; border-radius: 12px;
+    background: rgba(9, 15, 28, 0.86);
+    border: 1px solid rgba(135, 175, 225, 0.24);
+    border-left: 3px solid var(--amber);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.62);
+    text-align: left;
+  }
+  .sub-row.cyan-line { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.32); }
+  .sub-row.crimson-line { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.42); }
+  .spk {
+    font-size: 9.8px; font-weight: 900; color: #05080e; background: var(--amber);
+    padding: 2px 7px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0;
+  }
+  .spk.cyan { background: var(--cyan); color: #04101a; }
+  .spk.crimson { background: var(--crimson); color: #fff; }
+  .sub-text { font-size: 12.4px; line-height: 1.38; color: #f2f7fd; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  @keyframes subFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  .sub-anim { animation: subFadeIn 0.24s ease-out; }
+  .wheel-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0; }
+  .wheel-col {
+    background: linear-gradient(180deg, #1b2434, #0d131f);
+    border: 1.5px solid rgba(232,168,56,0.48); border-radius: 12px;
+    padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .wheel-btn {
+    width: 100%; padding: 5px 0; border-radius: 7px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06); color: #dce8f8; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .wheel-btn:active { background: var(--amber); color: #05080e; }
+  .wheel-num { font-family: monospace; font-size: 26px; font-weight: 900; color: #ffe29e; text-shadow: 0 0 10px rgba(232,168,56,0.45); }
+  .rpm-track {
+    position: relative; width: 100%; height: 26px; border-radius: 13px;
+    background: #0a101c; border: 1.5px solid rgba(135,175,225,0.35); overflow: hidden;
+  }
+  .rpm-zone {
+    position: absolute; top: 0; bottom: 0; left: 37%; width: 26%;
+    background: rgba(46, 196, 182, 0.36); border-left: 2px solid var(--green); border-right: 2px solid var(--green);
+  }
+  .rpm-needle {
+    position: absolute; top: 2px; bottom: 2px; width: 6px; border-radius: 4px;
+    background: #ffd166; box-shadow: 0 0 12px #ffd166; left: 50%; transform: translateX(-50%);
+  }
+  .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
+  .dock-btn {
+    flex: 1; padding: 7px 8px; border-radius: 99px;
+    border: 1px solid rgba(150,190,235,0.30); background: rgba(8,14,26,0.76);
+    color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; white-space: nowrap;
+  }
+  .dock-btn.amber { border-color: rgba(232,168,56,0.55); background: rgba(232,168,56,0.14); color: #ffd78c; }
+  .dock-btn.cyan { border-color: rgba(76,201,240,0.55); background: rgba(76,201,240,0.14); color: #a9e9ff; }
+
+  /* Modals & Puzzles */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80;
+    background: rgba(4, 7, 13, 0.88); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(440px, 100%); max-height: 89vh;
+    background: var(--bg2); border: 1px solid rgba(135, 175, 225, 0.34);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+    box-shadow: 0 22px 60px rgba(0, 0, 0, 0.88);
+  }
+  .modal-head {
+    padding: 12px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-head h3 { font-size: 13.5px; font-weight: 800; color: var(--amber); letter-spacing: 0.6px; text-transform: uppercase; }
+  .close-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer; }
+  .modal-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 11px; }
+
+  .btn-main {
+    padding: 11px 14px; border-radius: 11px; border: 1px solid var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.34), rgba(232,168,56,0.14));
+    color: #fff; font-size: 12.8px; font-weight: 800; letter-spacing: 0.7px; cursor: pointer;
+  }
+  .btn-main:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .btn-sec {
+    padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text); font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .pin-dots { display: flex; justify-content: center; gap: 14px; margin: 6px 0; }
+  .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--cyan); }
+  .pin-dot.filled { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+  .pin-dot.err { border-color: var(--crimson); background: var(--crimson); }
+  .pin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 240px; margin: 0 auto; width: 100%; }
+  .pin-key { height: 46px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #fff; font-size: 18px; font-weight: 700; cursor: pointer; }
+  .pin-hint-box {
+    background: rgba(232, 168, 56, 0.12); border: 1px solid rgba(232, 168, 56, 0.42);
+    border-radius: 10px; padding: 8px 10px; font-size: 11.5px; line-height: 1.42;
+    color: #ffe3ad; text-align: center; display: none;
+  }
+  .pin-hint-box.show { display: block; }
+  .sw-btn {
+    padding: 11px 6px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; text-align: center;
+  }
+  .sw-btn.on { border-color: var(--green); background: rgba(46,196,182,0.24); color: #fff; box-shadow: 0 0 12px rgba(46,196,182,0.35); }
+  .matrix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 230px; margin: 4px auto; width: 100%; }
+  .m-cell {
+    aspect-ratio: 1/1; border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.18);
+    background: rgba(15,22,36,0.9); color: var(--muted); font-size: 20px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .m-cell.lit { border-color: var(--cyan); background: rgba(76,201,240,0.30); color: #fff; box-shadow: 0 0 16px rgba(76,201,240,0.55); }
+  .paper-note {
+    background: #ece4d2; color: #1f242d; border-radius: 6px;
+    padding: 15px; font-family: Georgia, serif; line-height: 1.5; border: 1px solid #c9bea6;
+  }
+  .paper-note h4 { font-size: 11.5px; font-family: monospace; color: #7a2832; letter-spacing: 1px; margin-bottom: 8px; }
+  .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow-y: auto; }
+  .log-item { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid var(--border); font-size: 12px; line-height: 1.42; }
+  .log-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--amber); margin-bottom: 3px; }
+  .toast {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 95; background: rgba(10, 18, 32, 0.96); border: 1px solid var(--cyan); color: #fff;
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    text-align: center; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Flare Gun Ambush QTE Overlay */
+  #flareQteWrap {
+    position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
+    transform: translateX(-50%); z-index: 65;
+    display: none; flex-direction: column; align-items: center; gap: 8px;
+    width: min(320px, 86vw); pointer-events: auto;
+  }
+  #flareQteWrap.show { display: flex; }
+  #btnFireFlare {
+    width: 100%; padding: 14px 16px; border-radius: 16px;
+    border: 2px solid #ff6b6b;
+    background: linear-gradient(135deg, rgba(230,57,70,0.92), rgba(160,20,35,0.92));
+    color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 0.8px;
+    box-shadow: 0 0 28px rgba(230,57,70,0.85); cursor: pointer;
+    animation: flarePulse 0.7s ease-in-out infinite;
+  }
+  #btnFireFlare:active { transform: scale(0.95); }
+  @keyframes flarePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  .flare-timer-track {
+    width: 100%; height: 7px; border-radius: 99px;
+    background: rgba(255,255,255,0.2); overflow: hidden;
+    border: 1px solid rgba(255,107,107,0.5);
+  }
+  .flare-timer-fill {
+    width: 100%; height: 100%; background: linear-gradient(90deg, #ffbe0b, #ff0033);
+    transition: width 0.08s linear;
+  }
+
+  /* Chapter II Ending Overlay */
+  #endOverlay {
+    position: fixed; inset: 0; z-index: 85; background: #03050a;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; gap: 12px;
+  }
+  #endOverlay.active { display: flex; }
+  .end-card {
+    max-width: 440px; width: 100%; background: rgba(12, 19, 34, 0.94);
+    border: 1px solid rgba(76, 201, 240, 0.42); border-radius: 14px;
+    padding: 14px; text-align: left; font-size: 12.2px; color: var(--muted); line-height: 1.5;
+  }
+  .end-card strong { color: #fff; }
+
+  /* VN-Stage v3.0 Overlay (Blurred Live 3D Backdrop + Half-Body Illustrated Portraits + Graphic-Novel Box) */
+  #glCanvas { transition: filter 0.45s ease, transform 0.55s ease; }
+  body.vn-blur-3d #glCanvas { filter: blur(4px) brightness(0.68) contrast(1.08); transform: scale(1.03); }
+  #vnOverlay {
+    position: fixed; inset: 0; z-index: 70;
+    display: none; pointer-events: auto;
+    background: radial-gradient(circle at 50% 42%, rgba(8,14,26,0.14) 0%, rgba(3,6,12,0.68) 100%);
+  }
+  #vnOverlay.active { display: block; }
+  .vn-top-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+    background: linear-gradient(180deg, rgba(3,5,10,0.85) 0%, rgba(3,5,10,0) 100%);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .vn-badge {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(232,168,56,0.18); border: 1px solid rgba(232,168,56,0.58); color: var(--amber);
+  }
+  .vn-badge.crimson { background: rgba(230,57,70,0.22); border-color: rgba(230,57,70,0.68); color: #ff9ca4; }
+  .vn-badge.cyan { background: rgba(76,201,240,0.18); border-color: rgba(76,201,240,0.60); color: var(--cyan); }
+  .vn-stage {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 clamp(6px, 4vw, 48px) clamp(56px, 14vh, 96px);
+    overflow: hidden;
+  }
+  .vn-slot {
+    height: min(78vh, 420px); aspect-ratio: 420 / 520;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; transform: translateY(18px) scale(0.94);
+    transition: opacity 0.34s ease, transform 0.36s cubic-bezier(0.22,1,0.36,1), filter 0.3s ease;
+  }
+  .vn-slot.show { opacity: 1; transform: translateY(0) scale(0.96); }
+  .vn-slot.active { opacity: 1; transform: translateY(-4px) scale(1.04); filter: brightness(1.06) drop-shadow(0 8px 26px rgba(0,0,0,0.68)); z-index: 2; }
+  .vn-slot.dim { opacity: 0.92; transform: translateY(6px) scale(0.93); filter: brightness(0.46) saturate(0.72); z-index: 1; }
+  .vn-slot canvas { height: 100%; width: auto; display: block; animation: vnBreathe 4.2s ease-in-out infinite; }
+  .vn-slot.left canvas { animation: vnBreatheFlip 4.2s ease-in-out infinite; }
+  @keyframes vnBreathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes vnBreatheFlip { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-3px); } }
+  .vn-center-actions {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 11;
+    width: min(460px, 86vw); display: none; flex-direction: column; gap: 9px;
+  }
+  .vn-center-actions.show { display: flex; }
+  .vn-choice-btn {
+    padding: 12px 15px; border-radius: 13px;
+    border: 1.5px solid rgba(232,168,56,0.68);
+    background: rgba(8, 14, 26, 0.92); color: #fff;
+    font-size: 12.6px; font-weight: 700; text-align: left; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.72);
+  }
+  .vn-choice-btn:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .vn-choice-btn h4 { font-size: 13px; color: var(--amber); margin-bottom: 3px; }
+  .vn-choice-btn p { font-size: 11.4px; color: #cbd8ec; font-weight: 500; line-height: 1.38; }
+  .vn-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 20px 16px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.65) 38%, rgba(3,5,10,0.95) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .vn-card {
+    position: relative; max-width: 680px; width: 100%; text-align: left;
+    padding: 15px 18px 13px; border-radius: 15px;
+    background: rgba(9, 14, 26, 0.92);
+    border: 1.5px solid rgba(232, 168, 56, 0.36); border-left: 4px solid var(--amber);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.72); cursor: pointer;
+  }
+  .vn-card.cyan { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.42); }
+  .vn-card.crimson { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.48); }
+  .vn-nameplate {
+    position: absolute; top: -13px; left: 16px;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase;
+    color: #05080e; background: linear-gradient(135deg, #ffd17a, #e89b2d);
+    padding: 3px 12px; border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+  }
+  .vn-nameplate.cyan { background: linear-gradient(135deg, #8ae6ff, #38b2db); color: #04101a; }
+  .vn-nameplate.crimson { background: linear-gradient(135deg, #ff6b78, #c92638); color: #fff; }
+  .vn-line { font-size: clamp(12.5px, 2.3vw, 14.8px); line-height: 1.46; color: #f4f7fc; font-weight: 500; min-height: 2.6em; }
+  .vn-ctrl-row { max-width: 680px; width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
+
+</style>
+<script src="libs/three.min.js"></script>
+<script src="libs/GLTFLoader.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="glCanvas"></canvas>
+  <div id="vignette"></div>
+  <div id="uvVignette"></div>
+  <div id="fxFlash"></div>
+  <div id="toast" class="toast"></div>
+
+  <!-- Transition Curtain -->
+  <div id="sceneFade">
+    <div class="fade-time" id="fadeTime">22:10 • ГЛАВА II</div>
+    <div class="fade-title" id="fadeTitle">ТРОПА И ДОМ СМОТРИТЕЛЯ</div>
+    <div class="fade-sub" id="fadeSub">Ночной шторм сгущается. До 03:17 остаётся всё меньше времени...</div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="hud-left">
+      <div class="loc-badge">
+        <span class="loc-ch">ГЛАВА II • АНДРЕЙ</span>
+        <span class="loc-name" id="locName">Ночная лесная тропа</span>
+      </div>
+      <div class="clock-pill" id="clockPill">22:10</div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn" id="btnUV" title="УФ-свет">🟣</button>
+      <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
+      <button class="icon-btn" id="btnLog" title="Журнал">📜</button>
+      <button class="icon-btn active" id="btnMusic" title="Звук">🎵</button>
+      <button class="icon-btn active" id="btnMenu" title="Меню">⚙️</button>
+    </div>
+  </div>
+
+  <div class="obj-wrap">
+    <div class="obj-pill" id="objPill"><strong>Цель:</strong> Иди по ночной тропе к воротам лесничества и сторожке Павла</div>
+    <div id="threatBarWrap">
+      <span id="threatHearts">❤️❤️</span>
+      <span id="threatLabel">👁️ ТЕНЬ РЯДОМ — ВЫКЛЮЧИ ФОНАРЬ И ПРИСЯДЬ!</span>
+      <div class="threat-track"><div class="threat-fill" id="threatFill"></div></div>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="targetLabel"></div>
+
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+
+  <div class="right-pad">
+    <div class="mini-pad-row">
+      <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
+      <button class="mini-pad-btn" id="btnCrouch" title="Присесть / Скрыться">⬇️</button>
+    </div>
+    <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="sub-row">
+      <span class="spk" id="speakerTag">АНДРЕЙ</span>
+      <span class="sub-text" id="dlgText">Ливень хлещет по деревьям. Нужно добраться до сторожки Павла раньше, чем туман сомкнётся окончательно.</span>
+    </div>
+    <div class="dock-btns">
+      <button class="dock-btn amber" id="btnInv">🎒 Предметы (0)</button>
+      <button class="dock-btn cyan" id="btnRadar">📡 Радио / Спутник</button>
+    </div>
+  </div>
+
+  <!-- Flare Gun Ambush QTE -->
+  <div id="flareQteWrap">
+    <div style="font-size:11px;font-weight:900;color:#ffb3ba;letter-spacing:1px;text-shadow:0 2px 6px #000">⚠️ ТЕНЬ ПРОРВАЛАСЬ В СТОРОЖКУ!</div>
+    <button id="btnFireFlare">🔥 ВЫСТРЕЛИТЬ ИЗ РАКЕТНИЦЫ!</button>
+    <div class="flare-timer-track"><div class="flare-timer-fill" id="flareTimerFill"></div></div>
+  </div>
+
+  <!-- Chapter II Ending Screen -->
+  <div id="endOverlay">
+    <div style="font-family:monospace;font-size:13px;font-weight:900;color:var(--cyan);letter-spacing:2px">02:40 • КОНЕЦ ГЛАВЫ II</div>
+    <div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2px;color:#fff">ДОРОГА К ПРИЧАЛУ-4 ОТКРЫТА</div>
+    <div style="max-width:440px;font-size:13px;color:#d6e4f5;line-height:1.5;font-style:italic">
+      «Впереди сквозь чёрный туман вспыхнул тусклый огонь часовой башни. Ключ от лодочной и ракетница в руках. До 03:17 осталось тридцать семь минут...»
+    </div>
+    <div class="end-card" id="endSummary"></div>
+    <div style="display:flex;gap:10px;width:min(340px,90vw)">
+      <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
+      <button class="btn-main" id="btnEndCh3" style="flex:1">▶ Глава III</button>
+    </div>
+  </div>
+
+  <!-- VN-Stage v3.0 Watchman Pavel Dialogue -->
+  <div id="vnOverlay">
+    <div class="vn-top-bar">
+      <span class="vn-badge" id="vnTopBadge">СТОРОЖКА • ПРАВДА 1986 ГОДА</span>
+      <button class="btn-sec" id="vnSkipBtn" style="padding:6px 12px;font-size:11px">Пропустить ⏭</button>
+    </div>
+    <div class="vn-stage">
+      <div class="vn-slot left" id="vnSlotL"><canvas id="vnCvsL" width="420" height="520"></canvas></div>
+      <div class="vn-slot right" id="vnSlotR"><canvas id="vnCvsR" width="420" height="520"></canvas></div>
+    </div>
+    <div class="vn-bottom">
+      <div class="vn-card" id="vnCard">
+        <span class="vn-nameplate" id="vnSpk">ПАВЕЛ</span>
+        <div class="vn-line" id="vnLine"></div>
+      </div>
+      <div class="vn-ctrl-row">
+        <button class="btn-main" id="vnNextBtn" style="padding:9px 18px">▶ Далее</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">ОСМОТР</h3>
+        <button class="close-x" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // =========================================================================
+  // 1. SHARED SETTINGS, SAVE STATE & CHAPTER I MEMORY
+  // =========================================================================
+  const SETTINGS_KEY = 'svt_settings_v2';
+  const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+  const CH2_SAVE_KEY = 'svt_ch2_save_v1';
+
+  let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
+  try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
+
+  let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: 'with_katya', ch1CluesMax: 1, ch2Completed: false };
+  try { const r = localStorage.getItem(CHAPTERS_KEY); if (r) chaptersMeta = { ...chaptersMeta, ...JSON.parse(r) }; } catch (_) {}
+  function saveChaptersMeta() { try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {} }
+
+  const withKatya = (chaptersMeta.ch1Choice !== 'alone_radio');
+  const hasBasementMap = (() => { try { return localStorage.getItem('svt_has_pier_map') === '1'; } catch (_) { return false; } })();
+
+  const st = {
+    cam: { x: 0.0, y: 1.60, z: 14.5, yaw: 0.0, pitch: -0.02 },
+    flashlightOn: true,
+    uvMode: false,
+    timeMin: 22 * 60 + 10,
+    gateUnlocked: false,
+    shadowSurvived: false,
+    fuelTaken: false,
+    genStarted: false,
+    cabinDoorOpen: false,
+    pavelTalked: false,
+    matrixSolved: false,
+    boathouseKey: false,
+    flareGun: false,
+    treeFallDone: false,
+    ambushTriggered: false,
+    ambushSurvived: false,
+    shadowHits: 0
+  };
+
+  function saveCh2() {
+    try { localStorage.setItem(CH2_SAVE_KEY, JSON.stringify(st)); } catch (_) {}
+  }
+  function loadCh2() {
+    try {
+      const r = localStorage.getItem(CH2_SAVE_KEY);
+      if (r) { const p = JSON.parse(r); Object.assign(st, p); if (p.cam) st.cam = { ...st.cam, ...p.cam }; return true; }
+    } catch (_) {}
+    return false;
+  }
+
+  // =========================================================================
+  // 2. STORM AUDIO & VOICE ENGINE
+  // =========================================================================
+  class AudioCh2 {
+    constructor() {
+      this.ctx = null; this.musicOn = true; this.voiceOn = true;
+      this.rainGain = null; this.rainFlt = null; this.droneOsc = null; this.droneGain = null;
+      this.step = 0; this.timer = null;
+      try { const vp = JSON.parse(localStorage.getItem('svt_voice_prefs_v2') || '{}'); if (typeof vp.voiceEnabled === 'boolean') this.voiceOn = vp.voiceEnabled; } catch (_) {}
+    }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      this.rainFlt = this.ctx.createBiquadFilter(); this.rainFlt.type = 'bandpass'; this.rainFlt.frequency.value = 1100; this.rainFlt.Q.value = 0.7;
+      this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = this.musicOn ? 0.05 * settings.musicVolume : 0;
+      src.connect(this.rainFlt); this.rainFlt.connect(this.rainGain); this.rainGain.connect(this.ctx.destination);
+      src.start();
+
+      this.droneOsc = this.ctx.createOscillator(); this.droneOsc.type = 'triangle'; this.droneOsc.frequency.value = 50;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 120;
+      this.droneGain = this.ctx.createGain(); this.droneGain.gain.value = this.musicOn ? 0.045 * settings.musicVolume : 0;
+      this.droneOsc.connect(flt); flt.connect(this.droneGain); this.droneGain.connect(this.ctx.destination);
+      this.droneOsc.start();
+
+      this.timer = setInterval(() => this.tick(), 1050);
+    }
+    setInside(inside) {
+      if (!this.ctx || !this.rainFlt || !this.rainGain) return;
+      const now = this.ctx.currentTime;
+      this.rainFlt.frequency.setTargetAtTime(inside ? 460 : 1180, now, 0.3);
+      if (this.musicOn) this.rainGain.gain.setTargetAtTime((inside ? 0.022 : 0.052) * settings.musicVolume, now, 0.3);
+    }
+    tick() {
+      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
+      this.step++;
+      const bass = [98, 0, 0, 0, 87.31, 0, 82.41, 0][this.step % 8];
+      const ns = [196, 0, 220, 261.63, 174.61, 0, 164.81, 0];
+      const f = ns[this.step % ns.length];
+      if (bass) this.note(bass, 2.8, 'sawtooth', 0.022);
+      if (f) this.note(f, 1.9, 'triangle', 0.040);
+    }
+    note(freq, dur, type = 'sine', vol = 0.05) {
+      if (!this.ctx || !this.musicOn) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
+    }
+    sfx(kind) {
+      this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const tone = (f1, f2, d, tp, v) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = tp; o.frequency.setValueAtTime(f1, now);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+        o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + d + 0.03);
+      };
+      if (kind === 'click') tone(520, 320, 0.05, 'sine', 0.055);
+      else if (kind === 'step_mud') tone(220 + Math.random() * 55, 75, 0.07, 'sawtooth', 0.028);
+      else if (kind === 'step_wood') tone(128 + Math.random() * 20, 62, 0.07, 'triangle', 0.055);
+      else if (kind === 'thunder') { tone(72, 26, 1.5, 'sawtooth', 0.14); tone(48, 22, 1.8, 'triangle', 0.14); }
+      else if (kind === 'unlock') { tone(523, 659, 0.14, 'triangle', 0.11); setTimeout(() => tone(784, 1046, 0.25, 'triangle', 0.12), 120); }
+      else if (kind === 'error') tone(165, 105, 0.25, 'sawtooth', 0.11);
+      else if (kind === 'door') { tone(210, 290, 0.24, 'sawtooth', 0.045); setTimeout(() => tone(280, 155, 0.28, 'sawtooth', 0.04), 190); }
+      else if (kind === 'heartbeat') { tone(62, 36, 0.14, 'sine', 0.18); setTimeout(() => tone(55, 32, 0.16, 'sine', 0.13), 210); }
+      else if (kind === 'gen_start') { tone(75, 140, 0.4, 'sawtooth', 0.08); setTimeout(() => tone(110, 95, 0.8, 'triangle', 0.09), 380); }
+      else if (kind === 'mystic') { tone(185, 88, 0.9, 'sawtooth', 0.08); tone(740, 690, 1.1, 'sine', 0.055); }
+      else if (kind === 'flash') tone(1350, 780, 0.035, 'square', 0.05);
+      else if (kind === 'tree_crash') {
+        tone(85, 22, 1.4, 'sawtooth', 0.19);
+        setTimeout(() => tone(160, 48, 0.55, 'triangle', 0.16), 180);
+        setTimeout(() => tone(62, 18, 0.9, 'sawtooth', 0.18), 420);
+        this.vibrate(180);
+      }
+      else if (kind === 'flare_shot') {
+        tone(220, 42, 0.65, 'sawtooth', 0.22);
+        tone(1450, 520, 0.95, 'sine', 0.09);
+        this.vibrate(150);
+      }
+    }
+    vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+    speak(text, char = 'andrey') {
+      if (!this.voiceOn || !text) return;
+      const clean = text.replace(/[«»*"']/g, '').trim();
+      let pitch = 0.78, rate = 0.94, role = 'male';
+      if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.86; }
+      try {
+        if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
+        if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean); u.lang = 'ru-RU'; u.pitch = pitch; u.rate = rate;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+  }
+  const audio = new AudioCh2();
+
+  // =========================================================================
+  // 3. UI & DIALOGUE HELPERS
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3300);
+  }
+  function flashScreen(col) {
+    const f = document.getElementById('fxFlash');
+    f.style.background = col; f.style.opacity = '1';
+    setTimeout(() => f.style.opacity = '0', 260);
+  }
+  const dlgHistory = [];
+  let dlgTimer = null;
+  function setDialogue(spk, text, voice = 'andrey', col = '', silent = false) {
+    clearTimeout(dlgTimer);
+    const t = document.getElementById('clockPill').textContent;
+    const last = dlgHistory[dlgHistory.length - 1];
+    if (!last || last.text !== text) { dlgHistory.push({ spk, text, time: t }); if (dlgHistory.length > 45) dlgHistory.shift(); }
+    const tag = document.getElementById('speakerTag');
+    tag.textContent = spk; tag.className = 'spk ' + col;
+    const row = tag.parentElement;
+    if (row) {
+      row.classList.remove('cyan-line', 'crimson-line', 'sub-anim');
+      if (col === 'cyan') row.classList.add('cyan-line');
+      else if (col === 'crimson') row.classList.add('crimson-line');
+      void row.offsetWidth;
+      row.classList.add('sub-anim');
+    }
+    document.getElementById('dlgText').textContent = text;
+    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 220);
+  }
+  const elModal = document.getElementById('modalBackdrop');
+  function openModal(title, fn) {
+    document.getElementById('modalTitle').textContent = title;
+    const b = document.getElementById('modalBody'); b.innerHTML = '';
+    fn(b); elModal.classList.add('open');
+  }
+  function closeModal() { if (typeof genRpmTimer !== 'undefined') clearInterval(genRpmTimer); elModal.classList.remove('open'); }
+  document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
+  elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
+
+  function advanceClock(mins) {
+    st.timeMin += mins;
+    const h = Math.floor(st.timeMin / 60) % 24, m = st.timeMin % 60;
+    document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function updateHUD() {
+    const invCnt = (st.fuelTaken ? 1 : 0) + (st.boathouseKey ? 1 : 0) + (st.flareGun ? 1 : 0) + (hasBasementMap ? 1 : 0);
+    document.getElementById('btnInv').textContent = `🎒 Предметы (${invCnt})`;
+    document.getElementById('btnRadar').textContent = withKatya ? '🤝 Катя (оберег)' : '📡 Радио 104.7';
+    const obj = document.getElementById('objPill');
+    if (!st.gateUnlocked) obj.innerHTML = '<strong>Цель:</strong> Разгадай шифр ворот лесничества (используй 🟣 УФ-свет у столба и таблички)';
+    else if (!st.shadowSurvived) obj.innerHTML = '<strong>Цель:</strong> Пройди мимо Хранителя Тени! Выключай фонарь и прячься (⬇️), когда Тень рядом';
+    else if (!st.genStarted) obj.innerHTML = '<strong>Цель:</strong> Найди канистру у поленницы и запусти дизель-генератор у сторожки Павла';
+    else if (!st.pavelTalked) obj.innerHTML = '<strong>Цель:</strong> Войди в сторожку и поговори со смотрителем Павлом о 1986 годе';
+    else if (!st.matrixSolved) obj.innerHTML = '<strong>Цель:</strong> Взломай матрицу маяка (3×3) на железной шкатулке Павла';
+    else if (!st.ambushSurvived) obj.innerHTML = '<strong>Цель:</strong> ТЕНЬ У ДВЕРИ! Выстрели из сигнальной ракетницы (🔥)!';
+    else obj.innerHTML = '<strong>Цель:</strong> Беги налево за сторожку — к синему маяку и арке Причала-4!';
+  }
+
+  // =========================================================================
+  // 4. THREE.JS WORLD: STORMY FOREST TRAIL + WATCHMAN PAVEL'S 3D CABIN
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.10;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x050a14);
+  const fog = new THREE.FogExp2(0x050a14, 0.056);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 65);
+  scene.add(camera);
+
+  function applyGraphics() {
+    const nd = window.devicePixelRatio || 1;
+    const dpr = settings.graphics === 'low' ? Math.min(nd, 0.7) : (settings.graphics === 'medium' ? Math.min(nd, 0.95) : Math.min(nd, 1.2));
+    renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / Math.max(1, window.innerHeight); camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', applyGraphics); applyGraphics();
+
+  function makeTex(size, drawFn, rx = 1, ry = 1) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const g = c.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+    drawFn(g, size);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+
+  const TEX = {
+    ground: makeTex(256, (g, s) => {
+      g.fillStyle = '#132418'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 2000; i++) { g.fillStyle = i % 2 === 0 ? '#1d3624' : '#0b1810'; g.fillRect(Math.random() * s, Math.random() * s, 3, 5); }
+    }, 14, 18),
+    mud: makeTex(256, (g, s) => {
+      g.fillStyle = '#2d2219'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 1800; i++) { g.fillStyle = i % 3 === 0 ? '#3d2f23' : '#1f1711'; g.fillRect(Math.random() * s, Math.random() * s, 3, 3); }
+    }, 2, 16),
+    wood: makeTex(256, (g, s) => {
+      g.fillStyle = '#4a311f'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 3) { g.fillStyle = `rgb(${68 + Math.sin(y*0.18)*10},${44 + Math.sin(y*0.18)*7},28)`; g.fillRect(0, y, s, 2); }
+    }),
+    logWall: makeTex(256, (g, s) => {
+      g.fillStyle = '#3b2618'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 32) {
+        const gr = g.createLinearGradient(0, y, 0, y + 32);
+        gr.addColorStop(0, '#523622'); gr.addColorStop(0.5, '#422a1a'); gr.addColorStop(1, '#1d120b');
+        g.fillStyle = gr; g.fillRect(0, y, s, 32);
+      }
+    }, 3, 2),
+    bark: makeTex(128, (g, s) => {
+      g.fillStyle = '#2b1d13'; g.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 3) { g.fillStyle = `rgba(${28 + Math.random()*28},18,12,0.85)`; g.fillRect(x, 0, 2, s); }
+    }),
+    pine: makeTex(256, (g, s) => {
+      g.fillStyle = '#0f2419'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 1400; i++) { g.strokeStyle = i % 2 === 0 ? '#1b3d2b' : '#091710'; g.beginPath(); const x = Math.random()*s, y = Math.random()*s; g.moveTo(x,y); g.lineTo(x+(Math.random()-0.5)*12,y+9); g.stroke(); }
+    }),
+    uvCode: makeTex(256, (g, s) => {
+      g.clearRect(0, 0, s, s);
+      g.shadowColor = '#a855f7'; g.shadowBlur = 16;
+      g.fillStyle = '#c8f4ff'; g.textAlign = 'center';
+      g.font = 'bold 24px monospace'; g.fillText('03:17', s/2, 84);
+      g.fillStyle = '#e0b3ff'; g.font = '900 32px monospace'; g.fillText('КАЖДУЮ +1', s/2, 146);
+      g.font = 'bold 18px sans-serif'; g.fillText('(9 → 0)', s/2, 194);
+    })
+  };
+
+  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+  function addBox(w, h, d, mat, x, y, z, parent = scene) {
+    const m = new THREE.Mesh(UNIT_BOX, mat); m.scale.set(w, h, d); m.position.set(x, y, z); parent.add(m); return m;
+  }
+
+  function makeBump(srcTex, strength = 1.3) {
+    const img = srcTex && srcTex.image; if (!img) return null;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const id = g.getImageData(0, 0, c.width, c.height); const px = id.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const v = Math.min(255, Math.max(0, (px[i]*0.3 + px[i+1]*0.59 + px[i+2]*0.11) * strength));
+      px[i] = px[i+1] = px[i+2] = v;
+    }
+    g.putImageData(id, 0, 0);
+    const bt = new THREE.CanvasTexture(c); bt.wrapS = srcTex.wrapS; bt.wrapT = srcTex.wrapT; bt.repeat.copy(srcTex.repeat);
+    return bt;
+  }
+  const BUMP = { mud: makeBump(TEX.mud, 1.4), wood: makeBump(TEX.wood, 1.3), log: makeBump(TEX.logWall, 1.5), bark: makeBump(TEX.bark, 1.4) };
+  const M = {
+    ground: new THREE.MeshStandardMaterial({ map: TEX.ground, roughness: 0.94 }),
+    mud: new THREE.MeshStandardMaterial({ map: TEX.mud, bumpMap: BUMP.mud, bumpScale: 0.035, roughness: 0.72, metalness: 0.12 }),
+    wood: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.025, roughness: 0.74 }),
+    woodDark: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.028, color: 0x70655e, roughness: 0.86 }),
+    logWall: new THREE.MeshStandardMaterial({ map: TEX.logWall, bumpMap: BUMP.log, bumpScale: 0.045, roughness: 0.84 }),
+    bark: new THREE.MeshStandardMaterial({ map: TEX.bark, bumpMap: BUMP.bark, bumpScale: 0.04, roughness: 0.92 }),
+    pine: new THREE.MeshStandardMaterial({ map: TEX.pine, roughness: 0.88 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.45, metalness: 0.72 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.3, metalness: 0.85 }),
+    rock: new THREE.MeshStandardMaterial({
+      map: makeTex(128, (g, s) => {
+        g.fillStyle = '#1b2229'; g.fillRect(0, 0, s, s);
+        for (let i = 0; i < 900; i++) {
+          g.fillStyle = i % 3 === 0 ? '#27313b' : (i % 5 === 0 ? '#182b1e' : '#11161c');
+          g.fillRect(Math.random()*s, Math.random()*s, 4, 4);
+        }
+      }),
+      roughness: 0.92, metalness: 0.05
+    }),
+    redFuel: new THREE.MeshStandardMaterial({ color: 0xb82936, roughness: 0.42, metalness: 0.25 })
+  };
+
+  // Lighting + Handheld Flashlight
+  const hemi = new THREE.HemisphereLight(0x3a6299, 0x101815, 0.42); scene.add(hemi);
+  const moonL = new THREE.DirectionalLight(0x74a4e8, 0.62); moonL.position.set(-10, 16, 10); scene.add(moonL);
+  const flashLight = new THREE.SpotLight(0xfff0d4, 2.7, 17.5, Math.PI / 5.2, 0.55, 1.35);
+  flashLight.position.set(0.18, -0.15, -0.15); flashLight.target.position.set(0, -0.05, -5.0);
+  camera.add(flashLight); camera.add(flashLight.target);
+
+  // 3D Tactical Flashlight Mesh (Multi-part body, grip rings, flared head & brass bezel)
+  const flashRig = new THREE.Group();
+  flashRig.position.set(0.24, -0.23, -0.44); flashRig.rotation.set(0.05, 0.14, -0.06);
+  const fBodyMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.42, metalness: 0.72 });
+  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.019, 0.22, 14), fBodyMat); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  const fHead = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.022, 0.065, 16), fBodyMat); fHead.rotation.x = Math.PI/2; fHead.position.z = -0.135; flashRig.add(fHead);
+  const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.brass); fBezel.rotation.x = Math.PI/2; fBezel.position.z = -0.17; flashRig.add(fBezel);
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
+  const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
+  camera.add(flashRig);
+
+  // 3D Held Item 1: Red Diesel Fuel Can in Left Hand
+  const heldFuelRig = new THREE.Group();
+  heldFuelRig.position.set(-0.28, -0.27, -0.45); heldFuelRig.rotation.set(0.18, 0.42, -0.12);
+  addBox(0.14, 0.19, 0.09, M.redFuel, 0, 0, 0, heldFuelRig);
+  addBox(0.08, 0.026, 0.026, M.iron, 0, 0.11, 0, heldFuelRig);
+  const fNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.045, 10), M.brass); fNozzle.position.set(0.042, 0.105, -0.01); fNozzle.rotation.z = -0.35; heldFuelRig.add(fNozzle);
+  heldFuelRig.visible = false;
+  camera.add(heldFuelRig);
+
+  // 3D Held Item 2: Detailed Signal Flare Pistol (Matte crimson receiver + steel barrel + grip + trigger guard!)
+  const heldFlareRig = new THREE.Group();
+  heldFlareRig.position.set(-0.25, -0.24, -0.44); heldFlareRig.rotation.set(0.06, -0.14, 0.05);
+  const fgRed = new THREE.MeshStandardMaterial({ color: 0x9e232b, roughness: 0.48, metalness: 0.28 });
+  const fgSteel = new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.36, metalness: 0.78 });
+  const fgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.16, 12), fgRed);
+  fgBarrel.rotation.x = Math.PI/2; fgBarrel.position.set(0, 0.024, -0.065); heldFlareRig.add(fgBarrel);
+  const fgMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.016, 12), fgSteel);
+  fgMuzzle.rotation.x = Math.PI/2; fgMuzzle.position.set(0, 0.024, -0.142); heldFlareRig.add(fgMuzzle);
+  addBox(0.008, 0.014, 0.014, fgSteel, 0, 0.044, -0.132, heldFlareRig); // Front sight
+  addBox(0.032, 0.046, 0.072, fgSteel, 0, 0.012, 0.02, heldFlareRig); // Receiver breech
+  const fgGrip = addBox(0.028, 0.095, 0.038, new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85 }), 0, -0.045, 0.036, heldFlareRig);
+  fgGrip.rotation.x = 0.24;
+  addBox(0.012, 0.026, 0.036, fgSteel, 0, -0.022, -0.005, heldFlareRig); // Trigger guard
+  heldFlareRig.visible = false;
+  camera.add(heldFlareRig);
+
+  // Ground & Mud Trail (Z: +18 down to -40)
+  addBox(36, 0.12, 64, M.ground, 0, -0.06, -12);
+  addBox(3.1, 0.04, 52, M.mud, 0, 0.015, -10);
+
+  // Dense Stormy Forest Pines
+  const tTrunk = new THREE.CylinderGeometry(0.12, 0.20, 1, 7);
+  const tCone = new THREE.ConeGeometry(0.55, 1, 8);
+  const pines = [];
+  for (let pz = 16; pz >= -36; pz -= 2.8) {
+    [-1, 1].forEach((side, si) => {
+      if (pz < -18.5 && pz > -34 && Math.abs(side * 3.5) < 7.6) return; // Clear cabin yard & exit arch!
+      const grp = new THREE.Group();
+      const x = side * (2.8 + ((Math.abs(pz * 7) + si) % 4) * 0.45);
+      grp.position.set(x, 0, pz);
+      const h = 4.6 + ((Math.abs(pz * 13) + si) % 5) * 0.55;
+      const tr = new THREE.Mesh(tTrunk, M.bark); tr.scale.set(1, h * 0.45, 1); tr.position.y = h * 0.22; grp.add(tr);
+      const c1 = new THREE.Mesh(tCone, M.pine); c1.scale.set(2.3, h * 0.42, 2.3); c1.position.y = h * 0.48; grp.add(c1);
+      const c2 = new THREE.Mesh(tCone, M.pine); c2.scale.set(1.6, h * 0.36, 1.6); c2.position.y = h * 0.78; grp.add(c2);
+      scene.add(grp);
+      pines.push({ grp, phase: x + pz * 0.3 });
+    });
+  }
+
+  // --- SECTION 1: FORESTRY GATE (z = 4.0) + MILEPOST WITH UV RIDDLE ---
+  const gateGroup = new THREE.Group();
+  gateGroup.position.set(0, 0, 4.0);
+  addBox(0.24, 2.6, 0.24, M.woodDark, -1.7, 1.3, 0, gateGroup);
+  addBox(0.24, 2.6, 0.24, M.woodDark,  1.7, 1.3, 0, gateGroup);
+  addBox(3.7, 0.22, 0.22, M.woodDark, 0, 2.55, 0, gateGroup);
+  const gateDoorPivot = new THREE.Group();
+  gateDoorPivot.position.set(-1.55, 0, 0);
+  for (let gx = 0.2; gx <= 3.0; gx += 0.35) addBox(0.06, 2.1, 0.06, M.iron, gx, 1.1, 0, gateDoorPivot);
+  addBox(3.1, 0.08, 0.08, M.iron, 1.55, 1.85, 0, gateDoorPivot);
+  addBox(3.1, 0.08, 0.08, M.iron, 1.55, 0.45, 0, gateDoorPivot);
+  const gatePadlock = addBox(0.14, 0.18, 0.08, M.brass, 2.95, 1.15, 0.08, gateDoorPivot);
+  gateGroup.add(gateDoorPivot);
+  scene.add(gateGroup);
+
+  // Milepost at x = -1.65, z = 7.2 with hidden UV clue ("03:17 -> КАЖДУЮ +1")
+  addBox(0.16, 1.65, 0.16, M.wood, -1.65, 0.82, 7.2);
+  addBox(0.75, 0.42, 0.06, M.woodDark, -1.65, 1.42, 7.28);
+  const uvHintMat = new THREE.MeshBasicMaterial({ map: TEX.uvCode, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const uvHintMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.40), uvHintMat);
+  uvHintMesh.position.set(-1.65, 1.42, 7.32); scene.add(uvHintMesh);
+
+  // --- SECTION 2: STEALTH ZONE (z = 2 .. -14) WITH COVER BOULDERS & WATCHER SHADOW ---
+  const coverSpots = [
+    { x: -1.35, z: -2.5 },
+    { x:  1.35, z: -7.5 },
+    { x: -1.30, z: -12.0 }
+  ];
+  coverSpots.forEach((cs, ci) => {
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.84, 0), M.rock);
+    rk.position.set(cs.x, 0.52, cs.z); rk.scale.set(1.22, 0.88, 1.08); rk.rotation.set(0.3*ci, 1.1*ci, 0.2); scene.add(rk);
+  });
+
+  // The Watcher (Хранитель Тени) — Tall eerie shadowy stalker with pale glowing eyes!
+  const watcher = new THREE.Group();
+  const wMat = new THREE.MeshBasicMaterial({ color: 0x04070d, transparent: true, opacity: 0.92 });
+  const wBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.75, 10), wMat); wBody.position.y = 0.95; watcher.add(wBody);
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), wMat); wHead.position.y = 2.02; watcher.add(wHead);
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
+  const wEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.025, 6, 6), eyeM); wEyeL.position.set(-0.06, 2.04, 0.16); watcher.add(wEyeL);
+  const wEyeR = wEyeL.clone(); wEyeR.position.x = 0.06; watcher.add(wEyeR);
+  const watcherLight = new THREE.PointLight(0x4cc9f0, 1.4, 6.0, 1.6); watcherLight.position.y = 1.8; watcher.add(watcherLight);
+  watcher.position.set(0, 0, -6.5);
+  scene.add(watcher);
+
+  function makeRealisticFaceTexCh2(hairHex, eyeHex, isFemale, hasBeard) {
+    return makeTex(512, (g, s) => {
+      const bgSkin = g.createLinearGradient(0, 0, 0, s);
+      bgSkin.addColorStop(0, isFemale ? '#dcb7a0' : '#d2a88e');
+      bgSkin.addColorStop(0.5, isFemale ? '#d4aa90' : '#c6997d');
+      bgSkin.addColorStop(1, isFemale ? '#a87d66' : '#9c7159');
+      g.fillStyle = bgSkin; g.fillRect(0, 0, s, s);
+
+      g.fillStyle = hairHex;
+      g.fillRect(0, 0, s, 148);
+      g.fillRect(0, 142, 136, s - 142);
+      g.fillRect(376, 142, s - 376, s - 142);
+
+      const cx = 256, cy = 266;
+      const tzone = g.createRadialGradient(cx, cy - 26, 12, cx, cy, 118);
+      tzone.addColorStop(0, isFemale ? 'rgba(246, 218, 198, 0.58)' : 'rgba(235, 202, 180, 0.48)');
+      tzone.addColorStop(0.65, 'rgba(215, 175, 150, 0.12)');
+      tzone.addColorStop(1, 'rgba(95, 62, 48, 0.16)');
+      g.fillStyle = tzone; g.fillRect(cx - 125, cy - 135, 250, 270);
+
+      [-40, 40].forEach(bx => {
+        const ch = g.createRadialGradient(cx + bx, cy + 20, 4, cx + bx, cy + 20, 32);
+        ch.addColorStop(0, isFemale ? 'rgba(195, 102, 102, 0.22)' : 'rgba(165, 92, 82, 0.12)');
+        ch.addColorStop(1, 'rgba(195, 102, 102, 0)');
+        g.fillStyle = ch; g.beginPath(); g.arc(cx + bx, cy + 20, 32, 0, Math.PI * 2); g.fill();
+      });
+
+      const drawEye = (ex, ey) => {
+        const sock = g.createRadialGradient(ex, ey - 2, 6, ex, ey, 28);
+        sock.addColorStop(0, 'rgba(82, 52, 42, 0.28)'); sock.addColorStop(1, 'rgba(82, 52, 42, 0)');
+        g.fillStyle = sock; g.beginPath(); g.arc(ex, ey, 28, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = 'rgba(72, 44, 34, 0.48)'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(ex - 18, ey - 11); g.quadraticCurveTo(ex, ey - 19, ex + 18, ey - 10); g.stroke();
+        g.save();
+        g.beginPath();
+        const eh = isFemale ? 13.5 : 11.2;
+        g.moveTo(ex - 20, ey + 1);
+        g.quadraticCurveTo(ex, ey - eh, ex + 20, ey + 1);
+        g.quadraticCurveTo(ex, ey + (isFemale ? 10.5 : 8.5), ex - 20, ey + 1);
+        g.closePath();
+        g.fillStyle = '#eceff2'; g.fill(); g.clip();
+        const irR = isFemale ? 10.8 : 9.6;
+        const ir = g.createRadialGradient(ex, ey, 1.8, ex, ey, irR);
+        ir.addColorStop(0, '#0d1118'); ir.addColorStop(0.42, eyeHex); ir.addColorStop(0.85, '#1d3238'); ir.addColorStop(1, '#0b0e14');
+        g.fillStyle = ir; g.beginPath(); g.arc(ex, ey, irR, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#05070a'; g.beginPath(); g.arc(ex, ey, 4.4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(ex - 3.2, ey - 3.2, 2.4, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.55)'; g.beginPath(); g.arc(ex + 3.0, ey + 2.6, 1.2, 0, Math.PI * 2); g.fill();
+        g.restore();
+        g.strokeStyle = '#181418'; g.lineWidth = isFemale ? 3.2 : 2.4; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex - 20, ey + 1); g.quadraticCurveTo(ex, ey - eh, ex + 20, ey + 1); g.stroke();
+      };
+      drawEye(cx - 32, cy - 10);
+      drawEye(cx + 32, cy - 10);
+
+      g.strokeStyle = hasBeard ? '#8b929e' : hairHex; g.lineWidth = isFemale ? 4.2 : 5.4; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 52, cy - 30); g.quadraticCurveTo(cx - 32, cy - 39, cx - 12, cy - 33); g.stroke();
+      g.beginPath(); g.moveTo(cx + 52, cy - 30); g.quadraticCurveTo(cx + 32, cy - 39, cx + 12, cy - 33); g.stroke();
+
+      g.fillStyle = 'rgba(255, 234, 218, 0.24)';
+      g.beginPath(); g.ellipse(cx, cy + 8, 3.8, 18, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(98, 62, 48, 0.36)';
+      g.beginPath(); g.ellipse(cx, cy + 29, 11, 4.8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(66, 38, 30, 0.48)';
+      g.beginPath(); g.arc(cx - 5.5, cy + 28, 2.3, 0, Math.PI * 2); g.arc(cx + 5.5, cy + 28, 2.3, 0, Math.PI * 2); g.fill();
+
+      if (hasBeard) {
+        // Soft natural salt-and-pepper beard & mustache seamlessly shaded on jaw
+        const bGrad = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 66, 76);
+        bGrad.addColorStop(0, 'rgba(130, 136, 146, 0.94)');
+        bGrad.addColorStop(0.65, 'rgba(105, 110, 120, 0.85)');
+        bGrad.addColorStop(1, 'rgba(105, 110, 120, 0.0)');
+        g.fillStyle = bGrad;
+        g.beginPath(); g.ellipse(cx, cy + 72, 68, 56, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(150, 156, 166, 0.92)';
+        g.beginPath();
+        g.moveTo(cx - 32, cy + 49); g.quadraticCurveTo(cx, cy + 36, cx + 32, cy + 49);
+        g.quadraticCurveTo(cx, cy + 54, cx - 32, cy + 49); g.fill();
+        g.strokeStyle = 'rgba(72, 44, 42, 0.72)'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(cx - 16, cy + 56); g.quadraticCurveTo(cx, cy + 58, cx + 16, cy + 56); g.stroke();
+      } else {
+        g.fillStyle = isFemale ? '#a85f62' : '#9c665f';
+        g.beginPath();
+        g.moveTo(cx - 19, cy + 54); g.quadraticCurveTo(cx - 6, cy + 47, cx, cy + 50);
+        g.quadraticCurveTo(cx + 6, cy + 47, cx + 19, cy + 54); g.quadraticCurveTo(cx, cy + 56, cx - 19, cy + 54); g.fill();
+        g.fillStyle = isFemale ? '#be7577' : '#ab746c';
+        g.beginPath(); g.moveTo(cx - 17, cy + 54); g.quadraticCurveTo(cx, cy + 66, cx + 17, cy + 54); g.closePath(); g.fill();
+        g.strokeStyle = 'rgba(72, 34, 36, 0.55)'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(cx - 18, cy + 54.5); g.quadraticCurveTo(cx, cy + 56, cx + 18, cy + 54.5); g.stroke();
+        g.fillStyle = 'rgba(90, 56, 44, 0.22)'; g.beginPath(); g.ellipse(cx, cy + 72, 12, 3.2, 0, 0, Math.PI * 2); g.fill();
+      }
+
+      // Natural center-parted hairline (exact Chapter I style!)
+      g.fillStyle = hairHex;
+      g.beginPath();
+      g.moveTo(126, 136); g.lineTo(386, 136);
+      g.quadraticCurveTo(366, 186, 308, 166);
+      g.quadraticCurveTo(256, 146, 204, 166);
+      g.quadraticCurveTo(146, 186, 126, 136);
+      g.closePath(); g.fill();
+    });
+  }
+
+  function buildNpc3D(opts) {
+    const g = new THREE.Group();
+    const isF = !!opts.female;
+    const coatHex = '#' + (opts.coat || 0x3b3228).toString(16).padStart(6, '0');
+    const coatTex = makeTex(256, (ctx, s) => {
+      ctx.fillStyle = coatHex; ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.068)';
+        ctx.fillRect(Math.random()*s, Math.random()*s, 3, 9);
+      }
+      const cx = s * 0.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.32)'; ctx.fillRect(cx - 7, 0, 14, s);
+      for (let by = 34; by < s - 28; by += 42) {
+        ctx.fillStyle = '#14171f'; ctx.beginPath(); ctx.arc(cx, by, 4.2, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#cfa85c'; ctx.beginPath(); ctx.arc(cx, by, 2.0, 0, Math.PI*2); ctx.fill();
+      }
+      if (!isF) {
+        ctx.fillStyle = '#1e1915'; ctx.fillRect(0, s * 0.68, s, 18);
+        ctx.fillStyle = '#d4aa52'; ctx.fillRect(cx - 12, s * 0.67, 24, 20);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.24)';
+      ctx.fillRect(cx - 56, s * 0.52, 34, 24); ctx.fillRect(cx + 22, s * 0.52, 34, 24);
+    });
+    const skinM = new THREE.MeshStandardMaterial({ color: opts.skin || (isF ? 0xd9ae96 : 0xd2a489), roughness: 0.64 });
+    const coatM = new THREE.MeshStandardMaterial({ map: coatTex, roughness: isF ? 0.64 : 0.84 });
+    const pantsM = new THREE.MeshStandardMaterial({ color: opts.pants || 0x263f5e, roughness: 0.84 });
+    const bootM = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: 0.40, metalness: 0.14 });
+    const hairM = new THREE.MeshStandardMaterial({ color: opts.hair, roughness: 0.52, metalness: 0.06 });
+
+    g.userData.legs = [];
+    [-1, 1].forEach(s => {
+      const piv = new THREE.Group(); piv.position.set(s * 0.095, 0.74, 0);
+      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.36, 12), pantsM); th.position.set(0, -0.18, 0); piv.add(th);
+      const kn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), pantsM); kn.position.set(0, -0.36, 0.008); piv.add(kn);
+      const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.30, 12), pantsM); cf.position.set(0, -0.50, 0); piv.add(cf);
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.050, 0.14, 12), bootM); bt.position.set(0, -0.66, 0.0); piv.add(bt);
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), bootM); toe.scale.set(0.95, 0.65, 1.55); toe.position.set(0, -0.70, 0.065); piv.add(toe);
+      g.add(piv); g.userData.legs.push(piv);
+    });
+
+    const chest = new THREE.Group(); g.add(chest); g.userData.chest = chest;
+    const pts = isF
+      ? [new THREE.Vector2(0.22,0.68), new THREE.Vector2(0.175,0.92), new THREE.Vector2(0.185,1.18), new THREE.Vector2(0.135,1.31), new THREE.Vector2(0.068,1.34)]
+      : [new THREE.Vector2(0.205,0.68), new THREE.Vector2(0.20,0.92), new THREE.Vector2(0.222,1.18), new THREE.Vector2(0.155,1.32), new THREE.Vector2(0.076,1.35)];
+    const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 20), coatM);
+    torso.scale.set(1.06, 1.0, 0.72); torso.rotation.y = Math.PI; chest.add(torso);
+
+    if (opts.scarf) {
+      const scf = new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.088, 0.065, 16), new THREE.MeshStandardMaterial({ color: opts.scarf, roughness: 0.92 }));
+      scf.position.set(0, 1.335, 0.006); chest.add(scf);
+    }
+
+    [-1, 1].forEach(s => {
+      const ap = new THREE.Group(); ap.position.set(s * (isF ? 0.188 : 0.218), 1.25, 0.0);
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(isF ? 0.048 : 0.055, 10, 8), coatM); sh.scale.set(0.85, 0.92, 0.88); ap.add(sh);
+      const ua = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.048 : 0.055, isF ? 0.042 : 0.047, 0.27, 10), coatM);
+      ua.position.set(s * 0.014, -0.135, 0.01); ua.rotation.z = s * 0.08; ap.add(ua);
+      const fa = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.040 : 0.045, isF ? 0.034 : 0.038, 0.25, 10), coatM);
+      fa.position.set(s * 0.024, -0.37, 0.055); fa.rotation.x = -0.26; ap.add(fa);
+      const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.034, 0.072, 0.050), skinM);
+      hnd.position.set(s * 0.024, -0.51, 0.095); ap.add(hnd);
+      chest.add(ap);
+    });
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.049, 0.11, 12), skinM); neck.position.set(0, 1.375, 0.005); chest.add(neck);
+    const headGrp = new THREE.Group(); headGrp.position.set(0, 1.505, 0.012); chest.add(headGrp); g.userData.head = headGrp;
+
+    // Exact Chapter I 512x512 realistic face texture & proportions!
+    const fTex = makeRealisticFaceTexCh2(opts.hairHex || '#141720', isF ? '#3e625c' : '#3c5a73', isF, !!opts.beard);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 20), new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.62, metalness: 0.01 }));
+    head.scale.set(0.90, 1.12, 0.96); head.rotation.y = -Math.PI * 0.5; headGrp.add(head);
+
+    [-1, 1].forEach(s => {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), skinM);
+      ear.scale.set(0.45, 1.1, 0.72); ear.position.set(s * 0.10, -0.005, -0.005); headGrp.add(ear);
+    });
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.032, 6), skinM);
+    nose.rotation.x = Math.PI * 0.45; nose.position.set(0, -0.008, 0.106); headGrp.add(nose);
+
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 14), hairM);
+    crown.scale.set(0.96, 0.96, 0.98); crown.position.set(0, 0.032, -0.022); headGrp.add(crown);
+
+    if (isF) {
+      const bob = new THREE.Mesh(new THREE.SphereGeometry(0.116, 16, 14), hairM);
+      bob.scale.set(0.98, 1.48, 0.80); bob.position.set(0, -0.048, -0.045); headGrp.add(bob);
+      [-1, 1].forEach(s => {
+        const lock = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.022, 0.24, 12), hairM);
+        lock.scale.set(0.72, 1.0, 1.12); lock.position.set(s * 0.094, -0.048, 0.006); lock.rotation.z = s * 0.06;
+        headGrp.add(lock);
+      });
+    }
+    if (opts.cap) {
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x1f2836, roughness: 0.62 });
+      const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.116, 0.114, 0.072, 14), capMat); cp.position.set(0, 0.106, -0.005); headGrp.add(cp);
+      const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.124, 0.130, 0.014, 14, 1, false, -0.9, 1.8), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.35 }));
+      visor.position.set(0, 0.072, 0.052); visor.rotation.x = 0.14; headGrp.add(visor);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.030, 0.020, 0.010), M.brass); badge.position.set(0, 0.105, 0.113); headGrp.add(badge);
+    }
+    return g;
+  }
+
+  // Companion Katya (detailed 3D model!)
+  const katyaNpc = buildNpc3D({ coat: 0x202736, scarf: 0x7d2c36, hair: 0x151822, hairHex: '#151822', female: true });
+  const kLan = new THREE.PointLight(0xffbe66, 0.9, 5.0, 1.6); kLan.position.set(0.2, 1.1, 0.2); katyaNpc.add(kLan);
+  katyaNpc.position.set(0.95, 0, 13.5);
+  katyaNpc.visible = withKatya;
+  scene.add(katyaNpc);
+
+  // Dynamic Event: Dry Pine Tree at z = -15.5 that crashes down on lightning strike!
+  const fallTreePivot = new THREE.Group();
+  fallTreePivot.position.set(-3.15, 0, -14.8);
+  const fTr = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.18, 4.8, 8), M.bark);
+  fTr.position.y = 2.4; fallTreePivot.add(fTr);
+  const fC1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.2, 8), M.pine);
+  fC1.position.y = 3.6; fallTreePivot.add(fC1);
+  scene.add(fallTreePivot);
+  let fallTreeAng = 0;
+
+  // --- SECTION 3: WATCHMAN PAVEL'S 3D CABIN (Z: -21 .. -30) ---
+  const cab = new THREE.Group();
+  cab.position.set(0, 0, -26.0);
+  scene.add(cab);
+
+  // Floor, Ceiling, Timber Walls & Pitched Roof (Local X: -3.6..3.6, Z: -3.5..3.5)
+  addBox(7.4, 0.16, 7.2, M.woodDark, 0, 0.08, 0, cab);
+  addBox(7.6, 0.16, 7.4, M.woodDark, 0, 3.05, 0, cab);
+  const cRoofL = addBox(4.8, 0.18, 7.8, M.iron, -2.0, 3.85, 0, cab); cRoofL.rotation.z = 0.36;
+  const cRoofR = addBox(4.8, 0.18, 7.8, M.iron,  2.0, 3.85, 0, cab); cRoofR.rotation.z = -0.36;
+  addBox(7.4, 3.0, 0.18, M.logWall, 0, 1.55, -3.55, cab); // Back wall
+  addBox(0.18, 3.0, 7.2, M.logWall, -3.65, 1.55, 0, cab); // Left wall
+  addBox(0.18, 3.0, 7.2, M.logWall,  3.65, 1.55, 0, cab); // Right wall
+  // Front wall with doorway (X: -0.65..0.65) & glowing window
+  addBox(3.0, 3.0, 0.18, M.logWall, -2.18, 1.55, 3.55, cab);
+  addBox(3.0, 3.0, 0.18, M.logWall,  2.18, 1.55, 3.55, cab);
+  addBox(1.4, 0.78, 0.18, M.logWall, 0, 2.68, 3.55, cab);
+  // Framed Glowing Cabin Window with Wooden Mullions & Shutters + Porch Step
+  addBox(1.28, 1.08, 0.08, M.woodDark, -2.15, 1.65, 3.63, cab);
+  addBox(1.12, 0.92, 0.04, new THREE.MeshBasicMaterial({ color: 0xffbe62 }), -2.15, 1.65, 3.67, cab);
+  addBox(0.06, 0.96, 0.06, M.woodDark, -2.15, 1.65, 3.69, cab);
+  addBox(1.16, 0.06, 0.06, M.woodDark, -2.15, 1.65, 3.69, cab);
+  addBox(0.34, 1.04, 0.05, M.wood, -2.96, 1.65, 3.66, cab);
+  addBox(0.34, 1.04, 0.05, M.wood, -1.34, 1.65, 3.66, cab);
+  addBox(2.2, 0.14, 0.72, M.woodDark, 0, 0.07, 3.98, cab);
+  // Hinged Cabin Door
+  const cabDoorPivot = new THREE.Group();
+  cabDoorPivot.position.set(-0.62, 0.16, 3.55);
+  addBox(1.24, 2.15, 0.08, M.wood, 0.62, 1.07, 0, cabDoorPivot);
+  addBox(0.06, 0.06, 0.16, M.brass, 1.08, 0.96, 0, cabDoorPivot);
+  cab.add(cabDoorPivot);
+
+  // Outdoor Porch Lantern (turns bright when Generator starts!)
+  const cabPorchLight = new THREE.PointLight(0xffaa44, 0.4, 12.0, 1.4);
+  cabPorchLight.position.set(1.2, 2.3, 4.1); cab.add(cabPorchLight);
+  const cabInLight = new THREE.PointLight(0xff9b3c, 1.8, 9.0, 1.5);
+  cabInLight.position.set(0, 2.35, 0); cab.add(cabInLight);
+
+  // Outdoor Diesel Generator (right side of cabin) & Red Fuel Can by Woodpile (left side)
+  const genGrp = new THREE.Group(); genGrp.position.set(2.55, 0, 4.55);
+  addBox(0.88, 0.68, 0.56, new THREE.MeshStandardMaterial({ color: 0x3b4d3e, roughness: 0.55, metalness: 0.45 }), 0, 0.34, 0, genGrp);
+  const genLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.08, 0.08, 0.04, genLedMat, 0, 0.56, 0.29, genGrp);
+  cab.add(genGrp);
+
+  // Woodpile + Fuel Can on left side of cabin
+  addBox(1.2, 0.55, 0.55, M.bark, -2.85, 0.28, 4.55, cab);
+  const fuelCanMesh = addBox(0.28, 0.38, 0.18, M.redFuel, -2.25, 0.22, 4.75, cab);
+
+  // Cabin Interior: Richly Furnished Cozy Watchman's Home (No empty spaces!)
+  // Ceiling Timber Rafters & Hanging Industrial Lamp
+  [-2.0, 0.0, 2.0].forEach(rz => addBox(7.2, 0.16, 0.18, M.woodDark, 0, 2.92, rz, cab));
+  const cLampCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.55, 8), M.iron);
+  cLampCord.position.set(0, 2.72, 0.25); cab.add(cLampCord);
+  const cLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.16, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x2c3542, roughness: 0.45, metalness: 0.6, side: THREE.DoubleSide }));
+  cLampShade.position.set(0, 2.42, 0.25); cab.add(cLampShade);
+  const cLampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe2a0 }));
+  cLampBulb.position.set(0, 2.36, 0.25); cab.add(cLampBulb);
+
+  // Cast-iron Wood Stove + Chimney + Warm Firelight + Firewood Basket & Chopping Block
+  addBox(0.75, 1.15, 0.75, M.iron, -2.75, 0.68, -2.45, cab);
+  const chPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.85, 10), M.iron);
+  chPipe.position.set(-2.75, 2.15, -2.45); cab.add(chPipe);
+  addBox(0.32, 0.28, 0.04, new THREE.MeshBasicMaterial({ color: 0xff6b24 }), -2.75, 0.52, -2.06, cab);
+  const stoveGlow = new THREE.PointLight(0xff6b24, 1.35, 5.2, 1.6);
+  stoveGlow.position.set(-2.45, 0.55, -1.85); cab.add(stoveGlow);
+  addBox(0.68, 0.34, 0.46, M.bark, -2.75, 0.31, -1.42, cab); // Stacked firewood
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.25, 0.44, 10), M.bark);
+  stump.position.set(-1.95, 0.36, -1.35); cab.add(stump);
+
+  // Patterned Woven Cabin Carpet (Replaces flat pink rectangle!)
+  const cabRugTex = makeTex(512, (g, s) => {
+    g.fillStyle = '#472128'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#c49048'; g.lineWidth = 18; g.strokeRect(20, 20, s - 40, s - 40);
+    g.strokeStyle = '#2c423a'; g.lineWidth = 10; g.strokeRect(46, 46, s - 92, s - 92);
+    g.strokeStyle = '#a86932'; g.lineWidth = 4; g.strokeRect(66, 66, s - 132, s - 132);
+    // Ornamental center medallion
+    g.fillStyle = '#2d473e';
+    g.beginPath(); g.moveTo(s/2, 92); g.lineTo(s - 92, s/2); g.lineTo(s/2, s - 92); g.lineTo(92, s/2); g.closePath(); g.fill();
+    g.strokeStyle = '#d9a84e'; g.lineWidth = 6; g.stroke();
+    g.fillStyle = '#5e2b33';
+    g.beginPath(); g.arc(s/2, s/2, 54, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#e6c278'; g.lineWidth = 4; g.stroke();
+  });
+  addBox(3.4, 0.018, 2.7, new THREE.MeshStandardMaterial({ map: cabRugTex, roughness: 0.94 }), 0.15, 0.17, 0.35, cab);
+
+  // Central Cozy Wooden Tea Table with Checkered Cloth, Kettle, Mugs, Lantern & Two Stools!
+  const midTab = new THREE.Group(); midTab.position.set(0.35, 0.16, 0.72);
+  const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.06, 20), M.wood); tTop.position.y = 0.72; midTab.add(tTop);
+  const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.12, 0.70, 12), M.woodDark); tLeg.position.y = 0.36; midTab.add(tLeg);
+  addBox(0.56, 0.06, 0.12, M.woodDark, 0, 0.04, 0, midTab);
+  addBox(0.12, 0.06, 0.56, M.woodDark, 0, 0.04, 0, midTab);
+  // Folded Lake Map, Tin Teapot, Two Mugs & Table Candle
+  addBox(0.38, 0.012, 0.28, new THREE.MeshStandardMaterial({ color: 0xe3d6bd, roughness: 0.9 }), -0.10, 0.76, 0.08, midTab);
+  const mKet = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color: 0x3b5c6e, roughness: 0.32, metalness: 0.45 }));
+  mKet.scale.set(1.0, 0.84, 1.0); mKet.position.set(0.22, 0.84, -0.10); midTab.add(mKet);
+  const mMug1 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 10), new THREE.MeshStandardMaterial({ color: 0xd4dde6, roughness: 0.3 }));
+  mMug1.position.set(-0.26, 0.80, -0.18); midTab.add(mMug1);
+  const mMug2 = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.095, 10), new THREE.MeshStandardMaterial({ color: 0x8f343c, roughness: 0.3 }));
+  mMug2.position.set(0.18, 0.80, 0.24); midTab.add(mMug2);
+  const cWax = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.12, 10), new THREE.MeshStandardMaterial({ color: 0xf2ead5, roughness: 0.8 }));
+  cWax.position.set(0.02, 0.81, -0.22); midTab.add(cWax);
+  const cFlm = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+  cFlm.position.set(0.02, 0.89, -0.22); midTab.add(cFlm);
+  // Two tucked wooden stools beside the center table
+  [[-0.74, 0.08], [0.74, -0.06]].forEach(([sx, sz]) => {
+    const sTop = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.20, 0.045, 14), M.wood); sTop.position.set(sx, 0.46, sz); midTab.add(sTop);
+    addBox(0.05, 0.45, 0.05, M.woodDark, sx - 0.11, 0.22, sz - 0.11, midTab);
+    addBox(0.05, 0.45, 0.05, M.woodDark, sx + 0.11, 0.22, sz + 0.11, midTab);
+    addBox(0.05, 0.45, 0.05, M.woodDark, sx - 0.11, 0.22, sz + 0.11, midTab);
+    addBox(0.05, 0.45, 0.05, M.woodDark, sx + 0.11, 0.22, sz - 0.11, midTab);
+  });
+  cab.add(midTab);
+
+  // Cozy Wooden Cot on Left Wall with Plaid Blanket, Pillow & Bedside Crate!
+  addBox(1.18, 0.42, 2.08, M.woodDark, -2.92, 0.37, 0.85, cab);
+  addBox(1.08, 0.14, 1.94, new THREE.MeshStandardMaterial({ color: 0x354a3d, roughness: 0.9 }), -2.92, 0.62, 0.85, cab);
+  addBox(0.96, 0.10, 1.12, new THREE.MeshStandardMaterial({ color: 0x6e2f36, roughness: 0.94 }), -2.92, 0.70, 1.22, cab); // Folded blanket
+  addBox(0.76, 0.14, 0.44, new THREE.MeshStandardMaterial({ color: 0xd9d2c2, roughness: 0.88 }), -2.92, 0.74, 0.18, cab); // Pillow
+  addBox(0.56, 0.48, 0.56, M.wood, -2.95, 0.40, 2.38, cab); // Bedside crate
+  addBox(0.26, 0.18, 0.18, M.iron, -2.95, 0.72, 2.38, cab); // Old transistor radio on crate
+
+  // Tall Watchman's Supply Cabinet / Bookcase along Right Wall (fills empty right side!)
+  const cabShelf = new THREE.Group(); cabShelf.position.set(3.26, 0.16, -0.35);
+  addBox(0.56, 2.02, 0.06, M.woodDark, 0, 1.01, -0.96, cabShelf);
+  addBox(0.56, 2.02, 0.06, M.woodDark, 0, 1.01,  0.96, cabShelf);
+  addBox(0.06, 2.02, 1.98, M.woodDark, 0.25, 1.01, 0, cabShelf);
+  [0.08, 0.58, 1.08, 1.56, 2.00].forEach(sy => addBox(0.54, 0.045, 1.94, M.wood, 0, sy, 0, cabShelf));
+  // Books, canned goods, glass jars, lantern fuel bottles & coiled rope on shelves
+  const bCols = [0x8c2f39, 0x2f5485, 0x2d6b4f, 0xb08032, 0x5c376e, 0x3b6982];
+  for (let bi = 0; bi < 7; bi++) {
+    addBox(0.24, 0.24 + (bi % 2) * 0.05, 0.08, new THREE.MeshStandardMaterial({ color: bCols[bi % 6], roughness: 0.8 }), -0.02, 1.24, -0.74 + bi * 0.13, cabShelf);
+  }
+  for (let ji = 0; ji < 4; ji++) {
+    const tin = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.16, 10), new THREE.MeshStandardMaterial({ color: ji % 2 === 0 ? 0xa84238 : 0xd4a448, roughness: 0.45, metalness: 0.35 }));
+    tin.position.set(-0.04, 0.69, -0.65 + ji * 0.32); cabShelf.add(tin);
+    const bot = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.056, 0.24, 10), new THREE.MeshStandardMaterial({ color: ji % 2 === 0 ? 0x2e6e52 : 0x7a4c28, roughness: 0.28 }));
+    bot.position.set(-0.02, 1.71, -0.58 + ji * 0.38); cabShelf.add(bot);
+  }
+  const ropeCoil = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.05, 8, 16), new THREE.MeshStandardMaterial({ color: 0x9c825a, roughness: 0.94 }));
+  ropeCoil.rotation.x = Math.PI / 2; ropeCoil.position.set(-0.02, 0.17, 0.42); cabShelf.add(ropeCoil);
+  addBox(0.42, 0.28, 0.56, M.wood, -0.02, 0.24, -0.42, cabShelf);
+  cab.add(cabShelf);
+
+  // Storage Crates, Barrel & Hanging Wooden Oar in Front-Right Corner!
+  const cBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.82, 14), M.wood);
+  cBarrel.position.set(2.95, 0.56, 2.55); cab.add(cBarrel);
+  addBox(0.58, 0.48, 0.56, M.woodDark, 2.05, 0.40, 2.82, cab);
+  // Hanging Wooden Boat Oar on Right Wall above Coat!
+  const oarShaft = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 1.65, 8), M.wood);
+  oarShaft.rotation.x = Math.PI / 2; oarShaft.position.set(3.50, 2.38, 1.25); cab.add(oarShaft);
+  addBox(0.03, 0.22, 0.52, M.wood, 3.50, 2.38, 2.15, cab);
+
+  // Wall Shelf & Detailed Pier-4 Map on back wall
+  addBox(1.6, 0.05, 0.28, M.wood, 1.65, 1.72, -3.32, cab);
+  const mapTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#dfd2b8'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#3b4a5e'; g.lineWidth = 4; g.strokeRect(10, 10, s-20, s-20);
+    g.fillStyle = '#244b6e'; g.beginPath(); g.ellipse(180, 90, 56, 38, -0.2, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#8c2632'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4 • 1986', s/2, 224);
+  });
+  addBox(1.18, 0.86, 0.03, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.8 }), 1.55, 1.85, -3.44, cab);
+
+  // Framed Painted 1986 Pier-4 Photo & Vintage Wall Clock on Right Wall (Replaces blank white rectangle!)
+  const pierPhotoTex = makeTex(256, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0, '#102036'); gr.addColorStop(0.55, '#254463'); gr.addColorStop(1, '#0c1824');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#080e16'; g.fillRect(156, 48, 34, 118);
+    g.beginPath(); g.moveTo(144, 50); g.lineTo(173, 18); g.lineTo(202, 50); g.fill();
+    g.fillStyle = '#ffd166'; g.fillRect(167, 62, 12, 16);
+    g.fillStyle = 'rgba(130,210,245,0.28)'; g.fillRect(0, 152, s, 18);
+    g.strokeStyle = '#5c3c22'; g.lineWidth = 14; g.strokeRect(4, 4, s - 8, s - 8);
+  });
+  addBox(0.05, 0.62, 0.82, new THREE.MeshStandardMaterial({ map: pierPhotoTex, roughness: 0.65 }), 3.52, 1.82, 1.45, cab);
+  const cabClockTex = makeTex(128, (g, s) => {
+    g.fillStyle = '#2a221c'; g.fillRect(0, 0, s, s);
+    g.beginPath(); g.arc(64, 64, 54, 0, Math.PI*2); g.fillStyle = '#e8dfc9'; g.fill();
+    g.strokeStyle = '#1c222e'; g.lineWidth = 5;
+    g.beginPath(); g.moveTo(64, 64); g.lineTo(42, 46); g.moveTo(64, 64); g.lineTo(86, 56); g.stroke();
+  });
+  const cabClock = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 16), new THREE.MeshStandardMaterial({ map: cabClockTex, roughness: 0.45 }));
+  cabClock.rotation.x = Math.PI/2; cabClock.rotation.y = Math.PI/2;
+  cabClock.position.set(3.52, 2.38, -1.85); cab.add(cabClock);
+
+  // Desk, Chair, Lamp & Iron Cipher Box
+  addBox(1.85, 0.07, 0.85, M.wood, 1.65, 0.84, -2.45, cab);
+  addBox(0.10, 0.76, 0.76, M.woodDark, 0.85, 0.46, -2.45, cab);
+  addBox(0.10, 0.76, 0.76, M.woodDark, 2.45, 0.46, -2.45, cab);
+  addBox(0.46, 0.44, 0.44, M.woodDark, 1.55, 0.38, -1.55, cab);
+  const cipherBoxMesh = addBox(0.46, 0.26, 0.36, M.iron, 1.85, 1.01, -2.40, cab);
+  const cipherLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
+  addBox(0.18, 0.06, 0.02, cipherLedMat, 1.85, 1.04, -2.21, cab);
+
+  // Detailed Watchman Pavel 3D NPC inside cabin (Chapter I face quality!)
+  const pavelNpc = buildNpc3D({ coat: 0x3b3228, pants: 0x26231f, hair: 0x8f96a0, hairHex: '#8f96a0', beard: true, cap: true, female: false });
+  pavelNpc.position.set(-0.55, 0.16, -1.65);
+  cab.add(pavelNpc);
+
+  // Kerosene Lamp, Logbook, Mug & Wall Shelf Jars
+  const kBase = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.10, 0.12, 12), M.brass);
+  kBase.position.set(1.08, 0.94, -2.42); cab.add(kBase);
+  const kGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.18, 12), new THREE.MeshBasicMaterial({ color: 0xffd584 }));
+  kGlass.position.set(1.08, 1.08, -2.42); cab.add(kGlass);
+  addBox(0.32, 0.025, 0.24, new THREE.MeshStandardMaterial({ color: 0xe6dcc8, roughness: 0.9 }), 1.42, 0.89, -2.35, cab);
+  const pMug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.10, 10), new THREE.MeshStandardMaterial({ color: 0x3b6982, roughness: 0.3 }));
+  pMug.position.set(2.22, 0.93, -2.28); cab.add(pMug);
+  [0x9e3a42, 0x3b7a62, 0xc99238].forEach((jc, ji) => {
+    const jr = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.16, 10), new THREE.MeshStandardMaterial({ color: jc, roughness: 0.35 }));
+    jr.position.set(1.18 + ji * 0.28, 1.83, -3.32); cab.add(jr);
+  });
+  addBox(0.10, 0.82, 0.42, new THREE.MeshStandardMaterial({ color: 0x3b352c, roughness: 0.9 }), 3.50, 1.48, 0.65, cab);
+
+  // Crimson Flare Flash Light inside Cabin
+  const flareLight = new THREE.PointLight(0xff2a3c, 0.0, 16.0, 1.2);
+  flareLight.position.set(0, 1.6, -24.5); scene.add(flareLight);
+
+  // Final Exit Archway cleanly outside to the LEFT of cabin (Crisp 512x160 rectangular sign!)
+  addBox(0.22, 2.8, 0.22, M.woodDark, -6.9, 1.4, -28.5);
+  addBox(0.22, 2.8, 0.22, M.woodDark, -4.3, 1.4, -28.5);
+  addBox(2.9, 0.24, 0.24, M.woodDark, -5.6, 2.75, -28.5);
+  const exitSignTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = '#091524'; g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = '#4cc9f0'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
+    g.fillStyle = '#eefaff'; g.font = '900 58px sans-serif'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4', 256, 82);
+    g.fillStyle = '#f5b84c'; g.font = '800 26px sans-serif'; g.fillText('⚓ ВЫХОД К ОЗЕРУ', 256, 128);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  })();
+  addBox(1.98, 0.62, 0.08, new THREE.MeshBasicMaterial({ map: exitSignTex }), -5.6, 2.98, -28.38);
+  const pierExitLight = new THREE.PointLight(0x4cc9f0, 2.8, 14.0, 1.4);
+  pierExitLight.position.set(-5.6, 2.2, -28.2); scene.add(pierExitLight);
+  const pierBeaconCone = new THREE.Mesh(
+    new THREE.ConeGeometry(2.2, 6.5, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+  );
+  pierBeaconCone.position.set(-5.6, 3.2, -28.5); pierBeaconCone.visible = false; scene.add(pierBeaconCone);
+
+  // Batched 3D Storm Rain
+  const RAIN_N = 130;
+  const rDrops = Array.from({ length: RAIN_N }, () => ({ x: (Math.random()-0.5)*16, y: Math.random()*7, z: (Math.random()-0.5)*18, spd: 9.5 + Math.random()*3.5 }));
+  const rArr = new Float32Array(RAIN_N * 6);
+  const rGeo = new THREE.BufferGeometry(); const rAttr = new THREE.BufferAttribute(rArr, 3); rAttr.setUsage(THREE.DynamicDrawUsage); rGeo.setAttribute('position', rAttr);
+  const rainLines = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x99ccff, transparent: true, opacity: 0.44 }));
+  rainLines.frustumCulled = false; scene.add(rainLines);
+
+  // =========================================================================
+  // 5. HARDER, MULTI-STEP PUZZLES & BRANCHING DIALOGUE
+  // =========================================================================
+  function openGateCipherPuzzle() {
+    openModal('ВОРОТА ЛЕСНИЧЕСТВА • КОДОВЫЙ ЗАМОК', body => {
+      if (st.gateUnlocked) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">✅ Ворота открыты!</div>'; return; }
+      const wheels = [0, 3, 1, 7];
+      const render = () => {
+        body.innerHTML = `
+          <div class="paper-note" style="padding:11px 13px">
+            <h4>БИРКА НА РЖАВОМ ЗАМКЕ</h4>
+            <p style="font-size:13px">«Поверни 4 латунных барабана. Подсказку я оставил невидимыми чернилами на дорожном столбе слева — посвети <strong>🟣 УФ-светом</strong>!»</p>
+          </div>
+          <div class="wheel-row">
+            ${wheels.map((v, i) => `
+              <div class="wheel-col">
+                <button class="wheel-btn" data-w="${i}" data-d="1">▲</button>
+                <div class="wheel-num">${v}</div>
+                <button class="wheel-btn" data-w="${i}" data-d="-1">▼</button>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn-main" id="gPull">🔓 Дёрнуть дужку замка</button>
+          <button class="btn-sec" id="gHint" style="font-size:11.5px">💡 Подумать</button>
+          <div class="pin-hint-box" id="gHintBox"></div>
+        `;
+        body.querySelectorAll('[data-w]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.w, 10), d = parseInt(btn.dataset.d, 10);
+            wheels[idx] = (wheels[idx] + d + 10) % 10;
+            audio.sfx('click');
+            render();
+          };
+        });
+        body.querySelector('#gPull').onclick = () => {
+          if (wheels.join('') === '1428') {
+            st.gateUnlocked = true; gatePadlock.visible = false;
+            audio.sfx('unlock'); audio.vibrate(55); advanceClock(5); saveCh2(); closeModal(); updateHUD();
+            showToast('🔓 1428! Ворота лесничества со скрипом распахнулись.');
+            setDialogue('АНДРЕЙ', 'Ворота открыты! Впереди Тень — надо гасить фонарь и прятаться за камнями. Если она коснётся меня дважды, вырваться уже не получится!', 'andrey', 'cyan');
+          } else {
+            audio.sfx('error'); audio.vibrate(40);
+            showToast('❌ Дужка не поддаётся. Проверь УФ-подсказку на столбе слева!');
+          }
+        };
+        body.querySelector('#gHint').onclick = () => {
+          audio.sfx('click');
+          const hb = body.querySelector('#gHintBox');
+          hb.textContent = '💡 На столбе в УФ-свете написано: «03:17 → КАЖДУЮ +1». Прибавь 1 к каждой цифре: 0+1=1, 3+1=4, 1+1=2, 7+1=8 → 1428!';
+          hb.classList.add('show');
+        };
+      };
+      render();
+    });
+  }
+
+  let genRpmTimer = null;
+  function openGeneratorPuzzle() {
+    clearInterval(genRpmTimer);
+    openModal('ДИЗЕЛЬ-ГЕНЕРАТОР СТОРОЖКИ', body => {
+      if (st.genStarted) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Генератор работает! Свет у сторожки включён.</div>'; return; }
+      if (!st.fuelTaken) {
+        body.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5">Бак генератора сухой! Сначала найди <strong style="color:var(--amber)">красную канистру с топливом</strong> у поленницы слева от сторожки.</div><button class="btn-main" id="genNoFuel">Пойду поищу канистру</button>`;
+        body.querySelector('#genNoFuel').onclick = () => { audio.sfx('click'); closeModal(); };
+        return;
+      }
+      let fuelValve = false, chokeOn = false, primes = 0, sparks = 0, rpmPos = 10, rpmDir = 1;
+      const render = () => {
+        clearInterval(genRpmTimer);
+        const readyIgnite = fuelValve && chokeOn && primes >= 3;
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+            ${!readyIgnite
+              ? '<strong>Этап 1:</strong> Открой кран, включи подсос и 3 раза прокачай дизель:'
+              : '<strong>Этап 2 (Запуск!):</strong> Поймай стрелку в <span style="color:var(--green);font-weight:800">зелёной зоне</span> и дёрни стартер 2 раза!'}
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+            <button class="sw-btn ${fuelValve ? 'on' : ''}" id="gValve">⛽ Топливный кран<br><strong>${fuelValve ? 'ОТКРЫТ ✓' : 'ЗАКРЫТ'}</strong></button>
+            <button class="sw-btn ${chokeOn ? 'on' : ''}" id="gChoke">🌬️ Заслонка подсоса<br><strong>${chokeOn ? 'ВКЛ ✓' : 'ВЫКЛ'}</strong></button>
+          </div>
+          <button class="sw-btn ${primes >= 3 ? 'on' : ''}" id="gPrime">🔧 Подкачка топлива (${primes} / 3)</button>
+          ${readyIgnite ? `
+            <div style="margin-top:4px;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--cyan)">
+                <span>ОБОРОТЫ ЗАЖИГАНИЯ</span><span>ИСКРА: ${sparks} / 2</span>
+              </div>
+              <div class="rpm-track"><div class="rpm-zone"></div><div class="rpm-needle" id="rpmNeedle"></div></div>
+              <button class="btn-main" id="gPullStart">⚡ ДЁРНУТЬ СТАРТЕР!</button>
+            </div>
+          ` : ''}
+        `;
+        body.querySelector('#gValve').onclick = () => { fuelValve = !fuelValve; audio.sfx('click'); render(); };
+        body.querySelector('#gChoke').onclick = () => { chokeOn = !chokeOn; audio.sfx('click'); render(); };
+        body.querySelector('#gPrime').onclick = () => {
+          if (!fuelValve) { audio.sfx('error'); showToast('Сначала открой топливный кран!'); return; }
+          if (primes < 3) { primes++; audio.sfx('click'); render(); }
+        };
+        if (readyIgnite) {
+          const needle = body.querySelector('#rpmNeedle');
+          genRpmTimer = setInterval(() => {
+            if (!elModal.classList.contains('open')) { clearInterval(genRpmTimer); return; }
+            rpmPos += rpmDir * (sparks === 0 ? 2.5 : 3.4);
+            if (rpmPos >= 96) { rpmPos = 96; rpmDir = -1; }
+            else if (rpmPos <= 4) { rpmPos = 4; rpmDir = 1; }
+            if (needle) needle.style.left = rpmPos + '%';
+          }, 22);
+          body.querySelector('#gPullStart').onclick = () => {
+            if (rpmPos >= 35 && rpmPos <= 65) {
+              sparks++;
+              audio.sfx('gen_start'); audio.vibrate(55);
+              if (sparks >= 2) {
+                clearInterval(genRpmTimer);
+                st.genStarted = true; genLedMat.color.setHex(0x2ec4b6);
+                advanceClock(6); saveCh2(); closeModal(); updateHUD();
+                showToast('⚡ Мотор завёлся! Прожектор сторожки разогнал туман.');
+                setDialogue('АНДРЕЙ', 'Есть! Свет заработал. Теперь можно войти в сторожку и поговорить с Павлом.', 'andrey', 'cyan');
+              } else {
+                showToast('🔥 Схватило! Ещё один рывок в зелёной зоне!');
+                render();
+              }
+            } else {
+              audio.sfx('error'); audio.vibrate(40);
+              showToast('❌ Промах! Жми, когда жёлтая стрелка внутри зелёной зоны.');
+            }
+          };
+        }
+      };
+      render();
+    });
+  }
+
+
+  // =========================================================================
+  // VN-STAGE v3.0: GRAPHIC-NOVEL HALF-BODY PORTRAIT ENGINE + CUSTOM PNG LOADER
+  // Auto-loads portraits/<char>_<mood>.png or portraits/<char>.png if present!
+  // =========================================================================
+  const VN_PNG_CACHE = {};
+  function renderVNCharacter(canvasEl, charId, mood = 'calm', tone = 'warm') {
+    if (!canvasEl || !charId) return;
+    const W = canvasEl.width || 420, H = canvasEl.height || 520;
+    const g = canvasEl.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+
+    // Check if user provided custom PNG in portraits/
+    const keyM = `${charId}_${mood}`, keyB = `${charId}`;
+    const drawImgCover = (img) => {
+      g.clearRect(0, 0, W, H);
+      const s = Math.min(W / img.width, H / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      g.drawImage(img, (W - dw) * 0.5, H - dh, dw, dh);
+    };
+    if (VN_PNG_CACHE[keyM] && VN_PNG_CACHE[keyM] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyM]); return; }
+    if (VN_PNG_CACHE[keyB] && VN_PNG_CACHE[keyB] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyB]); return; }
+
+    // Trigger background probe once per key (instant fallback to procedural art!)
+    if (!VN_PNG_CACHE[keyM]) {
+      VN_PNG_CACHE[keyM] = 'miss';
+      const im = new Image();
+      im.onload = () => { VN_PNG_CACHE[keyM] = im; if (canvasEl.dataset.vnKey === keyM) drawImgCover(im); };
+      im.src = `portraits/${keyM}.png`;
+    }
+    if (!VN_PNG_CACHE[keyB]) {
+      VN_PNG_CACHE[keyB] = 'miss';
+      const im2 = new Image();
+      im2.onload = () => { VN_PNG_CACHE[keyB] = im2; if (canvasEl.dataset.vnChar === charId && VN_PNG_CACHE[keyM] === 'miss') drawImgCover(im2); };
+      im2.src = `portraits/${keyB}.png`;
+    }
+    canvasEl.dataset.vnKey = keyM;
+    canvasEl.dataset.vnChar = charId;
+
+    g.clearRect(0, 0, W, H);
+    const cx = W * 0.5;
+    const cy = H * 0.34;
+
+    // Scene-matched rim light color
+    const rimCol = tone === 'cold' ? 'rgba(95, 215, 255, 0.55)'
+      : (tone === 'fire' ? 'rgba(255, 165, 78, 0.52)'
+      : (tone === 'noir' ? 'rgba(130, 175, 235, 0.42)' : 'rgba(255, 216, 138, 0.55)'));
+
+    const CFG = {
+      alice:  { female: true,  skin1:'#fff4ea', skin2:'#f7cfb6', skin3:'#cc977e', hair1:'#ffefb8', hair2:'#dfa950', hair3:'#946321', eye1:'#103a6e', eye2:'#2992e0', eye3:'#7fe4ff', coat1:'#d98c2e', coat2:'#a85d14', coat3:'#693608', scarf:null,      brow:'#855829', lip:'#dc6e78', longHair:true,  age:0 },
+      katya:  { female: true,  skin1:'#f7dfd0', skin2:'#e2b9a0', skin3:'#b3826b', hair1:'#2c3347', hair2:'#151926', hair3:'#090b12', eye1:'#18332f', eye2:'#3d756c', eye3:'#88c4b8', coat1:'#293347', coat2:'#1a2130', coat3:'#0f131d', scarf:'#8f2d3c', brow:'#181c28', lip:'#b55c64', bobHair:true,   age:0 },
+      andrey: { female: false, skin1:'#ebd0bc', skin2:'#d1a388', skin3:'#9c6e56', hair1:'#3d3a3b', hair2:'#222021', hair3:'#111012', eye1:'#182a3b', eye2:'#436a8a', eye3:'#7ea6c4', coat1:'#364354', coat2:'#222c38', coat3:'#131921', scarf:'#4d4640', brow:'#242224', lip:'#a66c62', stubble:true,   age:1 },
+      egor:   { female: false, skin1:'#f5d9c4', skin2:'#dfb295', skin3:'#b08066', hair1:'#634733', hair2:'#3e2b1d', hair3:'#21160e', eye1:'#1c344d', eye2:'#4475a6', eye3:'#85b7e0', coat1:'#2d4869', coat2:'#1e324a', coat3:'#121e2e', hood:'#7d8899',  brow:'#3d2a1c', lip:'#b8766c', messyHair:true, age:0 },
+      pavel:  { female: false, skin1:'#e5c3aa', skin2:'#c49476', skin3:'#8f6249', hair1:'#c2cad6', hair2:'#8b93a0', hair3:'#535a66', eye1:'#1c2c38', eye2:'#4c6b7d', eye3:'#88a9bc', coat1:'#4a4033', coat2:'#302920', coat3:'#1c1712', scarf:'#2b241d', brow:'#9fa7b3', lip:'#99635a', beard:true, cap:true, age:2 },
+      maxim:  { female: false, skin1:'#e8eef5', skin2:'#c4d2e0', skin3:'#869db3', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#4385b8', eye3:'#9ce0ff', coat1:'#2d4157', coat2:'#1c2a3b', coat3:'#0f1722', stripe:true,   brow:'#2e2420', lip:'#8f6e78', messyHair:true, age:0 }
+    };
+    const c = CFG[charId] || CFG.andrey;
+
+    // Subtle atmospheric backlit aura behind character
+    const aura = g.createRadialGradient(cx, cy + 40, 20, cx, cy + 40, 210);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.24)'));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aura; g.fillRect(0, 0, W, H);
+
+    // 1. BACK HAIR LAYER
+    const hairGrad = g.createLinearGradient(cx - 100, cy - 120, cx + 100, cy + 200);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+    if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 88, cy - 20);
+      g.bezierCurveTo(cx - 122, cy + 68, cx - 118, cy + 185, cx - 94, H - 18);
+      g.quadraticCurveTo(cx, H + 6, cx + 94, H - 18);
+      g.bezierCurveTo(cx + 118, cy + 185, cx + 122, cy + 68, cx + 88, cy - 20);
+      g.arc(cx, cy - 22, 90, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    } else if (c.bobHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 86, cy - 18);
+      g.bezierCurveTo(cx - 104, cy + 56, cx - 94, cy + 118, cx - 64, cy + 136);
+      g.lineTo(cx + 64, cy + 136);
+      g.bezierCurveTo(cx + 94, cy + 118, cx + 104, cy + 56, cx + 86, cy - 18);
+      g.arc(cx, cy - 22, 88, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    }
+
+    // 2. SHOULDERS & DETAILED CLOTHING (Half-body bust down to bottom edge!)
+    const shW = c.female ? 128 : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 120, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
+    g.fillStyle = coatG;
+    g.beginPath();
+    g.moveTo(cx - shW - 18, H + 4);
+    g.bezierCurveTo(cx - shW + 4, cy + 165, cx - 72, cy + 128, cx - 34, cy + 118);
+    g.lineTo(cx + 34, cy + 118);
+    g.bezierCurveTo(cx + 72, cy + 128, cx + shW - 4, cy + 165, cx + shW + 18, H + 4);
+    g.closePath(); g.fill();
+
+    // Rim-light stroke on shoulders
+    g.strokeStyle = rimCol; g.lineWidth = 3.5;
+    g.beginPath();
+    g.moveTo(cx - shW - 6, H - 10);
+    g.bezierCurveTo(cx - shW + 8, cy + 165, cx - 70, cy + 128, cx - 34, cy + 118);
+    g.stroke();
+
+    // Inner shirt / hoodie / sweater / stripes
+    if (c.hood) {
+      g.fillStyle = c.hood;
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 118);
+      g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
+      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 18, cy + 150); g.lineTo(cx - 22, cy + 230); g.moveTo(cx + 18, cy + 150); g.lineTo(cx + 22, cy + 230); g.stroke();
+    } else if (c.stripe) {
+      g.fillStyle = '#d4dee8';
+      g.beginPath(); g.moveTo(cx - 42, cy + 120); g.lineTo(cx + 42, cy + 120); g.lineTo(cx + 32, H); g.lineTo(cx - 32, H); g.closePath(); g.fill();
+      g.fillStyle = '#263a52';
+      for (let sy = cy + 148; sy < H; sy += 24) g.fillRect(cx - 36, sy, 72, 10);
+    } else if (c.female && !c.scarf) {
+      // Alice's warm cardigan V-neck + subtle cream tee
+      g.fillStyle = '#f4eadc';
+      g.beginPath(); g.moveTo(cx - 34, cy + 118); g.lineTo(cx, cy + 215); g.lineTo(cx + 34, cy + 118); g.closePath(); g.fill();
+      g.strokeStyle = '#753d0a'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(cx - 36, cy + 118); g.lineTo(cx, cy + 218); g.lineTo(cx + 36, cy + 118); g.stroke();
+    } else {
+      // Coat lapels & placket
+      g.fillStyle = 'rgba(0,0,0,0.34)';
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx, cy + 225); g.lineTo(cx + 46, cy + 118); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx - 72, cy + 195); g.lineTo(cx - 8, cy + 235);
+      g.moveTo(cx + 46, cy + 118); g.lineTo(cx + 72, cy + 195); g.lineTo(cx + 8, cy + 235); g.stroke();
+    }
+
+    // 3. NECK & CHIN SHADOW
+    const nW = c.female ? 22 : 29;
+    const neckG = g.createLinearGradient(cx, cy + 72, cx, cy + 148);
+    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.45, c.skin2); neckG.addColorStop(1, c.skin1);
+    g.fillStyle = neckG;
+    g.beginPath(); g.roundRect(cx - nW, cy + 70, nW * 2, 72, 16); g.fill();
+
+    // Knitted Scarf (Katya / Andrey / Pavel)
+    if (c.scarf) {
+      g.fillStyle = c.scarf;
+      g.beginPath(); g.roundRect(cx - (nW + 24), cy + 108, (nW + 24) * 2, 42, 20); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(cx - nW - 14, cy + 124); g.quadraticCurveTo(cx, cy + 138, cx + nW + 14, cy + 124); g.stroke();
+      if (charId === 'katya') {
+        g.fillStyle = '#73212e';
+        g.beginPath(); g.roundRect(cx + 16, cy + 142, 34, 88, 10); g.fill();
+      }
+    }
+
+    // 4. SCULPTED HEAD & JAW
+    const fW = c.female ? 66 : 72, fH = c.female ? 90 : 96;
+    const skinG = g.createRadialGradient(cx - 18, cy - 18, 10, cx, cy + 6, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.58, c.skin2); skinG.addColorStop(1, c.skin3);
+    // Ears
+    g.fillStyle = c.skin2;
+    [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * (fW - 2), cy + 10, 10, 18, s * 0.14, 0, Math.PI * 2); g.fill(); });
+    // Tapered graphic-novel face contour
+    g.fillStyle = skinG;
+    g.beginPath();
+    g.moveTo(cx - fW, cy - 18);
+    g.bezierCurveTo(cx - fW, cy + 44, cx - (c.female ? 28 : 40), cy + fH - 12, cx, cy + fH);
+    g.bezierCurveTo(cx + (c.female ? 28 : 40), cy + fH - 12, cx + fW, cy + 44, cx + fW, cy - 18);
+    g.bezierCurveTo(cx + fW, cy - 86, cx - fW, cy - 86, cx - fW, cy - 18);
+    g.closePath(); g.fill();
+
+    // Soft blush for shy / female / scared
+    if (c.female || mood === 'shy') {
+      const blOp = mood === 'shy' ? 0.42 : (c.female ? 0.26 : 0.12);
+      [-36, 36].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 28, 2, cx + bx, cy + 28, 26);
+        bl.addColorStop(0, `rgba(235, 112, 124, ${blOp})`); bl.addColorStop(1, 'rgba(235, 112, 124, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 28, 26, 0, Math.PI * 2); g.fill();
+      });
+    }
+
+    // Subtle age/fatigue shading for Andrey & Pavel
+    if (c.age >= 1) {
+      g.strokeStyle = 'rgba(72, 46, 36, 0.30)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx - 28, cy + 16, 15, 0.25, Math.PI - 0.35); g.stroke();
+      g.beginPath(); g.arc(cx + 28, cy + 16, 15, 0.35, Math.PI - 0.25); g.stroke();
+    }
+    if (c.stubble) {
+      const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 68, 62);
+      stG.addColorStop(0, 'rgba(32, 30, 36, 0.26)'); stG.addColorStop(1, 'rgba(32, 30, 36, 0)');
+      g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 56, 34, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 5. EXPRESSIVE EYES & EYEBROWS
+    const isAngry = mood === 'angry';
+    const isSad = mood === 'sad' || mood === 'worried';
+    const isScared = mood === 'scared' || mood === 'nervous';
+    const isHappy = mood === 'happy';
+    const eyeY = cy + 4;
+    const eyeH = isScared ? (c.female ? 18 : 15) : (isAngry ? (c.female ? 12 : 10) : (c.female ? 16 : 12.5));
+    const pupilR = isScared ? 3.2 : (c.female ? 5.6 : 4.8);
+
+    const drawEye = (ex, side) => {
+      g.save();
+      g.beginPath();
+      g.moveTo(ex - 21, eyeY + 2);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 21, eyeY + 2);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 13 : 10), ex - 21, eyeY + 2);
+      g.closePath();
+      g.fillStyle = '#f4f7fc'; g.fill(); g.clip();
+      const irR = c.female ? 13.5 : 11.2;
+      const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
+      g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 1, irR, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 1, pupilR, 0, Math.PI * 2); g.fill();
+      // Crisp dual catchlights
+      g.fillStyle = 'rgba(255,255,255,0.96)'; g.beginPath(); g.arc(ex - 4.4, eyeY - 3.8, 3.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.arc(ex + 4.2, eyeY + 4.2, 1.7, 0, Math.PI * 2); g.fill();
+      g.restore();
+      // Upper lash line
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 4.2 : 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 22, eyeY + 2); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 22, eyeY + 2); g.stroke();
+      if (c.female) {
+        g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(ex + side * 20, eyeY + 1); g.lineTo(ex + side * 27, eyeY - 6); g.stroke();
+      }
+      // Eyelid crease
+      g.strokeStyle = 'rgba(95, 60, 48, 0.42)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(ex - 15, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 9, ex + 15, eyeY - eyeH - 2); g.stroke();
+      // Glistening tears for scared / sad Katya or Alice
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
+        g.strokeStyle = 'rgba(135, 225, 255, 0.82)'; g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 6, eyeY + 13); g.quadraticCurveTo(ex + side * 9, eyeY + 30, ex + side * 5, eyeY + 42); g.stroke();
+      }
+    };
+    drawEye(cx - 29, -1);
+    drawEye(cx + 29,  1);
+
+    // Expressive Eyebrows
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.4 : 4.8; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 16 : (isSad || isScared ? eyeY - 30 : eyeY - 23);
+    const bOuterY = isAngry ? eyeY - 28 : (isSad || isScared ? eyeY - 19 : eyeY - 22);
+    g.beginPath(); g.moveTo(cx - 48, bOuterY); g.quadraticCurveTo(cx - 29, Math.min(bInnerY, bOuterY) - 5, cx - 12, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 48, bOuterY); g.quadraticCurveTo(cx + 29, Math.min(bInnerY, bOuterY) - 5, cx + 12, bInnerY); g.stroke();
+
+    // Nose shadow
+    g.strokeStyle = 'rgba(115, 72, 56, 0.48)'; g.lineWidth = 2.0; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - 2, cy + 28); g.quadraticCurveTo(cx - 5, cy + 35, cx + 2, cy + 37); g.stroke();
+
+    // 6. BEARD OR MOUTH
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 42, cx, cy + 128);
+      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#8a929e'); bG.addColorStop(1, '#58606b');
+      g.fillStyle = bG;
+      g.beginPath();
+      g.moveTo(cx - 56, cy + 32);
+      g.bezierCurveTo(cx - 60, cy + 92, cx - 28, cy + 126, cx, cy + 132);
+      g.bezierCurveTo(cx + 28, cy + 126, cx + 60, cy + 92, cx + 56, cy + 32);
+      g.quadraticCurveTo(cx + 36, cy + 56, cx, cy + 52);
+      g.quadraticCurveTo(cx - 36, cy + 56, cx - 56, cy + 32);
+      g.closePath(); g.fill();
+      // Mustache
+      g.fillStyle = '#c8cfd9';
+      g.beginPath();
+      g.moveTo(cx - 34, cy + 54); g.quadraticCurveTo(cx, cy + 38, cx + 34, cy + 54);
+      g.quadraticCurveTo(cx, cy + 58, cx - 34, cy + 54); g.fill();
+      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(cx - 14, cy + 59); g.lineTo(cx + 14, cy + 59); g.stroke();
+    } else {
+      const my = cy + 58;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.8; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 19, my - 2); g.quadraticCurveTo(cx, my + 14, cx + 19, my - 2); g.stroke();
+        g.fillStyle = 'rgba(255, 240, 240, 0.85)';
+        g.beginPath(); g.moveTo(cx - 14, my); g.quadraticCurveTo(cx, my + 9, cx + 14, my); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#522229';
+        g.beginPath(); g.ellipse(cx, my + 4, 11, 8.5, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 2.2; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 18, my + 4); g.quadraticCurveTo(cx, my - 5, cx + 18, my + 4); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 16, my + 5); g.quadraticCurveTo(cx, my - 2, cx + 16, my + 5); g.stroke();
+      } else {
+        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx, my + 5, cx + 16, my); g.stroke();
+      }
+    }
+
+    // 7. FRONT HAIR & CAP
+    g.fillStyle = hairGrad;
+    if (c.longHair) {
+      g.beginPath();
+      g.moveTo(cx - 82, cy + 16);
+      g.quadraticCurveTo(cx - 84, cy - 104, cx, cy - 104);
+      g.quadraticCurveTo(cx + 84, cy - 104, cx + 82, cy + 16);
+      g.quadraticCurveTo(cx + 62, cy - 58, cx + 16, cy - 72);
+      g.quadraticCurveTo(cx - 12, cy - 40, cx - 38, cy - 62);
+      g.quadraticCurveTo(cx - 64, cy - 36, cx - 82, cy + 16);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255, 250, 220, 0.68)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 6, cy - 48, 56, Math.PI * 1.12, Math.PI * 1.72); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 80, cy + 28);
+      g.quadraticCurveTo(cx - 82, cy - 102, cx, cy - 102);
+      g.quadraticCurveTo(cx + 82, cy - 102, cx + 80, cy + 28);
+      g.quadraticCurveTo(cx + 66, cy - 54, cx + 12, cy - 68);
+      g.quadraticCurveTo(cx, cy - 46, cx - 10, cy - 68);
+      g.quadraticCurveTo(cx - 66, cy - 54, cx - 80, cy + 28);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 170, 225, 0.35)'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 46, 56, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    } else if (c.messyHair) {
+      g.beginPath();
+      g.moveTo(cx - 76, cy - 8);
+      g.quadraticCurveTo(cx - 84, cy - 100, cx, cy - 106);
+      g.quadraticCurveTo(cx + 84, cy - 100, cx + 76, cy - 8);
+      g.lineTo(cx + 58, cy - 46); g.lineTo(cx + 34, cy - 32); g.lineTo(cx + 12, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 38, cy - 52); g.lineTo(cx - 58, cy - 36);
+      g.closePath(); g.fill();
+    } else {
+      // Short styled adult hair (Andrey / Pavel)
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 6);
+      g.quadraticCurveTo(cx - 78, cy - 98, cx, cy - 100);
+      g.quadraticCurveTo(cx + 78, cy - 98, cx + 74, cy - 6);
+      g.quadraticCurveTo(cx + 58, cy - 64, cx, cy - 66);
+      g.quadraticCurveTo(cx - 58, cy - 64, cx - 74, cy - 6);
+      g.closePath(); g.fill();
+      if (charId === 'andrey') {
+        // Subtle silver temples
+        g.fillStyle = 'rgba(195, 205, 220, 0.45)';
+        g.fillRect(cx - 74, cy - 36, 12, 26); g.fillRect(cx + 62, cy - 36, 12, 26);
+      }
+    }
+
+    // Watchman Pavel's Peaked Cap with Brass Badge
+    if (c.cap) {
+      g.fillStyle = '#1e2736';
+      g.beginPath(); g.moveTo(cx - 82, cy - 52); g.quadraticCurveTo(cx, cy - 118, cx + 82, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0e131c';
+      g.beginPath(); g.ellipse(cx, cy - 48, 86, 16, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e6bc58';
+      g.beginPath(); g.roundRect(cx - 14, cy - 82, 28, 18, 4); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 14, cy - 82, 28, 18);
+    }
+
+    // Optional Icy Frozen Glass Overlay (for Alice behind the Clock Tower mirror in Chapter 3!)
+    if (tone === 'mirror_ice') {
+      const ice = g.createLinearGradient(0, 0, W, H);
+      ice.addColorStop(0, 'rgba(130, 225, 255, 0.24)'); ice.addColorStop(0.5, 'rgba(30, 120, 175, 0.14)'); ice.addColorStop(1, 'rgba(170, 240, 255, 0.28)');
+      g.fillStyle = ice; g.fillRect(0, 0, W, H);
+      // Frost crack lines
+      g.strokeStyle = 'rgba(205, 245, 255, 0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(W * 0.12, H * 0.14); g.lineTo(W * 0.34, H * 0.32); g.lineTo(W * 0.22, H * 0.54); g.stroke();
+    }
+  }
+
+  let vnTypeT2 = null;
+  function openPavelDialogue() {
+    const ov = document.getElementById('vnOverlay');
+    const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
+    const cL = document.getElementById('vnCvsL'), cR = document.getElementById('vnCvsR');
+    const spkEl = document.getElementById('vnSpk'), cardEl = document.getElementById('vnCard'), lineEl = document.getElementById('vnLine');
+    const nextBtn = document.getElementById('vnNextBtn');
+
+    document.body.classList.add('vn-blur-3d');
+    ov.classList.add('active');
+    let step = 0, typedDone = false;
+
+    const lines = [
+      {
+        spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
+        left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'serious' },
+        txt: withKatya
+          ? '«Андрей... И девчонка с меткой с тобой? Храбро, но опасно. Садись к печке, времени почти нет — до трёх семнадцати туман сомкнётся.»'
+          : '«Андрей... Пришёл один, с моим старым радио? Значит, поймал частоту 104.7. Времени мало — до трёх семнадцати туман сомкнётся.»'
+      },
+      {
+        spk: 'АНДРЕЙ', voice: 'andrey', col: 'cyan', active: 'left',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'pavel', mood: 'worried' },
+        txt: '«Павел, скажи мне честно: почему зеркало взяло Алису?! Я ведь сам видел надпись про восемьдесят шестой — и почему на частоте 104.7 мне иногда слышится женский голос?!»'
+      },
+      {
+        spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
+        left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'sad' },
+        txt: '«В июле восемьдесят шестого зеркало в башне забрало Максима не насовсем — оно заморозило ту минуту. И оно умеет стирать память о тех, кто остался по ту сторону стекла...»'
+      },
+      {
+        spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
+        left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'serious' },
+        txt: '«Алиса сама пошла туда вместо тебя. Чтобы разбить чары и не потерять её, забери ключ от лодочной и сигнальную ракетницу из моей железной шкатулки на столе — взломай матрицу 3×3!»'
+      }
+    ];
+
+    const finishPavel = () => {
+      clearInterval(vnTypeT2);
+      ov.classList.remove('active');
+      document.body.classList.remove('vn-blur-3d');
+      sL.className = 'vn-slot left'; sR.className = 'vn-slot right';
+      st.pavelTalked = true; advanceClock(8); saveCh2(); updateHUD();
+    };
+
+    const showStep = () => {
+      clearInterval(vnTypeT2);
+      const cur = lines[step];
+      setDialogue(cur.spk, cur.txt, cur.voice, cur.col || 'amber');
+      renderVNCharacter(cL, cur.left.id, cur.left.mood, 'fire');
+      renderVNCharacter(cR, cur.right.id, cur.right.mood, 'fire');
+      sL.className = 'vn-slot left show ' + (cur.active === 'left' ? 'active' : 'dim');
+      sR.className = 'vn-slot right show ' + (cur.active === 'right' ? 'active' : 'dim');
+      spkEl.textContent = cur.spk; spkEl.className = 'vn-nameplate ' + cur.col;
+      cardEl.className = 'vn-card ' + cur.col;
+      nextBtn.textContent = step < lines.length - 1 ? '▶ Далее' : '✓ К шкатулке на столе';
+
+      typedDone = false; let n = 0; lineEl.textContent = '';
+      vnTypeT2 = setInterval(() => {
+        n += 2;
+        if (n >= cur.txt.length) { lineEl.textContent = cur.txt; typedDone = true; clearInterval(vnTypeT2); }
+        else lineEl.textContent = cur.txt.slice(0, n);
+      }, 32);
+    };
+
+    const advance = () => {
+      audio.sfx('click');
+      if (!typedDone) { clearInterval(vnTypeT2); lineEl.textContent = lines[step].txt; typedDone = true; return; }
+      if (step < lines.length - 1) { step++; showStep(); }
+      else finishPavel();
+    };
+    nextBtn.onclick = advance;
+    cardEl.onclick = advance;
+    document.getElementById('vnSkipBtn').onclick = () => { audio.sfx('click'); finishPavel(); };
+    showStep();
+  }
+
+  function openMatrixCipherPuzzle() {
+    openModal('ШКАТУЛКА ПАВЛА • МАТРИЦА МАЯКА (3×3)', body => {
+      if (st.matrixSolved) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Шкатулка открыта! Ключ от лодочной и ракетница у тебя.</div>'; return; }
+      // True Lights-Out 3x3 puzzle: starts from a guaranteed 3-move solvable state (clicking 0, 4, 8 solves it!)
+      let grid = [false, false, true, false, false, false, true, false, false];
+      const toggle = (arr, idx) => {
+        const r = Math.floor(idx / 3), c = idx % 3;
+        [[r,c],[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([nr, nc]) => {
+          if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) arr[nr * 3 + nc] = !arr[nr * 3 + nc];
+        });
+      };
+      // Build exact solvable initial board from all-lit by toggling corners 0, 4, 8
+      const resetBoard = () => {
+        grid = [true,true,true,true,true,true,true,true,true];
+        toggle(grid, 0); toggle(grid, 4); toggle(grid, 8);
+      };
+      resetBoard();
+
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+            Нажатие на ячейку переключает её и соседей по кресту.<br>
+            <strong style="color:var(--cyan)">Задача: зажечь все 9 огней маяка!</strong>
+          </div>
+          <div class="matrix-grid" id="mGrid">
+            ${grid.map((lit, i) => `<button class="m-cell ${lit ? 'lit' : ''}" data-m="${i}">${lit ? '✦' : '○'}</button>`).join('')}
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-sec" id="mReset" style="flex:1">↺ Сбросить</button>
+            <button class="btn-sec" id="mHint" style="flex:1">💡 Подсказка</button>
+          </div>
+          <div class="pin-hint-box" id="mHintBox"></div>
+        `;
+        body.querySelectorAll('[data-m]').forEach(b => {
+          b.onclick = () => {
+            toggle(grid, parseInt(b.dataset.m, 10));
+            audio.sfx('click');
+            if (grid.every(Boolean)) {
+              st.matrixSolved = true; st.boathouseKey = true; st.flareGun = true;
+              cipherLedMat.color.setHex(0x2ec4b6);
+              audio.sfx('unlock'); audio.vibrate(75); advanceClock(12); saveCh2(); closeModal(); updateHUD();
+              showToast('🗝️ Получены: Ключ от лодочной и Сигнальная ракетница!');
+              setDialogue('АНДРЕЙ', 'Есть! Ключ и ракетница у меня... Стой, почему погас свет?!', 'andrey', 'crimson');
+              setTimeout(() => startCabinAmbush(), 950);
+            } else {
+              render();
+            }
+          };
+        });
+        body.querySelector('#mReset').onclick = () => { audio.sfx('click'); resetBoard(); render(); };
+        body.querySelector('#mHint').onclick = () => {
+          audio.sfx('click');
+          const hb = body.querySelector('#mHintBox');
+          hb.textContent = '💡 Нажми «Сбросить», а затем нажми ровно 3 ячейки по главной диагонали: левый верх (1), центр (5), правый низ (9)!';
+          hb.classList.add('show');
+        };
+      };
+      render();
+    });
+  }
+
+  let ambushActive = false, ambushTimer = 8.0, flareFlash = 0, camShake = 0;
+  const elFlareWrap = document.getElementById('flareQteWrap');
+  const elFlareFill = document.getElementById('flareTimerFill');
+
+  function startCabinAmbush() {
+    if (st.ambushSurvived) return;
+    st.ambushTriggered = true;
+    ambushActive = true;
+    ambushTimer = 8.0;
+    st.cabinDoorOpen = true;
+    audio.sfx('thunder'); audio.sfx('mystic'); audio.vibrate(200);
+    camShake = 0.55;
+    flashScreen('rgba(230,57,70,0.55)');
+    elFlareWrap.classList.add('show');
+    elFlareFill.style.width = '100%';
+    document.getElementById('vignette').classList.add('danger');
+    updateHUD();
+    setDialogue(withKatya ? 'КАТЯ' : 'ПАВЕЛ', withKatya
+      ? 'Андрей Сергеевич, Тень в дверях!! Она схватила меня — стреляйте из ракетницы!!'
+      : 'Андрей, оно прорвалось внутрь! Заряжай сигнальную ракетницу и стреляй прямо в него!!', withKatya ? 'katya' : 'pavel', 'crimson');
+  }
+
+  document.getElementById('btnFireFlare').onclick = () => {
+    if (!ambushActive) return;
+    ambushActive = false;
+    st.ambushSurvived = true;
+    flareFlash = 1.6;
+    camShake = 0.65;
+    audio.sfx('flare_shot');
+    flashScreen('rgba(255,65,45,0.88)');
+    elFlareWrap.classList.remove('show');
+    document.getElementById('vignette').classList.remove('danger');
+    pierBeaconCone.visible = true;
+    saveCh2(); updateHUD();
+    showToast('🔥 Тень ослеплена! Беги налево за сторожку — к синему маяку Причала-4!');
+    setDialogue(withKatya ? 'КАТЯ' : 'ПАВЕЛ', withKatya
+      ? 'Получилось!! Она отступила! Бежим налево за дом — вон синий маяк у арки Причала-4!'
+      : 'Есть! Тварь отступила в лес! Выбегай из сторожки и сразу налево за дом — к арке Причала-4!', withKatya ? 'katya' : 'pavel', 'cyan');
+  };
+
+  function triggerChapter2Ending() {
+    chaptersMeta.ch2Completed = true;
+    saveChaptersMeta();
+    try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {}
+    audio.sfx('thunder'); audio.vibrate(140);
+    const sum = document.getElementById('endSummary');
+    sum.innerHTML = `
+      <div><strong>Спутник в Главе II:</strong> ${withKatya ? '🤝 Катя с серебряным оберегом' : '📻 Один с радио 104.7 МГц'}</div>
+      <div><strong>Схема из подвала (Глава I):</strong> ${hasBasementMap ? '✅ Использована' : '❌ Не найдена'}</div>
+      <div><strong>Снаряжение для Главы III:</strong> 🗝️ Ключ от лодочной + 🔫 Сигнальная ракетница</div>
+      <div style="margin-top:8px;color:#9bf5eb">Прогресс сохранён для <strong>Главы III: «Причал-4 и флешбэк 1986»</strong>!</div>
+    `;
+    document.getElementById('endOverlay').classList.add('active');
+  }
+
+  // =========================================================================
+  // 6. TARGETS, COLLISIONS & CONTROLS
+  // =========================================================================
+  function getTargets() {
+    const list = [];
+    if (!st.gateUnlocked) {
+      list.push({ id: 'gate_lock', label: 'Замок ворот лесничества — Ввести шифр', btnText: '🔐 Ввести шифр', mystic: true, x: 0, y: 1.25, z: 4.0, r: 0.95, act: () => openGateCipherPuzzle() });
+      list.push({ id: 'milepost', label: 'Дорожный столб — Осмотреть (попробуй 🟣 УФ)', btnText: '🪧 Осмотреть', x: -1.65, y: 1.35, z: 7.2, r: 0.80, act: () => {
+        audio.sfx('click');
+        setDialogue('АНДРЕЙ', st.uvMode ? 'В УФ-свете проступили цифры «03:17 → КАЖДУЮ +1»! Значит, к каждой цифре времени 03:17 нужно прибавить единицу.' : 'На столбе выжжено «К сторожке Павла». Но поверхность странно поблёскивает — надо посветить 🟣 УФ-светом!', 'andrey', 'cyan');
+      }});
+    }
+    if (!st.fuelTaken) {
+      list.push({ id: 'fuel_can', label: 'Красная канистра с топливом — Взять', btnText: '⛽ Взять топливо', x: -2.25, y: 0.35, z: -21.25, r: 0.72, act: () => {
+        st.fuelTaken = true; fuelCanMesh.visible = false; audio.sfx('unlock'); audio.vibrate(40); saveCh2(); updateHUD();
+        showToast('⛽ Взята канистра с дизелем! Подойди к генератору справа от двери.');
+      }});
+    }
+    list.push({ id: 'generator', label: st.genStarted ? 'Генератор (работает)' : 'Дизель-генератор — Запустить', btnText: '⚡ Генератор', mystic: !st.genStarted, x: 2.55, y: 0.55, z: -21.45, r: 0.85, act: () => openGeneratorPuzzle() });
+    list.push({ id: 'cab_door', label: st.cabinDoorOpen ? 'Дверь сторожки — Закрыть' : 'Дверь сторожки Павла — Открыть', btnText: st.cabinDoorOpen ? '🚪 Закрыть' : '🚪 Войти', x: 0, y: 1.25, z: -22.45, r: 0.90, act: () => {
+      st.cabinDoorOpen = !st.cabinDoorOpen; audio.sfx('door'); saveCh2();
+    }});
+    if (st.cabinDoorOpen || st.cam.z < -22.2) {
+      list.push({ id: 'pavel_npc', label: 'Смотритель Павел — Поговорить', btnText: '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: -27.65, r: 1.25, act: () => openPavelDialogue() });
+      list.push({ id: 'cipher_box', label: st.matrixSolved ? 'Шкатулка Павла (открыта)' : 'Железная шкатулка — Взломать матрицу', btnText: '🧩 Матрица 3×3', mystic: st.pavelTalked && !st.matrixSolved, x: 1.85, y: 1.05, z: -28.40, r: 0.95, act: () => {
+        if (!st.pavelTalked) { audio.sfx('error'); showToast('Сначала поговори со смотрителем Павлом!'); return; }
+        openMatrixCipherPuzzle();
+      }});
+    }
+    if (st.matrixSolved && st.ambushSurvived) {
+      list.push({ id: 'pier_exit', label: 'Арка Причала-4 — Завершить Главу II', btnText: '⚓ К Причалу-4', mystic: true, x: -5.6, y: 1.35, z: -28.5, r: 1.65, act: () => triggerChapter2Ending() });
+    }
+    return list;
+  }
+
+  function hitsWall(nx, nz) {
+    const r = 0.35;
+    if (nz > 16.5 || nz < -31.5 || nx < -7.4 || nx > 6.5) return true;
+    if (!st.gateUnlocked && nz < 4.5 && nz > 3.5) return true;
+    // Cabin perimeter walls (Local Z -29.55 .. -22.45, X -3.65 .. 3.65)
+    if (nz < -22.2 && nz > -29.8) {
+      if (Math.abs(nx - (-3.65)) < 0.35 || Math.abs(nx - 3.65) < 0.35) return true;
+      if (nz < -29.2 && Math.abs(nx) < 3.7) return true;
+      if (nz > -22.7 && Math.abs(nx) < 3.7) {
+        if (Math.abs(nx) > 0.62 || !st.cabinDoorOpen) return true;
+      }
+    }
+    // Outside forest trail corridor bounds
+    if (nz > -20.5 && Math.abs(nx) > 2.35) return true;
+    return false;
+  }
+
+  // Controls
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 34 };
+  const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+  function setJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    let vx = cx - (r.left + r.width/2), vy = cy - (r.top + r.height/2);
+    const d = Math.hypot(vx, vy);
+    if (d > joy.maxR) { vx = (vx/d)*joy.maxR; vy = (vy/d)*joy.maxR; }
+    joyKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
+    joy.dx = vx / joy.maxR; joy.dy = vy / joy.maxR;
+  }
+  joyZone.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); joy.active = true; joy.id = e.pointerId; joyZone.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) { e.stopPropagation(); setJoy(e.clientX, e.clientY); } });
+  const endJoy = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
+  joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
+
+  const camTarget = { yaw: 0, pitch: -0.02 };
+  const look = { active: false, id: null, lastX: 0, lastY: 0 };
+  canvas.addEventListener('pointerdown', e => { if (elModal.classList.contains('open')) return; audio.init(); look.active = true; look.id = e.pointerId; look.lastX = e.clientX; look.lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!look.active || e.pointerId !== look.id) return;
+    const dx = e.clientX - look.lastX, dy = e.clientY - look.lastY; look.lastX = e.clientX; look.lastY = e.clientY;
+    const inv = settings.invertY ? -1 : 1;
+    camTarget.yaw += dx * 0.0046 * settings.sensitivity;
+    camTarget.pitch = Math.max(-1.12, Math.min(1.08, camTarget.pitch - dy * 0.0042 * settings.sensitivity * inv));
+  });
+  const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
+  canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+
+  const keys = new Set();
+  window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+  let isCrouching = false, isSprinting = false, currentTarget = null, lastKey = '';
+  const btnCrouch = document.getElementById('btnCrouch'), btnSprint = document.getElementById('btnSprint');
+  btnCrouch.onclick = () => { audio.sfx('click'); isCrouching = !isCrouching; if (isCrouching) { isSprinting = false; btnSprint.classList.remove('run-on'); } btnCrouch.classList.toggle('on', isCrouching); document.getElementById('vignette').classList.toggle('crouch', isCrouching); };
+  btnSprint.onclick = () => { audio.sfx('click'); isSprinting = !isSprinting; if (isSprinting) { isCrouching = false; btnCrouch.classList.remove('on'); document.getElementById('vignette').classList.remove('crouch'); } btnSprint.classList.toggle('run-on', isSprinting); };
+
+  function syncFlashUI() {
+    const uv = st.flashlightOn && st.uvMode;
+    document.getElementById('btnFlash').classList.toggle('amber-on', st.flashlightOn && !st.uvMode);
+    document.getElementById('btnFlash').classList.toggle('off', !st.flashlightOn);
+    document.getElementById('btnUV').classList.toggle('uv-on', uv);
+    document.getElementById('uvVignette').classList.toggle('show', uv);
+    flashLight.color.setHex(uv ? 0x8e6bff : 0xfff0d4);
+    coneMat.color.setHex(uv ? 0x9a6bff : 0xffefc2);
+    fLensMat.color.setHex(st.flashlightOn ? (uv ? 0xb78cff : 0xfff3cc) : 0x242830);
+    flashCone.visible = st.flashlightOn;
+  }
+  document.getElementById('btnFlash').onclick = () => { audio.sfx('flash'); if (st.flashlightOn && st.uvMode) st.uvMode = false; else { st.flashlightOn = !st.flashlightOn; if (!st.flashlightOn) st.uvMode = false; } syncFlashUI(); saveCh2(); };
+  document.getElementById('btnUV').onclick = () => { audio.sfx('flash'); if (!st.flashlightOn) { st.flashlightOn = true; st.uvMode = true; } else st.uvMode = !st.uvMode; syncFlashUI(); saveCh2(); };
+  document.getElementById('btnInteract').onclick = () => { audio.init(); if (!currentTarget) { audio.sfx('error'); showToast('Подойди ближе и наведи точку на объект'); return; } audio.sfx('click'); currentTarget.act(); };
+  document.getElementById('btnLog').onclick = () => {
+    audio.sfx('click');
+    openModal('ЖУРНАЛ ГЛАВЫ II', b => {
+      const l = document.createElement('div'); l.className = 'log-list';
+      dlgHistory.slice().reverse().forEach(it => { const e = document.createElement('div'); e.className = 'log-item'; e.innerHTML = `<div class="log-head"><span>${it.spk}</span><span>${it.time}</span></div><div>${it.text}</div>`; l.appendChild(e); });
+      b.appendChild(l);
+    });
+  };
+  document.getElementById('btnInv').onclick = () => {
+    audio.sfx('click');
+    openModal('СНАРЯЖЕНИЕ АНДРЕЯ', b => {
+      const items = [];
+      if (hasBasementMap) items.push('🗺️ Схема Причала-4 (из подвала Главы I)');
+      if (st.fuelTaken) items.push('⛽ Канистра с дизелем');
+      if (st.boathouseKey) items.push('🗝️ Ключ от лодочной Причала-4');
+      if (st.flareGun) items.push('🔫 Сигнальная ракетница Павла');
+      b.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Пока пусто.</div>';
+    });
+  };
+  document.getElementById('btnRadar').onclick = () => {
+    audio.sfx('click');
+    if (withKatya) {
+      const kLine = !st.gateUnlocked
+        ? 'Андрей Сергеевич, посветите фиолетовым УФ-светом на дорожный столб слева — там подсказка к замку!'
+        : (!st.shadowSurvived
+          ? 'Оберег ледяной — Тень совсем рядом! Выключайте фонарь и приседайте за камнями!'
+          : (!st.matrixSolved
+            ? 'Мы в безопасности у Павла. Поговорите с ним и откройте железную шкатулку на столе!'
+            : 'Ключ и ракетница у нас! Выходим к тропе на Причал-4 за сторожкой!'));
+      setDialogue('КАТЯ', kLine, 'katya', 'cyan');
+    } else {
+      setDialogue('РАДИО 104.7', 'Сквозь помехи слышен слабый маяк сторожки и башни Причала-4 прямо на север...', 'andrey', 'cyan');
+    }
+  };
+  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
+  document.getElementById('btnMenu').onclick = () => {
+    audio.sfx('click');
+    openModal('МЕНЮ И НАСТРОЙКИ • ГЛАВА II', b => {
+      b.innerHTML = `
+        <button class="btn-main" id="mC">▶ Продолжить</button>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700"><span>🎯 Чувствительность</span><span id="sV" style="color:var(--cyan)">${settings.sensitivity.toFixed(1)}x</span></div>
+          <input type="range" id="sSl" min="0.3" max="2.5" step="0.1" value="${settings.sensitivity}" style="width:100%;accent-color:var(--cyan)">
+          <div style="display:flex;gap:6px">
+            <button class="btn-sec" data-g="low" style="flex:1;${settings.graphics==='low'?'border-color:var(--cyan)':''}">Низкая</button>
+            <button class="btn-sec" data-g="medium" style="flex:1;${settings.graphics==='medium'?'border-color:var(--cyan)':''}">Средняя</button>
+            <button class="btn-sec" data-g="high" style="flex:1;${settings.graphics==='high'?'border-color:var(--cyan)':''}">Высокая</button>
+          </div>
+        </div>
+        <button class="btn-sec" id="mR">↺ Начать Главу II заново</button>
+        <button class="btn-sec" id="mH">🏠 В главное меню</button>
+      `;
+      b.querySelector('#mC').onclick = () => closeModal();
+      b.querySelector('#sSl').oninput = e => {
+        settings.sensitivity = parseFloat(e.target.value);
+        b.querySelector('#sV').textContent = settings.sensitivity.toFixed(1) + 'x';
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+      };
+      b.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => {
+        settings.graphics = gb.dataset.g; applyGraphics();
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+        showToast('✨ Графика обновлена'); closeModal();
+      });
+      b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {} location.reload(); };
+      b.querySelector('#mH').onclick = () => {
+        saveCh2(); closeModal();
+        const fd = document.getElementById('sceneFade');
+        document.getElementById('fadeTime').textContent = 'СОХРАНЕНИЕ...';
+        document.getElementById('fadeTitle').textContent = 'ГЛАВНОЕ МЕНЮ';
+        document.getElementById('fadeSub').textContent = '';
+        fd.classList.remove('hidden');
+        setTimeout(() => { window.location.href = 'index.html'; }, 650);
+      };
+    });
+  };
+  document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
+  document.getElementById('btnEndCh3').onclick = () => {
+    const fd = document.getElementById('sceneFade');
+    document.getElementById('fadeTime').textContent = '02:45 • ГЛАВА III';
+    document.getElementById('fadeTitle').textContent = 'ПРИЧАЛ-4';
+    document.getElementById('fadeSub').textContent = 'Чёрное озеро и часовая башня...';
+    fd.classList.remove('hidden');
+    setTimeout(() => { window.location.href = 'chapter3.html'; }, 650);
+  };
+
+  function findTarget() {
+    const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
+    const dx = Math.sin(st.cam.yaw)*cp, dy = Math.sin(st.cam.pitch), dz = -Math.cos(st.cam.yaw)*cp;
+    let best = null, bestS = Infinity;
+    for (const t of getTargets()) {
+      const vx = t.x - cx, vy = t.y - cy, vz = t.z - cz, d = Math.hypot(vx, vy, vz);
+      if (d > 4.2 || d < 0.15) continue;
+      const proj = vx*dx + vy*dy + vz*dz; if (proj <= 0) continue;
+      const perp = Math.hypot(vx - dx*proj, vy - dy*proj, vz - dz*proj);
+      if (perp <= t.r * 0.8 + 0.15 && perp + d*0.05 < bestS) { bestS = perp + d*0.05; best = t; }
+    }
+    return best;
+  }
+
+  // Boot
+  loadCh2();
+  camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
+  fuelCanMesh.visible = !st.fuelTaken;
+  gatePadlock.visible = !st.gateUnlocked;
+  if (st.genStarted) genLedMat.color.setHex(0x2ec4b6);
+  if (st.matrixSolved) cipherLedMat.color.setHex(0x2ec4b6);
+  syncFlashUI(); advanceClock(0); updateHUD();
+  setTimeout(() => {
+    document.getElementById('sceneFade').classList.add('hidden');
+    setDialogue(withKatya ? 'КАТЯ' : 'АНДРЕЙ', withKatya
+      ? 'Андрей Сергеевич, впереди ворота лесничества! Я видела, как Павел прятал шифр на столбе слева.'
+      : 'Ливень усиливается. Нужно открыть ворота лесничества и пробраться к сторожке Павла по сигналу 104.7.', withKatya ? 'katya' : 'andrey');
+  }, 1100);
+
+  // Main Loop (Stealth Threat, Weather, Doors, Movement)
+  const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
+  const elThreat = document.getElementById('threatBarWrap'), elThreatFill = document.getElementById('threatFill');
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), lightning = 0, threatLvl = 0, lastBeat = 0, gateAng = 0, cabDoorAng = 0, wasInside = false, camRoll = 0, curStrafe = 0;
+
+  function loop(nowMs) {
+    requestAnimationFrame(loop);
+    const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
+    const sec = nowMs * 0.001;
+
+    // Storm wind swaying pines & lightning
+    for (let i = 0; i < pines.length; i++) pines[i].grp.rotation.z = Math.sin(sec * 1.4 + pines[i].phase) * 0.018;
+    if (Math.random() < 0.002 && lightning <= 0) { lightning = 1.0; audio.sfx('thunder'); }
+    if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.5);
+    const skyB = 0.08 + lightning * 0.32;
+    scene.background.setRGB(0.02 + lightning * 0.2, 0.04 + lightning * 0.24, skyB);
+    fog.color.copy(scene.background);
+    moonL.intensity = 0.62 + lightning * 2.8;
+
+    // Smooth Doors
+    gateAng += ((st.gateUnlocked ? 1.55 : 0) - gateAng) * (1 - Math.exp(-6*dt));
+    gateDoorPivot.rotation.y = gateAng;
+    cabDoorAng += ((st.cabinDoorOpen ? -1.55 : 0) - cabDoorAng) * (1 - Math.exp(-6*dt));
+    cabDoorPivot.rotation.y = cabDoorAng;
+    cabPorchLight.intensity = st.genStarted ? (2.8 + Math.sin(sec*8)*0.08) : 0.35;
+
+    // UV Clue Visibility on Milepost
+    const uvOn = st.flashlightOn && st.uvMode;
+    const uvDist = Math.hypot(st.cam.x - (-1.65), st.cam.z - 7.2);
+    uvHintMat.opacity = (uvOn && uvDist < 5.5) ? Math.min(0.95, (5.5 - uvDist)/2.0) : 0.0;
+
+    // Living Watchman Pavel breathing & looking toward Andrey inside cabin
+    if (pavelNpc.userData.chest) {
+      pavelNpc.userData.chest.position.y = Math.sin(sec * 2.0) * 0.006;
+    }
+    if (st.cam.z < -21.5) {
+      const pTargetY = Math.atan2(st.cam.x - (-0.55), st.cam.z - (-27.65));
+      let pd = pTargetY - pavelNpc.rotation.y;
+      while (pd > Math.PI) pd -= Math.PI * 2;
+      while (pd < -Math.PI) pd += Math.PI * 2;
+      pavelNpc.rotation.y += pd * (1 - Math.exp(-3.2 * dt));
+    }
+
+    // Companion Katya walks naturally with animated legs & faces Andrey
+    if (withKatya) {
+      const tx = Math.max(-1.6, Math.min(1.6, st.cam.x + 0.85));
+      const tz = Math.min(14.5, Math.max(-21.0, st.cam.z + 1.6));
+      const dxK = tx - katyaNpc.position.x, dzK = tz - katyaNpc.position.z;
+      const moveK = Math.hypot(dxK, dzK);
+      katyaNpc.position.x += dxK * (1 - Math.exp(-2.2*dt));
+      katyaNpc.position.z += dzK * (1 - Math.exp(-2.2*dt));
+      katyaNpc.rotation.y = Math.atan2(st.cam.x - katyaNpc.position.x, st.cam.z - katyaNpc.position.z);
+      if (katyaNpc.userData.legs) {
+        const sw = moveK > 0.15 ? Math.sin(sec * 7.5) * 0.42 : 0;
+        katyaNpc.userData.legs[0].rotation.x += (sw - katyaNpc.userData.legs[0].rotation.x) * (1 - Math.exp(-8*dt));
+        katyaNpc.userData.legs[1].rotation.x += (-sw - katyaNpc.userData.legs[1].rotation.x) * (1 - Math.exp(-8*dt));
+      }
+    }
+
+    // STEALTH HORROR LOGIC: Watcher stalks between z = -1 and z = -15 until Andrey reaches Cabin!
+    const inStealthZone = st.gateUnlocked && !st.shadowSurvived && st.cam.z < 2.0 && st.cam.z > -18.5;
+    if (st.cam.z <= -18.5 && !st.shadowSurvived) {
+      st.shadowSurvived = true; saveCh2(); updateHUD();
+      showToast('🏠 Ты оторвался от Тени! Впереди сторожка Павла.');
+    }
+    // Dynamic Trail Event: Lightning strikes & dry pine crashes down near z = -15.5!
+    if (st.gateUnlocked && !st.treeFallDone && st.cam.z < -12.8) {
+      st.treeFallDone = true;
+      lightning = 1.0; camShake = 0.52;
+      audio.sfx('tree_crash');
+      flashScreen('rgba(180,220,255,0.55)');
+      showToast('⚡ Молния ударила в сосну рядом с тропой!');
+      setDialogue('АНДРЕЙ', 'Чёрт! Сосна чуть не накрыла нас! Сторожка уже близко — бежим!', 'andrey', 'crimson');
+      saveCh2();
+    }
+    const targetFallA = st.treeFallDone ? -1.46 : 0;
+    fallTreeAng += (targetFallA - fallTreeAng) * (1 - Math.exp(-5.5 * dt));
+    fallTreePivot.rotation.z = fallTreeAng;
+
+    // Ambush QTE Countdown & Flare Explosion Lighting
+    if (ambushActive) {
+      ambushTimer -= dt;
+      elFlareFill.style.width = `${Math.max(0, (ambushTimer / 8.0) * 100).toFixed(1)}%`;
+      if (nowMs - lastBeat > 480) { lastBeat = nowMs; audio.sfx('heartbeat'); }
+      cabInLight.intensity = Math.sin(sec * 42) > 0.3 ? 0.5 : 0.08;
+      if (ambushTimer <= 0) {
+        ambushTimer = 8.0;
+        camShake = 0.55; audio.sfx('mystic'); flashScreen('rgba(230,57,70,0.75)');
+        showToast('👁️ Тень ударила тебя! Жми красную кнопку ракетницы быстрее!');
+      }
+    } else {
+      cabInLight.intensity = 1.85;
+    }
+    if (flareFlash > 0) {
+      flareFlash = Math.max(0, flareFlash - dt * 1.4);
+      flareLight.intensity = flareFlash * 6.5;
+    } else {
+      flareLight.intensity = 0;
+    }
+    if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.5);
+    pierBeaconCone.visible = !!st.ambushSurvived;
+
+    watcher.visible = (st.gateUnlocked && !st.shadowSurvived) || ambushActive;
+    if (ambushActive) {
+      watcher.position.set(Math.sin(sec * 6) * 0.15, 0, -22.55);
+      watcher.lookAt(st.cam.x, 1.5, st.cam.z);
+    } else if (watcher.visible) {
+      watcher.position.x = Math.sin(sec * 0.65) * 1.95;
+      watcher.position.z = -7.5 + Math.cos(sec * 0.42) * 5.2;
+      watcher.lookAt(st.cam.x, 1.5, st.cam.z);
+    }
+    if (inStealthZone && !elModal.classList.contains('open')) {
+      const wDist = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+      const hidden = isCrouching && !st.flashlightOn;
+      if (wDist < 8.5) {
+        elThreat.classList.add('show');
+        if (!hidden && (st.flashlightOn || wDist < 3.6)) {
+          threatLvl = Math.min(100, threatLvl + dt * (st.flashlightOn ? 38 : 22));
+          if (nowMs - lastBeat > 650) { lastBeat = nowMs; audio.sfx('heartbeat'); }
+        } else {
+          threatLvl = Math.max(0, threatLvl - dt * 26);
+        }
+        elThreatFill.style.width = `${threatLvl.toFixed(0)}%`;
+        document.getElementById('vignette').classList.toggle('danger', threatLvl > 35);
+        document.getElementById('threatHearts').textContent = st.shadowHits === 0 ? '❤️❤️' : '❤️🖤';
+        if (threatLvl >= 100) {
+          threatLvl = 0; elThreatFill.style.width = '0%';
+          st.shadowHits = (st.shadowHits || 0) + 1;
+          audio.sfx('mystic'); audio.vibrate(200); flashScreen('rgba(230,57,70,0.65)');
+          if (st.shadowHits >= 2) {
+            try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {}
+            openModal('ТЕНЬ НАСТИГЛА ТЕБЯ', b => {
+              b.innerHTML = `<div style="text-align:center;font-size:13.5px;color:#ffb3ba;line-height:1.5;padding:8px">Хранитель Тени коснулся тебя во второй раз — ледяной туман поглотил тропу.<br><br><strong style="color:#fff">Выключай фонарик (🔦) и приседай (⬇️) за камнями, когда Тень рядом!</strong></div><button class="btn-main" id="ch2Retry">↺ Начать Главу II заново</button>`;
+              b.querySelector('#ch2Retry').onclick = () => location.reload();
+            });
+          } else {
+            st.cam.x = 0; st.cam.z = 3.2; saveCh2();
+            showToast('👁️ Тень задела тебя! Осталась 1 попытка (❤️🖤) — выключай фонарь и приседай!');
+            setDialogue('АНДРЕЙ', 'Чёрт, ещё одно касание — и я не выберусь! Надо гасить фонарь и прятаться за камнем!', 'andrey', 'crimson');
+          }
+        }
+      } else {
+        threatLvl = Math.max(0, threatLvl - dt * 30);
+        elThreat.classList.toggle('show', threatLvl > 2);
+        document.getElementById('vignette').classList.remove('danger');
+      }
+    } else {
+      elThreat.classList.remove('show');
+      document.getElementById('vignette').classList.remove('danger');
+    }
+
+    // Player Movement
+    if (!elModal.classList.contains('open') && !document.getElementById('vnOverlay').classList.contains('active') && !document.getElementById('endOverlay').classList.contains('active')) {
+      let strafe = joy.dx, fwd = -joy.dy;
+      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+      if (keys.has('d')) strafe += 1;
+      if (keys.has('a')) strafe -= 1;
+      curStrafe = strafe;
+      if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
+      if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
+
+      const cL = 1 - Math.exp(-24*dt);
+      st.cam.yaw += (camTarget.yaw - st.cam.yaw) * cL;
+      st.cam.pitch += (camTarget.pitch - st.cam.pitch) * cL;
+
+      const mag = Math.hypot(strafe, fwd);
+      if (mag > 0.08) {
+        const spd = (isCrouching ? 1.7 : (isSprinting ? 4.5 : 3.0)) * Math.min(1, mag);
+        const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
+        const mx = (sY*fwd + cY*strafe) / Math.max(1, mag) * spd * dt;
+        const mz = (-cY*fwd + sY*strafe) / Math.max(1, mag) * spd * dt;
+        if (!hitsWall(st.cam.x + mx, st.cam.z)) st.cam.x += mx;
+        if (!hitsWall(st.cam.x, st.cam.z + mz)) st.cam.z += mz;
+        walkBob += dt * (isSprinting ? 12 : 9); bobAmp += (1 - bobAmp) * (1 - Math.exp(-10*dt));
+        if (nowMs - lastStep > (isSprinting ? 310 : 420)) {
+          lastStep = nowMs;
+          audio.sfx(st.cam.z < -22.5 ? 'step_wood' : 'step_mud');
+        }
+      } else { bobAmp *= Math.exp(-12*dt); }
+
+      const isInside = st.cam.z < -22.5 && Math.abs(st.cam.x) < 3.6;
+      if (isInside !== wasInside) {
+        wasInside = isInside; audio.setInside(isInside);
+        document.getElementById('locName').textContent = isInside ? 'Сторожка Павла' : (st.cam.z < -18 ? 'Двор сторожки' : 'Ночная лесная тропа');
+      }
+      rainLines.visible = !isInside;
+
+      st.cam.y += ((isCrouching ? 1.02 : 1.60) - st.cam.y) * (1 - Math.exp(-10*dt));
+      flashLight.intensity = st.flashlightOn ? 2.7 : 0.0;
+
+      currentTarget = findTarget();
+      const k = currentTarget ? currentTarget.id + '|' + currentTarget.label : '';
+      if (k !== lastKey) {
+        lastKey = k;
+        if (currentTarget) {
+          elCh.classList.add('target'); elCh.classList.toggle('mystic', !!currentTarget.mystic);
+          elTl.textContent = currentTarget.label; elTl.classList.add('show'); elTl.classList.toggle('mystic', !!currentTarget.mystic);
+          elBi.classList.add('ready'); elBi.classList.toggle('mystic', !!currentTarget.mystic); elBi.textContent = currentTarget.btnText;
+        } else {
+          elCh.classList.remove('target', 'mystic'); elTl.classList.remove('show', 'mystic');
+          elBi.classList.remove('ready', 'mystic'); elBi.textContent = '👁️ Осмотреть';
+        }
+      }
+    }
+
+    // Update Rain
+    let rp = 0;
+    for (let i = 0; i < RAIN_N; i++) {
+      const r = rDrops[i]; r.y -= r.spd * dt;
+      if (r.y < 0.05) { r.y = 6.5; r.x = st.cam.x + (Math.random()-0.5)*15; r.z = st.cam.z + (Math.random()-0.5)*15; }
+      rArr[rp++] = r.x; rArr[rp++] = r.y; rArr[rp++] = r.z;
+      rArr[rp++] = r.x - 0.08; rArr[rp++] = r.y + 0.35; rArr[rp++] = r.z;
+    }
+    rAttr.needsUpdate = true;
+
+    heldFuelRig.visible = st.fuelTaken && !st.genStarted;
+    heldFlareRig.visible = st.flareGun;
+    if (heldFuelRig.visible) heldFuelRig.position.y = -0.26 + Math.cos(walkBob) * 0.011 * bobAmp;
+    if (heldFlareRig.visible) heldFlareRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp;
+    const horrorTilt = threatLvl > 8 ? Math.sin(sec * 2.8) * (0.045 + (threatLvl / 100) * 0.085) : 0;
+    const targetRoll = (-curStrafe * 0.025) + horrorTilt;
+    camRoll += (targetRoll - camRoll) * (1 - Math.exp(-7.5 * dt));
+    curStrafe *= 0.85;
+    const tShake = (threatLvl > 30 ? (Math.random() - 0.5) * 0.022 * (threatLvl / 100) : 0) + (camShake > 0 ? (Math.random() - 0.5) * 0.06 * camShake : 0);
+    camera.position.set(st.cam.x + tShake, st.cam.y + Math.sin(walkBob)*0.028*bobAmp + tShake, st.cam.z);
+    euler.set(st.cam.pitch, -st.cam.yaw, camRoll);
+    camera.quaternion.setFromEuler(euler);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
