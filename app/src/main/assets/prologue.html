@@ -47,12 +47,12 @@
 
   /* Fade Curtain for Scene Transitions */
   #sceneFade {
-    position: fixed; inset: 0; z-index: 70;
+    position: fixed; inset: 0; z-index: 98;
     background: #04070d;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 10px; text-align: center; padding: 20px;
     opacity: 1; pointer-events: auto;
-    transition: opacity 0.75s ease;
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
   }
   #sceneFade.hidden { opacity: 0; pointer-events: none; }
   .fade-time { font-family: monospace; font-size: 14px; font-weight: 900; color: var(--amber); letter-spacing: 2px; }
@@ -229,8 +229,10 @@
     position: fixed; inset: 0; z-index: 60;
     display: none; pointer-events: auto;
     background: #05080f;
+    opacity: 0;
+    transition: opacity 0.55s ease;
   }
-  #cutOverlay.active { display: block; }
+  #cutOverlay.active { display: block; opacity: 1; }
   #cutOverlay.mode-3d { background: transparent; }
   #cutOverlay.mode-3d #cutCanvas { display: none; }
   #cutCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -523,22 +525,23 @@
       this.timer = setInterval(() => this.tick(), 980);
     }
     tick() {
-      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
+      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running' || this.mode === 'silence') return;
       this.step++;
       if (this.mode === 'tense') {
-        const ns = [220, 0, 207.65, 0, 196, 0, 164.81, 0];
-        const f = ns[this.step % ns.length];
-        if (f) this.note(f, 1.8, 'sine', 0.045);
+        const bass = [110, 0, 103.83, 0, 98, 0, 82.41, 0][this.step % 8];
+        const lead = [220, 0, 207.65, 261.63, 196, 0, 164.81, 0][this.step % 8];
+        if (bass) this.note(bass, 2.2, 'sawtooth', 0.024);
+        if (lead) this.note(lead, 1.7, 'sine', 0.044);
       } else if (this.mode === 'school') {
-        // Warm nostalgic sunset chord progression
-        const ns = [349.23, 440, 523.25, 0, 329.63, 392, 493.88, 0];
-        const f = ns[this.step % ns.length];
-        if (f) this.note(f, 1.6, 'triangle', 0.036);
+        const pad = [174.61, 0, 0, 0, 164.81, 0, 0, 0][this.step % 8];
+        const mel = [349.23, 440, 523.25, 440, 329.63, 392, 493.88, 0][this.step % 8];
+        if (pad) this.note(pad, 3.2, 'sine', 0.032);
+        if (mel) this.note(mel, 1.5, 'triangle', 0.038);
       } else {
-        // Light calm morning arpeggio
-        const ns = [261.63, 329.63, 392, 523.25, 0, 293.66, 349.23, 440, 0];
-        const f = ns[this.step % ns.length];
-        if (f) this.note(f, 1.4, 'triangle', 0.034);
+        const pad = [130.81, 0, 0, 0, 146.83, 0, 0, 0][this.step % 8];
+        const mel = [261.63, 329.63, 392, 523.25, 392, 293.66, 349.23, 440][this.step % 8];
+        if (pad) this.note(pad, 3.0, 'sine', 0.028);
+        if (mel) this.note(mel, 1.35, 'triangle', 0.036);
       }
     }
     note(freq, dur, type = 'triangle', vol = 0.05) {
@@ -578,6 +581,26 @@
         [196.0, 246.94, 293.66, 392.0].forEach((fr, idx) => {
           setTimeout(() => this.note(fr, 1.5, 'triangle', 0.06), idx * 70);
         });
+      }
+      else if (kind === 'heartbeat') {
+        t(64, 34, 0.16, 'sine', 0.19);
+        setTimeout(() => t(54, 30, 0.18, 'sine', 0.14), 220);
+      }
+      else if (kind === 'nightmare_hit') {
+        t(58, 26, 2.2, 'sawtooth', 0.13);
+        t(1480, 1420, 1.6, 'sine', 0.028);
+        setTimeout(() => t(220, 214, 1.9, 'sine', 0.11), 350);
+        this.vibrate(120);
+      }
+      else if (kind === 'gasp_wake') {
+        t(110, 46, 0.45, 'sawtooth', 0.14);
+        t(580, 240, 0.25, 'triangle', 0.08);
+        this.vibrate(85);
+      }
+      else if (kind === 'mirror_glitch') {
+        t(95, 38, 0.75, 'sawtooth', 0.13);
+        t(1180, 420, 0.38, 'sine', 0.065);
+        this.vibrate(95);
       }
     }
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
@@ -623,6 +646,7 @@
     braceletTaken: false,
     bagTaken: false,
     photoChecked: false,
+    mirrorGlitchSeen: false,
     laptopRead: false,
     guitarPlayed: false,
     boardRead: false,
@@ -743,7 +767,6 @@
         if (!pState.katyaSchoolTalked) obj.innerHTML = '<strong>Цель:</strong> Поговори с Катей у стенда справа от входа';
         else if (!pState.lockerOpen) obj.innerHTML = '<strong>Цель:</strong> Вычисли код по доске объявлений и открой свой шкафчик №14';
         else if (!pState.egorTalked) obj.innerHTML = '<strong>Цель:</strong> Подойди к Егору у большого окна в конце коридора';
-        else if (!pState.dutyDone) obj.innerHTML = '<strong>Цель:</strong> Закончи дежурство в кабинете 204 (дверь справа в коридоре)';
         else if (!pState.noteRead) obj.innerHTML = '<strong>Цель:</strong> Подойди к шкафчику №14 — в дверце торчит сложенная записка';
         else obj.innerHTML = '<strong>Цель:</strong> Пора на старый причал к 18:00...';
       } else {
@@ -2704,6 +2727,12 @@
   kPlant.position.set(0.68, 1.28, -1.52); cutKitchenGroup.add(kPlant);
   const kClock = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0xf2ecdc, roughness: 0.4 }));
   kClock.rotation.x = Math.PI / 2; kClock.position.set(-1.35, 2.02, -1.56); cutKitchenGroup.add(kClock);
+  // Kitchen stove burners + kettle on right counter + framed picture on side wall
+  addBox(0.56, 0.02, 0.48, new THREE.MeshStandardMaterial({ color: 0x1b2028, roughness: 0.4, metalness: 0.6 }), 2.38, 0.93, -1.32, cutKitchenGroup);
+  const kKettle = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), new THREE.MeshStandardMaterial({ color: 0xb83b46, roughness: 0.25, metalness: 0.5 }));
+  kKettle.position.set(2.38, 1.03, -1.32); cutKitchenGroup.add(kKettle);
+  addBox(0.72, 0.54, 0.04, mWood, 3.32, 1.82, -0.35, cutKitchenGroup);
+  addBox(0.62, 0.44, 0.02, new THREE.MeshStandardMaterial({ color: 0x5c8566, roughness: 0.7 }), 3.30, 1.82, -0.35, cutKitchenGroup);
   const kitSunLight = new THREE.PointLight(0xffbe70, 1.35, 9.5, 1.45);
   kitSunLight.position.set(0, 2.22, 0.65); cutKitchenGroup.add(kitSunLight);
 
@@ -2847,25 +2876,57 @@
         id: 'morning_mirror', label: 'Зеркало — Посмотреться', btnText: '🪞 Посмотреться',
         x: 4.65, y: 1.55, z: -2.1, r: 0.72,
         act: () => {
-          audio.sfx('click');
-          const mLine = pState.promiseChoice === 'lie'
-            ? 'Вроде выгляжу отлично... Только на душе неспокойно: вчера я соврала Катьке, что мне никто не нравится. Надеюсь, Егор просто дружит со мной.'
-            : 'Вроде выгляжу отлично! Вчера еле ушла от ответа Катьке... Не могу же я разбить сердце лучшей подруге из-за Егора.';
-          setDialogue('АЛИСА', mLine, 'alice');
+          const firstGlitch = !pState.mirrorGlitchSeen;
+          pState.mirrorGlitchSeen = true;
+          if (firstGlitch) {
+            const prevMode = audio.mode;
+            audio.mode = 'silence';
+            audio.sfx('mirror_glitch');
+            pCamShake = 0.28;
+            setTimeout(() => { audio.mode = prevMode; }, 2200);
+            setDialogue('АЛИСА', 'Ч-что это было?! На секунду показалось, будто за моей спиной кто-то стоял... Наверное, просто не выспалась после того сна.', 'alice', 'cyan');
+          } else {
+            audio.sfx('click');
+            const mLine = pState.promiseChoice === 'lie'
+              ? 'Просто блик солнца... Только на душе неспокойно из-за вчерашнего обещания Кате.'
+              : 'Просто показалось... Пора на кухню, папа уже ждёт.';
+            setDialogue('АЛИСА', mLine, 'alice');
+          }
           openModal('ОТРАЖЕНИЕ В ЗЕРКАЛЕ', body => {
             const imgWrap = document.createElement('div');
             imgWrap.style.cssText = 'width:min(270px,100%);aspect-ratio:1/1;margin:0 auto;border-radius:14px;overflow:hidden;border:3px solid #9c6e44;box-shadow:0 12px 32px rgba(0,0,0,0.65)';
             const c = document.createElement('canvas'); c.width = 512; c.height = 512;
             c.style.cssText = 'width:100%;height:100%;display:block';
             const mg = c.getContext('2d');
-            mg.drawImage(TEX.mirrorEmpty.image, 0, 0);
-            mg.drawImage(TEX.aliceMirror.image, 0, 0);
+            const drawNormal = () => {
+              mg.clearRect(0, 0, 512, 512);
+              mg.drawImage(TEX.mirrorEmpty.image, 0, 0);
+              mg.drawImage(TEX.aliceMirror.image, 0, 0);
+            };
+            const drawSpook = () => {
+              mg.fillStyle = '#06111e'; mg.fillRect(0, 0, 512, 512);
+              mg.globalAlpha = 0.72; mg.drawImage(TEX.aliceMirror.image, 0, 0); mg.globalAlpha = 1.0;
+              // Dark looming shadow behind Alice's shoulder + faint glowing eyes & 03:17
+              mg.fillStyle = 'rgba(3, 6, 12, 0.92)';
+              mg.beginPath(); mg.ellipse(368, 220, 48, 62, 0, 0, Math.PI * 2); mg.fill();
+              mg.beginPath(); mg.roundRect(298, 272, 148, 240, 48); mg.fill();
+              mg.fillStyle = '#8be6ff'; mg.shadowColor = '#4cc9f0'; mg.shadowBlur = 16;
+              mg.beginPath(); mg.arc(352, 212, 5.5, 0, Math.PI * 2); mg.arc(384, 212, 5.5, 0, Math.PI * 2); mg.fill();
+              mg.font = '900 42px monospace'; mg.textAlign = 'center'; mg.fillStyle = 'rgba(139,230,255,0.65)';
+              mg.fillText('03:17', 256, 86); mg.shadowBlur = 0;
+            };
+            if (firstGlitch) {
+              drawSpook();
+              setTimeout(() => { drawNormal(); }, 520);
+            } else {
+              drawNormal();
+            }
             imgWrap.appendChild(c); body.appendChild(imgWrap);
             const cap = document.createElement('div');
             cap.style.cssText = 'font-size:12.5px;color:var(--muted);text-align:center;line-height:1.45';
-            cap.textContent = 'Тёплое утреннее солнце отражается в чистом стекле...';
+            cap.textContent = firstGlitch ? 'Стекло на мгновение стало ледяным... но теперь в нём только утреннее солнце.' : 'Тёплое утреннее солнце отражается в чистом стекле...';
             body.appendChild(cap);
-            const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = 'Улыбнуться и отойти';
+            const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = 'Отойти от зеркала';
             btn.onclick = () => { audio.sfx('click'); closeModal(); };
             body.appendChild(btn);
           });
@@ -3235,6 +3296,7 @@
             audio.sfx('click');
             katyaShadowNpc.visible = false;
             closeModal();
+            updateHUD();
             showToast('Катя убежала в учительскую отнести журнал');
           };
         }
@@ -3380,8 +3442,9 @@
         egorNpc.position.set(-0.45, 0, -11.4);
         egorNpc.rotation.y = 1.35;
       }
-      katyaShadowNpc.visible = (set3d === 'school_katya');
-      if (set3d === 'school_katya') {
+      const showKatyaPeeking = (set3d === 'school_katya') || (set3d === 'school_win' && !!sc.egorRun);
+      katyaShadowNpc.visible = showKatyaPeeking;
+      if (showKatyaPeeking) {
         katyaShadowNpc.position.set(-1.32, 0, -4.4);
         katyaShadowNpc.rotation.y = Math.PI - 0.18;
       }
@@ -3459,7 +3522,8 @@
     cut.active = true; cut.scenes = scenes; cut.onDone = onDone; cut.lockClick = false; cut.lastSet3d = null;
     if (typeof proxGroup !== 'undefined') proxGroup.visible = false;
     document.body.classList.add('cinema-mode');
-    cutOverlay.classList.add('active');
+    cutOverlay.style.display = 'block';
+    requestAnimationFrame(() => cutOverlay.classList.add('active'));
     setCutIdx(0);
   }
 
@@ -3552,6 +3616,7 @@
     cut.active = false;
     audio.stopSpeak();
     cutOverlay.classList.remove('active', 'mode-3d');
+    setTimeout(() => { if (!cut.active) cutOverlay.style.display = ''; }, 560);
     document.body.classList.remove('cinema-mode');
     restoreAfterCutscene();
     const cb = cut.onDone; cut.onDone = null;
@@ -3642,7 +3707,54 @@
     const zoom = 1.0 + norm * 0.035;
     g.translate(W * 0.5, H * 0.38); g.scale(zoom, zoom); g.translate(-W * 0.5, -H * 0.38);
 
-    if (sc.art === 'fake_note_write') {
+    if (sc.art === 'nightmare_pier') {
+      // Cold-Open Nightmare: Icy Pier-4 fog, glowing frozen 03:17 mirror, looming Watcher silhouette
+      const shakeX = Math.sin(sec * 24) * 3.5;
+      const shakeY = Math.cos(sec * 19) * 2.5;
+      g.translate(shakeX, shakeY);
+      const bg = g.createRadialGradient(W * 0.5, H * 0.36, 10, W * 0.5, H * 0.36, Math.max(W, H) * 0.65);
+      bg.addColorStop(0, '#0f273d'); bg.addColorStop(0.5, '#06111e'); bg.addColorStop(1, '#020408');
+      g.fillStyle = bg; g.fillRect(-10, -10, W + 20, H + 20);
+      // Drifting freezing mist bands
+      for (let m = 0; m < 6; m++) {
+        const mx = ((sec * (24 + m * 8) + m * 210) % (W + 320)) - 160;
+        const my = H * (0.28 + m * 0.08);
+        const mg = g.createRadialGradient(mx, my, 8, mx, my, 190);
+        mg.addColorStop(0, 'rgba(120, 210, 250, 0.16)'); mg.addColorStop(1, 'rgba(120, 210, 250, 0)');
+        g.fillStyle = mg; g.fillRect(mx - 190, my - 65, 380, 130);
+      }
+      // Tall antique mirror frame emerging from fog
+      const mw = Math.min(W * 0.34, 175), mh = Math.min(H * 0.44, 215);
+      const mx = (W - mw) * 0.5, my = H * 0.12;
+      g.fillStyle = '#040c16'; g.strokeStyle = 'rgba(105, 210, 250, 0.85)'; g.lineWidth = 3.5;
+      g.beginPath(); g.roundRect(mx, my, mw, mh, 12); g.fill(); g.stroke();
+      // Looming shadow silhouette inside mirror
+      g.fillStyle = '#010306';
+      g.beginPath(); g.ellipse(W * 0.5, my + mh * 0.40, mw * 0.22, mh * 0.17, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(W * 0.5 - mw * 0.34, my + mh * 0.54, mw * 0.68, mh * 0.45, 22); g.fill();
+      // Glowing cold eyes & 03:17
+      const pulse = 0.6 + Math.sin(sec * 7) * 0.4;
+      g.shadowColor = '#4cc9f0'; g.shadowBlur = 18;
+      g.fillStyle = `rgba(185, 245, 255, ${pulse})`;
+      g.beginPath(); g.arc(W * 0.5 - mw * 0.09, my + mh * 0.39, 3.8, 0, Math.PI * 2); g.arc(W * 0.5 + mw * 0.09, my + mh * 0.39, 3.8, 0, Math.PI * 2); g.fill();
+      g.textAlign = 'center'; g.font = `900 ${Math.round(mh * 0.20)}px monospace`;
+      g.fillStyle = `rgba(145, 232, 255, ${0.75 + Math.sin(sec * 5) * 0.2})`;
+      g.fillText('03:17', W * 0.5, my + mh * 0.82);
+      g.shadowBlur = 0;
+    } else if (sc.art === 'nightmare_wake') {
+      // Sharp white-cyan flash fading into warm sunlit bedroom ceiling
+      const flash = Math.max(0, 1 - t * 1.8);
+      const bg = g.createLinearGradient(0, 0, 0, H);
+      bg.addColorStop(0, '#2a364a'); bg.addColorStop(0.6, '#5c4b3c'); bg.addColorStop(1, '#1a1e29');
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      const sun = g.createRadialGradient(W * 0.3, H * 0.32, 10, W * 0.3, H * 0.32, Math.max(W, H) * 0.5);
+      sun.addColorStop(0, 'rgba(255, 224, 150, 0.55)'); sun.addColorStop(1, 'rgba(255, 200, 110, 0)');
+      g.fillStyle = sun; g.fillRect(0, 0, W, H);
+      if (flash > 0.01) {
+        g.fillStyle = `rgba(195, 242, 255, ${flash * 0.85})`;
+        g.fillRect(0, 0, W, H);
+      }
+    } else if (sc.art === 'fake_note_write') {
       g.fillStyle = '#090e18'; g.fillRect(0, 0, W, H);
       const pw = Math.min(W * 0.72, 420), ph = Math.min(H * 0.44, 198);
       const px = (W - pw) * 0.5, py = H * 0.14;
@@ -3730,18 +3842,10 @@
     startCutscene([
       {
         time: '07:55', title: 'ЗАВТРАК С ОТЦОМ', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_both',
-        text: '«Алиса, чай остынет. Смотрю, мой браслет так и не снимаешь... Береги его, солнышко. Сегодня с озера какой-то странный туман тянет, и синоптики шторм к вечеру обещают.»'
-      },
-      {
-        time: '07:56', title: 'УТРЕННИЙ РАЗГОВОР', spk: 'АЛИСА', voice: 'alice', set3d: 'kitchen', camShot: 'kit_alice',
-        text: '«Не переживай, пап! У нас сегодня пять уроков и ещё дежурство в кабинете физики, а потом я сразу домой — готовиться к контрольной.»'
-      },
-      {
-        time: '07:58', title: 'ПРЕДУПРЕЖДЕНИЕ', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_andrey',
-        text: '«И прошу тебя: близко не подходи к старому четвёртому причалу. Там с восемьдесят шестого гнилые доски и дурное место... Обещаешь мне?»',
+        text: '«Алиса, береги мой браслет. Сегодня с озера тянет странный туман — прошу, близко не подходи к старому Причалу-4. Там с восемьдесят шестого дурное место... Обещаешь мне?»',
         choices: [
           {
-            label: '💛 «Обещаю, пап! Закончу дежурство и сразу домой, напишу как выйду.»',
+            label: '💛 «Обещаю, пап! После школы сразу домой, напишу как выйду.»',
             onPick: () => { dadChoiceLocal = 'promise'; try { localStorage.setItem('svt_prologue_dad_reply', 'promise'); } catch (_) {} }
           },
           {
@@ -3751,10 +3855,10 @@
         ]
       },
       {
-        time: '08:00', title: 'ПОСЛЕДНЕЕ УТРО', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_both', sfx: 'bell',
+        time: '07:59', title: 'ПОСЛЕДНЕЕ УТРО', spk: 'АНДРЕЙ', voice: 'andrey', set3d: 'kitchen', camShot: 'kit_andrey', sfx: 'bell',
         text: () => dadChoiceLocal === 'rebel'
-          ? '«Знаю, что взрослая... Просто я уже потерял близких однажды и слишком боюсь потерять тебя. Ты у меня одна, Алиса. Беги, а то опоздаешь на первый урок.»'
-          : '«Умница. Просто я уже потерял близких однажды и слишком боюсь потерять тебя. Ты у меня одна, Алиса. Беги, а то опоздаешь на первый урок.»'
+          ? '«Знаю, что взрослая... Просто я уже потерял близких однажды и слишком боюсь потерять тебя. Беги, а то опоздаешь.»'
+          : '«Умница. Я уже потерял близких однажды и слишком боюсь потерять тебя. Беги, а то опоздаешь на первый урок.»'
       }
     ], () => {
       switchToSchool();
@@ -3766,6 +3870,7 @@
     document.getElementById('fadeTime').textContent = '14:20 • ПОСЛЕ УРОКОВ';
     document.getElementById('fadeTitle').textContent = 'ШКОЛА №4';
     document.getElementById('fadeSub').textContent = 'Последний звонок прозвенел. Коридор залит тёплым закатным светом...';
+    document.body.classList.add('cinema-mode');
     fade.classList.remove('hidden');
 
     setTimeout(() => {
@@ -3787,9 +3892,10 @@
       document.getElementById('vignette').classList.add('sunset');
       updateHUD();
       setTimeout(() => {
+        document.body.classList.remove('cinema-mode');
         fade.classList.add('hidden');
         setDialogue('АЛИСА', 'Уроки закончились. Вон Катя ждёт меня у стенда справа — подойду к ней, а потом заберу тетрадь из шкафчика №14.', 'alice');
-      }, 900);
+      }, 950);
     }, 600);
   }
 
@@ -3798,6 +3904,7 @@
     document.getElementById('fadeTime').textContent = '17:50 • СУМЕРКИ';
     document.getElementById('fadeTitle').textContent = 'ТРОПА К ПРИЧАЛУ-4';
     document.getElementById('fadeSub').textContent = 'Поднимается ветер и туман, но Алиса спешит на встречу...';
+    document.body.classList.add('cinema-mode');
     fade.classList.remove('hidden');
 
     setTimeout(() => {
@@ -3822,6 +3929,7 @@
       const vg = document.getElementById('vignette'); vg.classList.remove('sunset'); vg.classList.add('twilight');
       updateHUD();
       setTimeout(() => {
+        document.body.classList.remove('cinema-mode');
         fade.classList.add('hidden');
         setDialogue('АЛИСА', 'Как быстро стемнело... Телефон еле ловит сеть, но до старого причала осталось пройти совсем немного.', 'alice');
       }, 950);
@@ -3867,13 +3975,20 @@
       {
         time: '14:28', pillClass: 'cold', title: 'ОБИДА ПОДРУГИ', spk: 'КАТЯ', spkClass: 'crimson', voice: 'katya', mood: 'angry', set3d: 'school_katya', camShot: 'sch_katya',
         text: katyaHurtLine
+      },
+      {
+        time: '14:40', pillClass: 'alert', title: 'ЛОВУШКА', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'fake_note_write', musicMode: 'silence', sfx: 'heartbeat',
+        text: 'Ослеплённая обидой, Катя вырвала лист из тетради, написала печатными буквами записку от имени Егора и просунула её в решётку шкафчика №14, пока Алиса смотрела в окно...'
       }
     ], () => {
+      pState.dutyDone = true;
       katyaShadowNpc.visible = false;
       egorNpc.visible = false;
+      fakeNoteMesh.visible = true;
+      audio.mode = 'tense';
       updateHUD();
-      showToast('🧹 Пора на дежурство в кабинет 204 (дверь справа в коридоре)');
-      setDialogue('АЛИСА', 'Егор убежал на тренировку... Надо быстро закончить дежурство в кабинете двести четыре, чтобы успеть домой до грозы!', 'alice');
+      showToast('✉️ В дверце твоего шкафчика №14 торчит сложенная записка!');
+      setDialogue('АЛИСА', 'Стой... В решётке моего шкафчика №14 торчит какой-то листок! Неужели Егор успел оставить записку?', 'alice');
     });
   }
 
@@ -4019,7 +4134,7 @@
   // Boot audio & fade in Act 1
   function bootAudio() { try { audio.init(); } catch (_) {} }
   bootAudio();
-  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, bootAudio, { once: true, passive: true }));
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => window.addEventListener(ev, bootAudio, { passive: true }));
   function applyLoadedPrologueState(saved) {
     Object.assign(pState, saved);
     if (saved.cam) pState.cam = { ...pState.cam, ...saved.cam };
@@ -4056,35 +4171,23 @@
     clearPrologueSave();
     const fa = document.getElementById('fadeActions');
     fa.classList.remove('show'); fa.innerHTML = '';
-    document.getElementById('fadeTime').textContent = 'ЗА ДЕНЬ ДО ДОЖДЯ • 19:20';
-    document.getElementById('fadeTitle').textContent = 'ПРОЛОГ';
-    document.getElementById('fadeSub').textContent = 'Вечер в комнате Алисы. Секрет, с которого всё началось...';
+    document.getElementById('fadeTime').textContent = '03:17 • ПРОЛОГ';
+    document.getElementById('fadeTitle').textContent = 'СЛЕД В ТИШИНЕ';
+    document.getElementById('fadeSub').textContent = 'За несколько часов до исчезновения...';
     setTimeout(() => {
       document.getElementById('sceneFade').classList.add('hidden');
       startCutscene([
       {
-        time: 'ОСЕНЬ • ОЗЕРО', pillClass: 'cold', title: 'ТИХИЙ ГОРОД', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'prologue_town',
-        text: 'Тихий городок у холодного озера. После трагедии 1986 года Андрей перевёз сюда семью и поклялся никогда больше не приближаться к старому четвёртому причалу.'
+        time: '03:17', pillClass: 'alert', title: 'ЛЕДЯНОЙ КОШМАР', spk: 'ШЁПОТ ИЗ ЗЕРКАЛА', spkClass: 'crimson', voice: 'narrator', art: 'nightmare_pier', musicMode: 'silence', sfx: 'nightmare_hit',
+        text: 'Ледяной туман обжигает лёгкие. Впереди — старое зеркало на Причале-4, стрелки замерли на 03:17... А за спиной кто-то медленно произносит твоё имя.'
       },
       {
-        time: 'ВЧЕРА • 19:15', pillClass: '', title: 'ЗА ДЕНЬ ДО ГРОЗЫ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'sofa', camShot: 'sofa_both',
-        text: 'Но для его дочери Алисы и её лучшей подруги Кати это был обычный осенний вечер накануне контрольной по физике — пока одна тайна не изменила всё.'
+        time: '07:40', pillClass: 'cold', title: 'ПРОБУЖДЕНИЕ', spk: 'АЛИСА', spkClass: 'cyan', voice: 'alice', art: 'nightmare_wake', musicMode: 'morning', sfx: 'gasp_wake',
+        text: '«Фух... Просто кошмар. Но руки ледяные, а в ушах до сих пор звенит тот колокол... Зачем Катя вообще вчера рассказала про этот проклятый причал?»'
       },
       {
-        time: 'ВЧЕРА • 19:20', pillClass: 'cold', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_katya',
-        text: '«Алис, отложи физику на секунду... Можно по секрету? Только поклянись, что вообще никому. Мне уже полгода ужасно нравится Егор из нашего класса.»'
-      },
-      {
-        time: 'ВЧЕРА • 19:21', pillClass: 'cold', title: 'НА ДИВАНЕ', spk: 'АЛИСА', voice: 'alice', set3d: 'sofa', camShot: 'sofa_alice',
-        text: '«Ого... Кать, ты серьёзно? Так вот почему ты весь месяц пересаживалась ближе к его ряду!»'
-      },
-      {
-        time: 'ВЧЕРА • 19:22', pillClass: 'cold', title: 'ЛЕГЕНДА ПРИЧАЛА', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_katya',
-        text: '«Знаю, звучит глупо... Девчонки даже травили байку, будто в старой башне на Причале-4 есть зеркало желаний — назовёшь имя, и сбудется. Но я просто боюсь, что он меня не замечает.»'
-      },
-      {
-        time: 'ВЧЕРА • 19:23', pillClass: 'cold', title: 'ТРУДНЫЙ ВОПРОС', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
-        text: '«Погоди... Алис, скажи мне честно как лучшая подруга: а тебе самой в нашем классе точно никто не нравится?»',
+        time: 'ВЧЕРА • 19:20', pillClass: '', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_katya',
+        text: '«Алис, поклянись, что никому! Мне полгода нравится Егор. Девчонки травят байку про зеркало на Причале-4 — назовёшь имя, и сбудется... А тебе самой в классе точно никто не нравится?»',
         choices: [
           {
             label: '💛 Соврать ради дружбы: «Нет, Кать, вообще никто! Завтра помогу вам разговориться.»',
@@ -4097,23 +4200,23 @@
         ]
       },
       {
-        time: 'ВЧЕРА • 19:25', pillClass: '', title: 'ДОВЕРИЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
+        time: 'ВЧЕРА • 19:25', pillClass: '', title: 'ОБЕЩАНИЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
         text: () => pState.promiseChoice === 'lie'
-          ? '«Фух, спасибо, Алис! Я знала, что на тебя можно положиться. Ты — единственный человек, которому я доверяю. Не бросай меня завтра после уроков, ладно?»'
-          : '«Да, понимаю, эта физика кого угодно доконает... Спасибо, что выслушала, Алис! Не бросай меня завтра после уроков, ладно?»'
+          ? '«Спасибо, Алис! Ты единственный человек, которому я доверяю. Не бросай меня завтра после уроков, ладно?»'
+          : '«Ладно, прорвёмся... Только не бросай меня завтра после уроков, хорошо?»'
       }
     ], () => {
       const fade = document.getElementById('sceneFade');
-      document.getElementById('fadeTime').textContent = '07:45 • СЛЕДУЮЩЕЕ УТРО';
+      document.getElementById('fadeTime').textContent = '07:45 • УТРО';
       document.getElementById('fadeTitle').textContent = 'КОМНАТА АЛИСЫ';
-      document.getElementById('fadeSub').textContent = 'Утро перед грозой. Соберись в школу...';
+      document.getElementById('fadeSub').textContent = 'Сон ещё не отпускает. Пора собираться в школу...';
       fade.classList.remove('hidden');
       setTimeout(() => {
         fade.classList.add('hidden');
-        setDialogue('АЛИСА', 'Солнечное утро... Надо взять браслет со стола и рюкзак, пока папа ждёт на кухне.', 'alice');
-      }, 1050);
+        setDialogue('АЛИСА', 'Надо стряхнуть этот жуткий сон... Возьму браслет со стола и рюкзак, папа уже ждёт на кухне.', 'alice');
+      }, 950);
     });
-    }, 1150);
+    }, 1050);
   }
 
   let savedP = null;
@@ -4254,7 +4357,7 @@
       }
     }
     if (locker14DoorPivot) {
-      const targetA = (pState.lockerOpen && !pState.egorTalked) ? -1.45 : 0;
+      const targetA = (pState.lockerOpen && !pState.egorTalked) ? 1.45 : 0;
       locker14OpenAngle += (targetA - locker14OpenAngle) * (1 - Math.exp(-7 * dt));
       locker14DoorPivot.rotation.y = locker14OpenAngle;
     }

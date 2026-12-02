@@ -1034,16 +1034,21 @@
       if (!this.ctx || !this.musicEnabled || this.ctx.state !== 'running') return;
       this.stepIdx++;
       if (this.mode === 'interrogation') {
-        this.playNote(58, 0.16, 'sine', 0.1);
-        setTimeout(() => { if (this.musicEnabled && this.mode === 'interrogation') this.playNote(52, 0.17, 'sine', 0.07); }, 220);
+        this.playNote(58, 0.16, 'sine', 0.11);
+        setTimeout(() => { if (this.musicEnabled && this.mode === 'interrogation') this.playNote(52, 0.17, 'sine', 0.08); }, 220);
+        if (this.stepIdx % 2 === 0) this.playNote(174.61, 1.4, 'triangle', 0.025);
       } else if (this.mode === 'mystic') {
+        const bass = [98, 0, 0, 0, 87.31, 0, 0, 0][this.stepIdx % 8];
         const ns = [440, 466.16, 0, 523.25, 659.25, 0, 329.63, 0];
         const n = ns[this.stepIdx % ns.length];
-        if (n > 0) this.playNote(n, 1.9, 'sine', 0.03);
+        if (bass) this.playNote(bass, 3.0, 'sawtooth', 0.022);
+        if (n > 0) this.playNote(n, 1.9, 'sine', 0.034);
       } else {
+        const pad = [110, 0, 0, 0, 98, 0, 0, 0, 87.31, 0, 0, 0][this.stepIdx % 12];
         const ns = [220, 0, 261.63, 329.63, 0, 246.94, 196, 0, 174.61, 0, 220, 0];
         const n = ns[this.stepIdx % ns.length];
-        if (n > 0) this.playNote(n, 1.6, 'triangle', 0.038);
+        if (pad) this.playNote(pad, 3.2, 'sine', 0.032);
+        if (n > 0) this.playNote(n, 1.6, 'triangle', 0.042);
       }
     }
     playNote(freq, dur, type = 'sine', vol = 0.07) {
@@ -1368,7 +1373,8 @@
   let lampAnomalyTimer = 0;
 
   function checkKatyaTrigger() {
-    const ready = state.solved.phoneUnlocked && state.clues.includes('mirror_mark') && state.clues.includes('katya_chat');
+    const hasUvClue = state.clues.includes('uv_footprints') || state.clues.includes('uv_wall_1986');
+    const ready = state.solved.phoneUnlocked && state.clues.includes('mirror_mark') && state.clues.includes('katya_chat') && hasUvClue;
     if (ready && !state.solved.katyaArrived) {
       state.solved.katyaArrived = true;
       saveState();
@@ -3953,7 +3959,7 @@
         act: () => {
           state.solved.keyTaken = true; audio.sfx('unlock'); audio.vibrate(45); saveState(); updateHUD();
           showToast('🗝️ Взят ключ от подвала! Проверь ковёр в центре комнаты.');
-          setDialogue('АНДРЕЙ', 'Ключ от люка в подвал на месте... На обратной стороне нацарапано «1986 • Причал-4». Проверю люк под ковром в центре комнаты.', 'andrey', 'cyan');
+          setDialogue('АНДРЕЙ', 'Ключ от люка в подвал на месте... Стоп, на обратной стороне что-то выцарапано. Осмотрю его поближе.', 'andrey', 'cyan');
           openBrassKeyInspector();
         }
       });
@@ -4889,7 +4895,12 @@
       audio.sfx('click');
       if (!showingSummary) { showSummaryView(); return; }
       audio.stopSpeak();
-      window.location.href = 'chapter2.html';
+      const cur = document.getElementById('chCurtain');
+      if (cur) {
+        cur.innerHTML = '<div style="font-family:monospace;font-size:13px;font-weight:900;color:#4cc9f0;letter-spacing:2px">22:10 • ГЛАВА II</div><div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2.5px;color:#fff">ТРОПА И ДОМ СМОТРИТЕЛЯ</div><div style="font-size:12px;color:#8ea1bd">Ночной шторм сгущается...</div>';
+        cur.classList.add('show'); cur.classList.remove('fade');
+      }
+      setTimeout(() => { window.location.href = 'chapter2.html'; }, 650);
     };
     btnMenu.onclick = () => {
       audio.sfx('click');
@@ -5429,6 +5440,7 @@
     else if (!state.solved.mirrorSolved) obj.innerHTML = '<strong>Цель:</strong> Дневник указал на зеркало — сотри иней с зеркала на правой стене';
     else if (!state.solved.phoneTaken) obj.innerHTML = '<strong>Цель:</strong> Проверь ящики стола (фото) и нижний ящик тумбы у окна (смартфон)';
     else if (!state.solved.phoneUnlocked) obj.innerHTML = '<strong>Цель:</strong> Открой «Смартфон» внизу и введи PIN (переверни цифры из зеркала)';
+    else if (!state.clues.includes('uv_footprints') && !state.clues.includes('uv_wall_1986')) obj.innerHTML = '<strong>Цель:</strong> Включи 🟣 УФ-свет и осмотри пол у зеркала или стену (1986)';
     else obj.innerHTML = '<strong>Цель:</strong> Изучи чаты, диктофон и заметки в смартфоне Алисы (и соедини улики ⚡)';
   }
 
@@ -5566,7 +5578,15 @@
     else showToast('▶ Расследование загружено');
   }
 
-  document.getElementById('btnNewGame').onclick = () => { audio.sfx('click'); window.location.href = 'prologue.html'; };
+  document.getElementById('btnNewGame').onclick = () => {
+    audio.sfx('click');
+    const cur = document.getElementById('chCurtain');
+    if (cur) {
+      cur.innerHTML = '<div style="font-family:monospace;font-size:13px;font-weight:900;color:#f0b14b;letter-spacing:2px">03:17 • ПРОЛОГ</div><div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2.5px;color:#fff">СЛЕД В ТИШИНЕ</div><div style="font-size:12px;color:#8ea1bd">Загрузка истории...</div>';
+      cur.classList.add('show'); cur.classList.remove('fade');
+    }
+    setTimeout(() => { window.location.href = 'prologue.html'; }, 550);
+  };
   document.getElementById('btnContinue').onclick = () => beginGame(false);
 
   loadState();
@@ -5604,8 +5624,8 @@
     document.body.classList.remove('from-prologue');
   }
   window.addEventListener('load', bootAudioNow, { once: true });
-  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => {
-    window.addEventListener(ev, bootAudioNow, { once: true, passive: true });
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(ev => {
+    window.addEventListener(ev, bootAudioNow, { passive: true });
   });
 
   // Subtle 3D Proximity Markers for nearby interactive objects (especially helpful in dark room & basement!)
@@ -5682,7 +5702,7 @@
     drawerMeshes.night_bot.position.x = -4.23 + state.drawers.night_bot * 0.44;
     drawerMeshes.radio_cab.position.z = -4.52 + state.drawers.radio_cab * 0.44;
     doorPivot.rotation.y = -state.doorAngle;
-    wardAng += ((wardOpen ? 1.55 : 0.18) - wardAng) * (1 - Math.exp(-7.0 * dt));
+    wardAng += ((wardOpen ? -1.55 : -0.18) - wardAng) * (1 - Math.exp(-7.0 * dt));
     wardDoorPivot.rotation.y = wardAng;
 
     diaryMesh.visible = !state.solved.deskSolved;

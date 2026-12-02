@@ -50,12 +50,12 @@
 
   /* Curtain */
   #sceneFade {
-    position: fixed; inset: 0; z-index: 75;
+    position: fixed; inset: 0; z-index: 98;
     background: #04070d;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 10px; text-align: center; padding: 20px;
     opacity: 1; pointer-events: auto;
-    transition: opacity 0.8s ease;
+    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
   }
   #sceneFade.hidden { opacity: 0; pointer-events: none; }
   .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
@@ -467,9 +467,11 @@
     tick() {
       if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
       this.step++;
-      const ns = [196, 0, 220, 0, 174.61, 0, 164.81, 0];
+      const bass = [98, 0, 0, 0, 87.31, 0, 82.41, 0][this.step % 8];
+      const ns = [196, 0, 220, 261.63, 174.61, 0, 164.81, 0];
       const f = ns[this.step % ns.length];
-      if (f) this.note(f, 1.9, 'sine', 0.036);
+      if (bass) this.note(bass, 2.8, 'sawtooth', 0.022);
+      if (f) this.note(f, 1.9, 'triangle', 0.040);
     }
     note(freq, dur, type = 'sine', vol = 0.05) {
       if (!this.ctx || !this.musicOn) return;
@@ -810,10 +812,13 @@
     const pantsM = new THREE.MeshStandardMaterial({ color: opts.pants || 0x1d2636, roughness: 0.85 });
     const bootM = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.45 });
     const hairM = new THREE.MeshStandardMaterial({ color: opts.hair, roughness: 0.72 });
-    // Boots & Legs
+    // Boots & Articulated Legs
+    g.userData.legs = [];
     [-1, 1].forEach(s => {
-      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.68, 10), pantsM); lg.position.set(s*0.095, 0.38, 0); g.add(lg);
-      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.10, 0.20), bootM); bt.position.set(s*0.095, 0.05, 0.04); g.add(bt);
+      const piv = new THREE.Group(); piv.position.set(s*0.095, 0.72, 0);
+      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.68, 10), pantsM); lg.position.set(0, -0.34, 0); piv.add(lg);
+      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.10, 0.20), bootM); bt.position.set(0, -0.67, 0.04); piv.add(bt);
+      g.add(piv); g.userData.legs.push(piv);
     });
     // Torso Coat + Collar/Scarf
     const torso = new THREE.Mesh(new THREE.CylinderGeometry(opts.female ? 0.16 : 0.20, opts.female ? 0.22 : 0.21, 0.66, 14), coatM);
@@ -848,8 +853,8 @@
     const crown = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), hairM);
     crown.position.set(0, 1.54, -0.02); g.add(crown);
     if (opts.female) {
-      const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.25, 12), hairM);
-      bob.position.set(0, 1.41, -0.05); g.add(bob);
+      const bob = new THREE.Mesh(new THREE.SphereGeometry(0.128, 14, 10), hairM);
+      bob.scale.set(1.02, 1.35, 0.88); bob.position.set(0, 1.44, -0.042); g.add(bob);
     }
     if (opts.beard) {
       const brd = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbcc4cf, roughness: 0.92 }));
@@ -935,7 +940,7 @@
     g.fillStyle = '#244b6e'; g.beginPath(); g.ellipse(180, 90, 56, 38, -0.2, 0, Math.PI*2); g.fill();
     g.fillStyle = '#8c2632'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4 • 1986', s/2, 224);
   });
-  addBox(1.18, 0.86, 0.03, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.8 }), -0.55, 1.75, -3.44, cab);
+  addBox(1.18, 0.86, 0.03, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.8 }), 1.55, 1.85, -3.44, cab);
   // Desk, Chair, Lamp & Iron Cipher Box
   addBox(1.85, 0.07, 0.85, M.wood, 1.65, 0.84, -2.45, cab);
   addBox(0.10, 0.76, 0.76, M.woodDark, 0.85, 0.46, -2.45, cab);
@@ -1288,17 +1293,58 @@
   };
   document.getElementById('btnRadar').onclick = () => {
     audio.sfx('click');
-    if (withKatya) setDialogue('КАТЯ', 'Андрей Сергеевич, оберег холодеет, когда Тень близко... Главное — выключайте фонарь и приседайте за камнями!', 'katya', 'cyan');
-    else setDialogue('РАДИО 104.7', 'Сквозь помехи слышен слабый маяк сторожки прямо на север по тропе...', 'andrey', 'cyan');
+    if (withKatya) {
+      const kLine = !st.gateUnlocked
+        ? 'Андрей Сергеевич, посветите фиолетовым УФ-светом на дорожный столб слева — там подсказка к замку!'
+        : (!st.shadowSurvived
+          ? 'Оберег ледяной — Тень совсем рядом! Выключайте фонарь и приседайте за камнями!'
+          : (!st.matrixSolved
+            ? 'Мы в безопасности у Павла. Поговорите с ним и откройте железную шкатулку на столе!'
+            : 'Ключ и ракетница у нас! Выходим к тропе на Причал-4 за сторожкой!'));
+      setDialogue('КАТЯ', kLine, 'katya', 'cyan');
+    } else {
+      setDialogue('РАДИО 104.7', 'Сквозь помехи слышен слабый маяк сторожки и башни Причала-4 прямо на север...', 'andrey', 'cyan');
+    }
   };
   document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
   document.getElementById('btnMenu').onclick = () => {
     audio.sfx('click');
-    openModal('МЕНЮ ГЛАВЫ II', b => {
-      b.innerHTML = `<button class="btn-main" id="mC">▶ Продолжить</button><button class="btn-sec" id="mR">↺ Начать Главу II заново</button><button class="btn-sec" id="mH">🏠 В главное меню</button>`;
+    openModal('МЕНЮ И НАСТРОЙКИ • ГЛАВА II', b => {
+      b.innerHTML = `
+        <button class="btn-main" id="mC">▶ Продолжить</button>
+        <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;padding:10px;display:flex;flex-direction:column;gap:8px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700"><span>🎯 Чувствительность</span><span id="sV" style="color:var(--cyan)">${settings.sensitivity.toFixed(1)}x</span></div>
+          <input type="range" id="sSl" min="0.3" max="2.5" step="0.1" value="${settings.sensitivity}" style="width:100%;accent-color:var(--cyan)">
+          <div style="display:flex;gap:6px">
+            <button class="btn-sec" data-g="low" style="flex:1;${settings.graphics==='low'?'border-color:var(--cyan)':''}">Низкая</button>
+            <button class="btn-sec" data-g="medium" style="flex:1;${settings.graphics==='medium'?'border-color:var(--cyan)':''}">Средняя</button>
+            <button class="btn-sec" data-g="high" style="flex:1;${settings.graphics==='high'?'border-color:var(--cyan)':''}">Высокая</button>
+          </div>
+        </div>
+        <button class="btn-sec" id="mR">↺ Начать Главу II заново</button>
+        <button class="btn-sec" id="mH">🏠 В главное меню</button>
+      `;
       b.querySelector('#mC').onclick = () => closeModal();
+      b.querySelector('#sSl').oninput = e => {
+        settings.sensitivity = parseFloat(e.target.value);
+        b.querySelector('#sV').textContent = settings.sensitivity.toFixed(1) + 'x';
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+      };
+      b.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => {
+        settings.graphics = gb.dataset.g; applyGraphics();
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+        showToast('✨ Графика обновлена'); closeModal();
+      });
       b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {} location.reload(); };
-      b.querySelector('#mH').onclick = () => { saveCh2(); window.location.href = 'index.html'; };
+      b.querySelector('#mH').onclick = () => {
+        saveCh2(); closeModal();
+        const fd = document.getElementById('sceneFade');
+        document.getElementById('fadeTime').textContent = 'СОХРАНЕНИЕ...';
+        document.getElementById('fadeTitle').textContent = 'ГЛАВНОЕ МЕНЮ';
+        document.getElementById('fadeSub').textContent = '';
+        fd.classList.remove('hidden');
+        setTimeout(() => { window.location.href = 'index.html'; }, 650);
+      };
     });
   };
   document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
@@ -1365,12 +1411,20 @@
     const uvDist = Math.hypot(st.cam.x - (-1.65), st.cam.z - 7.2);
     uvHintMat.opacity = (uvOn && uvDist < 5.5) ? Math.min(0.95, (5.5 - uvDist)/2.0) : 0.0;
 
-    // Companion Katya softly follows behind Andrey on the trail
+    // Companion Katya walks naturally with animated legs & faces Andrey
     if (withKatya) {
       const tx = Math.max(-1.6, Math.min(1.6, st.cam.x + 0.85));
       const tz = Math.min(14.5, Math.max(-21.0, st.cam.z + 1.6));
-      katyaNpc.position.x += (tx - katyaNpc.position.x) * (1 - Math.exp(-2.2*dt));
-      katyaNpc.position.z += (tz - katyaNpc.position.z) * (1 - Math.exp(-2.2*dt));
+      const dxK = tx - katyaNpc.position.x, dzK = tz - katyaNpc.position.z;
+      const moveK = Math.hypot(dxK, dzK);
+      katyaNpc.position.x += dxK * (1 - Math.exp(-2.2*dt));
+      katyaNpc.position.z += dzK * (1 - Math.exp(-2.2*dt));
+      katyaNpc.rotation.y = Math.atan2(st.cam.x - katyaNpc.position.x, st.cam.z - katyaNpc.position.z);
+      if (katyaNpc.userData.legs) {
+        const sw = moveK > 0.15 ? Math.sin(sec * 7.5) * 0.42 : 0;
+        katyaNpc.userData.legs[0].rotation.x += (sw - katyaNpc.userData.legs[0].rotation.x) * (1 - Math.exp(-8*dt));
+        katyaNpc.userData.legs[1].rotation.x += (-sw - katyaNpc.userData.legs[1].rotation.x) * (1 - Math.exp(-8*dt));
+      }
     }
 
     // STEALTH HORROR LOGIC: Watcher stalks between z = -1 and z = -15 until Andrey reaches Cabin!
