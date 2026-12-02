@@ -1,0 +1,3008 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#040810">
+<title>СЛЕД В ТИШИНЕ — Глава III: Причал-4</title>
+<style>
+  :root {
+    --bg: #040810;
+    --bg2: #0b1322;
+    --border: rgba(135, 175, 225, 0.25);
+    --amber: #e8a838;
+    --cyan: #4cc9f0;
+    --crimson: #e63946;
+    --green: #2ec4b6;
+    --text: #eaf2fc;
+    --muted: #8ea1bd;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    overflow: hidden; touch-action: none;
+  }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #glCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+  #vignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 50%, rgba(2,6,14,0.68) 100%);
+    transition: background 0.3s ease;
+  }
+  #vignette.crouch { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 34%, rgba(2,5,10,0.88) 100%); }
+  #vignette.danger { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 32%, rgba(165,18,32,0.72) 100%); }
+  #uvVignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(124,77,255,0) 44%, rgba(78,34,175,0.28) 100%);
+    opacity: 0; transition: opacity 0.3s ease;
+  }
+  #uvVignette.show { opacity: 1; }
+  #fxFlash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+
+  /* Curtain */
+  #sceneFade {
+    position: fixed; inset: 0; z-index: 98; background: #03060c;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 20px;
+    opacity: 1; pointer-events: auto; transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #sceneFade.hidden { opacity: 0; pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
+  .fade-title { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2.5px; color: #fff; }
+  .fade-sub { font-size: 12.5px; color: var(--muted); max-width: 380px; line-height: 1.45; }
+
+  /* Top HUD */
+  .top-hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: linear-gradient(180deg, rgba(4,8,16,0.88) 0%, rgba(4,8,16,0) 100%);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none;
+  }
+  .hud-left, .hud-right { pointer-events: auto; display: flex; align-items: center; gap: 6px; }
+  .loc-badge { background: rgba(8, 13, 24, 0.88); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; }
+  .loc-ch { display: block; font-size: 8.5px; letter-spacing: 1px; color: var(--cyan); font-weight: 800; text-transform: uppercase; }
+  .loc-name { font-size: 12px; font-weight: 700; color: #fff; }
+  .clock-pill {
+    font-size: 11px; font-weight: 800; font-variant-numeric: tabular-nums;
+    padding: 6px 8px; border-radius: 9px;
+    background: rgba(8, 13, 24, 0.88); border: 1px solid rgba(76,201,240,0.42); color: var(--cyan);
+  }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px;
+    border: 1px solid var(--border); background: rgba(8, 13, 24, 0.88);
+    color: var(--text); font-size: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(76,201,240,0.16); }
+  .icon-btn.amber-on { border-color: var(--amber); color: var(--amber); background: rgba(232,168,56,0.18); }
+  .icon-btn.uv-on { border-color: #a855f7; color: #e9d5ff; background: rgba(139,92,246,0.32); box-shadow: 0 0 14px rgba(168,85,247,0.7); }
+  .icon-btn.off { opacity: 0.45; }
+
+  .obj-wrap {
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top) + 50px)); left: 12px; right: 12px;
+    z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  }
+  .obj-pill {
+    background: linear-gradient(90deg, rgba(6, 10, 18, 0.72) 0%, rgba(6, 10, 18, 0.25) 100%);
+    border-left: 2.5px solid var(--cyan); border-radius: 0 8px 8px 0;
+    padding: 4px 10px; font-size: 11px; color: #e4f5ff;
+    max-width: min(380px, 88%); text-align: left; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.95);
+  }
+  .obj-pill strong { color: var(--cyan); }
+
+  /* Crosshair & Target */
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: rgba(255, 255, 255, 0.72); box-shadow: 0 0 6px rgba(0, 0, 0, 0.9);
+    z-index: 12; pointer-events: none; transition: all 0.14s;
+  }
+  #crosshair.target { width: 22px; height: 22px; background: rgba(76,201,240,0.18); border: 2px solid var(--cyan); box-shadow: 0 0 16px rgba(76,201,240,0.85); }
+  #targetLabel {
+    position: fixed; left: 50%; top: calc(50% + 22px); transform: translateX(-50%);
+    z-index: 12; pointer-events: none;
+    background: rgba(6, 10, 18, 0.90); border: 1px solid rgba(76, 201, 240, 0.55);
+    color: #ccf2ff; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
+    white-space: nowrap; opacity: 0; transition: opacity 0.15s;
+  }
+  #targetLabel.show { opacity: 1; }
+
+  /* Controls */
+  #joyZone {
+    position: fixed; left: 16px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    width: 116px; height: 116px; z-index: 18; touch-action: none;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #joyBase {
+    width: 104px; height: 104px; border-radius: 50%;
+    background: rgba(10, 16, 28, 0.56); border: 1.5px solid rgba(150, 190, 235, 0.34);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65); display: flex; align-items: center; justify-content: center;
+  }
+  #joyKnob {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #7de0ff, #267c9e);
+    border: 1.5px solid rgba(255, 255, 255, 0.6); box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+  }
+  .right-pad {
+    position: fixed; right: 14px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
+    z-index: 18; display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
+  }
+  .mini-pad-row { display: flex; gap: 8px; }
+  .mini-pad-btn {
+    width: 46px; height: 46px; border-radius: 14px;
+    border: 1.5px solid rgba(150, 190, 235, 0.28); background: rgba(10, 16, 28, 0.86);
+    color: var(--text); font-size: 18px; display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mini-pad-btn.on { border-color: var(--cyan); background: rgba(76,201,240,0.24); }
+  .mini-pad-btn.run-on { border-color: var(--amber); background: rgba(232,168,56,0.26); }
+  #btnInteract {
+    min-width: 132px; height: 54px; padding: 0 15px; border-radius: 16px;
+    border: 1.5px solid rgba(255,255,255,0.2); background: rgba(10, 16, 28, 0.86);
+    color: var(--muted); font-size: 12.5px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  #btnInteract.ready {
+    border-color: var(--cyan); color: #fff;
+    background: linear-gradient(135deg, rgba(76,201,240,0.34), rgba(76,201,240,0.14));
+    box-shadow: 0 0 22px rgba(76,201,240,0.42);
+  }
+
+  /* Bottom Dock — Sleek Frosted Cinematic Dialogue Card */
+  .bottom-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.72) 42%, rgba(4,7,14,0.94) 100%);
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none;
+  }
+  .sub-row {
+    display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+    width: min(560px, 96vw); min-height: 36px;
+    padding: 7px 12px; border-radius: 12px;
+    background: rgba(9, 15, 28, 0.86);
+    border: 1px solid rgba(135, 175, 225, 0.24);
+    border-left: 3px solid var(--amber);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.62);
+    text-align: left;
+  }
+  .sub-row.cyan-line { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.32); }
+  .sub-row.crimson-line { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.42); }
+  .spk {
+    font-size: 9.8px; font-weight: 900; color: #05080e; background: var(--amber);
+    padding: 2px 7px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0;
+  }
+  .spk.cyan { background: var(--cyan); color: #04101a; }
+  .spk.crimson { background: var(--crimson); color: #fff; }
+  .sub-text { font-size: 12.4px; line-height: 1.38; color: #f2f7fd; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  @keyframes subFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  .sub-anim { animation: subFadeIn 0.24s ease-out; }
+  .gear-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+  .gear-box {
+    background: rgba(8, 14, 26, 0.92); border: 1.5px solid rgba(76,201,240,0.42);
+    border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .gear-num { font-family: monospace; font-size: 24px; font-weight: 900; color: #aef0ff; }
+  .scope-wrap {
+    width: 100%; border-radius: 12px; overflow: hidden;
+    border: 1.5px solid rgba(76,201,240,0.45); background: #040a14;
+  }
+  .scope-wrap canvas { width: 100%; height: 112px; display: block; }
+  .freq-slider { width: 100%; accent-color: var(--cyan); height: 30px; }
+  .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
+  .dock-btn {
+    flex: 1; padding: 7px 8px; border-radius: 99px;
+    border: 1px solid rgba(150,190,235,0.30); background: rgba(8,14,26,0.76);
+    color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer; text-align: center; white-space: nowrap;
+  }
+  .dock-btn.amber { border-color: rgba(232,168,56,0.55); background: rgba(232,168,56,0.14); color: #ffd78c; }
+  .dock-btn.cyan { border-color: rgba(76,201,240,0.55); background: rgba(76,201,240,0.14); color: #a9e9ff; }
+
+  /* Action QTE Overlay */
+  #flareQteWrap {
+    position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
+    transform: translateX(-50%); z-index: 65;
+    display: none; flex-direction: column; align-items: center; gap: 8px;
+    width: min(320px, 86vw); pointer-events: auto;
+  }
+  #flareQteWrap.show { display: flex; }
+  #btnFireFlare {
+    width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid #ff6b6b;
+    background: linear-gradient(135deg, rgba(230,57,70,0.92), rgba(160,20,35,0.92));
+    color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 0.8px;
+    box-shadow: 0 0 28px rgba(230,57,70,0.85); cursor: pointer;
+    animation: flarePulse 0.7s ease-in-out infinite;
+  }
+  @keyframes flarePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+  .flare-timer-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.2); overflow: hidden; }
+  .flare-timer-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffbe0b, #ff0033); transition: width 0.08s linear; }
+
+  /* Flashback / Mirror Finale Cinema Overlay (Landscape-safe so Next button is ALWAYS on screen!) */
+  #cineOverlay {
+    position: fixed; inset: 0; z-index: 72; background: #02050a;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: max(10px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom));
+    text-align: center; gap: 8px; overflow-y: auto;
+  }
+  #cineOverlay.active { display: flex; }
+  #cineCanvas {
+    height: min(38vh, 210px); width: auto; max-width: 88vw; aspect-ratio: 16/10;
+    border-radius: 12px; border: 1.5px solid rgba(76,201,240,0.48); background: #050a14;
+    flex-shrink: 0; cursor: pointer;
+  }
+  .cine-spk { font-size: 10.5px; font-weight: 900; letter-spacing: 1.4px; color: var(--cyan); text-transform: uppercase; }
+  .cine-txt { max-width: 560px; font-size: clamp(12px, 2.2vw, 14.5px); line-height: 1.42; color: #f2f7ff; font-style: italic; padding: 0 6px; }
+  .cine-btn-row { display: flex; gap: 10px; width: min(360px, 90vw); margin-top: 2px; flex-shrink: 0; }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80; background: rgba(4, 7, 13, 0.88); backdrop-filter: blur(8px);
+    display: none; align-items: center; justify-content: center; padding: 12px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(440px, 100%); max-height: 89vh; background: var(--bg2);
+    border: 1px solid rgba(135, 175, 225, 0.34); border-radius: 16px;
+    overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 22px 60px rgba(0,0,0,0.88);
+  }
+  .modal-head { padding: 12px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { font-size: 13.5px; font-weight: 800; color: var(--cyan); letter-spacing: 0.6px; text-transform: uppercase; }
+  .close-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer; }
+  .modal-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 11px; }
+
+  .btn-main {
+    padding: 11px 14px; border-radius: 11px; border: 1px solid var(--cyan);
+    background: linear-gradient(135deg, rgba(76,201,240,0.34), rgba(76,201,240,0.14));
+    color: #fff; font-size: 12.8px; font-weight: 800; letter-spacing: 0.7px; cursor: pointer;
+  }
+  .btn-sec {
+    padding: 9px 12px; border-radius: 11px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text); font-size: 11.8px; font-weight: 700; cursor: pointer;
+  }
+  .sw-btn {
+    padding: 12px 6px; border-radius: 11px; border: 1.5px solid rgba(255,255,255,0.18);
+    background: rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; text-align: center;
+  }
+  .sw-btn.on { border-color: var(--cyan); background: rgba(76,201,240,0.24); color: #fff; box-shadow: 0 0 12px rgba(76,201,240,0.35); }
+  .log-list { display: flex; flex-direction: column; gap: 8px; max-height: 56vh; overflow-y: auto; }
+  .log-item { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid var(--border); font-size: 12px; line-height: 1.42; }
+  .log-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--cyan); margin-bottom: 3px; }
+  .toast {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 95; background: rgba(10, 18, 32, 0.96); border: 1px solid var(--cyan); color: #fff;
+    padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    text-align: center; max-width: 90vw;
+  }
+  .toast.show { opacity: 1; }
+  #saveBadge {
+    position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); right: 12px;
+    z-index: 25; pointer-events: none;
+    background: rgba(10, 26, 24, 0.92); border: 1px solid var(--green);
+    color: #9bf5eb; font-size: 10.5px; font-weight: 800; letter-spacing: 0.6px;
+    padding: 4px 10px; border-radius: 99px;
+    opacity: 0; transform: translateY(-4px); transition: opacity 0.25s, transform 0.25s;
+  }
+  #saveBadge.show { opacity: 1; transform: translateY(0); }
+  .fade-actions { display: none; gap: 10px; margin-top: 10px; width: min(320px, 90vw); }
+  .fade-actions.show { display: flex; }
+  .fade-actions button { flex: 1; }
+
+  #endOverlay {
+    position: fixed; inset: 0; z-index: 85; background: #02050a;
+    display: none; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; text-align: center; gap: 12px;
+  }
+  #endOverlay.active { display: flex; }
+  .end-card {
+    max-width: 440px; width: 100%; background: rgba(12, 19, 34, 0.94);
+    border: 1px solid rgba(76, 201, 240, 0.42); border-radius: 14px;
+    padding: 14px; text-align: left; font-size: 12.2px; color: var(--muted); line-height: 1.5;
+  }
+  .end-card strong { color: #fff; }
+
+  /* VN-Stage v3.0 Overlay (Blurred Live 3D Backdrop + Half-Body Illustrated Portraits + Graphic-Novel Box) */
+  #glCanvas { transition: filter 0.45s ease, transform 0.55s ease; }
+  body.vn-blur-3d #glCanvas { filter: blur(4px) brightness(0.68) contrast(1.08); transform: scale(1.03); }
+  #vnOverlay {
+    position: fixed; inset: 0; z-index: 70;
+    display: none; pointer-events: auto;
+    background: radial-gradient(circle at 50% 42%, rgba(8,14,26,0.14) 0%, rgba(3,6,12,0.68) 100%);
+  }
+  #vnOverlay.active { display: block; }
+  .vn-top-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+    background: linear-gradient(180deg, rgba(3,5,10,0.85) 0%, rgba(3,5,10,0) 100%);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .vn-badge {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(232,168,56,0.18); border: 1px solid rgba(232,168,56,0.58); color: var(--amber);
+  }
+  .vn-badge.crimson { background: rgba(230,57,70,0.22); border-color: rgba(230,57,70,0.68); color: #ff9ca4; }
+  .vn-badge.cyan { background: rgba(76,201,240,0.18); border-color: rgba(76,201,240,0.60); color: var(--cyan); }
+  .vn-stage {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 clamp(6px, 4vw, 48px) clamp(56px, 14vh, 96px);
+    overflow: hidden;
+  }
+  .vn-slot {
+    height: min(78vh, 420px); aspect-ratio: 420 / 520;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; transform: translateY(18px) scale(0.94);
+    transition: opacity 0.34s ease, transform 0.36s cubic-bezier(0.22,1,0.36,1), filter 0.3s ease;
+  }
+  .vn-slot.show { opacity: 1; transform: translateY(0) scale(0.96); }
+  .vn-slot.active { opacity: 1; transform: translateY(-4px) scale(1.04); filter: brightness(1.06) drop-shadow(0 8px 26px rgba(0,0,0,0.68)); z-index: 2; }
+  .vn-slot.dim { opacity: 0.92; transform: translateY(6px) scale(0.93); filter: brightness(0.46) saturate(0.72); z-index: 1; }
+  .vn-slot canvas { height: 100%; width: auto; display: block; animation: vnBreathe 4.2s ease-in-out infinite; }
+  .vn-slot.left canvas { animation: vnBreatheFlip 4.2s ease-in-out infinite; }
+  @keyframes vnBreathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes vnBreatheFlip { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-3px); } }
+  .vn-center-actions {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 11;
+    width: min(460px, 86vw); display: none; flex-direction: column; gap: 9px;
+  }
+  .vn-center-actions.show { display: flex; }
+  .vn-choice-btn {
+    padding: 12px 15px; border-radius: 13px;
+    border: 1.5px solid rgba(232,168,56,0.68);
+    background: rgba(8, 14, 26, 0.92); color: #fff;
+    font-size: 12.6px; font-weight: 700; text-align: left; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.72);
+  }
+  .vn-choice-btn:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .vn-choice-btn h4 { font-size: 13px; color: var(--amber); margin-bottom: 3px; }
+  .vn-choice-btn p { font-size: 11.4px; color: #cbd8ec; font-weight: 500; line-height: 1.38; }
+  .vn-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 20px 16px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.65) 38%, rgba(3,5,10,0.95) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .vn-card {
+    position: relative; max-width: 680px; width: 100%; text-align: left;
+    padding: 15px 18px 13px; border-radius: 15px;
+    background: rgba(9, 14, 26, 0.92);
+    border: 1.5px solid rgba(232, 168, 56, 0.36); border-left: 4px solid var(--amber);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.72); cursor: pointer;
+  }
+  .vn-card.cyan { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.42); }
+  .vn-card.crimson { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.48); }
+  .vn-nameplate {
+    position: absolute; top: -13px; left: 16px;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase;
+    color: #05080e; background: linear-gradient(135deg, #ffd17a, #e89b2d);
+    padding: 3px 12px; border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+  }
+  .vn-nameplate.cyan { background: linear-gradient(135deg, #8ae6ff, #38b2db); color: #04101a; }
+  .vn-nameplate.crimson { background: linear-gradient(135deg, #ff6b78, #c92638); color: #fff; }
+  .vn-line { font-size: clamp(12.5px, 2.3vw, 14.8px); line-height: 1.46; color: #f4f7fc; font-weight: 500; min-height: 2.6em; }
+  .vn-ctrl-row { max-width: 680px; width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
+
+  #cineOverlay {
+    position: fixed; inset: 0; z-index: 72;
+    background: radial-gradient(circle at 50% 42%, rgba(8,18,32,0.58) 0%, rgba(2,5,10,0.92) 100%);
+    display: none; pointer-events: auto;
+  }
+  #cineOverlay.active { display: block; }
+  #cineCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0.72; }
+
+  /* CHAPTER III 3.0 — ENHANCED CINEMATIC & ACTION FX */
+  #lensRain {
+    position: fixed; inset: 0; z-index: 11; pointer-events: none;
+    width: 100%; height: 100%; opacity: 0.65; transition: opacity 0.6s ease;
+  }
+  #lensRain.inside { opacity: 0.08; }
+  #frostOverlay {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(130,225,255,0) 46%, rgba(88,195,245,0.34) 84%, rgba(195,242,255,0.58) 100%);
+    opacity: 0; transition: opacity 0.45s ease;
+  }
+  #frostOverlay.show { opacity: 1; }
+  #glitchOverlay {
+    position: fixed; inset: 0; z-index: 88; pointer-events: none;
+    background: repeating-linear-gradient(0deg,
+      rgba(76,201,240,0.16) 0px, rgba(76,201,240,0.16) 3px,
+      rgba(230,57,70,0.14) 3px, rgba(230,57,70,0.14) 6px,
+      transparent 6px, transparent 16px);
+    opacity: 0; mix-blend-mode: screen; transition: opacity 0.08s ease;
+  }
+  #glitchOverlay.active { opacity: 0.92; animation: c3Glitch 0.14s steps(2) infinite; }
+  @keyframes c3Glitch { 0% { transform: translate(0,0); } 50% { transform: translate(-4px,2px); } 100% { transform: translate(4px,-2px); } }
+
+  #statusBanner {
+    display: none; align-items: center; gap: 7px;
+    background: rgba(38, 10, 16, 0.94); border: 1.5px solid var(--crimson);
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 900; color: #ffb3ba;
+    box-shadow: 0 0 18px rgba(230,57,70,0.55);
+  }
+  #statusBanner.show { display: inline-flex; }
+  #statusBanner.stun { background: rgba(16, 22, 46, 0.94); border-color: #a855f7; color: #e9d5ff; box-shadow: 0 0 18px rgba(168,85,247,0.58); }
+  #statusBanner.gold { background: rgba(36, 26, 8, 0.94); border-color: var(--amber); color: #ffe5a3; box-shadow: 0 0 18px rgba(232,168,56,0.55); }
+
+  /* Combat Buttons on Right Pad */
+  #btnFlarePad, #btnUvPulse {
+    display: none; min-width: 132px; height: 46px; padding: 0 13px; border-radius: 14px;
+    color: #fff; font-size: 12.2px; font-weight: 900; letter-spacing: 0.5px; cursor: pointer;
+    align-items: center; justify-content: center; gap: 6px;
+  }
+  #btnFlarePad {
+    border: 2px solid #ff6b6b;
+    background: linear-gradient(135deg, rgba(230,57,70,0.75), rgba(145,18,34,0.82));
+    box-shadow: 0 0 22px rgba(230,57,70,0.68);
+  }
+  #btnUvPulse {
+    border: 2px solid #c084fc;
+    background: linear-gradient(135deg, rgba(168,85,247,0.58), rgba(76,29,149,0.75));
+    box-shadow: 0 0 20px rgba(168,85,247,0.62);
+  }
+  #btnFlarePad.show, #btnUvPulse.show { display: flex; }
+  #btnFlarePad.cooling, #btnUvPulse.cooling { opacity: 0.48; box-shadow: none; border-color: rgba(150,170,200,0.3); background: rgba(12,18,30,0.82); }
+  #btnFlarePad:active, #btnUvPulse:active { transform: scale(0.93); }
+
+  /* Universal Action QTE Bar (Plank Collapse, Tower Bolt, Mirror Resonance) */
+  #actionQteWrap {
+    position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
+    transform: translateX(-50%); z-index: 66;
+    display: none; flex-direction: column; align-items: center; gap: 8px;
+    width: min(340px, 88vw); pointer-events: auto;
+  }
+  #actionQteWrap.show { display: flex; }
+  #actionQteTitle { font-size: 11px; font-weight: 900; color: #ffe29e; letter-spacing: 1px; text-shadow: 0 2px 8px #000; text-align: center; }
+  #btnActionQte {
+    width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid #ff6b6b;
+    background: linear-gradient(135deg, rgba(230,57,70,0.94), rgba(150,18,34,0.94));
+    color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 0.8px; cursor: pointer;
+    box-shadow: 0 0 28px rgba(230,57,70,0.85); animation: flarePulse 0.6s ease-in-out infinite;
+  }
+  #btnActionQte.amber {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.95), rgba(168,94,18,0.95));
+    color: #080c14; box-shadow: 0 0 26px rgba(232,168,56,0.8);
+  }
+  #btnActionQte.cyan {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(76,201,240,0.94), rgba(22,102,148,0.94));
+    color: #04101a; box-shadow: 0 0 28px rgba(76,201,240,0.85);
+  }
+
+  /* VN Choice Overlay inside Cinema Stage */
+  .vn-choices {
+    position: absolute; left: 50%; top: 43%; transform: translate(-50%, -50%); z-index: 12;
+    width: min(500px, 88vw); display: none; flex-direction: column; gap: 10px;
+  }
+  .vn-choices.show { display: flex; }
+  .vn-choice-btn {
+    padding: 12px 15px; border-radius: 14px;
+    border: 1.5px solid rgba(232,168,56,0.72);
+    background: rgba(8, 14, 26, 0.94); color: #fff;
+    font-size: 12.6px; font-weight: 700; text-align: left; cursor: pointer;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.78);
+    transition: transform 0.12s, background 0.15s;
+  }
+  .vn-choice-btn:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .vn-choice-btn h4 { font-size: 13.2px; color: var(--amber); margin-bottom: 3px; }
+  .vn-choice-btn p { font-size: 11.4px; color: #cbd8ec; font-weight: 500; line-height: 1.38; }
+
+  .paper-note {
+    background: #ece4d2; color: #1f242d; border-radius: 8px;
+    padding: 16px; font-family: Georgia, serif; line-height: 1.52;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.72); border: 1px solid #c9bea6;
+  }
+  .paper-note h4 { font-size: 11.5px; font-family: monospace; color: #7a2632; letter-spacing: 1px; margin-bottom: 8px; }
+  .paper-note p { font-size: 14px; font-style: italic; }
+  .conseq-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.045); border: 1px solid rgba(135,175,225,0.20); font-size: 11.6px; line-height: 1.4; margin-top: 6px; }
+  .conseq-ico { font-size: 15px; flex-shrink: 0; }
+</style>
+<script src="libs/three.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="glCanvas"></canvas>
+  <div id="vignette"></div>
+  <canvas id="lensRain"></canvas>
+  <div id="uvVignette"></div>
+  <div id="frostOverlay"></div>
+  <div id="glitchOverlay"></div>
+  <div id="fxFlash"></div>
+  <div id="toast" class="toast"></div>
+  <div id="saveBadge">💾 СОХРАНЕНО</div>
+
+  <!-- Curtain -->
+  <div id="sceneFade">
+    <div class="fade-time" id="fadeTime">02:45 • ГЛАВА III</div>
+    <div class="fade-title" id="fadeTitle">ПРИЧАЛ-4</div>
+    <div class="fade-sub" id="fadeSub">Чёрное озеро, затопленная лодочная и часовая башня в тумане...</div>
+    <div class="fade-actions" id="fadeActions"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="hud-left">
+      <div class="loc-badge">
+        <span class="loc-ch">ГЛАВА III • АНДРЕЙ</span>
+        <span class="loc-name" id="locName">Старый Причал-4</span>
+      </div>
+      <div class="clock-pill" id="clockPill">02:45</div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn" id="btnUV" title="УФ-свет">🟣</button>
+      <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
+      <button class="icon-btn" id="btnLog" title="Журнал">📜</button>
+      <button class="icon-btn active" id="btnSaveQuick" title="Сохранить игру">💾</button>
+      <button class="icon-btn active" id="btnMusic" title="Звук">🎵</button>
+      <button class="icon-btn active" id="btnMenu" title="Меню">⚙️</button>
+    </div>
+  </div>
+
+  <div class="obj-wrap">
+    <div class="obj-pill" id="objPill"><strong>Цель:</strong> Открой ключом Павла затопленную лодочную слева на пирсе</div>
+    <div id="statusBanner"></div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="targetLabel"></div>
+
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+
+  <div class="right-pad">
+    <div class="mini-pad-row">
+      <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
+      <button class="mini-pad-btn" id="btnCrouch" title="Присесть">⬇️</button>
+    </div>
+    <button id="btnFlarePad">🔥 РАКЕТНИЦА (2)</button>
+    <button id="btnUvPulse">⚡ ИМПУЛЬС УФ</button>
+    <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <!-- Action QTE Overlay (Planks, Tower Bolt, Mirror Resonance) -->
+  <div id="actionQteWrap">
+    <div id="actionQteTitle">⚠️ ДЕЙСТВИЕ!</div>
+    <button id="btnActionQte">⚡ НАЖМИ!</button>
+    <div class="flare-timer-track"><div class="flare-timer-fill" id="actionQteFill"></div></div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="sub-row">
+      <span class="spk" id="speakerTag">АНДРЕЙ</span>
+      <span class="sub-text" id="dlgText">Чёрная вода плещется о гнилые сваи. Впереди в тумане — часовая башня Причала-4...</span>
+    </div>
+    <div class="dock-btns">
+      <button class="dock-btn amber" id="btnInv">🎒 Предметы (2)</button>
+      <button class="dock-btn cyan" id="btnStatus">📡 Маяк 104.7</button>
+    </div>
+  </div>
+
+  <!-- Pier Ambush Flare QTE -->
+  <div id="flareQteWrap">
+    <div style="font-size:11px;font-weight:900;color:#ffb3ba;letter-spacing:1px;text-shadow:0 2px 6px #000">⚠️ ТЕНЬ ВЫШЛА ИЗ ЧЁРНОЙ ВОДЫ!</div>
+    <button id="btnFireFlare">🔥 ВЫСТРЕЛИТЬ В ТЕНЬ!</button>
+    <div class="flare-timer-track"><div class="flare-timer-fill" id="flareTimerFill"></div></div>
+  </div>
+
+  <!-- VN-Stage v3.0 Flashback 1986 & Mirror Finale Cinema Overlay -->
+  <div id="cineOverlay">
+    <canvas id="cineCanvas" width="640" height="400"></canvas>
+    <div class="vn-top-bar">
+      <span class="vn-badge cyan" id="cineTime">ИЮЛЬ 1986 • ФЛЕШБЭК</span>
+      <button class="btn-sec" id="btnCineSkip" style="padding:6px 12px;font-size:11px">Пропустить ⏭</button>
+    </div>
+    <div class="vn-stage">
+      <div class="vn-slot left" id="vnSlotL"><canvas id="vnCvsL" width="420" height="520"></canvas></div>
+      <div class="vn-slot right" id="vnSlotR"><canvas id="vnCvsR" width="420" height="520"></canvas></div>
+    </div>
+    <div class="vn-choices" id="cineChoices"></div>
+    <div class="vn-bottom">
+      <div class="vn-card cyan" id="cineCard">
+        <span class="vn-nameplate cyan" id="cineSpk">МАКСИМ (1986)</span>
+        <div class="vn-line" id="cineTxt"></div>
+      </div>
+      <div class="vn-ctrl-row">
+        <button class="btn-main" id="btnCineNext" style="padding:9px 20px">▶ Далее</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chapter III Ending Screen -->
+  <div id="endOverlay">
+    <div style="font-family:monospace;font-size:14px;font-weight:900;color:var(--crimson);letter-spacing:2.5px">03:10 • КОНЕЦ ГЛАВЫ III</div>
+    <div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2px;color:#fff">ПО ТУ СТОРОНУ СТЕКЛА</div>
+    <div style="max-width:460px;font-size:13.5px;color:#d6e4f5;line-height:1.5;font-style:italic">
+      «Ладонь Алисы прижалась к ледяному стеклу изнутри. До 03:17 осталось ровно семь минут...»
+    </div>
+    <div class="end-card" id="endSummary"></div>
+    <div style="display:flex;gap:10px;width:min(340px,90vw)">
+      <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
+      <button class="btn-main" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">ОСМОТР</h3>
+        <button class="close-x" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const SETTINGS_KEY = 'svt_settings_v2';
+  const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+  const CH3_SAVE_KEY = 'svt_ch3_save_v3';
+
+  let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
+  try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
+  let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: 'with_katya', ch2Completed: false, ch3Completed: false };
+  try { const r = localStorage.getItem(CHAPTERS_KEY); if (r) chaptersMeta = { ...chaptersMeta, ...JSON.parse(r) }; } catch (_) {}
+  function saveChaptersMeta() { try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {} }
+
+  const withKatya = (chaptersMeta.ch1Choice !== 'alone_radio');
+
+  const st = {
+    cam: { x: 0.0, y: 1.62, z: 14.0, yaw: 0.0, pitch: -0.02 },
+    flashlightOn: true,
+    uvMode: false,
+    timeMin: 2 * 60 + 45,
+    logRead: false,
+    crankTaken: false,
+    boathouseOpen: false,
+    braceletTaken: false,
+    locketTaken: false,
+    uvBoathouseFound: false,
+    flashbackDone: false,
+    plankSurvived: false,
+    beaconLit: false,
+    flaresLeft: 2,
+    pierAmbushSurvived: false,
+    towerBoltBroken: false,
+    towerDoorOpen: false,
+    uvTowerRunesFound: false,
+    mirrorResonated: false,
+    mirrorReached: false,
+    ch3Choice: 'save_both'
+  };
+
+  let ch3SaveBadgeT = null;
+  function formatClockNow() {
+    const d = new Date();
+    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+  function saveCh3(manual = false) {
+    try {
+      st.savedAt = formatClockNow();
+      localStorage.setItem(CH3_SAVE_KEY, JSON.stringify(st));
+      if (manual) {
+        audio.sfx('unlock'); audio.vibrate(35);
+        showToast(`💾 Глава III сохранена (${st.savedAt})`);
+        const b = document.getElementById('saveBadge');
+        if (b) {
+          b.textContent = `💾 СОХРАНЕНО ${st.savedAt}`;
+          b.classList.add('show');
+          clearTimeout(ch3SaveBadgeT);
+          ch3SaveBadgeT = setTimeout(() => b.classList.remove('show'), 2500);
+        }
+      }
+    } catch (_) {}
+  }
+  function loadCh3() {
+    try {
+      const r = localStorage.getItem(CH3_SAVE_KEY);
+      if (r) { const p = JSON.parse(r); Object.assign(st, p); if (p.cam) st.cam = { ...st.cam, ...p.cam }; return true; }
+    } catch (_) {}
+    return false;
+  }
+
+  // =========================================================================
+  // 1. AUDIO + LIVE MP3 VOICE ENGINE (Auto-loads voices/*.mp3 with FX!)
+  // =========================================================================
+  class AudioCh3 {
+    constructor() {
+      this.ctx = null; this.musicOn = true; this.voiceOn = true;
+      this.currentVoiceAudio = null;
+      this.step = 0; this.timer = null;
+      try { const vp = JSON.parse(localStorage.getItem('svt_voice_prefs_v2') || '{}'); if (typeof vp.voiceEnabled === 'boolean') this.voiceOn = vp.voiceEnabled; } catch (_) {}
+    }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      // Lake wind & rain ambience
+      const buf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const d = buf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+      const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 780; flt.Q.value = 0.8;
+      this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = this.musicOn ? 0.048 * settings.musicVolume : 0;
+      src.connect(flt); flt.connect(this.ambGain); this.ambGain.connect(this.ctx.destination);
+      src.start();
+      this.timer = setInterval(() => this.tick(), 1150);
+    }
+    tick() {
+      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
+      this.step++;
+      const bass = [73.42, 0, 0, 0, 65.41, 0, 61.74, 0][this.step % 8];
+      const lead = [220, 0, 261.63, 0, 196, 0, 185, 0][this.step % 8];
+      if (bass) this.note(bass, 3.0, 'sawtooth', 0.022);
+      if (lead) this.note(lead, 2.0, 'sine', 0.036);
+    }
+    note(freq, dur, type = 'sine', vol = 0.05) {
+      if (!this.ctx || !this.musicOn) return;
+      const now = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
+    }
+    sfx(kind) {
+      this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const tone = (f1, f2, d, tp, v) => {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = tp; o.frequency.setValueAtTime(f1, now);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, now + d);
+        g.gain.setValueAtTime(v, now); g.gain.exponentialRampToValueAtTime(0.0001, now + d);
+        o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + d + 0.03);
+      };
+      if (kind === 'click') tone(520, 320, 0.05, 'sine', 0.055);
+      else if (kind === 'step_wood') tone(118 + Math.random() * 24, 58, 0.08, 'triangle', 0.06);
+      else if (kind === 'unlock') { tone(523, 659, 0.14, 'triangle', 0.11); setTimeout(() => tone(784, 1046, 0.25, 'triangle', 0.12), 120); }
+      else if (kind === 'error') tone(165, 105, 0.25, 'sawtooth', 0.11);
+      else if (kind === 'door') { tone(180, 260, 0.28, 'sawtooth', 0.05); setTimeout(() => tone(240, 130, 0.32, 'sawtooth', 0.045), 200); }
+      else if (kind === 'grate_lift') { for (let k = 0; k < 5; k++) setTimeout(() => { tone(140 + k*18, 82, 0.14, 'sawtooth', 0.09); tone(420 + k*35, 210, 0.08, 'square', 0.04); }, k * 190); this.vibrate(110); }
+      else if (kind === 'bell') { tone(220, 214, 2.4, 'sine', 0.15); tone(442, 436, 1.8, 'triangle', 0.06); }
+      else if (kind === 'glass_knock') {
+        for (let k = 0; k < 3; k++) setTimeout(() => tone(310, 140, 0.09, 'sine', 0.18), k * 240);
+        this.vibrate(90);
+      }
+      else if (kind === 'glass_break') {
+        tone(1800, 420, 0.25, 'sawtooth', 0.12);
+        setTimeout(() => tone(2400, 620, 0.22, 'square', 0.08), 80);
+        this.vibrate(140);
+      }
+      else if (kind === 'flare_shot') { tone(220, 42, 0.65, 'sawtooth', 0.22); tone(1450, 520, 0.95, 'sine', 0.09); this.vibrate(160); }
+      else if (kind === 'mystic') { tone(170, 82, 1.1, 'sawtooth', 0.09); tone(720, 660, 1.2, 'sine', 0.06); }
+      else if (kind === 'heartbeat') { tone(62, 34, 0.15, 'sine', 0.19); setTimeout(() => tone(54, 30, 0.17, 'sine', 0.14), 220); }
+      else if (kind === 'flash') tone(1350, 780, 0.035, 'square', 0.05);
+      else if (kind === 'thunder') { tone(76, 26, 1.5, 'sawtooth', 0.14); tone(50, 22, 1.8, 'triangle', 0.14); }
+      else if (kind === 'plank_crack') {
+        tone(170, 48, 0.18, 'sawtooth', 0.18);
+        setTimeout(() => tone(240, 62, 0.16, 'square', 0.12), 95);
+        setTimeout(() => tone(95, 36, 0.25, 'triangle', 0.14), 190);
+        this.vibrate(140);
+      }
+      else if (kind === 'uv_burst') {
+        tone(1900, 320, 0.28, 'square', 0.11);
+        setTimeout(() => tone(640, 1620, 0.34, 'sine', 0.09), 50);
+        setTimeout(() => tone(135, 45, 0.55, 'sawtooth', 0.14), 90);
+        this.vibrate(120);
+      }
+      else if (kind === 'bolt_rip') {
+        tone(340, 145, 0.13, 'sawtooth', 0.13);
+        setTimeout(() => tone(620, 260, 0.12, 'square', 0.09), 75);
+        this.vibrate(75);
+      }
+      else if (kind === 'resonance') {
+        [261.63, 329.63, 392.0, 523.25, 659.25].forEach((fr, idx) => {
+          setTimeout(() => this.note(fr, 2.2, 'triangle', 0.075), idx * 95);
+        });
+        this.vibrate(100);
+      }
+      else if (kind === 'step_water') {
+        tone(340 + Math.random() * 80, 120, 0.09, 'sawtooth', 0.045);
+      }
+    }
+    vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+
+    stopVoice() {
+      if (this.currentVoiceAudio) {
+        try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {}
+        this.currentVoiceAudio = null;
+      }
+      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    // Plays live ElevenLabs MP3 from voices/<fileId>.mp3 safely on Android WebView (falls back to TTS if missing!)
+    playVoice(fileId, fallbackText, char = 'andrey', fxType = 'normal', onEnded = null) {
+      this.stopVoice();
+      if (!this.voiceOn) return;
+      if (!fileId) { this.speakTTS(fallbackText, char); return; }
+      const url = `voices/${fileId}.mp3`;
+      const el = new Audio(url);
+      el.preload = 'auto';
+      this.currentVoiceAudio = el;
+      let fellBack = false;
+      const doFallback = () => {
+        if (!fellBack && this.currentVoiceAudio === el) {
+          fellBack = true;
+          this.speakTTS(fallbackText, char);
+        }
+      };
+      el.onerror = doFallback;
+      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
+      const p = el.play();
+      if (p && typeof p.catch === 'function') p.catch(doFallback);
+    }
+    speakTTS(text, char = 'andrey') {
+      if (!this.voiceOn || !text) return;
+      const clean = text.replace(/[«»*"']/g, '').trim();
+      let pitch = 0.78, rate = 0.94, role = 'male';
+      if (char === 'alice') { role = 'female'; pitch = 1.24; rate = 0.92; }
+      else if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      try {
+        if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
+        if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
+      } catch (_) {}
+      try {
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean); u.lang = 'ru-RU'; u.pitch = pitch; u.rate = rate;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+    }
+  }
+  const audio = new AudioCh3();
+
+  // =========================================================================
+  // 2. UI HELPERS
+  // =========================================================================
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3300);
+  }
+  function flashScreen(col) {
+    const f = document.getElementById('fxFlash');
+    f.style.background = col; f.style.opacity = '1';
+    setTimeout(() => f.style.opacity = '0', 260);
+  }
+  const dlgHistory = [];
+  function setDialogue(spk, text, voiceChar = 'andrey', col = '', voiceFileId = null, fxType = 'normal', silent = false) {
+    const t = document.getElementById('clockPill').textContent;
+    const last = dlgHistory[dlgHistory.length - 1];
+    if (!last || last.text !== text) { dlgHistory.push({ spk, text, time: t }); if (dlgHistory.length > 40) dlgHistory.shift(); }
+    const tag = document.getElementById('speakerTag');
+    tag.textContent = spk; tag.className = 'spk ' + col;
+    const row = tag.parentElement;
+    if (row) {
+      row.classList.remove('cyan-line', 'crimson-line', 'sub-anim');
+      if (col === 'cyan') row.classList.add('cyan-line');
+      else if (col === 'crimson') row.classList.add('crimson-line');
+      void row.offsetWidth;
+      row.classList.add('sub-anim');
+    }
+    document.getElementById('dlgText').textContent = text;
+    if (!silent) {
+      if (voiceFileId) audio.playVoice(voiceFileId, text, voiceChar, fxType);
+      else audio.speakTTS(text, voiceChar);
+    }
+  }
+  const elModal = document.getElementById('modalBackdrop');
+  function openModal(title, fn) {
+    document.getElementById('modalTitle').textContent = title;
+    const b = document.getElementById('modalBody'); b.innerHTML = '';
+    fn(b); elModal.classList.add('open');
+  }
+  function closeModal() { if (typeof scopeAnimTimer !== 'undefined') clearInterval(scopeAnimTimer); elModal.classList.remove('open'); }
+  document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
+  elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
+
+  function advanceClock(mins) {
+    st.timeMin += mins;
+    const h = Math.floor(st.timeMin / 60) % 24, m = st.timeMin % 60;
+    document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+  function updateHUD() {
+    const cnt = 2 + (st.crankTaken ? 1 : 0) + (st.braceletTaken ? 1 : 0) + (st.locketTaken ? 1 : 0) + (st.logRead ? 1 : 0);
+    document.getElementById('btnInv').textContent = `🎒 Предметы (${cnt})`;
+    const obj = document.getElementById('objPill');
+    if (!st.boathouseOpen && !st.crankTaken) obj.innerHTML = '<strong>Цель:</strong> Осмотри журнал у арки и найди вороток лебёдки на ящике справа на пирсе';
+    else if (!st.boathouseOpen) obj.innerHTML = '<strong>Цель:</strong> Подойди к ржавой решётке лодочной слева и подними её лебёдкой';
+    else if (!st.braceletTaken) obj.innerHTML = '<strong>Цель:</strong> Зайди в затопленную лодочную — забери браслет Алисы (и проверь ящик + 🟣 УФ-стену!)';
+    else if (!st.flashbackDone) obj.innerHTML = '<strong>Цель:</strong> Коснись разбитого фонаря 1986 года в глубине лодочной';
+    else if (!st.beaconLit) obj.innerHTML = '<strong>Цель:</strong> Проберись по штормовому пирсу к щитку маяка 104.7 МГц справа';
+    else if (!st.towerBoltBroken) obj.innerHTML = '<strong style="color:#ff8a93">🔥 ПРОРЫВ!</strong> Отбивайся от Тени ракетницей (🔥) и УФ (⚡), добеги до башни и сорви засов!';
+    else if (!st.mirrorResonated) obj.innerHTML = '<strong>Цель:</strong> Внутри Часовой Башни! Подойди к ледяному зеркалу (03:17) и приложи браслет Алисы!';
+    else obj.innerHTML = '<strong>Цель:</strong> Зеркало треснуло! Коснись стекла, чтобы поговорить с Алисой!';
+  }
+
+  // =========================================================================
+  // 3. THREE.JS WORLD: BLACK LAKE, PIER-4, FLOODED BOATHOUSE & CLOCK TOWER
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x040914);
+  const fog = new THREE.FogExp2(0x040914, 0.048);
+  scene.fog = fog;
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 70);
+  scene.add(camera);
+
+  function applyGraphics() {
+    const nd = window.devicePixelRatio || 1;
+    const dpr = settings.graphics === 'low' ? Math.min(nd, 0.7) : (settings.graphics === 'medium' ? Math.min(nd, 0.95) : Math.min(nd, 1.2));
+    renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / Math.max(1, window.innerHeight); camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', applyGraphics); applyGraphics();
+
+  function makeTex(size, drawFn, rx = 1, ry = 1) {
+    const c = document.createElement('canvas'); c.width = size; c.height = size;
+    const g = c.getContext('2d');
+    drawFn(g, size);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+
+  const TEX = {
+    pierWood: makeTex(256, (g, s) => {
+      g.fillStyle = '#2d2219'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 24) {
+        g.fillStyle = y % 48 === 0 ? '#382a20' : '#261d16'; g.fillRect(0, y + 1, s, 21);
+        g.fillStyle = '#0f0c0a'; g.fillRect(0, y, s, 2);
+      }
+    }, 2, 16),
+    wallWood: makeTex(256, (g, s) => {
+      g.fillStyle = '#252c36'; g.fillRect(0, 0, s, s);
+      for (let x = 0; x < s; x += 32) { g.fillStyle = x % 64 === 0 ? '#2f3845' : '#1e242d'; g.fillRect(x, 0, 30, s); }
+    }, 3, 2),
+    stone: makeTex(256, (g, s) => {
+      g.fillStyle = '#1d2430'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 32) for (let x = 0; x < s; x += 48) {
+        g.fillStyle = ((x + y) % 64 === 0) ? '#293242' : '#181e28'; g.fillRect(x + 2, y + 2, 44, 28);
+      }
+    }, 3, 4),
+    mirrorFrozen: makeTex(256, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s*0.7);
+      gr.addColorStop(0, '#184666'); gr.addColorStop(1, '#040c18'); g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      g.fillStyle = '#9beeff'; g.shadowColor = '#4cc9f0'; g.shadowBlur = 18;
+      g.font = 'bold 28px serif'; g.textAlign = 'center'; g.fillText('☾  ☽  ☾', s/2, s*0.32);
+      g.font = '900 54px monospace'; g.fillText('03:17', s/2, s*0.64);
+    })
+  };
+
+  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+  function addBox(w, h, d, mat, x, y, z, parent = scene) {
+    const m = new THREE.Mesh(UNIT_BOX, mat); m.scale.set(w, h, d); m.position.set(x, y, z); parent.add(m); return m;
+  }
+
+  function makeBumpTex(srcTex, strength = 1.25) {
+    const img = srcTex && srcTex.image; if (!img) return null;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const id = g.getImageData(0, 0, c.width, c.height), px = id.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const v = Math.min(255, Math.max(0, (px[i]*0.3 + px[i+1]*0.59 + px[i+2]*0.11) * strength));
+      px[i] = px[i+1] = px[i+2] = v;
+    }
+    g.putImageData(id, 0, 0);
+    const bt = new THREE.CanvasTexture(c);
+    bt.wrapS = srcTex.wrapS; bt.wrapT = srcTex.wrapT; bt.repeat.copy(srcTex.repeat);
+    return bt;
+  }
+  const BUMP = {
+    pier: makeBumpTex(TEX.pierWood, 1.35),
+    wall: makeBumpTex(TEX.wallWood, 1.3),
+    stone: makeBumpTex(TEX.stone, 1.5)
+  };
+  const M = {
+    pier: new THREE.MeshStandardMaterial({ map: TEX.pierWood, bumpMap: BUMP.pier, bumpScale: 0.032, roughness: 0.48, metalness: 0.14 }),
+    wall: new THREE.MeshStandardMaterial({ map: TEX.wallWood, bumpMap: BUMP.wall, bumpScale: 0.028, roughness: 0.82 }),
+    stone: new THREE.MeshStandardMaterial({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.042, roughness: 0.78, metalness: 0.08 }),
+    iron: new THREE.MeshStandardMaterial({ color: 0x222a36, roughness: 0.42, metalness: 0.76 }),
+    brass: new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.25, metalness: 0.88 }),
+    water: new THREE.MeshStandardMaterial({ color: 0x061626, roughness: 0.11, metalness: 0.72 }),
+    ice: new THREE.MeshStandardMaterial({ color: 0x9ceeff, emissive: 0x267da3, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.35, transparent: true, opacity: 0.82 })
+  };
+
+  // Lighting + Handheld Flashlight
+  const hemi = new THREE.HemisphereLight(0x3a6299, 0x081018, 0.48); scene.add(hemi);
+  const moonL = new THREE.DirectionalLight(0x74a4e8, 0.65); moonL.position.set(-10, 18, 10); scene.add(moonL);
+  const flashLight = new THREE.SpotLight(0xfff0d4, 2.8, 19.0, Math.PI / 5.0, 0.55, 1.3);
+  flashLight.position.set(0.18, -0.15, -0.15); flashLight.target.position.set(0, -0.05, -5.0);
+  camera.add(flashLight); camera.add(flashLight.target);
+
+  // Detailed Tactical Flashlight & Realistic Signal Flare Pistol in Hands
+  const flashRig = new THREE.Group();
+  flashRig.position.set(0.24, -0.23, -0.44); flashRig.rotation.set(0.05, 0.14, -0.06);
+  const fBodyMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.42, metalness: 0.72 });
+  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.019, 0.22, 14), fBodyMat); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  const fHead = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.022, 0.065, 16), fBodyMat); fHead.rotation.x = Math.PI/2; fHead.position.z = -0.135; flashRig.add(fHead);
+  const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.brass); fBezel.rotation.x = Math.PI/2; fBezel.position.z = -0.17; flashRig.add(fBezel);
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
+  const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
+  camera.add(flashRig);
+
+  const flareRig = new THREE.Group();
+  flareRig.position.set(-0.25, -0.24, -0.44); flareRig.rotation.set(0.06, -0.14, 0.05);
+  const fgRed = new THREE.MeshStandardMaterial({ color: 0x9e232b, roughness: 0.48, metalness: 0.28 });
+  const fgSteel = new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.36, metalness: 0.78 });
+  const fgB = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.16, 12), fgRed);
+  fgB.rotation.x = Math.PI/2; fgB.position.set(0, 0.024, -0.065); flareRig.add(fgB);
+  const fgMuz = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.016, 12), fgSteel);
+  fgMuz.rotation.x = Math.PI/2; fgMuz.position.set(0, 0.024, -0.142); flareRig.add(fgMuz);
+  addBox(0.008, 0.014, 0.014, fgSteel, 0, 0.044, -0.132, flareRig);
+  addBox(0.032, 0.046, 0.072, fgSteel, 0, 0.012, 0.02, flareRig);
+  const fgGrip = addBox(0.028, 0.095, 0.038, new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85 }), 0, -0.045, 0.036, flareRig);
+  fgGrip.rotation.x = 0.24;
+  addBox(0.012, 0.026, 0.036, fgSteel, 0, -0.022, -0.005, flareRig);
+  camera.add(flareRig);
+
+  // Starry Night Sky Dome + Pale Moon over Black Lake
+  const skyTex = makeTex(512, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0.0, '#02060d'); gr.addColorStop(0.45, '#071324'); gr.addColorStop(0.68, '#10263f'); gr.addColorStop(1.0, '#03070e');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = `rgba(210,232,255,${0.2 + Math.random()*0.55})`;
+      g.fillRect(Math.random()*s, Math.random()*s*0.48, 1.5, 1.5);
+    }
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(62, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  const moonSp = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xdbeeff, fog: false }));
+  moonSp.position.set(-14, 18, -36); scene.add(moonSp);
+
+  // Black Lake Water Plane + Dark Pine Forest Shoreline Behind Pier (connects seamlessly to Ch2!)
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), M.water);
+  lake.rotation.x = -Math.PI / 2; lake.position.set(0, -0.35, -10); scene.add(lake);
+  addBox(46, 0.4, 14, new THREE.MeshStandardMaterial({ color: 0x0f1f16, roughness: 0.95 }), 0, -0.25, 22.0);
+  const pTrG = new THREE.CylinderGeometry(0.14, 0.22, 2.2, 7), pCnG = new THREE.ConeGeometry(1.35, 3.6, 8);
+  const pBarkM = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.94 });
+  const pLeafM = new THREE.MeshStandardMaterial({ color: 0x10261b, roughness: 0.9 });
+  [-12, -8, -4.5, 4.5, 8, 12, -6.5, 6.5].forEach((px, pi) => {
+    const tr = new THREE.Mesh(pTrG, pBarkM); tr.position.set(px, 0.9, 17.2 + (pi % 3) * 1.8); scene.add(tr);
+    const cn = new THREE.Mesh(pCnG, pLeafM); cn.position.set(px, 3.2, 17.2 + (pi % 3) * 1.8); scene.add(cn);
+  });
+
+  // ICONIC "ПРИЧАЛ-4" WOODEN ARCHWAY GATE (Unified visual identity with Prologue!)
+  const mArchWood = new THREE.MeshStandardMaterial({ map: TEX.pierWood, color: 0x6b5644, roughness: 0.85 });
+  addBox(0.24, 3.2, 0.24, mArchWood, -1.65, 1.55, 11.2);
+  addBox(0.24, 3.2, 0.24, mArchWood,  1.65, 1.55, 11.2);
+  addBox(3.75, 0.30, 0.28, mArchWood, 0, 3.08, 11.2);
+  const pierSignTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = '#1b1612'; g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = '#7a624a'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
+    g.strokeStyle = 'rgba(76, 201, 240, 0.5)'; g.lineWidth = 2; g.strokeRect(18, 18, 476, 124);
+    g.fillStyle = '#f5ebd8'; g.font = '900 62px sans-serif'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4', 256, 86);
+    g.fillStyle = '#6ed8ff'; g.font = '800 22px sans-serif'; g.fillText('ОПАСНАЯ ЗОНА • ЗАКРЫТ С 1986', 256, 126);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    return t;
+  })();
+  const signMat = new THREE.MeshBasicMaterial({ map: pierSignTex });
+  addBox(2.05, 0.64, 0.12, mArchWood, 0, 3.28, 11.20);
+  const signFront = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 0.58), signMat);
+  signFront.position.set(0, 3.28, 11.27); scene.add(signFront);
+  const signBack = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 0.58), signMat);
+  signBack.rotation.y = Math.PI; signBack.position.set(0, 3.28, 11.13); scene.add(signBack);
+  const archLanPivot = new THREE.Group(); archLanPivot.position.set(0, 2.94, 11.2);
+  addBox(0.03, 0.32, 0.03, M.iron, 0, -0.16, 0, archLanPivot);
+  const archLanGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.09, 0.22, 6), new THREE.MeshBasicMaterial({ color: 0x8be6ff }));
+  archLanGlass.position.y = -0.42; archLanPivot.add(archLanGlass);
+  const archLight = new THREE.PointLight(0x4cc9f0, 2.2, 11.0, 1.4); archLight.position.y = -0.42; archLanPivot.add(archLight);
+  scene.add(archLanPivot);
+
+  // Main Wooden Pier Deck (Z: 16 down to -24, Width: 3.4) — CLEAN GAP at Boathouse Entrance (z = -2.0)!
+  addBox(3.4, 0.18, 42, M.pier, 0, -0.08, -5.0);
+  const mRope = new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.95 });
+  for (let pz = 14; pz >= -22; pz -= 3.2) {
+    // CRITICAL FIX: Skip left post inside boathouse doorway (-3.6 .. -0.4)!
+    if (!(pz > -3.6 && pz < -0.4)) {
+      addBox(0.16, 1.15, 0.16, M.wall, -1.65, 0.42, pz);
+    }
+    addBox(0.16, 1.15, 0.16, M.wall,  1.65, 0.42, pz);
+  }
+  // Pier Side Railings (leaving clean doorway gap on left from z = -0.4 to -3.6!)
+  addBox(0.08, 0.08, 14.4, mRope, -1.65, 0.88, 6.8);
+  addBox(0.08, 0.08, 18.4, mRope, -1.65, 0.88, -12.8);
+  addBox(0.08, 0.08, 36.0, mRope,  1.65, 0.88, -4.0);
+  // Volumetric Glow Halo Factory (Amber & Cyan)
+  const makeHaloTex = (c0, c1, c2) => makeTex(128, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 4, s/2, s/2, s/2);
+    gr.addColorStop(0, c0); gr.addColorStop(0.42, c1); gr.addColorStop(1, c2);
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const amberHaloTex = makeHaloTex('rgba(255,215,130,0.85)', 'rgba(255,165,65,0.28)', 'rgba(255,140,40,0)');
+  const cyanHaloTex = makeHaloTex('rgba(145,235,255,0.85)', 'rgba(65,180,235,0.28)', 'rgba(35,120,190,0)');
+  const archHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  archHalo.position.set(0, -0.42, 0); archHalo.scale.set(2.2, 2.2, 1); archLanPivot.add(archHalo);
+
+  // Heavy Timber Pilings supporting the Pier down into the Black Lake + Under-pier Crossbeams!
+  const pilingGeo = new THREE.CylinderGeometry(0.14, 0.16, 1.8, 8);
+  for (let pz = 14; pz >= -22; pz -= 3.2) {
+    [-1.55, 1.55].forEach(px => {
+      const pil = new THREE.Mesh(pilingGeo, M.wall);
+      pil.position.set(px, -0.82, pz); scene.add(pil);
+    });
+  }
+
+  // Pavel's Waterproof Pier Logbook mounted on the left Archway Post (Z = 11.2, X = -1.48)
+  const logBoxGrp = new THREE.Group();
+  logBoxGrp.position.set(-1.46, 1.38, 11.2);
+  addBox(0.18, 0.28, 0.22, new THREE.MeshStandardMaterial({ color: 0x3b2c20, roughness: 0.8 }), 0, 0, 0, logBoxGrp);
+  addBox(0.04, 0.20, 0.16, new THREE.MeshStandardMaterial({ color: 0xe6dec8, emissive: 0x2b2210, emissiveIntensity: 0.4 }), 0.08, 0, 0, logBoxGrp);
+  scene.add(logBoxGrp);
+
+  // Iconic Red-and-White Life Preserver Ring hanging on right pier railing (Z = 8.4)
+  const lifeBuoy = new THREE.Mesh(
+    new THREE.TorusGeometry(0.32, 0.085, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0xb8323c, roughness: 0.55 })
+  );
+  lifeBuoy.rotation.y = Math.PI / 2; lifeBuoy.position.set(1.56, 0.72, 8.4); scene.add(lifeBuoy);
+  // White reflective straps on the life preserver
+  [0, Math.PI/2, Math.PI, Math.PI*1.5].forEach(ang => {
+    const stp = addBox(0.19, 0.14, 0.10, new THREE.MeshStandardMaterial({ color: 0xe6edf5, roughness: 0.5 }), 1.56, 0.72 + Math.sin(ang)*0.32, 8.4 + Math.cos(ang)*0.32);
+    stp.rotation.x = -ang;
+  });
+
+  // Moored Wooden Dinghy gently rocking on the black water outside the right pier edge (X = 3.2, Z = 6.2)!
+  const outerBoat = new THREE.Group();
+  outerBoat.position.set(3.25, -0.22, 6.2); outerBoat.rotation.y = 0.24;
+  const mOuterBoat = new THREE.MeshStandardMaterial({ color: 0x2c3645, roughness: 0.78 });
+  addBox(1.15, 0.14, 2.65, mOuterBoat, 0, 0.06, 0, outerBoat);
+  addBox(0.08, 0.38, 2.65, mOuterBoat, -0.55, 0.24, 0, outerBoat);
+  addBox(0.08, 0.38, 2.65, mOuterBoat,  0.55, 0.24, 0, outerBoat);
+  addBox(1.15, 0.38, 0.08, mOuterBoat, 0, 0.24, -1.30, outerBoat);
+  addBox(1.15, 0.38, 0.08, mOuterBoat, 0, 0.24,  1.30, outerBoat);
+  addBox(1.06, 0.05, 0.28, mArchWood, 0, 0.32, -0.45, outerBoat);
+  addBox(1.06, 0.05, 0.28, mArchWood, 0, 0.32,  0.48, outerBoat);
+  scene.add(outerBoat);
+
+  // Rusted Oil Drums & Storm Lanterns with Volumetric Halos along the Jetty!
+  const drumMat = new THREE.MeshStandardMaterial({ color: 0x3b2c26, roughness: 0.65, metalness: 0.45 });
+  [[-1.32, 9.6], [1.32, -4.8], [-1.30, -14.8]].forEach(([dx, dz]) => {
+    const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 12), drumMat);
+    dr.position.set(dx, 0.36, dz); scene.add(dr);
+  });
+
+  // Cracked / Rotted Plank Hazard Zone at Z = -8.8 (dramatically breaks on approach toward Lighthouse!)
+  const crackedZone = new THREE.Group();
+  crackedZone.position.set(0, 0.02, -8.8);
+  const mDarkCrack = new THREE.MeshStandardMaterial({ color: 0x050911, roughness: 0.9 });
+  addBox(3.15, 0.04, 1.35, mDarkCrack, 0, 0.01, 0, crackedZone);
+  const hazardPlanks = [];
+  for (let i = -2; i <= 2; i++) {
+    const pl = addBox(3.0, 0.06, 0.20, mArchWood, 0, 0.03, i * 0.26, crackedZone);
+    pl.rotation.z = (i % 2 === 0 ? 0.03 : -0.025);
+    hazardPlanks.push(pl);
+  }
+  scene.add(crackedZone);
+
+  // Warm Glowing Pier Lanterns with Volumetric Halos & Flicker
+  const pierLanternLights = [];
+  [6.0, -7.2, -18.5].forEach((lz, li) => {
+    const lx = li % 2 === 0 ? 1.65 : -1.65;
+    addBox(0.10, 1.65, 0.10, M.iron, lx, 1.05, lz);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.10, 6), M.iron);
+    cap.position.set(lx, 2.06, lz); scene.add(cap);
+    const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.18, 6), new THREE.MeshBasicMaterial({ color: 0xffd284 }));
+    gl.position.set(lx, 1.94, lz); scene.add(gl);
+    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    hl.position.set(lx, 1.94, lz); hl.scale.set(1.9, 1.9, 1); scene.add(hl);
+    const pl = new THREE.PointLight(0xffad4c, 1.5, 9.5, 1.5); pl.position.set(lx, 1.94, lz); scene.add(pl);
+    pierLanternLights.push({ pl, hl, phase: li * 2.1 });
+  });
+
+  // Atmospheric Mooring Bollards, Coiled Ropes & Pier Crates along the Jetty
+  [8.6, 1.2, -9.8, -17.2].forEach((bz, bi) => {
+    const bx = bi % 2 === 0 ? -1.35 : 1.35;
+    const bol = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.44, 10), M.iron);
+    bol.position.set(bx, 0.22, bz); scene.add(bol);
+    const rp = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.036, 7, 14), mRope);
+    rp.rotation.x = Math.PI/2; rp.position.set(bx, 0.05, bz); scene.add(rp);
+  });
+  // Mooring Crate on RIGHT edge of pier holding the Iron Winch Crank Handle (Z = 4.2, X = 1.18)!
+  addBox(0.68, 0.54, 0.68, mArchWood, 1.18, 0.28, 4.2);
+  const crankItemGroup = new THREE.Group();
+  crankItemGroup.position.set(1.18, 0.60, 4.2);
+  const crBar = addBox(0.36, 0.045, 0.045, M.brass, 0, 0, 0, crankItemGroup);
+  const crHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x8c3a32, roughness: 0.7 }));
+  crHdl.position.set(0.16, 0.06, 0); crankItemGroup.add(crHdl);
+  const crGlow = new THREE.PointLight(0x4cc9f0, 1.1, 3.8, 1.6); crGlow.position.y = 0.25; crankItemGroup.add(crGlow);
+  scene.add(crankItemGroup);
+
+  // --- LEFT SIDE: FLOODED BOATHOUSE WITH RUSTY IRON LIFTING GRATE (X: -1.8 .. -6.5, Z: 1 .. -5) ---
+  const bh = new THREE.Group(); bh.position.set(-4.2, 0, -2.0); scene.add(bh);
+  addBox(4.8, 0.14, 6.2, M.pier, 0, -0.05, 0, bh);
+  // Shallow flooded shimmering water puddle inside boathouse floor
+  const bhWater = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.6), new THREE.MeshStandardMaterial({ color: 0x0a1e30, roughness: 0.10, metalness: 0.7, transparent: true, opacity: 0.75 }));
+  bhWater.rotation.x = -Math.PI/2; bhWater.position.set(0, 0.03, 0); bh.add(bhWater);
+  addBox(4.8, 3.0, 0.16, M.wall, 0, 1.45, -3.0, bh);
+  addBox(4.8, 3.0, 0.16, M.wall, 0, 1.45,  3.0, bh);
+  addBox(0.16, 3.0, 6.2, M.wall, -2.35, 1.45, 0, bh);
+  // Front wall facing pier (+X) with wide 1.8m doorway
+  addBox(0.16, 3.0, 2.1, M.wall, 2.35, 1.45, -1.95, bh);
+  addBox(0.16, 3.0, 2.1, M.wall, 2.35, 1.45,  1.95, bh);
+  addBox(0.16, 0.75, 2.0, M.wall, 2.35, 2.60,  0.0, bh);
+  addBox(5.2, 0.16, 6.6, M.iron, 0, 3.02, 0, bh);
+
+  // Heavy Rusty Iron Lifting Grate (physically slides UPWARD when winch puzzle is solved!)
+  const mRust = new THREE.MeshStandardMaterial({ color: 0x4f352a, roughness: 0.76, metalness: 0.58 });
+  const bhGrate = new THREE.Group();
+  bhGrate.position.set(2.35, 0.0, 0.0);
+  for (let gz = -0.78; gz <= 0.78; gz += 0.22) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 2.18, 8), mRust);
+    bar.position.set(0, 1.10, gz); bhGrate.add(bar);
+  }
+  [0.25, 1.12, 2.05].forEach(gy => addBox(0.07, 0.07, 1.82, mRust, 0, gy, 0, bhGrate));
+  bh.add(bhGrate);
+  // Chain Winch Box mounted right next to the grate on the pier side!
+  addBox(0.24, 0.42, 0.32, M.iron, 2.48, 1.25, 1.15, bh);
+  const winchLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.06, 0.06, 0.06, winchLedMat, 2.61, 1.38, 1.15, bh);
+
+  // Detailed Half-Submerged Wooden Rowboat inside Boathouse (hull + side walls + benches + oar!)
+  const boatGrp = new THREE.Group(); boatGrp.position.set(-0.45, 0.05, -0.2); boatGrp.rotation.y = 0.12;
+  const mBoat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.86 });
+  addBox(2.2, 0.12, 1.08, mBoat, 0, 0.08, 0, boatGrp);
+  addBox(2.25, 0.34, 0.08, mBoat, 0, 0.26, -0.52, boatGrp);
+  addBox(2.25, 0.34, 0.08, mBoat, 0, 0.26,  0.52, boatGrp);
+  addBox(0.08, 0.34, 1.08, mBoat, -1.10, 0.26, 0, boatGrp);
+  addBox(0.08, 0.34, 1.08, mBoat,  1.10, 0.26, 0, boatGrp);
+  addBox(0.28, 0.05, 1.02, mArchWood, -0.45, 0.34, 0, boatGrp);
+  addBox(0.28, 0.05, 1.02, mArchWood,  0.42, 0.34, 0, boatGrp);
+  bh.add(boatGrp);
+
+  // Alice's Glowing Cyan-Silver Bracelet resting on the rowboat bench!
+  const braceletMesh = new THREE.Mesh(
+    new THREE.TorusGeometry(0.085, 0.018, 10, 20),
+    new THREE.MeshStandardMaterial({ color: 0x58c7eb, emissive: 0x2a8fb5, emissiveIntensity: 0.9, roughness: 0.2 })
+  );
+  braceletMesh.rotation.x = Math.PI / 2; braceletMesh.position.set(-0.05, 0.45, -0.15); bh.add(braceletMesh);
+  const bhLight = new THREE.PointLight(0x4cc9f0, 1.5, 7.5, 1.5); bhLight.position.set(-0.2, 1.9, 0); bh.add(bhLight);
+
+  // Broken 1986 Lantern on crate inside boathouse
+  addBox(0.65, 0.55, 0.65, M.wall, -1.4, 0.28, -1.8, bh);
+  const lantern1986 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.26, 8), M.brass);
+  lantern1986.rotation.z = 0.45; lantern1986.position.set(-1.4, 0.65, -1.8); bh.add(lantern1986);
+  // Hanging Wooden Oars & Floating Buoy inside Boathouse
+  addBox(0.06, 0.06, 1.95, mArchWood, -2.20, 1.78, 0.2, bh);
+  addBox(0.04, 0.18, 0.52, mArchWood, -2.20, 1.78, -0.78, bh);
+  addBox(0.06, 0.06, 1.95, mArchWood, -2.20, 1.48, 0.4, bh);
+  const bhBuoy = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), new THREE.MeshStandardMaterial({ color: 0xb84038, roughness: 0.5 }));
+  bhBuoy.position.set(0.85, 0.08, 1.85); bh.add(bhBuoy);
+  // Rusted Tackle Box on wooden shelf holding ELENA'S SILVER LOCKET (2016 Secret Mystery!)
+  addBox(0.55, 0.65, 0.65, M.wall, -1.65, 0.32, 1.45, bh);
+  const locketBox = new THREE.Group();
+  locketBox.position.set(-1.62, 0.72, 1.45);
+  addBox(0.28, 0.14, 0.18, new THREE.MeshStandardMaterial({ color: 0x3b495c, roughness: 0.55, metalness: 0.6 }), 0, 0, 0, locketBox);
+  const locketGlow = new THREE.PointLight(0xffd284, 1.2, 3.6, 1.6); locketGlow.position.y = 0.22; locketBox.add(locketGlow);
+  bh.add(locketBox);
+
+  // UV-Hidden Secret Decals Registry (Revealed dynamically when UV beam hits them!)
+  const uvDecals = [];
+  function addUvDecal(w, h, tex, x, y, z, rx, ry, rz, parent = scene) {
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    mesh.position.set(x, y, z); mesh.rotation.set(rx, ry, rz);
+    parent.add(mesh);
+    uvDecals.push({ mesh, mat, wp: new THREE.Vector3() });
+    return mesh;
+  }
+  // 1) UV Secret on Boathouse Back Wall: Elena's 2016 Sacrifice Message!
+  const uvElenaTex = makeTex(512, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.shadowColor = '#a855f7'; g.shadowBlur = 22;
+    g.fillStyle = 'rgba(215, 195, 255, 0.96)'; g.textAlign = 'center';
+    g.font = '900 44px monospace'; g.fillText('ЕЛЕНА • 2016', s/2, 118);
+    g.font = 'italic bold 26px Georgia, serif';
+    g.fillText('Я отдала своё имя зеркалу,', s/2, 195);
+    g.fillText('чтобы оно не тронуло Алису.', s/2, 238);
+    g.fillStyle = 'rgba(130, 230, 255, 0.95)';
+    g.font = 'bold 24px sans-serif';
+    g.fillText('Береги её, Андрей ♥', s/2, 316);
+  });
+  addUvDecal(2.1, 1.35, uvElenaTex, 0.1, 1.55, -2.90, 0, 0, 0, bh);
+
+  // --- RIGHT SIDE: LIGHTHOUSE BEACON 104.7 MHz PANEL + ROTATING SEARCHLIGHT (X: 2.2, Z: -13.5) ---
+  addBox(0.22, 4.4, 0.22, M.iron, 2.1, 2.2, -13.5);
+  addBox(0.45, 0.68, 0.30, M.iron, 1.88, 1.35, -13.5);
+  const beaconLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.12, 0.12, 0.04, beaconLedMat, 1.64, 1.52, -13.5);
+  const beaconLight = new THREE.PointLight(0x4cc9f0, 0.0, 28.0, 1.2);
+  beaconLight.position.set(2.1, 4.5, -13.5); scene.add(beaconLight);
+  const beaconSweep = new THREE.Group(); beaconSweep.position.set(2.1, 4.45, -13.5);
+  const bCone = new THREE.Mesh(
+    new THREE.ConeGeometry(2.6, 14.0, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x7de6ff, transparent: true, opacity: 0.10, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+  );
+  bCone.rotation.x = Math.PI / 2; bCone.position.z = -7.0; beaconSweep.add(bCone);
+  beaconSweep.visible = false; scene.add(beaconSweep);
+
+  // --- FAR END: CLOCK TOWER WITH GLOWING 03:10 DIAL & FROZEN MIRROR 03:17 (Z: -26.5) ---
+  const tw = new THREE.Group(); tw.position.set(0, 0, -26.5); scene.add(tw);
+  addBox(6.4, 0.16, 6.4, M.stone, 0, -0.05, 0, tw);
+  addBox(6.4, 9.0, 0.24, M.stone, 0, 4.45, -3.1, tw);
+  addBox(0.24, 9.0, 6.4, M.stone, -3.1, 4.45, 0, tw);
+  addBox(0.24, 9.0, 6.4, M.stone,  3.1, 4.45, 0, tw);
+  // Front wall with doorway + Illuminated Giant Clock Face high on facade!
+  addBox(2.4, 9.0, 0.24, M.stone, -1.9, 4.45, 3.1, tw);
+  addBox(2.4, 9.0, 0.24, M.stone,  1.9, 4.45, 3.1, tw);
+  addBox(1.8, 6.6, 0.24, M.stone,  0.0, 5.65, 3.1, tw);
+  const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 3.4, 4), M.iron);
+  towerRoof.rotation.y = Math.PI / 4; towerRoof.position.set(0, 10.6, 0); tw.add(towerRoof);
+  const clockFaceTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#081524'; g.fillRect(0, 0, s, s);
+    g.beginPath(); g.arc(s/2, s/2, 118, 0, Math.PI*2); g.fillStyle = '#d4aa52'; g.fill();
+    g.beginPath(); g.arc(s/2, s/2, 106, 0, Math.PI*2); g.fillStyle = '#0c2238'; g.fill();
+    g.strokeStyle = '#7ce6ff'; g.lineWidth = 4;
+    for (let i = 0; i < 12; i++) {
+      const a = (i/12)*Math.PI*2;
+      g.beginPath(); g.moveTo(s/2+Math.cos(a)*82, s/2+Math.sin(a)*82); g.lineTo(s/2+Math.cos(a)*98, s/2+Math.sin(a)*98); g.stroke();
+    }
+    g.fillStyle = '#ccf5ff'; g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('03:10', s/2, s/2 + 16);
+  });
+  const towerClock = new THREE.Mesh(new THREE.CircleGeometry(1.35, 24), new THREE.MeshBasicMaterial({ map: clockFaceTex }));
+  towerClock.position.set(0, 5.8, 3.26); tw.add(towerClock);
+
+  const twDoorPivot = new THREE.Group(); twDoorPivot.position.set(-0.75, 0.05, 3.1);
+  addBox(1.5, 2.25, 0.10, M.pier, 0.75, 1.12, 0, twDoorPivot);
+  tw.add(twDoorPivot);
+
+  // Drifting Lake Mist Layers + Batched 3D Rain
+  const mistTex = makeTex(256, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(110, 180, 225, 0.20)'); gr.addColorStop(1, 'rgba(70, 120, 170, 0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const lakeMist = [];
+  for (let mi = 0; mi < 8; mi++) {
+    const mp = new THREE.Mesh(new THREE.PlaneGeometry(11, 8), new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide }));
+    mp.rotation.x = -Math.PI/2; mp.position.set((mi % 2 === 0 ? -3.5 : 3.5), 0.12 + (mi % 3)*0.12, 10 - mi * 4.5);
+    scene.add(mp); lakeMist.push({ mesh: mp, bx: mp.position.x, ph: mi * 1.1 });
+  }
+  const RAIN_N = 110;
+  const rDrops = Array.from({ length: RAIN_N }, () => ({ x: (Math.random()-0.5)*16, y: Math.random()*7, z: (Math.random()-0.5)*18, spd: 9.0 + Math.random()*3.0 }));
+  const rArr = new Float32Array(RAIN_N * 6);
+  const rGeo = new THREE.BufferGeometry(); const rAttr = new THREE.BufferAttribute(rArr, 3); rAttr.setUsage(THREE.DynamicDrawUsage); rGeo.setAttribute('position', rAttr);
+  const rainLines = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x8cc8ff, transparent: true, opacity: 0.36 }));
+  rainLines.frustumCulled = false; scene.add(rainLines);
+
+  // Heavy Frozen Iron Storm Bolt on Clock Tower Entrance Door (must be ripped open in Act Climax!)
+  const towerBoltMesh = addBox(0.95, 0.14, 0.14, new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0x7a121e, emissiveIntensity: 0.75, roughness: 0.4, metalness: 0.65 }), 0.72, 1.25, 0.10, twDoorPivot);
+  const towerBoltLight = new THREE.PointLight(0xff4d5e, 0.0, 6.5, 1.4);
+  towerBoltLight.position.set(0, 1.45, 3.55); tw.add(towerBoltLight);
+
+  // Interior Stone Pillars & GIANT ROTATING BRASS CLOCKWORK GEARS on the Tower Walls!
+  [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.4], [2.6, 2.4]].forEach(([px, pz]) => {
+    addBox(0.55, 8.8, 0.55, M.stone, px, 4.4, pz, tw);
+  });
+  const towerGears = [];
+  function makeClockGear(rad, x, y, z, rotY) {
+    const gg = new THREE.Group(); gg.position.set(x, y, z); gg.rotation.y = rotY;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.09, 8, 22), M.brass); gg.add(ring);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), M.brass); hub.rotation.x = Math.PI/2; gg.add(hub);
+    for (let s = 0; s < 6; s++) {
+      const spk = addBox(rad * 1.9, 0.08, 0.07, M.brass, 0, 0, 0, gg);
+      spk.rotation.z = (s / 6) * Math.PI;
+    }
+    for (let t = 0; t < 12; t++) {
+      const a = (t / 12) * Math.PI * 2;
+      const tooth = addBox(0.14, 0.18, 0.09, M.brass, Math.cos(a)*(rad+0.12), Math.sin(a)*(rad+0.12), 0, gg);
+      tooth.rotation.z = a;
+    }
+    tw.add(gg);
+    towerGears.push(gg);
+  }
+  makeClockGear(1.35, -2.85, 3.2, -0.3, Math.PI / 2);
+  makeClockGear(0.95, -2.85, 1.5,  1.2, Math.PI / 2);
+  makeClockGear(1.25,  2.85, 2.9, -0.5, -Math.PI / 2);
+  makeClockGear(0.85,  2.85, 4.6,  0.9, -Math.PI / 2);
+
+  // Swinging Giant Brass Pendulum above the Frozen Mirror!
+  const pendulumPivot = new THREE.Group(); pendulumPivot.position.set(0, 6.2, -2.4);
+  addBox(0.06, 3.2, 0.06, M.brass, 0, -1.6, 0, pendulumPivot);
+  const pendBob = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18), M.brass);
+  pendBob.rotation.x = Math.PI / 2; pendBob.position.y = -3.2; pendulumPivot.add(pendBob);
+  tw.add(pendulumPivot);
+
+  // Flickering Warm Ceremonial Candles lining the path to the Mirror!
+  const candleFlameMat = new THREE.MeshBasicMaterial({ color: 0xffd275 });
+  const candleLights = [];
+  [[-1.35, -1.2], [1.35, -1.2], [-1.55, -2.2], [1.55, -2.2]].forEach(([cx, cz], ci) => {
+    const cWax = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.24 + (ci%2)*0.1, 10), new THREE.MeshStandardMaterial({ color: 0xeae0cc, roughness: 0.7 }));
+    cWax.position.set(cx, 0.15, cz); tw.add(cWax);
+    const cFl = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), candleFlameMat);
+    cFl.position.set(cx, 0.32 + (ci%2)*0.1, cz); tw.add(cFl);
+    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+    hl.position.copy(cFl.position); hl.scale.set(0.65, 0.65, 1); tw.add(hl);
+    candleLights.push({ fl: cFl, hl, ph: ci * 1.5 });
+  });
+
+  // The Frozen Mirror inside Clock Tower + Crystalline Ice Shards Framing It!
+  addBox(1.52, 2.34, 0.14, M.brass, 0, 1.55, -2.85, tw);
+  const mirrorGlassMat = new THREE.MeshBasicMaterial({ map: TEX.mirrorFrozen });
+  addBox(1.24, 2.04, 0.06, mirrorGlassMat, 0, 1.55, -2.76, tw);
+  const shardGeo = new THREE.ConeGeometry(0.14, 0.58, 5);
+  [[-0.82, 0.55, 0.35], [0.82, 0.62, -0.38], [-0.78, 2.48, 2.65], [0.78, 2.45, -2.62]].forEach(([sx, sy, rz]) => {
+    const sh = new THREE.Mesh(shardGeo, M.ice);
+    sh.position.set(sx, sy, -2.72); sh.rotation.z = rz; tw.add(sh);
+  });
+  const mirrorGlow = new THREE.PointLight(0x4cc9f0, 2.8, 12.0, 1.35); mirrorGlow.position.set(0, 1.65, -2.0); tw.add(mirrorGlow);
+  const mirrorHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
+  mirrorHalo.position.set(0, 1.55, -2.68); mirrorHalo.scale.set(3.2, 3.8, 1); tw.add(mirrorHalo);
+
+  // 2) UV Secret on Clock Tower Stone Floor: Ancient Ritual Seal showing how to free trapped souls!
+  const uvTowerTex = makeTex(512, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.shadowColor = '#4cc9f0'; g.shadowBlur = 22;
+    g.strokeStyle = 'rgba(130, 235, 255, 0.92)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(s/2, s/2, 210, 0, Math.PI*2); g.stroke();
+    g.beginPath(); g.arc(s/2, s/2, 165, 0, Math.PI*2); g.stroke();
+    g.fillStyle = 'rgba(220, 195, 255, 0.95)'; g.textAlign = 'center';
+    g.font = 'bold 34px serif'; g.fillText('☾   ☽   ☾', s/2, s/2 - 58);
+    g.font = '900 28px monospace'; g.fillText('ИМЯ + ПАМЯТЬ = СВОБОДА', s/2, s/2 + 8);
+    g.font = 'italic 22px Georgia, serif'; g.fillText('Вспомни забытую — и стекло треснет', s/2, s/2 + 64);
+  });
+  addUvDecal(2.8, 2.8, uvTowerTex, 0, 0.05, -0.8, -Math.PI/2, 0, 0, tw);
+
+  // Floating Glowing Lake Mist Embers (Magical Dark-Fantasy Atmosphere!)
+  const EMBER_N = 65;
+  const embArr = new Float32Array(EMBER_N * 3);
+  for (let ei = 0; ei < EMBER_N; ei++) {
+    embArr[ei*3] = (Math.random() - 0.5) * 14;
+    embArr[ei*3 + 1] = 0.4 + Math.random() * 4.0;
+    embArr[ei*3 + 2] = 14 - Math.random() * 44;
+  }
+  const embGeo = new THREE.BufferGeometry();
+  embGeo.setAttribute('position', new THREE.BufferAttribute(embArr, 3));
+  const mistEmbers = new THREE.Points(embGeo, new THREE.PointsMaterial({ color: 0x8be8ff, size: 0.052, transparent: true, opacity: 0.58, depthWrite: false }));
+  scene.add(mistEmbers);
+
+  // Watcher Shadow emerging from the lake!
+  const watcher = new THREE.Group();
+  const wM = new THREE.MeshBasicMaterial({ color: 0x03060c, transparent: true, opacity: 0.92 });
+  const wB = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.85, 10), wM); wB.position.y = 0.95; watcher.add(wB);
+  const wH = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 10), wM); wH.position.y = 2.05; watcher.add(wH);
+  const eM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), eM); eL.position.set(-0.06, 2.08, 0.17); watcher.add(eL);
+  const eR = eL.clone(); eR.position.x = 0.06; watcher.add(eR);
+  watcher.visible = false; scene.add(watcher);
+
+  const flareLight = new THREE.PointLight(0xff2a3c, 0.0, 18.0, 1.2);
+  flareLight.position.set(0, 2.0, -14.0); scene.add(flareLight);
+
+  // =========================================================================
+  // 4. PUZZLES, 1986 FLASHBACK, PIER AMBUSH & ALICE MIRROR FINALE
+  // =========================================================================
+  const elCine = document.getElementById('cineOverlay');
+  const cineCvs = document.getElementById('cineCanvas');
+  const cineCtx = cineCvs.getContext('2d');
+
+
+  // =========================================================================
+  // VN-STAGE v3.0: GRAPHIC-NOVEL HALF-BODY PORTRAIT ENGINE + CUSTOM PNG LOADER
+  // Auto-loads portraits/<char>_<mood>.png or portraits/<char>.png if present!
+  // =========================================================================
+  const VN_PNG_CACHE = {};
+  function renderVNCharacter(canvasEl, charId, mood = 'calm', tone = 'warm') {
+    if (!canvasEl || !charId) return;
+    const W = canvasEl.width || 420, H = canvasEl.height || 520;
+    const g = canvasEl.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+
+    // Check if user provided custom PNG in portraits/
+    const keyM = `${charId}_${mood}`, keyB = `${charId}`;
+    const drawImgCover = (img) => {
+      g.clearRect(0, 0, W, H);
+      const s = Math.min(W / img.width, H / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      g.drawImage(img, (W - dw) * 0.5, H - dh, dw, dh);
+    };
+    if (VN_PNG_CACHE[keyM] && VN_PNG_CACHE[keyM] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyM]); return; }
+    if (VN_PNG_CACHE[keyB] && VN_PNG_CACHE[keyB] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyB]); return; }
+
+    // Trigger background probe once per key (instant fallback to procedural art!)
+    if (!VN_PNG_CACHE[keyM]) {
+      VN_PNG_CACHE[keyM] = 'miss';
+      const im = new Image();
+      im.onload = () => { VN_PNG_CACHE[keyM] = im; if (canvasEl.dataset.vnKey === keyM) drawImgCover(im); };
+      im.src = `portraits/${keyM}.png`;
+    }
+    if (!VN_PNG_CACHE[keyB]) {
+      VN_PNG_CACHE[keyB] = 'miss';
+      const im2 = new Image();
+      im2.onload = () => { VN_PNG_CACHE[keyB] = im2; if (canvasEl.dataset.vnChar === charId && VN_PNG_CACHE[keyM] === 'miss') drawImgCover(im2); };
+      im2.src = `portraits/${keyB}.png`;
+    }
+    canvasEl.dataset.vnKey = keyM;
+    canvasEl.dataset.vnChar = charId;
+
+    g.clearRect(0, 0, W, H);
+    const cx = W * 0.5;
+    const cy = H * 0.34;
+
+    // Scene-matched rim light color
+    const rimCol = tone === 'cold' ? 'rgba(95, 215, 255, 0.55)'
+      : (tone === 'fire' ? 'rgba(255, 165, 78, 0.52)'
+      : (tone === 'noir' ? 'rgba(130, 175, 235, 0.42)' : 'rgba(255, 216, 138, 0.55)'));
+
+    const CFG = {
+      alice:  { female: true,  skin1:'#fff4ea', skin2:'#f7cfb6', skin3:'#cc977e', hair1:'#ffefb8', hair2:'#dfa950', hair3:'#946321', eye1:'#103a6e', eye2:'#2992e0', eye3:'#7fe4ff', coat1:'#d98c2e', coat2:'#a85d14', coat3:'#693608', scarf:null,      brow:'#855829', lip:'#dc6e78', longHair:true,  age:0 },
+      katya:  { female: true,  skin1:'#f7dfd0', skin2:'#e2b9a0', skin3:'#b3826b', hair1:'#2c3347', hair2:'#151926', hair3:'#090b12', eye1:'#18332f', eye2:'#3d756c', eye3:'#88c4b8', coat1:'#293347', coat2:'#1a2130', coat3:'#0f131d', scarf:'#8f2d3c', brow:'#181c28', lip:'#b55c64', bobHair:true,   age:0 },
+      andrey: { female: false, skin1:'#ebd0bc', skin2:'#d1a388', skin3:'#9c6e56', hair1:'#3d3a3b', hair2:'#222021', hair3:'#111012', eye1:'#182a3b', eye2:'#436a8a', eye3:'#7ea6c4', coat1:'#364354', coat2:'#222c38', coat3:'#131921', scarf:'#4d4640', brow:'#242224', lip:'#a66c62', stubble:true,   age:1 },
+      egor:   { female: false, skin1:'#f5d9c4', skin2:'#dfb295', skin3:'#b08066', hair1:'#634733', hair2:'#3e2b1d', hair3:'#21160e', eye1:'#1c344d', eye2:'#4475a6', eye3:'#85b7e0', coat1:'#2d4869', coat2:'#1e324a', coat3:'#121e2e', hood:'#7d8899',  brow:'#3d2a1c', lip:'#b8766c', messyHair:true, age:0 },
+      pavel:  { female: false, skin1:'#e5c3aa', skin2:'#c49476', skin3:'#8f6249', hair1:'#c2cad6', hair2:'#8b93a0', hair3:'#535a66', eye1:'#1c2c38', eye2:'#4c6b7d', eye3:'#88a9bc', coat1:'#4a4033', coat2:'#302920', coat3:'#1c1712', scarf:'#2b241d', brow:'#9fa7b3', lip:'#99635a', beard:true, cap:true, age:2 },
+      maxim:  { female: false, skin1:'#e8eef5', skin2:'#c4d2e0', skin3:'#869db3', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#4385b8', eye3:'#9ce0ff', coat1:'#2d4157', coat2:'#1c2a3b', coat3:'#0f1722', stripe:true,   brow:'#2e2420', lip:'#8f6e78', messyHair:true, age:0 }
+    };
+    const c = CFG[charId] || CFG.andrey;
+
+    // Subtle atmospheric backlit aura behind character
+    const aura = g.createRadialGradient(cx, cy + 40, 20, cx, cy + 40, 210);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.24)'));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aura; g.fillRect(0, 0, W, H);
+
+    // 1. BACK HAIR LAYER
+    const hairGrad = g.createLinearGradient(cx - 100, cy - 120, cx + 100, cy + 200);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+    if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 88, cy - 20);
+      g.bezierCurveTo(cx - 122, cy + 68, cx - 118, cy + 185, cx - 94, H - 18);
+      g.quadraticCurveTo(cx, H + 6, cx + 94, H - 18);
+      g.bezierCurveTo(cx + 118, cy + 185, cx + 122, cy + 68, cx + 88, cy - 20);
+      g.arc(cx, cy - 22, 90, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    } else if (c.bobHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 86, cy - 18);
+      g.bezierCurveTo(cx - 104, cy + 56, cx - 94, cy + 118, cx - 64, cy + 136);
+      g.lineTo(cx + 64, cy + 136);
+      g.bezierCurveTo(cx + 94, cy + 118, cx + 104, cy + 56, cx + 86, cy - 18);
+      g.arc(cx, cy - 22, 88, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    }
+
+    // 2. SHOULDERS & DETAILED CLOTHING (Half-body bust down to bottom edge!)
+    const shW = c.female ? 128 : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 120, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
+    g.fillStyle = coatG;
+    g.beginPath();
+    g.moveTo(cx - shW - 18, H + 4);
+    g.bezierCurveTo(cx - shW + 4, cy + 165, cx - 72, cy + 128, cx - 34, cy + 118);
+    g.lineTo(cx + 34, cy + 118);
+    g.bezierCurveTo(cx + 72, cy + 128, cx + shW - 4, cy + 165, cx + shW + 18, H + 4);
+    g.closePath(); g.fill();
+
+    // Rim-light stroke on shoulders
+    g.strokeStyle = rimCol; g.lineWidth = 3.5;
+    g.beginPath();
+    g.moveTo(cx - shW - 6, H - 10);
+    g.bezierCurveTo(cx - shW + 8, cy + 165, cx - 70, cy + 128, cx - 34, cy + 118);
+    g.stroke();
+
+    // Inner shirt / hoodie / sweater / stripes
+    if (c.hood) {
+      g.fillStyle = c.hood;
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 118);
+      g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
+      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 18, cy + 150); g.lineTo(cx - 22, cy + 230); g.moveTo(cx + 18, cy + 150); g.lineTo(cx + 22, cy + 230); g.stroke();
+    } else if (c.stripe) {
+      g.fillStyle = '#d4dee8';
+      g.beginPath(); g.moveTo(cx - 42, cy + 120); g.lineTo(cx + 42, cy + 120); g.lineTo(cx + 32, H); g.lineTo(cx - 32, H); g.closePath(); g.fill();
+      g.fillStyle = '#263a52';
+      for (let sy = cy + 148; sy < H; sy += 24) g.fillRect(cx - 36, sy, 72, 10);
+    } else if (c.female && !c.scarf) {
+      // Alice's warm cardigan V-neck + subtle cream tee
+      g.fillStyle = '#f4eadc';
+      g.beginPath(); g.moveTo(cx - 34, cy + 118); g.lineTo(cx, cy + 215); g.lineTo(cx + 34, cy + 118); g.closePath(); g.fill();
+      g.strokeStyle = '#753d0a'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(cx - 36, cy + 118); g.lineTo(cx, cy + 218); g.lineTo(cx + 36, cy + 118); g.stroke();
+    } else {
+      // Coat lapels & placket
+      g.fillStyle = 'rgba(0,0,0,0.34)';
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx, cy + 225); g.lineTo(cx + 46, cy + 118); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx - 72, cy + 195); g.lineTo(cx - 8, cy + 235);
+      g.moveTo(cx + 46, cy + 118); g.lineTo(cx + 72, cy + 195); g.lineTo(cx + 8, cy + 235); g.stroke();
+    }
+
+    // 3. NECK & CHIN SHADOW
+    const nW = c.female ? 22 : 29;
+    const neckG = g.createLinearGradient(cx, cy + 72, cx, cy + 148);
+    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.45, c.skin2); neckG.addColorStop(1, c.skin1);
+    g.fillStyle = neckG;
+    g.beginPath(); g.roundRect(cx - nW, cy + 70, nW * 2, 72, 16); g.fill();
+
+    // Knitted Scarf (Katya / Andrey / Pavel)
+    if (c.scarf) {
+      g.fillStyle = c.scarf;
+      g.beginPath(); g.roundRect(cx - (nW + 24), cy + 108, (nW + 24) * 2, 42, 20); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(cx - nW - 14, cy + 124); g.quadraticCurveTo(cx, cy + 138, cx + nW + 14, cy + 124); g.stroke();
+      if (charId === 'katya') {
+        g.fillStyle = '#73212e';
+        g.beginPath(); g.roundRect(cx + 16, cy + 142, 34, 88, 10); g.fill();
+      }
+    }
+
+    // 4. SCULPTED HEAD & JAW
+    const fW = c.female ? 66 : 72, fH = c.female ? 90 : 96;
+    const skinG = g.createRadialGradient(cx - 18, cy - 18, 10, cx, cy + 6, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.58, c.skin2); skinG.addColorStop(1, c.skin3);
+    // Ears
+    g.fillStyle = c.skin2;
+    [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * (fW - 2), cy + 10, 10, 18, s * 0.14, 0, Math.PI * 2); g.fill(); });
+    // Tapered graphic-novel face contour
+    g.fillStyle = skinG;
+    g.beginPath();
+    g.moveTo(cx - fW, cy - 18);
+    g.bezierCurveTo(cx - fW, cy + 44, cx - (c.female ? 28 : 40), cy + fH - 12, cx, cy + fH);
+    g.bezierCurveTo(cx + (c.female ? 28 : 40), cy + fH - 12, cx + fW, cy + 44, cx + fW, cy - 18);
+    g.bezierCurveTo(cx + fW, cy - 86, cx - fW, cy - 86, cx - fW, cy - 18);
+    g.closePath(); g.fill();
+
+    // Soft blush for shy / female / scared
+    if (c.female || mood === 'shy') {
+      const blOp = mood === 'shy' ? 0.42 : (c.female ? 0.26 : 0.12);
+      [-36, 36].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 28, 2, cx + bx, cy + 28, 26);
+        bl.addColorStop(0, `rgba(235, 112, 124, ${blOp})`); bl.addColorStop(1, 'rgba(235, 112, 124, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 28, 26, 0, Math.PI * 2); g.fill();
+      });
+    }
+
+    // Subtle age/fatigue shading for Andrey & Pavel
+    if (c.age >= 1) {
+      g.strokeStyle = 'rgba(72, 46, 36, 0.30)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx - 28, cy + 16, 15, 0.25, Math.PI - 0.35); g.stroke();
+      g.beginPath(); g.arc(cx + 28, cy + 16, 15, 0.35, Math.PI - 0.25); g.stroke();
+    }
+    if (c.stubble) {
+      const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 68, 62);
+      stG.addColorStop(0, 'rgba(32, 30, 36, 0.26)'); stG.addColorStop(1, 'rgba(32, 30, 36, 0)');
+      g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 56, 34, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 5. EXPRESSIVE EYES & EYEBROWS
+    const isAngry = mood === 'angry';
+    const isSad = mood === 'sad' || mood === 'worried';
+    const isScared = mood === 'scared' || mood === 'nervous';
+    const isHappy = mood === 'happy';
+    const eyeY = cy + 4;
+    const eyeH = isScared ? (c.female ? 18 : 15) : (isAngry ? (c.female ? 12 : 10) : (c.female ? 16 : 12.5));
+    const pupilR = isScared ? 3.2 : (c.female ? 5.6 : 4.8);
+
+    const drawEye = (ex, side) => {
+      g.save();
+      g.beginPath();
+      g.moveTo(ex - 21, eyeY + 2);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 21, eyeY + 2);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 13 : 10), ex - 21, eyeY + 2);
+      g.closePath();
+      g.fillStyle = '#f4f7fc'; g.fill(); g.clip();
+      const irR = c.female ? 13.5 : 11.2;
+      const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
+      g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 1, irR, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 1, pupilR, 0, Math.PI * 2); g.fill();
+      // Crisp dual catchlights
+      g.fillStyle = 'rgba(255,255,255,0.96)'; g.beginPath(); g.arc(ex - 4.4, eyeY - 3.8, 3.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.arc(ex + 4.2, eyeY + 4.2, 1.7, 0, Math.PI * 2); g.fill();
+      g.restore();
+      // Upper lash line
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 4.2 : 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 22, eyeY + 2); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 22, eyeY + 2); g.stroke();
+      if (c.female) {
+        g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(ex + side * 20, eyeY + 1); g.lineTo(ex + side * 27, eyeY - 6); g.stroke();
+      }
+      // Eyelid crease
+      g.strokeStyle = 'rgba(95, 60, 48, 0.42)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(ex - 15, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 9, ex + 15, eyeY - eyeH - 2); g.stroke();
+      // Glistening tears for scared / sad Katya or Alice
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
+        g.strokeStyle = 'rgba(135, 225, 255, 0.82)'; g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 6, eyeY + 13); g.quadraticCurveTo(ex + side * 9, eyeY + 30, ex + side * 5, eyeY + 42); g.stroke();
+      }
+    };
+    drawEye(cx - 29, -1);
+    drawEye(cx + 29,  1);
+
+    // Expressive Eyebrows
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.4 : 4.8; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 16 : (isSad || isScared ? eyeY - 30 : eyeY - 23);
+    const bOuterY = isAngry ? eyeY - 28 : (isSad || isScared ? eyeY - 19 : eyeY - 22);
+    g.beginPath(); g.moveTo(cx - 48, bOuterY); g.quadraticCurveTo(cx - 29, Math.min(bInnerY, bOuterY) - 5, cx - 12, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 48, bOuterY); g.quadraticCurveTo(cx + 29, Math.min(bInnerY, bOuterY) - 5, cx + 12, bInnerY); g.stroke();
+
+    // Nose shadow
+    g.strokeStyle = 'rgba(115, 72, 56, 0.48)'; g.lineWidth = 2.0; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - 2, cy + 28); g.quadraticCurveTo(cx - 5, cy + 35, cx + 2, cy + 37); g.stroke();
+
+    // 6. BEARD OR MOUTH
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 42, cx, cy + 128);
+      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#8a929e'); bG.addColorStop(1, '#58606b');
+      g.fillStyle = bG;
+      g.beginPath();
+      g.moveTo(cx - 56, cy + 32);
+      g.bezierCurveTo(cx - 60, cy + 92, cx - 28, cy + 126, cx, cy + 132);
+      g.bezierCurveTo(cx + 28, cy + 126, cx + 60, cy + 92, cx + 56, cy + 32);
+      g.quadraticCurveTo(cx + 36, cy + 56, cx, cy + 52);
+      g.quadraticCurveTo(cx - 36, cy + 56, cx - 56, cy + 32);
+      g.closePath(); g.fill();
+      // Mustache
+      g.fillStyle = '#c8cfd9';
+      g.beginPath();
+      g.moveTo(cx - 34, cy + 54); g.quadraticCurveTo(cx, cy + 38, cx + 34, cy + 54);
+      g.quadraticCurveTo(cx, cy + 58, cx - 34, cy + 54); g.fill();
+      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(cx - 14, cy + 59); g.lineTo(cx + 14, cy + 59); g.stroke();
+    } else {
+      const my = cy + 58;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.8; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 19, my - 2); g.quadraticCurveTo(cx, my + 14, cx + 19, my - 2); g.stroke();
+        g.fillStyle = 'rgba(255, 240, 240, 0.85)';
+        g.beginPath(); g.moveTo(cx - 14, my); g.quadraticCurveTo(cx, my + 9, cx + 14, my); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#522229';
+        g.beginPath(); g.ellipse(cx, my + 4, 11, 8.5, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 2.2; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 18, my + 4); g.quadraticCurveTo(cx, my - 5, cx + 18, my + 4); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 16, my + 5); g.quadraticCurveTo(cx, my - 2, cx + 16, my + 5); g.stroke();
+      } else {
+        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx, my + 5, cx + 16, my); g.stroke();
+      }
+    }
+
+    // 7. FRONT HAIR & CAP
+    g.fillStyle = hairGrad;
+    if (c.longHair) {
+      g.beginPath();
+      g.moveTo(cx - 82, cy + 16);
+      g.quadraticCurveTo(cx - 84, cy - 104, cx, cy - 104);
+      g.quadraticCurveTo(cx + 84, cy - 104, cx + 82, cy + 16);
+      g.quadraticCurveTo(cx + 62, cy - 58, cx + 16, cy - 72);
+      g.quadraticCurveTo(cx - 12, cy - 40, cx - 38, cy - 62);
+      g.quadraticCurveTo(cx - 64, cy - 36, cx - 82, cy + 16);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255, 250, 220, 0.68)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 6, cy - 48, 56, Math.PI * 1.12, Math.PI * 1.72); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 80, cy + 28);
+      g.quadraticCurveTo(cx - 82, cy - 102, cx, cy - 102);
+      g.quadraticCurveTo(cx + 82, cy - 102, cx + 80, cy + 28);
+      g.quadraticCurveTo(cx + 66, cy - 54, cx + 12, cy - 68);
+      g.quadraticCurveTo(cx, cy - 46, cx - 10, cy - 68);
+      g.quadraticCurveTo(cx - 66, cy - 54, cx - 80, cy + 28);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 170, 225, 0.35)'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 46, 56, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    } else if (c.messyHair) {
+      g.beginPath();
+      g.moveTo(cx - 76, cy - 8);
+      g.quadraticCurveTo(cx - 84, cy - 100, cx, cy - 106);
+      g.quadraticCurveTo(cx + 84, cy - 100, cx + 76, cy - 8);
+      g.lineTo(cx + 58, cy - 46); g.lineTo(cx + 34, cy - 32); g.lineTo(cx + 12, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 38, cy - 52); g.lineTo(cx - 58, cy - 36);
+      g.closePath(); g.fill();
+    } else {
+      // Short styled adult hair (Andrey / Pavel)
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 6);
+      g.quadraticCurveTo(cx - 78, cy - 98, cx, cy - 100);
+      g.quadraticCurveTo(cx + 78, cy - 98, cx + 74, cy - 6);
+      g.quadraticCurveTo(cx + 58, cy - 64, cx, cy - 66);
+      g.quadraticCurveTo(cx - 58, cy - 64, cx - 74, cy - 6);
+      g.closePath(); g.fill();
+      if (charId === 'andrey') {
+        // Subtle silver temples
+        g.fillStyle = 'rgba(195, 205, 220, 0.45)';
+        g.fillRect(cx - 74, cy - 36, 12, 26); g.fillRect(cx + 62, cy - 36, 12, 26);
+      }
+    }
+
+    // Watchman Pavel's Peaked Cap with Brass Badge
+    if (c.cap) {
+      g.fillStyle = '#1e2736';
+      g.beginPath(); g.moveTo(cx - 82, cy - 52); g.quadraticCurveTo(cx, cy - 118, cx + 82, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0e131c';
+      g.beginPath(); g.ellipse(cx, cy - 48, 86, 16, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e6bc58';
+      g.beginPath(); g.roundRect(cx - 14, cy - 82, 28, 18, 4); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 14, cy - 82, 28, 18);
+    }
+
+    // Optional Icy Frozen Glass Overlay (for Alice behind the Clock Tower mirror in Chapter 3!)
+    if (tone === 'mirror_ice') {
+      const ice = g.createLinearGradient(0, 0, W, H);
+      ice.addColorStop(0, 'rgba(130, 225, 255, 0.24)'); ice.addColorStop(0.5, 'rgba(30, 120, 175, 0.14)'); ice.addColorStop(1, 'rgba(170, 240, 255, 0.28)');
+      g.fillStyle = ice; g.fillRect(0, 0, W, H);
+      // Frost crack lines
+      g.strokeStyle = 'rgba(205, 245, 255, 0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(W * 0.12, H * 0.14); g.lineTo(W * 0.34, H * 0.32); g.lineTo(W * 0.22, H * 0.54); g.stroke();
+    }
+  }
+
+  let cineTypeT = null;
+  function runCinemaSequence(slides, onDone) {
+    let idx = 0, finished = false, typedDone = false;
+    const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
+    const cL = document.getElementById('vnCvsL'), cR = document.getElementById('vnCvsR');
+    const card = document.getElementById('cineCard'), spkEl = document.getElementById('cineSpk'), txtEl = document.getElementById('cineTxt');
+    const chBox = document.getElementById('cineChoices'), nextBtn = document.getElementById('btnCineNext');
+
+    document.body.classList.add('vn-blur-3d');
+    elCine.classList.add('active');
+
+    const finishAll = () => {
+      if (finished) return;
+      finished = true;
+      clearInterval(cineTypeT);
+      audio.stopVoice();
+      elCine.classList.remove('active');
+      document.body.classList.remove('vn-blur-3d');
+      chBox.classList.remove('show'); chBox.innerHTML = '';
+      sL.className = 'vn-slot left'; sR.className = 'vn-slot right';
+      if (onDone) onDone();
+    };
+
+    const show = () => {
+      clearInterval(cineTypeT);
+      if (idx >= slides.length) { finishAll(); return; }
+      const s = slides[idx];
+      const txtStr = typeof s.txt === 'function' ? s.txt() : s.txt;
+      s._resolved = txtStr;
+      document.getElementById('cineTime').textContent = s.time;
+      spkEl.textContent = s.spk;
+      const col = s.col || 'cyan';
+      spkEl.className = 'vn-nameplate ' + col;
+      card.className = 'vn-card ' + col;
+      nextBtn.textContent = idx < slides.length - 1 ? '▶ Далее' : '✓ Продолжить';
+
+      const applySlot = (slot, cvs, cfg, side) => {
+        if (!cfg) { slot.className = `vn-slot ${side}`; return; }
+        renderVNCharacter(cvs, cfg.id, cfg.mood || 'calm', cfg.tone || 'cold');
+        slot.className = `vn-slot ${side} show ` + (s.active === side ? 'active' : (s.active ? 'dim' : ''));
+      };
+      applySlot(sL, cL, s.vnLeft || null, 'left');
+      applySlot(sR, cR, s.vnRight || null, 'right');
+
+      chBox.innerHTML = '';
+      if (s.choices && s.choices.length) {
+        nextBtn.style.display = 'none';
+        chBox.classList.add('show');
+        s.choices.forEach(ch => {
+          const b = document.createElement('button'); b.className = 'vn-choice-btn';
+          b.innerHTML = `<h4>${ch.title}</h4><p>${ch.desc}</p>`;
+          b.onclick = () => {
+            audio.sfx('click');
+            if (ch.onPick) ch.onPick();
+            idx++; show();
+          };
+          chBox.appendChild(b);
+        });
+      } else {
+        chBox.classList.remove('show');
+        nextBtn.style.display = 'inline-block';
+      }
+
+      if (s.sfx) audio.sfx(s.sfx);
+      audio.playVoice(s.voiceId, txtStr, s.role || 'andrey', s.fx || 'normal');
+      if (s.draw) s.draw(cineCtx, cineCvs.width, cineCvs.height);
+
+      typedDone = false; let n = 0; txtEl.textContent = '';
+      cineTypeT = setInterval(() => {
+        n += 2;
+        if (n >= txtStr.length) { txtEl.textContent = txtStr; typedDone = true; clearInterval(cineTypeT); }
+        else txtEl.textContent = txtStr.slice(0, n);
+      }, 30);
+    };
+
+    const goNext = () => {
+      if (finished) return;
+      if (slides[idx] && slides[idx].choices && slides[idx].choices.length) return;
+      audio.sfx('click');
+      if (!typedDone && slides[idx]) { clearInterval(cineTypeT); txtEl.textContent = slides[idx]._resolved || slides[idx].txt; typedDone = true; return; }
+      idx++;
+      show();
+    };
+    nextBtn.onclick = goNext;
+    card.onclick = goNext;
+    document.getElementById('btnCineSkip').onclick = () => { audio.sfx('click'); finishAll(); };
+    show();
+  }
+
+  // --- NEW MYSTERY INSPECTORS: PAVEL'S LOGBOOK & ELENA'S 2016 SILVER LOCKET ---
+  function openPierLogbook() {
+    st.logRead = true; saveCh3(); updateHUD();
+    audio.sfx('click');
+    openModal('ЖУРНАЛ ПРИЧАЛА-4 • ЗАПИСЬ ПАВЛА', b => {
+      b.innerHTML = `
+        <div class="paper-note">
+          <h4>ЖУРНАЛ СМОТРИТЕЛЯ • 1986 — 2016</h4>
+          <p>«1986: После той ночи причал опечатали. В лодочной осталась старая решётка — вороток от лебёдки я положил в ящик справа на пирсе, чтобы чужие не лазили.<br><br>
+          <strong>Осень 2016:</strong> Приходила жена Андрея — <strong>Елена</strong>. Сказала, что зеркало потянулось к маленькой Алисе, и ушла в башню одна. На следующий день даже Андрей перестал помнить её имя...<br><br>
+          Но внутри лодочной в ультрафиолете до сих пор светится её послание.»</p>
+        </div>
+        <button class="btn-main" id="logOk">Запомнить (посветить 🟣 УФ в лодочной!)</button>
+      `;
+      b.querySelector('#logOk').onclick = () => { audio.sfx('click'); closeModal(); };
+    });
+    setDialogue('АНДРЕЙ', 'Елена?! Павел пишет, что в 2016 году моя жена пошла сюда одна, чтобы спасти маленькую Алису... Надо проверить лодочную с УФ-светом!', 'andrey', 'cyan');
+  }
+
+  function openElenaLocketModal() {
+    st.locketTaken = true;
+    try { localStorage.setItem('svt_ch3_locket', '1'); } catch (_) {}
+    audio.sfx('resonance'); flashScreen('rgba(255, 224, 150, 0.35)');
+    saveCh3(); updateHUD();
+    openModal('СЕРЕБРЯНЫЙ МЕДАЛЬОН • «ЕЛЕНА, 2016»', b => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'background:#0c1424;padding:14px;border-radius:12px;border:1.5px solid var(--amber);text-align:center';
+      const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+      c.style.cssText = 'width:100%;max-width:280px;display:block;margin:0 auto;border-radius:8px';
+      const g = c.getContext('2d');
+      g.fillStyle = '#090e18'; g.fillRect(0, 0, 320, 180);
+      // Left oval: Engraved initials A + E
+      g.fillStyle = '#d4dce8'; g.beginPath(); g.ellipse(92, 90, 60, 72, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#1b2434'; g.beginPath(); g.ellipse(92, 90, 50, 62, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#ffe099'; g.font = 'italic bold 24px Georgia, serif'; g.textAlign = 'center';
+      g.fillText('А + Е', 92, 86); g.font = 'bold 13px monospace'; g.fillStyle = '#8be6ff'; g.fillText('2006 — 2016', 92, 114);
+      // Right oval: Warm faded portrait silhouette in blue dress
+      g.fillStyle = '#d4dce8'; g.beginPath(); g.ellipse(228, 90, 60, 72, 0, 0, Math.PI*2); g.fill();
+      const pg = g.createRadialGradient(228, 82, 8, 228, 90, 62);
+      pg.addColorStop(0, '#ffe8c2'); pg.addColorStop(0.6, '#87a8c9'); pg.addColorStop(1, '#263a54');
+      g.fillStyle = pg; g.beginPath(); g.ellipse(228, 90, 50, 62, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#2d5c8c'; g.beginPath(); g.ellipse(228, 138, 34, 24, 0, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#f2ceb6'; g.beginPath(); g.arc(228, 80, 19, 0, Math.PI*2); g.fill();
+      g.fillStyle = '#c99748'; g.beginPath(); g.arc(228, 72, 22, Math.PI, Math.PI*2); g.fill();
+      wrap.appendChild(c);
+      const txt = document.createElement('div');
+      txt.style.cssText = 'font-size:12.6px;color:#e8f2fc;line-height:1.48;margin-top:10px';
+      txt.innerHTML = 'Тёплая волна пробивает туман в голове: <strong>голубое платье, её смех на берегу, маленькая Алиса на плечах...</strong> Память возвращается! Это тепло поможет растопить лёд у зеркала в башне.';
+      wrap.appendChild(txt);
+      b.appendChild(wrap);
+      const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = '💛 Прижать медальон к сердцу';
+      btn.onclick = () => { audio.sfx('click'); closeModal(); showToast('💛 Медальон Елены взят! Память вернулась — он усилит резонанс у зеркала.'); };
+      b.appendChild(btn);
+    });
+    setDialogue('АНДРЕЙ', 'Господи... Я вспомнил её улыбку! Елена... Как же я мог забыть тебя?! Я верну и тебя, и Алису!', 'andrey', 'cyan');
+  }
+
+  function trigger1986Flashback() {
+    st.flashbackDone = true; advanceClock(6); saveCh3();
+    runCinemaSequence([
+      {
+        time: 'ИЮЛЬ 1986 • ПРИЧАЛ-4', spk: 'МАКСИМ (1986)', role: 'alice', voiceId: 'maxim_1986', fx: 'glass', sfx: 'glass_break', col: 'crimson',
+        vnLeft: { id: 'maxim', mood: 'scared', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'worried', tone: 'fire' }, active: 'left',
+        txt: '«Андрей! Фонарь разбился! Я ничего не вижу в тумане... Кто там стоит за зеркалом?! Андрей, не оставляй меня!!»',
+        draw: (g, W, H) => {
+          g.fillStyle = '#090b10'; g.fillRect(0,0,W,H);
+          const gr = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, 320);
+          gr.addColorStop(0, 'rgba(232,168,56,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(0,0,W,H);
+          g.fillStyle = 'rgba(245,208,138,0.22)'; g.font = '900 84px monospace'; g.textAlign = 'center'; g.fillText('1986', W/2, H*0.42);
+        }
+      },
+      {
+        time: 'ИЮЛЬ 1986 • БАШНЯ', spk: 'ПАВЕЛ (1986)', role: 'pavel', voiceId: 'pavel_1986', fx: 'radio', sfx: 'bell', col: '',
+        vnLeft: { id: 'maxim', mood: 'sad', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'serious', tone: 'cold' }, active: 'right',
+        txt: '«Оно запомнило твоё имя, Андрей... Однажды туман вернётся за тем, кто тебе дороже всего на свете!»',
+        draw: (g, W, H) => {
+          g.fillStyle = '#040a14'; g.fillRect(0,0,W,H);
+          g.strokeStyle = 'rgba(76,201,240,0.42)'; g.lineWidth = 4; g.strokeRect(W/2 - 90, 45, 180, 270);
+          g.fillStyle = 'rgba(155,238,255,0.28)'; g.font = '900 62px monospace'; g.textAlign = 'center'; g.fillText('03:17', W/2, H*0.44);
+        }
+      }
+    ], () => {
+      updateHUD();
+      showToast('💡 Теперь включи маяк 104.7 МГц справа на пирсе, чтобы открыть башню!');
+      setDialogue('АНДРЕЙ', 'Прости меня, Максим... Но Алису я ему не отдам! Надо запустить маяк 104.7 и открыть часовую башню.', 'andrey', 'cyan');
+    });
+  }
+
+  function openGrateWinchPuzzle() {
+    openModal('ЛЕБЁДКА РЕШЁТКИ ЛОДОЧНОЙ', body => {
+      if (st.boathouseOpen) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Ржавая решётка поднята! Проход в лодочную свободен.</div>';
+        return;
+      }
+      if (!st.crankTaken) {
+        body.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5">Замок Павла я открыл, но тяжёлая железная решётка приржавела намертво!<br><br><strong style="color:var(--cyan)">Нужен вороток от лебёдки:</strong> проверь старый ящик у правого края пирса чуть ближе к входу.</div><button class="btn-main" id="grNeedCrank">Пойду поищу вороток</button>`;
+        body.querySelector('#grNeedCrank').onclick = () => { audio.sfx('click'); closeModal(); };
+        setDialogue('АНДРЕЙ', 'Решётка приржавела намертво, руками не поднять. Надо найти железный вороток от лебёдки где-то на пирсе.', 'andrey');
+        return;
+      }
+      // Unique 3-Gear Counterweight Balance Puzzle: Align gears to Year of Tragedy "8 - 6" -> [1, 9, 8] or simple clear clue [8, 6, 4] (1986, Причал-4)!
+      // Even better: visual counterweight tension gears that must all lock to "03:17" -> 3, 1, 7!
+      const gears = [0, 0, 0];
+      let liftClicks = 0;
+      const render = () => {
+        const unlocked = (gears[0] === 3 && gears[1] === 1 && gears[2] === 7);
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
+            ${!unlocked
+              ? 'Вороток вставлен! Чтобы снять стопор цепи, выставь на трёх шестернях роковое время башни (<strong style="color:var(--cyan)">03:17 → 3 • 1 • 7</strong>):'
+              : '<strong style="color:var(--green)">Стопор цепи снят!</strong> Крути вороток, чтобы поднять ржавую решётку вверх:'}
+          </div>
+          <div class="gear-row">
+            ${gears.map((v, i) => `
+              <div class="gear-box" style="${unlocked ? 'border-color:var(--green)' : ''}">
+                <div style="font-size:9.5px;color:var(--muted);font-weight:800">ШЕСТЕРНЯ ${i+1}</div>
+                <div class="gear-num">${v}</div>
+                ${!unlocked ? `<button class="btn-sec" data-g="${i}" style="width:100%;padding:6px">⚙️ +1</button>` : '<span style="color:var(--green);font-size:11px;font-weight:800">✓ ЗАЖАТО</span>'}
+              </div>
+            `).join('')}
+          </div>
+          ${unlocked ? `<button class="btn-main" id="btnHoistGrate">⛓️ КРУТИТЬ ВОРОТОК (${liftClicks} / 3)</button>` : ''}
+        `;
+        body.querySelectorAll('[data-g]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.g, 10);
+            gears[idx] = (gears[idx] + 1) % 10;
+            audio.sfx('click');
+            if (gears[0] === 3 && gears[1] === 1 && gears[2] === 7) {
+              audio.sfx('unlock'); audio.vibrate(45);
+              showToast('🔓 Стопор щёлкнул! Теперь крути вороток лебёдки!');
+            }
+            render();
+          };
+        });
+        const hb = body.querySelector('#btnHoistGrate');
+        if (hb) {
+          hb.onclick = () => {
+            liftClicks++;
+            audio.sfx('grate_lift');
+            if (liftClicks >= 3) {
+              st.boathouseOpen = true;
+              winchLedMat.color.setHex(0x2ec4b6);
+              saveCh3(); closeModal(); updateHUD();
+              showToast('⛓️ Решётка поднялась со скрежетом! Зайди в затопленную лодочную.');
+              setDialogue('АНДРЕЙ', 'Решётка наверху! Захожу внутрь — вон в полузатопленной лодке что-то светится голубым.', 'andrey', 'cyan');
+            } else {
+              render();
+            }
+          };
+        }
+      };
+      render();
+    });
+  }
+
+  let scopeAnimTimer = null;
+  function openBeaconPuzzle() {
+    clearInterval(scopeAnimTimer);
+    openModal('МАЯК ПРИЧАЛА-4 • ОСЦИЛЛОГРАФ 104.7 МГц', body => {
+      if (st.beaconLit) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Маяк 104.7 МГц запущен! Дверь часовой башни открыта.</div>'; return; }
+      let curFreq = 99.4, phStep = 0;
+      body.innerHTML = `
+        <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+          <strong>Шаг 1:</strong> Ползунком совмести голубую волну с пунктирной (цель: <strong style="color:var(--cyan)">104.7 МГц</strong>).<br>
+          <strong>Шаг 2:</strong> По очереди включи тумблеры стабилизации (1 → 2 → 3).
+        </div>
+        <div class="scope-wrap"><canvas id="scopeCvs" width="380" height="112"></canvas></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted);font-weight:800">ЧАСТОТА МАЯКА:</span>
+          <span id="scFreqVal" style="font-family:monospace;font-size:22px;font-weight:900;color:var(--cyan)">99.4 МГц</span>
+        </div>
+        <input type="range" class="freq-slider" id="scSlider" min="980" max="1080" step="1" value="994">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px" id="phRow">
+          <button class="sw-btn" data-ph="1">1. Фаза A</button>
+          <button class="sw-btn" data-ph="2">2. Фаза B</button>
+          <button class="sw-btn" data-ph="3">3. МАЯК</button>
+        </div>
+      `;
+      const scCvs = body.querySelector('#scopeCvs'), sg = scCvs.getContext('2d');
+      const sl = body.querySelector('#scSlider'), fv = body.querySelector('#scFreqVal');
+      const phBtns = body.querySelectorAll('[data-ph]');
+      let phaseT = 0;
+
+      const drawScope = () => {
+        if (!elModal.classList.contains('open')) { clearInterval(scopeAnimTimer); return; }
+        phaseT += 0.16;
+        const W = scCvs.width, H = scCvs.height;
+        sg.fillStyle = '#040a14'; sg.fillRect(0, 0, W, H);
+        sg.strokeStyle = 'rgba(76,201,240,0.12)'; sg.lineWidth = 1;
+        for (let x = 20; x < W; x += 38) { sg.beginPath(); sg.moveTo(x,0); sg.lineTo(x,H); sg.stroke(); }
+        sg.beginPath(); sg.moveTo(0, H/2); sg.lineTo(W, H/2); sg.stroke();
+        // Target Ghost Wave (104.7)
+        sg.strokeStyle = 'rgba(232,168,56,0.55)'; sg.lineWidth = 2; sg.setLineDash([6, 4]);
+        sg.beginPath();
+        for (let x = 0; x < W; x += 4) {
+          const y = H/2 + Math.sin(x * 0.055 + phaseT) * 32;
+          if (x === 0) sg.moveTo(x, y); else sg.lineTo(x, y);
+        }
+        sg.stroke(); sg.setLineDash([]);
+        // Player Live Tuned Wave
+        const diff = Math.abs(curFreq - 104.7);
+        const locked = diff <= 0.15;
+        sg.strokeStyle = locked ? '#2ec4b6' : '#4cc9f0'; sg.lineWidth = 3;
+        sg.beginPath();
+        for (let x = 0; x < W; x += 4) {
+          const k = 0.055 + (curFreq - 104.7) * 0.0085;
+          const jitter = locked ? 0 : (Math.random() - 0.5) * Math.min(18, diff * 4.5);
+          const y = H/2 + Math.sin(x * k + phaseT) * 32 + jitter;
+          if (x === 0) sg.moveTo(x, y); else sg.lineTo(x, y);
+        }
+        sg.stroke();
+      };
+      scopeAnimTimer = setInterval(drawScope, 40);
+
+      sl.oninput = () => {
+        curFreq = parseInt(sl.value, 10) / 10;
+        const locked = Math.abs(curFreq - 104.7) <= 0.15;
+        fv.textContent = curFreq.toFixed(1) + ' МГц' + (locked ? ' ✓' : '');
+        fv.style.color = locked ? 'var(--green)' : 'var(--cyan)';
+      };
+
+      phBtns.forEach(btn => {
+        btn.onclick = () => {
+          const n = parseInt(btn.dataset.ph, 10);
+          if (Math.abs(curFreq - 104.7) > 0.15) {
+            audio.sfx('error');
+            showToast('Сначала настрой ползунок точно на 104.7 МГц!');
+            return;
+          }
+          if (n === phStep + 1) {
+            phStep = n;
+            btn.classList.add('on');
+            audio.sfx('click');
+            if (phStep === 3) {
+              clearInterval(scopeAnimTimer);
+              st.beaconLit = true;
+              beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; beaconSweep.visible = true;
+              audio.sfx('unlock'); advanceClock(8); saveCh3(); closeModal(); updateHUD();
+              showToast('📡 104.7 МГц! Прожектор маяка вспыхнул — но Тень поднялась из чёрной воды!');
+              setTimeout(() => startPierAmbush(), 650);
+            }
+          } else {
+            phStep = 0; phBtns.forEach(b => b.classList.remove('on'));
+            audio.sfx('error');
+            showToast('❌ Включай строго по порядку: 1 → 2 → 3!');
+          }
+        };
+      });
+    });
+  }
+
+  // --- CHAPTER III 3.0: MULTI-STAGE ACTION & THRILLER CONTROLLER ---
+  let glitchTimer = 0, stormLightning = 0, uvPulseCooldown = 0, uvPulseVis = 0, flareCooldown = 0;
+  let ambushActive = false, watcherStun = 0, flareFlash = 0, camShake = 0, lastBeat = 0, flareRecoil = 0;
+  let actionQte = null; // { kind, taps, goal, timer, maxTimer, btnLabel }
+
+  const elGlitch = document.getElementById('glitchOverlay');
+  const elFrost = document.getElementById('frostOverlay');
+  const elStatusBanner = document.getElementById('statusBanner');
+  const elFlarePad = document.getElementById('btnFlarePad');
+  const elUvPulse = document.getElementById('btnUvPulse');
+  const elActQteWrap = document.getElementById('actionQteWrap');
+  const elActQteTitle = document.getElementById('actionQteTitle');
+  const elActQteBtn = document.getElementById('btnActionQte');
+  const elActQteFill = document.getElementById('actionQteFill');
+
+  function triggerGlitch(dur = 0.42) {
+    glitchTimer = Math.max(glitchTimer, dur);
+    elGlitch.classList.add('active');
+  }
+
+  function closeActionQTE() {
+    actionQte = null;
+    elActQteWrap.classList.remove('show');
+  }
+
+  function startActionQTE(kind, title, btnLabel, goal, maxTimer, styleCls) {
+    if (actionQte) return;
+    actionQte = { kind, taps: 0, goal, timer: maxTimer, maxTimer, btnLabel };
+    elActQteTitle.textContent = title;
+    elActQteBtn.className = styleCls || '';
+    elActQteBtn.textContent = `${btnLabel} (0 / ${goal})`;
+    elActQteFill.style.width = '100%';
+    elActQteWrap.classList.add('show');
+    if (kind !== 'mirror_res') document.getElementById('vignette').classList.add('danger');
+  }
+
+  elActQteBtn.onclick = () => {
+    if (!actionQte) return;
+    actionQte.taps++;
+    if (actionQte.kind === 'plank_collapse') {
+      audio.sfx('plank_crack'); audio.sfx('heartbeat'); camShake = 0.35;
+    } else if (actionQte.kind === 'tower_bolt') {
+      audio.sfx('bolt_rip'); audio.sfx('heartbeat'); camShake = 0.42;
+      towerBoltMesh.rotation.z = actionQte.taps * 0.14;
+    } else if (actionQte.kind === 'mirror_res') {
+      audio.sfx('resonance'); flashScreen('rgba(155, 240, 255, 0.45)'); camShake = 0.28;
+    }
+    elActQteBtn.textContent = `${actionQte.btnLabel} (${actionQte.taps} / ${actionQte.goal})`;
+    if (actionQte.taps >= actionQte.goal) {
+      const k = actionQte.kind;
+      closeActionQTE();
+      document.getElementById('vignette').classList.remove('danger');
+      if (k === 'plank_collapse') {
+        st.plankSurvived = true; saveCh3();
+        st.cam.z = -10.2;
+        audio.sfx('unlock'); flashScreen('rgba(76,201,240,0.35)');
+        showToast('💨 Удержался на канате и перемахнул пролом! Впереди щиток маяка 104.7!');
+        setDialogue('АНДРЕЙ', 'Еле удержался!! Гнилые доски рухнули прямо в чёрную воду... Прорвусь к щитку маяка 104.7 справа!', 'andrey', 'cyan');
+      } else if (k === 'tower_bolt') {
+        st.towerBoltBroken = true; st.towerDoorOpen = true; st.pierAmbushSurvived = true;
+        ambushActive = false; watcher.visible = false;
+        towerBoltMesh.visible = false; towerBoltLight.intensity = 0;
+        elFlarePad.classList.remove('show'); elUvPulse.classList.remove('show');
+        elStatusBanner.className = '';
+        audio.sfx('unlock'); audio.sfx('door');
+        flashScreen('rgba(130, 230, 255, 0.55)');
+        saveCh3(); updateHUD();
+        showToast('🔓 Засов сорван! Врывайся в Часовую Башню к зеркалу!');
+        setDialogue('АНДРЕЙ', 'Засов сорван! Дверь открыта — забегаю в Часовую Башню!! Алиса, я уже здесь!!', 'andrey', 'cyan');
+      } else if (k === 'mirror_res') {
+        st.mirrorResonated = true; saveCh3(); updateHUD();
+        mirrorGlow.color.setHex(0xffd284); mirrorGlow.intensity = 4.2;
+        audio.sfx('glass_break'); audio.sfx('resonance');
+        flashScreen('rgba(255, 242, 195, 0.92)');
+        setTimeout(() => triggerAliceMirrorFinale(), 450);
+      }
+    }
+  };
+
+  function fireFlareShot() {
+    if (!ambushActive || elModal.classList.contains('open')) return;
+    if (st.flaresLeft <= 0) {
+      audio.sfx('error'); showToast('🔥 Заряды ракетницы закончились — используй ⚡ ИМПУЛЬС УФ!'); return;
+    }
+    if (flareCooldown > 0) return;
+    st.flaresLeft--; flareCooldown = 2.2; flareFlash = 2.0; flareRecoil = 1.0; camShake = 0.65;
+    audio.sfx('flare_shot'); flashScreen('rgba(255, 70, 45, 0.85)');
+    triggerGlitch(0.32);
+    watcherStun = 5.5;
+    // Blast Watcher far back down the pier!
+    watcher.position.z = Math.min(8.0, st.cam.z + 11.0);
+    elFlarePad.textContent = `🔥 РАКЕТНИЦА (${st.flaresLeft})`;
+    saveCh3();
+    showToast(`🔥 ПРЯМОЕ ПОПАДАНИЕ! Тень отброшена на 5.5 сек — БЕГИ К БАШНЕ! (Зарядов: ${st.flaresLeft})`);
+    setDialogue('АНДРЕЙ', st.flaresLeft > 0
+      ? 'Есть! Огненная вспышка отбросила его в туман — бегу к двери Часовой Башни!'
+      : 'Последний заряд ушёл! Бегу к двери башни — надо успеть сорвать засов!', 'andrey', 'cyan');
+  }
+
+  function fireUvPulseCh3() {
+    if (!ambushActive || elModal.classList.contains('open')) return;
+    if (uvPulseCooldown > 0) { audio.sfx('click'); return; }
+    uvPulseCooldown = 4.5; uvPulseVis = 0.50; camShake = 0.35;
+    audio.sfx('uv_burst'); flashScreen('rgba(168, 85, 247, 0.72)'); triggerGlitch(0.28);
+    const d = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+    if (d < 13.0) {
+      watcherStun = 3.8;
+      watcher.position.z = Math.min(8.0, st.cam.z + 8.5);
+      showToast('⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ (3.8с)! Рвани к башне и срывай засов!');
+    } else {
+      showToast('⚡ УФ-разряд пробил туман впереди!');
+    }
+  }
+  elFlarePad.onclick = () => { audio.init(); fireFlareShot(); };
+  elUvPulse.onclick = () => { audio.init(); fireUvPulseCh3(); };
+  window.addEventListener('keydown', e => {
+    if (ambushActive && e.key.toLowerCase() === 'f') fireFlareShot();
+    if (ambushActive && e.key === ' ') fireUvPulseCh3();
+  });
+
+  function startPierAmbush() {
+    if (st.towerBoltBroken) return;
+    ambushActive = true; watcherStun = 0; camShake = 0.55;
+    st.towerDoorOpen = false;
+    towerBoltMesh.visible = true; towerBoltLight.intensity = 3.2;
+    watcher.visible = true;
+    watcher.position.set(0.0, 0, -17.8);
+    elFlarePad.classList.add('show');
+    elFlarePad.textContent = `🔥 РАКЕТНИЦА (${st.flaresLeft})`;
+    elUvPulse.classList.add('show');
+    elStatusBanner.textContent = '🔥 ТЕНЬ НА ПИРСЕ! Стреляй (🔥/⚡) и беги к засову башни!';
+    elStatusBanner.className = 'show';
+    audio.sfx('mystic'); audio.sfx('bell'); audio.vibrate(180);
+    flashScreen('rgba(230,57,70,0.52)'); triggerGlitch(0.55);
+    document.getElementById('vignette').classList.add('danger');
+    updateHUD();
+    setDialogue('АНДРЕЙ', 'Оно вышло прямо из чёрной воды! Оглушаю его ракетницей (🔥) или УФ (⚡) и рвусь к двери Часовой Башни!', 'andrey', 'crimson');
+  }
+
+  function startMirrorResonance() {
+    const bonusTxt = st.locketTaken
+      ? '💫 ПРИЛОЖИТЬ БРАСЛЕТ АЛИСЫ И МЕДАЛЬОН ЕЛЕНЫ!'
+      : '💫 ПРИЛОЖИТЬ БРАСЛЕТ АЛИСЫ К ЛЬДУ!';
+    setDialogue('АНДРЕЙ', st.locketTaken
+      ? 'Браслет дочки и медальон Елены... Они оба горят тёплым светом! Прижму их к ледяному стеклу!'
+      : 'Папин браслет светится в моих руках! Прижму его прямо к ледяному стеклу!', 'andrey', 'cyan');
+    startActionQTE('mirror_res', '✨ ТЕПЛО ПАМЯТИ ПРОБИВАЕТ ЛЁД ЗЕРКАЛА!', bonusTxt, 4, 8.5, 'cyan');
+  }
+
+  function triggerAliceMirrorFinale() {
+    st.mirrorReached = true;
+    chaptersMeta.ch3Completed = true;
+    saveChaptersMeta();
+    try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {}
+
+    const katyaSlide = withKatya
+      ? [{
+          time: '03:11 • РАЦИЯ 104.7', spk: 'КАТЯ (ПО РАЦИИ)', role: 'katya', voiceId: null, fx: 'radio', sfx: 'click', col: 'cyan',
+          vnLeft: { id: 'andrey', mood: 'calm', tone: 'warm' }, vnRight: { id: 'katya', mood: 'happy', tone: 'warm' }, active: 'right',
+          txt: '«Андрей Сергеевич, маяк горит на всё озеро — мой оберег нагрелся, а чёрная метка на руке начала тускнеть! Я держу туман у входа в башню — вытаскивайте Алису!!»',
+          draw: (g, W, H) => {
+            const bg = g.createRadialGradient(W/2, H/2, 15, W/2, H/2, 340);
+            bg.addColorStop(0, '#1e4260'); bg.addColorStop(1, '#040a14');
+            g.fillStyle = bg; g.fillRect(0,0,W,H);
+          }
+        }]
+      : [];
+
+    runCinemaSequence([
+      {
+        time: '03:10 • ЧАСОВАЯ БАШНЯ', spk: 'АЛИСА (ЗА СТЕКЛОМ)', role: 'alice', voiceId: 'alice_save_me', fx: 'glass', sfx: 'glass_knock', col: 'cyan',
+        vnLeft: { id: 'andrey', mood: 'worried', tone: 'cold' }, vnRight: { id: 'alice', mood: 'scared', tone: 'mirror_ice' }, active: 'right',
+        txt: '«Папа!! Папа, я вижу тебя сквозь трещину!! Ты принёс мой браслет — здесь сразу стало теплее! До 03:17 осталось совсем чуть-чуть!»',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 15, W/2, H/2, 340);
+          bg.addColorStop(0, '#1c5c7d'); bg.addColorStop(1, '#030812');
+          g.fillStyle = bg; g.fillRect(0,0,W,H);
+          g.font = '900 54px monospace'; g.textAlign = 'center'; g.fillStyle = 'rgba(204,245,255,0.32)';
+          g.fillText('03:10  →  03:17', W/2, H*0.36);
+        }
+      },
+      {
+        time: '03:11 • ПРАВДА 2016 ГОДА', spk: 'АЛИСА (СО СЛЕЗАМИ РАДОСТИ)', role: 'alice', voiceId: null, fx: 'glass', sfx: 'resonance', col: '',
+        vnLeft: { id: 'andrey', mood: 'sad', tone: 'warm' }, vnRight: { id: 'alice', mood: 'happy', tone: 'mirror_ice' }, active: 'right',
+        txt: st.locketTaken
+          ? '«Пап!! Ты держишь её медальон — туман рассеялся, я наконец вижу её лицо!! Это же МАМА!! Она все эти часы держала лёд руками, чтобы Хранитель меня не тронул!!»'
+          : '«Пап, рядом со мной стоит женщина в голубом платье — она держит лёд, чтобы Хранитель меня не тронул! И шепчет: "Андрей... вспомни моё имя — и стекло рухнет!"»',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 15, W/2, H/2, 360);
+          bg.addColorStop(0, 'rgba(255,215,135,0.42)'); bg.addColorStop(0.55, '#163859'); bg.addColorStop(1, '#02060e');
+          g.fillStyle = bg; g.fillRect(0,0,W,H);
+          g.strokeStyle = 'rgba(255,224,148,0.65)'; g.lineWidth = 4;
+          g.beginPath(); g.arc(W/2, H*0.38, 72, 0, Math.PI*2); g.stroke();
+        }
+      },
+      ...katyaSlide,
+      {
+        time: '03:12 • ОБЕЩАНИЕ ОТЦА', spk: 'АНДРЕЙ', role: 'andrey', voiceId: 'andrey_promise', fx: 'normal', sfx: 'bell', col: '',
+        vnLeft: { id: 'andrey', mood: 'happy', tone: 'warm' }, vnRight: { id: 'alice', mood: 'happy', tone: 'mirror_ice' }, active: 'left',
+        txt: '«Я здесь, солнышко! Никто больше не останется один в этом тумане — мы вернёмся домой вместе!»',
+        choices: [
+          {
+            title: '💛 «Я вспомнил тебя, Елена! Я войду в Зазеркалье и вытащу ВАС ОБЕИХ!»',
+            desc: 'Откроет путь к Истинной счастливой концовке спасения всей семьи в Главе IV.',
+            onPick: () => { st.ch3Choice = 'save_both'; try { localStorage.setItem('svt_ch3_choice', 'save_both'); } catch (_) {} }
+          },
+          {
+            title: '🔥 «Алиса, держись за браслет — я разобью это проклятое стекло прямо сейчас!»',
+            desc: 'Откроет путь решительного штурма и прямого боя с Хранителем в Главе IV.',
+            onPick: () => { st.ch3Choice = 'shatter_now'; try { localStorage.setItem('svt_ch3_choice', 'shatter_now'); } catch (_) {} }
+          }
+        ],
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, 360);
+          bg.addColorStop(0, 'rgba(145,235,255,0.48)'); bg.addColorStop(0.5, 'rgba(255,205,115,0.28)'); bg.addColorStop(1, '#030812');
+          g.fillStyle = bg; g.fillRect(0,0,W,H);
+        }
+      },
+      {
+        time: '03:13 • РАЗЛОМ ОТКРЫТ', spk: 'РАССКАЗЧИК', role: 'andrey', voiceId: null, fx: 'normal', sfx: 'resonance', col: 'cyan',
+        vnLeft: { id: 'andrey', mood: 'calm', tone: 'warm' }, vnRight: { id: 'alice', mood: 'happy', tone: 'warm' }, active: 'both',
+        txt: () => st.ch3Choice === 'save_both'
+          ? 'Зеркало озаряется тёплым золотым сиянием. Трещина распахивается, словно дверь в другой мир — и Андрей делает шаг вперёд, навстречу семье, которую больше никому не отдаст...'
+          : 'От удара браслета по стеклу разбегается ослепительная сеть трещин. Колокол башни гудит на всё озеро — начинается финальная схватка за 03:17!',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, 380);
+          bg.addColorStop(0, 'rgba(255,244,205,0.75)'); bg.addColorStop(0.45, 'rgba(88,210,255,0.38)'); bg.addColorStop(1, '#030812');
+          g.fillStyle = bg; g.fillRect(0,0,W,H);
+        }
+      }
+    ], () => {
+      const choiceLbl = st.ch3Choice === 'save_both' ? '💛 Спасти и Алису, и Елену (Путь памяти)' : '🔥 Штурм Зазеркалья (Путь ярости)';
+      document.getElementById('endSummary').innerHTML = `
+        <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px;margin-bottom:6px">✨ ИТОГИ ГЛАВЫ III • ПЕРЕНОС В ГЛАВУ IV</div>
+        <div class="conseq-row"><span class="conseq-ico">💫</span><div><strong>Браслет Алисы и 1986:</strong> Найдены в лодочной, память о Максиме возвращена</div></div>
+        <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Тайна Елены (2016):</strong> ${st.locketTaken ? '✅ Медальон найден — лицо мамы вспомнили!' : '❌ Медальон в ящике лодочной пропущен'} ${st.uvBoathouseFound ? '• 🟣 УФ-послание прочитано' : ''}</div></div>
+        <div class="conseq-row"><span class="conseq-ico">🔥</span><div><strong>Прорыв по пирсу:</strong> Пролом преодолён, маяк 104.7 запущен, засов башни сорван!</div></div>
+        <div class="conseq-row"><span class="conseq-ico">🪞</span><div><strong>Выбор перед финалом:</strong> ${choiceLbl}</div></div>
+        <div style="margin-top:10px;color:#9bf5eb;font-size:12px;text-align:center">Все твои решения перенесутся в <strong>Главу IV: «Осколки памяти»</strong> и финал <strong>Главы V: «03:17»</strong>!</div>
+      `;
+      document.getElementById('endOverlay').classList.add('active');
+    });
+  }
+
+  // =========================================================================
+  // 5. TARGETS, COLLISIONS & CONTROLS
+  // =========================================================================
+  function getTargets() {
+    const list = [];
+    list.push({
+      id: 'pier_logbook', label: st.logRead ? 'Журнал Павла (прочитан)' : 'Водонепроницаемый журнал Павла у арки — Прочитать',
+      btnText: '📖 Журнал Павла', x: -1.46, y: 1.38, z: 11.2, r: 0.95,
+      act: () => openPierLogbook()
+    });
+    if (!st.crankTaken) {
+      list.push({
+        id: 'winch_crank', label: 'Железный вороток лебёдки на ящике — Взять', btnText: '🔧 Взять вороток',
+        x: 1.18, y: 0.68, z: 4.2, r: 0.92,
+        act: () => {
+          st.crankTaken = true; crankItemGroup.visible = false;
+          audio.sfx('unlock'); audio.vibrate(45); saveCh3(); updateHUD();
+          showToast('🔧 Взят вороток лебёдки! Подойди к ржавой решётке лодочной слева.');
+          setDialogue('АНДРЕЙ', 'Тяжёлый вороток! Подойду к лебёдке у ржавой решётки лодочной — подниму её.', 'andrey', 'cyan');
+        }
+      });
+    }
+    if (!st.boathouseOpen) {
+      list.push({
+        id: 'bh_grate', label: st.crankTaken ? 'Лебёдка ржавой решётки — Поднять' : 'Ржавая решётка лодочной — Осмотреть',
+        btnText: st.crankTaken ? '⛓️ Поднять решётку' : '⛓️ Осмотреть', x: -1.72, y: 1.25, z: -1.4, r: 1.25,
+        act: () => openGrateWinchPuzzle()
+      });
+    }
+    if (st.boathouseOpen) {
+      if (!st.braceletTaken) {
+        list.push({
+          id: 'alice_bracelet', label: 'Браслет Алисы в затопленной лодке — Забрать', btnText: '💫 Взять браслет',
+          x: -4.25, y: 0.52, z: -2.15, r: 1.10,
+          act: () => {
+            st.braceletTaken = true; braceletMesh.visible = false; audio.sfx('unlock'); saveCh3(); updateHUD();
+            showToast('💫 Найден браслет Алисы! Проверь ящик слева и разбитый фонарь 1986.');
+            setDialogue('АНДРЕЙ', 'Её браслет... Она правда была здесь. А в глубине лодочной лежит мой старый разбитый фонарь из 1986-го и чей-то рыболовный ящик.', 'andrey', 'cyan');
+          }
+        });
+      }
+      if (!st.locketTaken) {
+        list.push({
+          id: 'elena_locket', label: 'Старый ящик в лодочной — Забрать серебряный медальон', btnText: '💍 Медальон',
+          x: -5.82, y: 0.78, z: -0.55, r: 1.05,
+          act: () => openElenaLocketModal()
+        });
+      }
+      if (st.flashlightOn && st.uvMode && !st.uvBoathouseFound) {
+        list.push({
+          id: 'uv_bh_elena', label: '🟣 УФ-послание на стене: «ЕЛЕНА • 2016» — Прочитать', btnText: '🟣 Прочитать',
+          x: -4.1, y: 1.55, z: -4.85, r: 1.35,
+          act: () => {
+            st.uvBoathouseFound = true;
+            try { localStorage.setItem('svt_ch3_uv_elena', '1'); } catch (_) {}
+            audio.sfx('resonance'); flashScreen('rgba(168,85,247,0.35)');
+            saveCh3();
+            showToast('🟣 Раскрыта тайна 2016 года: Елена отдала своё имя ради маленькой Алисы!');
+            setDialogue('АНДРЕЙ', '«Я отдала своё имя зеркалу, чтобы оно не тронуло Алису... Береги её, Андрей»... Прости меня, родная. Теперь я всё помню!', 'andrey', 'cyan');
+          }
+        });
+      }
+      if (st.braceletTaken && !st.flashbackDone) {
+        list.push({
+          id: 'lantern_1986', label: 'Разбитый фонарь 1986 года — Коснуться', btnText: '🏮 Вспомнить 1986',
+          x: -5.6, y: 0.72, z: -3.8, r: 1.05,
+          act: () => trigger1986Flashback()
+        });
+      }
+    }
+    list.push({
+      id: 'beacon_panel', label: st.beaconLit ? 'Маяк 104.7 МГц (работает)' : 'Щиток маяка 104.7 МГц — Настроить',
+      btnText: '📡 Маяк 104.7', x: 1.75, y: 1.35, z: -13.5, r: 1.25,
+      act: () => {
+        if (!st.flashbackDone) { audio.sfx('error'); showToast('Сначала подними решётку и осмотри лодочную слева!'); return; }
+        openBeaconPuzzle();
+      }
+    });
+    if (st.beaconLit && !st.towerBoltBroken) {
+      list.push({
+        id: 'tower_bolt_obj', label: '🔴 ПРИМЁРЗШИЙ ЗАСОВ ЧАСОВОЙ БАШНИ — Сорвать!', btnText: '⛓️ СОРВАТЬ ЗАСОВ!',
+        x: 0.0, y: 1.30, z: -23.3, r: 1.55,
+        act: () => startActionQTE('tower_bolt', '🔴 ТЕНЬ ПОЗАДИ! СОРВИ ЗАСОВ ЧАСОВОЙ БАШНИ!', '⛓️ СОРВАТЬ ЗАСОВ!', 4, 6.5, 'amber')
+      });
+    }
+    if (st.towerDoorOpen) {
+      if (st.flashlightOn && st.uvMode && !st.uvTowerRunesFound) {
+        list.push({
+          id: 'uv_tower_seal', label: '🟣 Древняя УФ-печать на полу башни — Изучить', btnText: '🟣 Печать башни',
+          x: 0.0, y: 0.25, z: -27.3, r: 1.45,
+          act: () => {
+            st.uvTowerRunesFound = true;
+            audio.sfx('resonance'); flashScreen('rgba(76,201,240,0.32)');
+            saveCh3();
+            showToast('🟣 Печать гласит: «Имя + Память = Свобода! Вспомни забытую — и стекло треснет!»');
+            setDialogue('АНДРЕЙ', '«Имя плюс память равно свобода»! Вот почему зеркало боится тёплой памяти... Подойду к стеклу с браслетом!', 'andrey', 'cyan');
+          }
+        });
+      }
+      list.push({
+        id: 'frozen_mirror',
+        label: st.mirrorResonated ? 'Треснувшее зеркало (03:17) — Поговорить с Алисой' : 'Ледяное зеркало (03:17) — Приложить браслет Алисы',
+        btnText: st.mirrorResonated ? '🪞 К Алисе' : '💫 Приложить браслет',
+        x: 0, y: 1.55, z: -29.2, r: 1.75,
+        act: () => st.mirrorResonated ? triggerAliceMirrorFinale() : startMirrorResonance()
+      });
+    }
+    return list;
+  }
+
+  function hitsWall(nx, nz) {
+    if (nz > 15.8 || nz < -29.2) return true;
+    // Seamless entrance through the raised boathouse grate (z: -3.0 .. -1.0) into flooded boathouse (x: -1.48 .. -6.15, z: -4.6 .. 0.6)!
+    if (nx < -1.42) {
+      if (!st.boathouseOpen) return true;
+      // Doorway jambs along x = -1.85: only pass through open grate between z = -2.85 and z = -1.15
+      if (nx > -2.15 && (nz > -1.15 || nz < -2.85)) return true;
+      if (nz > 0.55 || nz < -4.55 || nx < -6.15) return true;
+      return false;
+    }
+    // Inside clock tower (z < -23.4)
+    if (nz < -23.4) {
+      if (!st.towerDoorOpen) return true;
+      if (Math.abs(nx) > 2.72) return true;
+      return false;
+    }
+    // Right pier railing
+    if (nx > 1.44) return true;
+    return false;
+  }
+
+  // Controls
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 34 };
+  const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+  function setJoy(cx, cy) {
+    const r = joyZone.getBoundingClientRect();
+    let vx = cx - (r.left + r.width/2), vy = cy - (r.top + r.height/2);
+    const d = Math.hypot(vx, vy);
+    if (d > joy.maxR) { vx = (vx/d)*joy.maxR; vy = (vy/d)*joy.maxR; }
+    joyKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
+    joy.dx = vx / joy.maxR; joy.dy = vy / joy.maxR;
+  }
+  joyZone.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); joy.active = true; joy.id = e.pointerId; joyZone.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+  joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) { e.stopPropagation(); setJoy(e.clientX, e.clientY); } });
+  const endJoy = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
+  joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
+
+  const camTarget = { yaw: 0, pitch: -0.02 };
+  const look = { active: false, id: null, lastX: 0, lastY: 0 };
+  canvas.addEventListener('pointerdown', e => { if (elModal.classList.contains('open')) return; audio.init(); look.active = true; look.id = e.pointerId; look.lastX = e.clientX; look.lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!look.active || e.pointerId !== look.id) return;
+    const dx = e.clientX - look.lastX, dy = e.clientY - look.lastY; look.lastX = e.clientX; look.lastY = e.clientY;
+    const inv = settings.invertY ? -1 : 1;
+    camTarget.yaw += dx * 0.0046 * settings.sensitivity;
+    camTarget.pitch = Math.max(-1.12, Math.min(1.08, camTarget.pitch - dy * 0.0042 * settings.sensitivity * inv));
+  });
+  const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
+  canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+
+  const keys = new Set();
+  window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
+  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+  let isCrouching = false, isSprinting = false, currentTarget = null, lastKey = '';
+  const btnCrouch = document.getElementById('btnCrouch'), btnSprint = document.getElementById('btnSprint');
+  btnCrouch.onclick = () => { audio.sfx('click'); isCrouching = !isCrouching; if (isCrouching) { isSprinting = false; btnSprint.classList.remove('run-on'); } btnCrouch.classList.toggle('on', isCrouching); document.getElementById('vignette').classList.toggle('crouch', isCrouching); };
+  btnSprint.onclick = () => { audio.sfx('click'); isSprinting = !isSprinting; if (isSprinting) { isCrouching = false; btnCrouch.classList.remove('on'); document.getElementById('vignette').classList.remove('crouch'); } btnSprint.classList.toggle('run-on', isSprinting); };
+
+  function syncFlashUI() {
+    const uv = st.flashlightOn && st.uvMode;
+    document.getElementById('btnFlash').classList.toggle('amber-on', st.flashlightOn && !st.uvMode);
+    document.getElementById('btnFlash').classList.toggle('off', !st.flashlightOn);
+    document.getElementById('btnUV').classList.toggle('uv-on', uv);
+    document.getElementById('uvVignette').classList.toggle('show', uv);
+    flashLight.color.setHex(uv ? 0x8e6bff : 0xfff0d4);
+    coneMat.color.setHex(uv ? 0x9a6bff : 0xffefc2);
+    fLensMat.color.setHex(st.flashlightOn ? (uv ? 0xb78cff : 0xfff3cc) : 0x242830);
+    flashCone.visible = st.flashlightOn;
+  }
+  document.getElementById('btnFlash').onclick = () => { audio.sfx('flash'); if (st.flashlightOn && st.uvMode) st.uvMode = false; else { st.flashlightOn = !st.flashlightOn; if (!st.flashlightOn) st.uvMode = false; } syncFlashUI(); saveCh3(); };
+  document.getElementById('btnUV').onclick = () => { audio.sfx('flash'); if (!st.flashlightOn) { st.flashlightOn = true; st.uvMode = true; } else st.uvMode = !st.uvMode; syncFlashUI(); saveCh3(); };
+  document.getElementById('btnInteract').onclick = () => { audio.init(); if (!currentTarget) { audio.sfx('error'); showToast('Подойди ближе и наведи точку на объект'); return; } audio.sfx('click'); currentTarget.act(); };
+  document.getElementById('btnLog').onclick = () => {
+    audio.sfx('click');
+    openModal('ЖУРНАЛ ГЛАВЫ III', b => {
+      const l = document.createElement('div'); l.className = 'log-list';
+      dlgHistory.slice().reverse().forEach(it => { const e = document.createElement('div'); e.className = 'log-item'; e.innerHTML = `<div class="log-head"><span>${it.spk}</span><span>${it.time}</span></div><div>${it.text}</div>`; l.appendChild(e); });
+      b.appendChild(l);
+    });
+  };
+  document.getElementById('btnInv').onclick = () => {
+    audio.sfx('click');
+    openModal('СНАРЯЖЕНИЕ И НАХОДКИ', b => {
+      const items = ['🗝️ Ключ от лодочной Причала-4', `🔫 Сигнальная ракетница Павла (зарядов: ${st.flaresLeft})`];
+      if (st.logRead) items.push('📖 Журнал Павла (тайна 2016 года)');
+      if (st.crankTaken) items.push('🔧 Железный вороток лебёдки');
+      if (st.braceletTaken) items.push('💫 Браслет Алисы (светится теплом)');
+      if (st.locketTaken) items.push('💍 Серебряный медальон Елены («А + Е • 2016»)');
+      if (st.uvBoathouseFound) items.push('🟣 УФ-послание Елены из лодочной');
+      b.innerHTML = items.map(x => `<div class="log-item">${x}</div>`).join('');
+    });
+  };
+  document.getElementById('btnStatus').onclick = () => {
+    audio.sfx('click');
+    setDialogue('РАДИО 104.7', st.beaconLit ? 'Маяк работает на полной мощности. Двери башни открыты!' : 'Сигнал маяка слабый. Проверь лодочную слева и щиток 104.7 справа.', 'andrey', 'cyan');
+  };
+  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
+  document.getElementById('btnSaveQuick').onclick = () => { audio.init(); saveCh3(true); };
+  document.getElementById('btnMenu').onclick = () => {
+    audio.sfx('click');
+    openModal('МЕНЮ ГЛАВЫ III', b => {
+      b.innerHTML = `
+        <button class="btn-main" id="mC">▶ Продолжить</button>
+        <button class="btn-main" id="mSave" style="border-color:var(--green);background:linear-gradient(135deg,rgba(46,196,182,0.34),rgba(46,196,182,0.14))">💾 Сохранить игру</button>
+        <button class="btn-sec" id="mR">↺ Начать Главу III заново</button>
+        <button class="btn-sec" id="mH">🏠 Сохранить и выйти в главное меню</button>
+      `;
+      b.querySelector('#mC').onclick = () => closeModal();
+      b.querySelector('#mSave').onclick = () => { saveCh3(true); closeModal(); };
+      b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {} location.reload(); };
+      b.querySelector('#mH').onclick = () => { saveCh3(false); window.location.href = 'index.html'; };
+    });
+  };
+  document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
+  document.getElementById('btnEndReplay').onclick = () => { try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {} location.reload(); };
+
+  function findTarget() {
+    const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
+    const dx = Math.sin(st.cam.yaw)*cp, dy = Math.sin(st.cam.pitch), dz = -Math.cos(st.cam.yaw)*cp;
+    let best = null, bestS = Infinity;
+    for (const t of getTargets()) {
+      const vx = t.x - cx, vy = t.y - cy, vz = t.z - cz, d = Math.hypot(vx, vy, vz);
+      if (d > 4.5 || d < 0.15) continue;
+      const proj = vx*dx + vy*dy + vz*dz; if (proj <= 0) continue;
+      const perp = Math.hypot(vx - dx*proj, vy - dy*proj, vz - dz*proj);
+      if (perp <= t.r * 0.85 + 0.15 && perp + d*0.05 < bestS) { bestS = perp + d*0.05; best = t; }
+    }
+    return best;
+  }
+
+  // Screen-space Lens Raindrops Setup
+  const lensRainCvs = document.getElementById('lensRain');
+  const lrCtx = lensRainCvs.getContext('2d');
+  const lensDrops = Array.from({ length: 24 }, () => ({ x: Math.random(), y: Math.random(), r: 1.8 + Math.random()*3.0, spd: 0.04 + Math.random()*0.07 }));
+  function resizeLR() { lensRainCvs.width = Math.max(240, Math.floor(window.innerWidth*0.5)); lensRainCvs.height = Math.max(160, Math.floor(window.innerHeight*0.5)); }
+  window.addEventListener('resize', resizeLR); resizeLR();
+
+  // Floating 3D Proximity Markers over nearby interactive objects
+  const proxGroup = new THREE.Group(); scene.add(proxGroup);
+  const proxGeo = new THREE.OctahedronGeometry(0.06, 0);
+  const proxMarkers = Array.from({ length: 6 }, () => {
+    const m = new THREE.Mesh(proxGeo, new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.78, depthTest: false }));
+    m.renderOrder = 950; m.visible = false; proxGroup.add(m); return m;
+  });
+
+  // Boot & Resume Choice when Save Exists!
+  function applyCh3Visuals() {
+    st.cam.pitch = Math.max(-0.6, Math.min(0.6, Number(st.cam.pitch) || -0.02));
+    if (isNaN(st.cam.x) || isNaN(st.cam.z)) { st.cam = { x: 0.0, y: 1.62, z: 14.0, yaw: 0.0, pitch: -0.02 }; }
+    camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
+    crankItemGroup.visible = !st.crankTaken;
+    braceletMesh.visible = !st.braceletTaken;
+    locketBox.visible = !st.locketTaken;
+    if (st.boathouseOpen) winchLedMat.color.setHex(0x2ec4b6);
+    if (st.beaconLit) { beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; beaconSweep.visible = true; }
+    if (st.towerBoltBroken) { towerBoltMesh.visible = false; towerBoltLight.intensity = 0; }
+    if (st.beaconLit && !st.towerBoltBroken) { setTimeout(() => startPierAmbush(), 1200); }
+    syncFlashUI(); advanceClock(0); updateHUD();
+  }
+  const hasSavedCh3 = loadCh3();
+  if (hasSavedCh3) {
+    document.getElementById('fadeTime').textContent = '💾 СОХРАНЕНИЕ ГЛАВЫ III' + (st.savedAt ? ` (${st.savedAt})` : '');
+    document.getElementById('fadeTitle').textContent = 'ПРИЧАЛ-4';
+    document.getElementById('fadeSub').textContent = 'Продолжить с сохранённой точки или начать Главу III заново?';
+    const fa = document.getElementById('fadeActions');
+    fa.innerHTML = '<button class="btn-main" id="c3ResYes">▶ Продолжить</button><button class="btn-sec" id="c3ResNew">↺ С начала</button>';
+    fa.classList.add('show');
+    fa.querySelector('#c3ResYes').onclick = () => {
+      audio.init(); audio.sfx('click'); fa.classList.remove('show');
+      applyCh3Visuals();
+      document.getElementById('sceneFade').classList.add('hidden');
+      showToast('▶ Глава III продолжена с сохранения');
+    };
+    fa.querySelector('#c3ResNew').onclick = () => {
+      audio.init(); audio.sfx('click');
+      try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {}
+      location.reload();
+    };
+  } else {
+    applyCh3Visuals();
+    setTimeout(() => {
+      document.getElementById('sceneFade').classList.add('hidden');
+      setDialogue('АНДРЕЙ', 'Вышел к Причалу-4 со стороны леса... На столбе арки журнал Павла, а вход в лодочную слева перекрыт ржавой решёткой — найду вороток на пирсе!', 'andrey', 'cyan');
+    }, 1050);
+  }
+
+  const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  const uvCamPos = new THREE.Vector3(), uvCamDir = new THREE.Vector3(), uvToObj = new THREE.Vector3();
+  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), grateLiftY = st.boathouseOpen ? 2.15 : 0, twAng = st.towerDoorOpen ? -1.55 : 0;
+  let camRoll = 0, curStrafe = 0;
+
+  function loop(nowMs) {
+    requestAnimationFrame(loop);
+    const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
+    const sec = nowMs * 0.001;
+    const modalOpen = elModal.classList.contains('open');
+    const cineOpen = elCine.classList.contains('active');
+    const endOpen = document.getElementById('endOverlay').classList.contains('active');
+
+    // Glitch, cooldown & lightning updates
+    if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
+    if (uvPulseCooldown > 0) uvPulseCooldown = Math.max(0, uvPulseCooldown - dt);
+    if (uvPulseVis > 0) uvPulseVis = Math.max(0, uvPulseVis - dt);
+    if (flareCooldown > 0) flareCooldown = Math.max(0, flareCooldown - dt);
+    if (flareRecoil > 0) flareRecoil = Math.max(0, flareRecoil - dt * 5.0);
+
+    if (elUvPulse.classList.contains('show')) {
+      if (uvPulseCooldown > 0) { elUvPulse.classList.add('cooling'); elUvPulse.textContent = `⚡ Заряд ${Math.ceil(uvPulseCooldown)}с`; }
+      else { elUvPulse.classList.remove('cooling'); elUvPulse.textContent = '⚡ ИМПУЛЬС УФ'; }
+    }
+    if (elFlarePad.classList.contains('show')) {
+      const cool = flareCooldown > 0 || st.flaresLeft <= 0;
+      elFlarePad.classList.toggle('cooling', cool);
+      elFlarePad.textContent = st.flaresLeft > 0 ? `🔥 РАКЕТНИЦА (${st.flaresLeft})` : '🔥 ПУСТО';
+    }
+
+    // Periodic dramatic lake storm lightning!
+    if (!cineOpen && !endOpen && Math.random() < 0.0032 && stormLightning <= 0) {
+      stormLightning = 1.0; audio.sfx('thunder'); camShake = Math.max(camShake, 0.20);
+    }
+    if (stormLightning > 0) stormLightning = Math.max(0, stormLightning - dt * 2.5);
+    scene.background.setRGB(0.015 + stormLightning*0.24, 0.036 + stormLightning*0.28, 0.078 + stormLightning*0.36);
+    fog.color.copy(scene.background);
+    moonL.intensity = 0.65 + stormLightning * 2.8;
+
+    // Animated Environment: Grate, Tower Door, Boat Rocking, Lanterns, Gears, Pendulum, Candles, Embers!
+    grateLiftY += ((st.boathouseOpen ? 2.15 : 0) - grateLiftY) * (1 - Math.exp(-4.2 * dt));
+    bhGrate.position.y = grateLiftY;
+    twAng += ((st.towerDoorOpen ? -1.55 : 0) - twAng) * (1 - Math.exp(-6*dt));
+    twDoorPivot.rotation.y = twAng;
+    braceletMesh.rotation.z = sec * 1.8;
+    crankItemGroup.rotation.y = sec * 0.9;
+    locketBox.visible = !st.locketTaken;
+    archLanPivot.rotation.z = Math.sin(sec * 1.5) * 0.08;
+    outerBoat.rotation.z = Math.sin(sec * 1.35) * 0.065;
+    outerBoat.position.y = -0.22 + Math.sin(sec * 1.9) * 0.04;
+    if (beaconSweep.visible) beaconSweep.rotation.y = sec * 0.85;
+    for (let li = 0; li < pierLanternLights.length; li++) {
+      const L = pierLanternLights[li];
+      const f = 1.4 + Math.sin(sec * 6.5 + L.phase) * 0.14;
+      L.pl.intensity = f; L.hl.scale.setScalar(1.75 + f * 0.12);
+    }
+    // Clock Tower Clockwork Gears & Swinging Pendulum!
+    for (let gi = 0; gi < towerGears.length; gi++) {
+      towerGears[gi].rotation.z = sec * (gi % 2 === 0 ? 0.35 : -0.52);
+    }
+    pendulumPivot.rotation.z = Math.sin(sec * 1.85) * 0.22;
+    for (let ci = 0; ci < candleLights.length; ci++) {
+      const cL = candleLights[ci];
+      const sc = 0.58 + Math.sin(sec * 14 + cL.ph) * 0.09;
+      cL.hl.scale.set(sc, sc, 1);
+    }
+    mistEmbers.position.y = Math.sin(sec * 0.6) * 0.15;
+    for (let mi = 0; mi < lakeMist.length; mi++) {
+      lakeMist[mi].mesh.position.x = lakeMist[mi].bx + Math.sin(sec * 0.25 + lakeMist[mi].ph) * 1.4;
+    }
+
+    // Location badge + Inside/Outside rain lens check
+    const inBoathouse = st.cam.x < -1.85;
+    const inTower = st.cam.z < -23.4;
+    document.getElementById('locName').textContent = inTower ? 'Часовая Башня (03:17)' : (inBoathouse ? 'Затопленная лодочная' : 'Старый Причал-4');
+    lensRainCvs.classList.toggle('inside', inBoathouse || inTower);
+    if (!inBoathouse && !inTower && !cineOpen && !endOpen) {
+      lrCtx.clearRect(0, 0, lensRainCvs.width, lensRainCvs.height);
+      lrCtx.fillStyle = 'rgba(185, 228, 255, 0.35)';
+      for (let i = 0; i < lensDrops.length; i++) {
+        const d = lensDrops[i]; d.y += d.spd * dt;
+        if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
+        lrCtx.beginPath(); lrCtx.ellipse(d.x * lensRainCvs.width, d.y * lensRainCvs.height, d.r * 0.65, d.r * 1.5, 0, 0, Math.PI*2); lrCtx.fill();
+      }
+    }
+
+    // Batched 3D Rain
+    let rp = 0;
+    for (let i = 0; i < RAIN_N; i++) {
+      const r = rDrops[i]; r.y -= r.spd * dt;
+      if (r.y < 0.05) { r.y = 6.5; r.x = st.cam.x + (Math.random()-0.5)*15; r.z = st.cam.z + (Math.random()-0.5)*15; }
+      rArr[rp++] = r.x; rArr[rp++] = r.y; rArr[rp++] = r.z;
+      rArr[rp++] = r.x - 0.06; rArr[rp++] = r.y + 0.34; rArr[rp++] = r.z;
+    }
+    rAttr.needsUpdate = true;
+
+    // Dynamic UV Reveal (Boathouse Elena Secret & Tower Floor Runes)
+    const uvOn = st.flashlightOn && st.uvMode;
+    camera.getWorldPosition(uvCamPos); camera.getWorldDirection(uvCamDir);
+    for (let ui = 0; ui < uvDecals.length; ui++) {
+      const u = uvDecals[ui];
+      let targetOp = 0;
+      if (uvOn) {
+        u.mesh.getWorldPosition(u.wp);
+        uvToObj.subVectors(u.wp, uvCamPos);
+        const dist = uvToObj.length();
+        if (dist < 7.5 && dist > 0.1) {
+          const align = uvCamDir.dot(uvToObj.normalize());
+          if (align > 0.72) targetOp = Math.min(1, (align - 0.72) / 0.22) * (1 - dist / 8.5);
+        }
+      }
+      u.mat.opacity += (targetOp - u.mat.opacity) * (1 - Math.exp(-9 * dt));
+    }
+
+    // Frost Vignette inside Clock Tower or near Frozen Mirror!
+    elFrost.classList.toggle('show', inTower || (ambushActive && watcherStun <= 0));
+
+    // ACTION SETPIECE #1: COLLAPSING PIER PLANKS at z = -8.5 after 1986 Flashback!
+    if (st.flashbackDone && !st.plankSurvived && !actionQte && !modalOpen && !cineOpen && st.cam.x > -1.4 && st.cam.z < -8.2 && st.cam.z > -10.5) {
+      audio.sfx('plank_crack'); camShake = 0.62; triggerGlitch(0.35);
+      hazardPlanks.forEach((pl, pi) => { pl.position.y = -0.18 - pi*0.04; pl.rotation.x = 0.35; });
+      flashScreen('rgba(76, 201, 240, 0.35)');
+      setDialogue('АНДРЕЙ', 'ЧЁРТ!! Доски провалились прямо под ногами!! Хватаюсь за канат перил!!', 'andrey', 'crimson');
+      startActionQTE('plank_collapse', '🌊 ПИРС РУШИТСЯ ПОД НОГАМИ! ХВАТАЙСЯ ЗА КАНАТ!', '⚡ ВЫТЯНУТЬСЯ НА ПИРС!', 4, 6.0, '');
+    }
+
+    // Action QTE Countdown Tick
+    if (actionQte) {
+      actionQte.timer -= dt;
+      elActQteFill.style.width = `${Math.max(0, (actionQte.timer / actionQte.maxTimer) * 100).toFixed(1)}%`;
+      if (nowMs - lastBeat > 430) { lastBeat = nowMs; audio.sfx('heartbeat'); }
+      if (actionQte.timer <= 0) {
+        actionQte.timer = actionQte.maxTimer;
+        camShake = 0.55; audio.sfx('mystic'); flashScreen('rgba(230,57,70,0.65)');
+        showToast('⚡ НЕ ОТПУСКАЙ! Жми кнопку быстрее!');
+      }
+    }
+
+    // ACTION SETPIECE #2 & #3: LIVE MULTI-STAGE PIER AMBUSH + TOWER BOLT BREAKOUT!
+    if (ambushActive && !modalOpen && !cineOpen) {
+      towerBoltLight.intensity = 2.8 + Math.sin(sec * 12) * 0.9;
+      if (watcherStun > 0) {
+        watcherStun = Math.max(0, watcherStun - dt);
+        watcher.visible = Math.sin(sec * 36) > 0.25;
+        document.getElementById('vignette').classList.remove('danger');
+        elStatusBanner.textContent = `⚡ ТЕНЬ ОТБРОШЕНА (${Math.ceil(watcherStun)}с) — БЕГИ К ЗАСОВУ БАШНИ!`;
+        elStatusBanner.className = 'show stun';
+      } else {
+        watcher.visible = true;
+        document.getElementById('vignette').classList.add('danger');
+        elStatusBanner.textContent = '🔥 ТЕНЬ НА ПИРСЕ! Стреляй (🔥/⚡) и беги к засову башни!';
+        elStatusBanner.className = 'show';
+        const dxW = st.cam.x - watcher.position.x, dzW = st.cam.z - watcher.position.z;
+        const dW = Math.hypot(dxW, dzW);
+        if (dW > 14.0) {
+          watcher.position.set(0, 0, Math.min(8.0, st.cam.z + 9.5));
+        } else if (dW > 0.25) {
+          const wSpd = actionQte ? 0.72 : 2.15;
+          watcher.position.x += (dxW / dW) * wSpd * dt;
+          watcher.position.z += (dzW / dW) * wSpd * dt;
+        }
+        watcher.lookAt(st.cam.x, 1.5, st.cam.z);
+        if (nowMs - lastBeat > Math.max(300, dW * 85)) { lastBeat = nowMs; audio.sfx('heartbeat'); }
+        if (dW < 1.25) {
+          audio.sfx('mystic'); audio.vibrate(160); camShake = 0.68; triggerGlitch(0.48);
+          flashScreen('rgba(230,57,70,0.72)');
+          watcher.position.z = Math.min(8.0, st.cam.z + 9.0);
+          showToast('👁️ Тень задела тебя! Жми 🔥 РАКЕТНИЦА или ⚡ ИМПУЛЬС УФ!');
+        }
+      }
+    } else if (!ambushActive) {
+      watcher.visible = false;
+    }
+
+    if (flareFlash > 0) { flareFlash = Math.max(0, flareFlash - dt * 1.4); flareLight.intensity = flareFlash * 8.5; flareLight.position.set(st.cam.x, 2.2, st.cam.z - 2.5); }
+    else flareLight.intensity = 0;
+    if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.5);
+
+    const lockMove = modalOpen || cineOpen || endOpen || (actionQte && actionQte.kind === 'plank_collapse');
+    if (!lockMove) {
+      let strafe = joy.dx, fwd = -joy.dy;
+      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+      if (keys.has('d')) strafe += 1;
+      if (keys.has('a')) strafe -= 1;
+      curStrafe = strafe;
+      if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
+      if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
+
+      const cL = 1 - Math.exp(-24*dt);
+      st.cam.yaw += (camTarget.yaw - st.cam.yaw) * cL;
+      st.cam.pitch += (camTarget.pitch - st.cam.pitch) * cL;
+
+      const mag = Math.hypot(strafe, fwd);
+      if (mag > 0.08) {
+        const spd = (isCrouching ? 1.7 : (isSprinting ? 4.6 : 3.1)) * Math.min(1, mag);
+        const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
+        const mx = (sY*fwd + cY*strafe) / Math.max(1, mag) * spd * dt;
+        const mz = (-cY*fwd + sY*strafe) / Math.max(1, mag) * spd * dt;
+        if (!hitsWall(st.cam.x + mx, st.cam.z)) st.cam.x += mx;
+        if (!hitsWall(st.cam.x, st.cam.z + mz)) st.cam.z += mz;
+        walkBob += dt * (isSprinting ? 12 : 9); bobAmp += (1 - bobAmp) * (1 - Math.exp(-10*dt));
+        if (nowMs - lastStep > (isSprinting ? 300 : 410)) {
+          lastStep = nowMs;
+          audio.sfx(inBoathouse ? 'step_water' : 'step_wood');
+        }
+      } else { bobAmp *= Math.exp(-12*dt); }
+
+      st.cam.y += ((isCrouching ? 1.05 : 1.62) - st.cam.y) * (1 - Math.exp(-10*dt));
+      flashLight.intensity = uvPulseVis > 0 ? 11.5 : (st.flashlightOn ? 2.85 : 0.0);
+
+      currentTarget = findTarget();
+      // Update 3D Proximity Markers
+      proxGroup.visible = true;
+      const nearby = getTargets().filter(t => {
+        const d = Math.hypot(t.x - st.cam.x, t.z - st.cam.z);
+        return d < 7.2 && d > 0.4;
+      }).sort((a, b) => Math.hypot(a.x - st.cam.x, a.z - st.cam.z) - Math.hypot(b.x - st.cam.x, b.z - st.cam.z));
+      for (let i = 0; i < proxMarkers.length; i++) {
+        const m = proxMarkers[i];
+        if (i < nearby.length) {
+          const t = nearby[i], aimed = currentTarget && currentTarget.id === t.id;
+          m.visible = true;
+          m.position.set(t.x, t.y + 0.34 + Math.sin(sec*3.8 + i)*0.05, t.z);
+          m.rotation.y = sec * 2.2 + i;
+          m.scale.setScalar(aimed ? 1.35 : 0.85);
+          m.material.color.setHex(aimed ? 0xffd280 : 0x4cc9f0);
+          m.material.opacity = aimed ? 0.95 : 0.58;
+        } else m.visible = false;
+      }
+
+      const k = currentTarget ? currentTarget.id + '|' + currentTarget.label : '';
+      if (k !== lastKey) {
+        lastKey = k;
+        if (currentTarget) {
+          elCh.classList.add('target'); elTl.textContent = currentTarget.label; elTl.classList.add('show');
+          elBi.classList.add('ready'); elBi.textContent = currentTarget.btnText;
+        } else {
+          elCh.classList.remove('target'); elTl.classList.remove('show');
+          elBi.classList.remove('ready'); elBi.textContent = '👁️ Осмотреть';
+        }
+      }
+    } else {
+      proxGroup.visible = false;
+    }
+
+    // Handheld Rig Motion & Recoil
+    flashRig.position.y = -0.23 + Math.cos(walkBob) * 0.009 * bobAmp;
+    flareRig.position.y = -0.24 + Math.cos(walkBob + 1.2) * 0.008 * bobAmp;
+    flareRig.position.z = -0.44 + flareRecoil * 0.08;
+    flareRig.rotation.x = 0.06 + flareRecoil * 0.38;
+
+    const shk = camShake > 0 ? (Math.random() - 0.5) * 0.06 * camShake : 0;
+    const horrorDutch = (ambushActive && watcherStun <= 0) ? Math.sin(sec * 2.4) * 0.055 : (inTower ? 0.025 : 0);
+    const targetRoll = (-curStrafe * 0.024) + horrorDutch;
+    camRoll += (targetRoll - camRoll) * (1 - Math.exp(-7.5 * dt));
+    curStrafe *= 0.85;
+    camera.position.set(st.cam.x + shk, st.cam.y + Math.sin(walkBob)*0.028*bobAmp + shk, st.cam.z);
+    euler.set(st.cam.pitch, -st.cam.yaw, camRoll);
+    camera.quaternion.setFromEuler(euler);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
