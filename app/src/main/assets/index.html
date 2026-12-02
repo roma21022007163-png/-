@@ -306,26 +306,39 @@
     box-shadow: 0 0 22px rgba(76,201,240,0.45);
   }
 
-  /* Bottom Subtitle & Quick Bar — Sleek Floating Cinematic Style */
+  /* Bottom Subtitle & Quick Bar — Sleek Frosted Cinematic Dialogue Card */
   .bottom-dock {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.68) 45%, rgba(4,7,14,0.88) 100%);
-    padding: 10px 12px max(8px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.72) 42%, rgba(4,7,14,0.94) 100%);
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
     pointer-events: none;
   }
   .sub-row {
-    display: flex; align-items: baseline; justify-content: center; gap: 7px; min-height: 18px;
-    max-width: 620px; text-align: center;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.98);
+    display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+    width: min(560px, 96vw); min-height: 36px;
+    padding: 7px 12px; border-radius: 12px;
+    background: rgba(9, 15, 28, 0.86);
+    border: 1px solid rgba(135, 175, 225, 0.24);
+    border-left: 3px solid var(--amber);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.62);
+    text-align: left;
   }
-  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0; }
-  .spk.cyan { color: var(--cyan); }
-  .spk.crimson { color: var(--crimson); }
+  .sub-row.cyan-line { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.32); }
+  .sub-row.crimson-line { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.42); }
+  .spk {
+    font-size: 9.8px; font-weight: 900; color: #05080e; background: var(--amber);
+    padding: 2px 7px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0;
+  }
+  .spk.cyan { background: var(--cyan); color: #04101a; }
+  .spk.crimson { background: var(--crimson); color: #fff; }
   .sub-text {
-    font-size: 12.4px; line-height: 1.35; color: #f0f5fc;
+    font-size: 12.4px; line-height: 1.38; color: #f2f7fd; font-weight: 500;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
+  @keyframes subFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  .sub-anim { animation: subFadeIn 0.24s ease-out; }
   .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
   .dock-btn {
     flex: 1; padding: 7px 8px; border-radius: 99px;
@@ -826,7 +839,7 @@
         <div class="title-tip">🎧 Рекомендуется играть со звуком<br>Левый палец — ходьба • Правый — обзор</div>
       </div>
     </div>
-    <div class="author-credit">v1.0 • Создано <span class="author-name">Layner63</span></div>
+    <div class="author-credit">v2.0 • Создано <span class="author-name">Layner63</span></div>
   </div>
 
   <!-- Top HUD -->
@@ -1443,6 +1456,14 @@
     recordLog(speaker, text);
     const tag = document.getElementById('speakerTag');
     tag.textContent = speaker; tag.className = 'spk ' + colorClass;
+    const row = tag.parentElement;
+    if (row) {
+      row.classList.remove('cyan-line', 'crimson-line', 'sub-anim');
+      if (colorClass === 'cyan') row.classList.add('cyan-line');
+      else if (colorClass === 'crimson') row.classList.add('crimson-line');
+      void row.offsetWidth;
+      row.classList.add('sub-anim');
+    }
     document.getElementById('dlgText').textContent = text;
     if (!silent) {
       dlgSpeakTimer = setTimeout(() => { audio.speak(text, voiceChar); }, delayMs);
@@ -3146,12 +3167,43 @@
   const baseLampCone = new THREE.Mesh(new THREE.ConeGeometry(1.45, 2.25, 16, 1, true), baseConeMat);
   baseLampCone.position.set(0, 1.12, -0.35); basementGroup.add(baseLampCone);
 
-  // Dusty Archive Shelving with "ГОМЕЛЬ 1986" Boxes on Right Wall
-  addBox(0.56, 1.85, 2.25, MAT.woodDark, 3.66, 0.92, 0.35, basementGroup, false);
-  [0.42, 0.96, 1.50].forEach((sy, si) => {
-    addBox(0.46, 0.32, 0.54, new THREE.MeshStandardMaterial({ color: si % 2 === 0 ? 0x6e543b : 0x574230, roughness: 0.9 }), 3.64, sy + 0.18, -0.35 + si * 0.45, basementGroup, false);
-    addBox(0.42, 0.28, 0.48, new THREE.MeshStandardMaterial({ color: 0x3b495c, roughness: 0.85 }), 3.64, sy + 0.16, 0.75 - si * 0.32, basementGroup, false);
+  // Real Open 4-Post Archive Shelving Rack with Labelled "ГОМЕЛЬ 1986" Cardboard Boxes!
+  const archRack = new THREE.Group();
+  archRack.position.set(3.64, 0, 0.35);
+  // 4 Vertical wooden corner posts
+  [[-0.25, -1.06], [0.25, -1.06], [-0.25, 1.06], [0.25, 1.06]].forEach(([px, pz]) => {
+    addBox(0.06, 1.88, 0.06, MAT.woodDark, px, 0.94, pz, archRack, false);
   });
+  // 4 Horizontal wooden shelf planks
+  [0.14, 0.68, 1.22, 1.76].forEach(sy => {
+    addBox(0.56, 0.045, 2.22, MAT.wood, 0, sy, 0, archRack, false);
+  });
+  // Painted Cardboard Archive Box Texture ("ГОМЕЛЬ 1986")
+  const gomelBoxTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#7d6246'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#4f3c2a'; g.lineWidth = 6; g.strokeRect(4, 4, s - 8, s - 8);
+    g.fillStyle = '#5e4731'; g.fillRect(0, s * 0.20, s, 14);
+    g.fillStyle = '#e8dfc9'; g.fillRect(36, 92, s - 72, 92);
+    g.strokeStyle = '#8c2632'; g.lineWidth = 3; g.strokeRect(42, 98, s - 84, 80);
+    g.fillStyle = '#242c38'; g.font = '900 24px monospace'; g.textAlign = 'center';
+    g.fillText('ГОМЕЛЬ', s / 2, 134);
+    g.fillStyle = '#8c2632'; g.font = '900 28px monospace';
+    g.fillText('1986', s / 2, 166);
+  });
+  const mGomelBox = new THREE.MeshStandardMaterial({ map: gomelBoxTex, roughness: 0.88 });
+  const mFolderBlue = new THREE.MeshStandardMaterial({ color: 0x3b4d66, roughness: 0.84 });
+  const mFolderRed = new THREE.MeshStandardMaterial({ color: 0x6e3239, roughness: 0.84 });
+  // Distinct cardboard archive boxes & stacked folders sitting cleanly on each shelf
+  addBox(0.46, 0.36, 0.56, mGomelBox, -0.02, 0.34, -0.58, archRack, false);
+  addBox(0.44, 0.32, 0.52, mGomelBox, -0.02, 0.32,  0.14, archRack, false);
+  addBox(0.42, 0.24, 0.44, mFolderBlue, -0.02, 0.28,  0.76, archRack, false);
+  addBox(0.46, 0.38, 0.58, mGomelBox, -0.02, 0.89, -0.42, archRack, false);
+  addBox(0.42, 0.14, 0.38, mFolderRed,  -0.02, 0.77,  0.34, archRack, false);
+  addBox(0.40, 0.12, 0.36, mFolderBlue, -0.02, 0.90,  0.32, archRack, false);
+  addBox(0.44, 0.34, 0.52, mGomelBox, -0.02, 1.41, -0.62, archRack, false);
+  addBox(0.46, 0.36, 0.54, mGomelBox, -0.02, 1.42,  0.22, archRack, false);
+  addBox(0.42, 0.30, 0.48, mFolderBlue, -0.02, 1.93, -0.18, archRack, false);
+  basementGroup.add(archRack);
 
   // 6) KATYA 3D NPC ANCHOR ON PORCH (Supports models/katya.glb + realistic built-in fallback!)
   const katyaAnchor = new THREE.Group();
@@ -3536,8 +3588,8 @@
     crown.scale.set(0.96, 0.96, 0.98); crown.position.set(0, 0.032, -0.022); headPivot.add(crown);
 
     if (isFemale) {
-      const backBob = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.108, 0.126, 0.26, 16), hairMat));
-      backBob.scale.set(1.04, 1.0, 0.78); backBob.position.set(0, -0.078, -0.046); headPivot.add(backBob);
+      const backBob = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.116, 16, 14), hairMat));
+      backBob.scale.set(0.98, 1.48, 0.80); backBob.position.set(0, -0.048, -0.045); headPivot.add(backBob);
       [-1, 1].forEach(side => {
         const lock1 = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.024, 0.24, 12), hairMat));
         lock1.scale.set(0.72, 1.0, 1.15);
@@ -4490,44 +4542,110 @@
     audio.setMode('mystic'); audio.sfx('mystic');
     openModal('ЗЕРКАЛО В ИНЕЕ', body => {
       if (state.solved.mirrorSolved) {
-        body.innerHTML = `<div style="text-align:center;padding:18px;background:#071422;border:1px solid var(--cyan);border-radius:12px"><div style="font-size:26px;color:var(--cyan);margin-bottom:8px">☾ ☽ ☾</div><div style="font-size:44px;font-weight:900;font-family:monospace;color:#d6f5ff">71:30</div><p style="font-size:12px;color:var(--muted);margin-top:8px">Если читать задом наперёд — 03:17.</p></div>`;
+        body.innerHTML = `<div style="text-align:center;padding:18px;background:#071422;border:1px solid var(--cyan);border-radius:12px"><div style="font-size:26px;color:var(--cyan);margin-bottom:8px">☾ ☽ ☾</div><div style="font-size:44px;font-weight:900;font-family:monospace;color:#d6f5ff">71:30</div><p style="font-size:12px;color:var(--muted);margin-top:8px">Если читать задом наперёд — 03:17.<br>В отражении светился скрытый люк под ковром!</p></div>`;
         return;
       }
-      setDialogue('АНДРЕЙ', 'От зеркала веет ледяным холодом... Попробую стереть иней рукой.', 'andrey');
-      const hint = document.createElement('div'); hint.className = 'puzzle-hint'; hint.textContent = 'Проводи пальцем по замёрзшему стеклу, чтобы стереть иней.'; body.appendChild(hint);
+      setDialogue('АНДРЕЙ', 'От зеркала веет ледяным холодом... Сначала сотру иней, чтобы разглядеть отражение.', 'andrey');
+      const hint = document.createElement('div'); hint.className = 'puzzle-hint'; hint.textContent = 'Шаг 1: Проводи пальцем по стеклу, чтобы стереть иней.'; body.appendChild(hint);
       const wrap = document.createElement('div'); wrap.className = 'puzzle-canvas-wrap';
       const c = document.createElement('canvas'); c.width = 400; c.height = 300; wrap.appendChild(c); body.appendChild(wrap);
       const st = document.createElement('div'); st.className = 'puzzle-hint'; st.textContent = 'Очищено: 0%'; body.appendChild(st);
       const mctx = c.getContext('2d'), frost = document.createElement('canvas'); frost.width = 400; frost.height = 300; const fctx = frost.getContext('2d');
       const fg = fctx.createLinearGradient(0, 0, 400, 300); fg.addColorStop(0, '#c2e8f7'); fg.addColorStop(0.5, '#9ad0e8'); fg.addColorStop(1, '#b6dff0');
       fctx.fillStyle = fg; fctx.fillRect(0, 0, 400, 300);
-      const cells = new Set(); let done = false;
+
+      let stage = 'wipe'; // 'wipe' -> 'anomalies' -> 'done'
+      const cells = new Set();
+      const anomalies = [
+        { id: 'clock', x: 96,  y: 78,  r: 36, found: false, label: 'Часы показывают 71:30 (03:17)!' },
+        { id: 'shadow', x: 306, y: 126, r: 42, found: false, label: 'За спиной стоит Тень, которой нет в комнате!' },
+        { id: 'hatch', x: 200, y: 244, r: 44, found: false, label: 'Под ковром светится потайной люк в подвал!' }
+      ];
+
       function drawM() {
-        const bg = mctx.createRadialGradient(200, 150, 20, 200, 150, 220); bg.addColorStop(0, '#132a42'); bg.addColorStop(1, '#050a12');
+        const bg = mctx.createLinearGradient(0, 0, 0, 300);
+        bg.addColorStop(0, '#102238'); bg.addColorStop(0.68, '#192b42'); bg.addColorStop(0.68, '#281d18'); bg.addColorStop(1, '#120d0a');
         mctx.fillStyle = bg; mctx.fillRect(0, 0, 400, 300);
-        mctx.save(); mctx.shadowColor = '#4cc9f0'; mctx.shadowBlur = 18; mctx.fillStyle = '#c8f4ff'; mctx.font = 'bold 26px serif'; mctx.textAlign = 'center';
-        mctx.fillText('☾   ☽   ☾', 200, 86); mctx.font = '900 62px monospace'; mctx.fillText('71:30', 200, 182); mctx.restore();
-        mctx.drawImage(frost, 0, 0);
-      }
-      drawM();
-      function wipe(cx, cy) {
-        const r = c.getBoundingClientRect(), x = (cx - r.left) * (400 / r.width), y = (cy - r.top) * (300 / r.height);
-        fctx.save(); fctx.globalCompositeOperation = 'destination-out';
-        const rad = fctx.createRadialGradient(x, y, 6, x, y, 30); rad.addColorStop(0, 'rgba(0,0,0,1)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
-        fctx.fillStyle = rad; fctx.beginPath(); fctx.arc(x, y, 30, 0, Math.PI * 2); fctx.fill(); fctx.restore();
-        const gx = Math.floor((x / 400) * 8), gy = Math.floor((y / 300) * 6);
-        if (gx >= 1 && gx <= 6 && gy >= 1 && gy <= 4) cells.add(`${gx}_${gy}`);
-        const pct = Math.min(100, Math.round((cells.size / 14) * 100)); st.textContent = `Очищено: ${pct}%`; drawM();
-        if (pct >= 100 && !done) {
-          done = true; state.solved.mirrorSolved = true; fctx.clearRect(0, 0, 400, 300); drawM();
-          MAT.mirror.map = TEX.mirrorClear; MAT.mirror.needsUpdate = true;
-          audio.sfx('mystic'); flashScreen('rgba(76,201,240,0.28)'); addClue('mirror_mark');
-          setDialogue('АНДРЕЙ', 'Перевёрнутые цифры 71:30... В обратном порядке это 03:17! Проверю этот PIN-код на смартфоне Алисы.', 'andrey', 'cyan');
+        // Reflected bedroom room outlines (window, bed, wall)
+        mctx.strokeStyle = 'rgba(130,190,235,0.22)'; mctx.lineWidth = 2;
+        mctx.strokeRect(20, 20, 360, 184);
+        // Anomaly 1: Wall Clock showing backwards 71:30
+        mctx.fillStyle = '#0d1b2c'; mctx.strokeStyle = anomalies[0].found ? '#2ec4b6' : '#4cc9f0'; mctx.lineWidth = 2.5;
+        mctx.beginPath(); mctx.arc(96, 78, 28, 0, Math.PI * 2); mctx.fill(); mctx.stroke();
+        mctx.fillStyle = '#ccf5ff'; mctx.font = '900 14px monospace'; mctx.textAlign = 'center'; mctx.fillText('71:30', 96, 83);
+        // Anomaly 2: Creepy Shadow figure standing behind chair in reflection
+        mctx.fillStyle = '#03060d';
+        mctx.beginPath(); mctx.ellipse(306, 100, 16, 20, 0, 0, Math.PI * 2); mctx.fill();
+        mctx.beginPath(); mctx.roundRect(280, 120, 52, 76, 18); mctx.fill();
+        mctx.fillStyle = '#8be6ff'; mctx.beginPath(); mctx.arc(300, 98, 2.8, 0, Math.PI * 2); mctx.arc(312, 98, 2.8, 0, Math.PI * 2); mctx.fill();
+        // Anomaly 3: Glowing Trapdoor Hatch under the carpet on reflected floor
+        mctx.fillStyle = '#47212b'; mctx.fillRect(128, 220, 144, 52);
+        mctx.strokeStyle = anomalies[2].found ? '#2ec4b6' : '#e8a838'; mctx.lineWidth = 2.5;
+        mctx.strokeRect(166, 228, 68, 36);
+        mctx.fillStyle = 'rgba(76,201,240,0.26)'; mctx.fillRect(168, 230, 64, 32);
+        // Center crescent sigil watermark
+        mctx.fillStyle = 'rgba(150,230,255,0.22)'; mctx.font = 'bold 20px serif'; mctx.fillText('☾  ☽  ☾', 200, 148);
+        // Highlight found anomalies with crisp green/cyan detective circles
+        anomalies.forEach(a => {
+          if (a.found) {
+            mctx.strokeStyle = '#2ec4b6'; mctx.lineWidth = 3;
+            mctx.beginPath(); mctx.arc(a.x, a.y, a.r - 4, 0, Math.PI * 2); mctx.stroke();
+          }
+        });
+        if (stage === 'wipe') mctx.drawImage(frost, 0, 0);
+        if (stage === 'done') {
+          mctx.fillStyle = 'rgba(4, 12, 22, 0.72)'; mctx.fillRect(0, 0, 400, 300);
+          mctx.save(); mctx.shadowColor = '#4cc9f0'; mctx.shadowBlur = 18; mctx.fillStyle = '#c8f4ff'; mctx.font = 'bold 26px serif';
+          mctx.fillText('☾   ☽   ☾', 200, 96); mctx.font = '900 62px monospace'; mctx.fillText('71:30', 200, 186); mctx.restore();
         }
       }
+      drawM();
+
+      function wipe(cx, cy) {
+        if (stage !== 'wipe') return;
+        const r = c.getBoundingClientRect(), x = (cx - r.left) * (400 / r.width), y = (cy - r.top) * (300 / r.height);
+        fctx.save(); fctx.globalCompositeOperation = 'destination-out';
+        const rad = fctx.createRadialGradient(x, y, 6, x, y, 32); rad.addColorStop(0, 'rgba(0,0,0,1)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
+        fctx.fillStyle = rad; fctx.beginPath(); fctx.arc(x, y, 32, 0, Math.PI * 2); fctx.fill(); fctx.restore();
+        const gx = Math.floor((x / 400) * 8), gy = Math.floor((y / 300) * 6);
+        if (gx >= 1 && gx <= 6 && gy >= 1 && gy <= 4) cells.add(`${gx}_${gy}`);
+        const pct = Math.min(100, Math.round((cells.size / 12) * 100)); st.textContent = `Очищено: ${pct}%`; drawM();
+        if (pct >= 100) {
+          stage = 'anomalies';
+          fctx.clearRect(0, 0, 400, 300); drawM();
+          audio.sfx('mirror_gasp');
+          hint.innerHTML = '<strong style="color:var(--cyan)">Шаг 2: Отражение врёт!</strong> Нажми на <strong>3 странных расхождения</strong> в зеркале (часы, тень, пол под ковром).';
+          st.textContent = 'Найдено расхождений: 0 / 3';
+          setDialogue('АНДРЕЙ', 'Стоп... Отражение показывает не то, что есть в комнате! Отмечу три странных детали на стекле.', 'andrey', 'cyan');
+        }
+      }
+
       let down = false;
-      c.addEventListener('pointerdown', e => { down = true; c.setPointerCapture(e.pointerId); wipe(e.clientX, e.clientY); audio.sfx('wipe'); });
-      c.addEventListener('pointermove', e => { if (down) wipe(e.clientX, e.clientY); });
+      c.addEventListener('pointerdown', e => {
+        if (stage === 'wipe') { down = true; c.setPointerCapture(e.pointerId); wipe(e.clientX, e.clientY); audio.sfx('wipe'); return; }
+        if (stage === 'anomalies') {
+          const r = c.getBoundingClientRect(), x = (e.clientX - r.left) * (400 / r.width), y = (e.clientY - r.top) * (300 / r.height);
+          const hit = anomalies.find(a => !a.found && Math.hypot(x - a.x, y - a.y) <= a.r);
+          if (hit) {
+            hit.found = true;
+            audio.sfx('clue'); audio.vibrate(35);
+            const cnt = anomalies.filter(a => a.found).length;
+            st.textContent = `Найдено расхождений: ${cnt} / 3 — ${hit.label}`;
+            drawM();
+            if (cnt === 3) {
+              stage = 'done';
+              state.solved.mirrorSolved = true;
+              MAT.mirror.map = TEX.mirrorClear; MAT.mirror.needsUpdate = true;
+              audio.sfx('mystic'); flashScreen('rgba(76,201,240,0.28)'); addClue('mirror_mark');
+              setTimeout(() => drawM(), 350);
+              setDialogue('АНДРЕЙ', 'Перевёрнутые цифры 71:30 — это 03:17! Проверю этот PIN на смартфоне Алисы, а заодно загляну под ковёр в центре комнаты.', 'andrey', 'cyan');
+            }
+          } else {
+            audio.sfx('click');
+          }
+        }
+      });
+      c.addEventListener('pointermove', e => { if (down && stage === 'wipe') wipe(e.clientX, e.clientY); });
       c.addEventListener('pointerup', () => down = false); c.addEventListener('pointercancel', () => down = false);
     });
   }
@@ -5582,7 +5700,7 @@
     hideTitleScreen();
     applyGraphicsQuality(); syncFlashlightUI(); advanceClock(0); updateHUD(); applyMusicVolume();
     audio.setEnvironment(state.cam.z > 2.0);
-    if (reset) setDialogue('АНДРЕЙ', '21:14... Дождь не утихает. Зайду в дом и проверю комнату Алисы...', 'andrey', '', true);
+    if (reset) setDialogue('АНДРЕЙ', '21:30... Шестнадцать минут прошло с того странного СМС. Дождь не утихает — зайду в дом и проверю комнату Алисы.', 'andrey', '', true);
     else showToast('▶ Расследование загружено');
   }
 

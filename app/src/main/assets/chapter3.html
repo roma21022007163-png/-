@@ -149,18 +149,47 @@
     box-shadow: 0 0 22px rgba(76,201,240,0.42);
   }
 
-  /* Bottom Dock */
+  /* Bottom Dock — Sleek Frosted Cinematic Dialogue Card */
   .bottom-dock {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.68) 45%, rgba(4,7,14,0.88) 100%);
-    padding: 10px 12px max(8px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.72) 42%, rgba(4,7,14,0.94) 100%);
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none;
   }
-  .sub-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; min-height: 18px; max-width: 640px; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,0.98); }
-  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0; }
-  .spk.cyan { color: var(--cyan); }
-  .spk.crimson { color: var(--crimson); }
-  .sub-text { font-size: 12.5px; line-height: 1.35; color: #f0f5fc; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sub-row {
+    display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+    width: min(560px, 96vw); min-height: 36px;
+    padding: 7px 12px; border-radius: 12px;
+    background: rgba(9, 15, 28, 0.86);
+    border: 1px solid rgba(135, 175, 225, 0.24);
+    border-left: 3px solid var(--amber);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.62);
+    text-align: left;
+  }
+  .sub-row.cyan-line { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.32); }
+  .sub-row.crimson-line { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.42); }
+  .spk {
+    font-size: 9.8px; font-weight: 900; color: #05080e; background: var(--amber);
+    padding: 2px 7px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0;
+  }
+  .spk.cyan { background: var(--cyan); color: #04101a; }
+  .spk.crimson { background: var(--crimson); color: #fff; }
+  .sub-text { font-size: 12.4px; line-height: 1.38; color: #f2f7fd; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  @keyframes subFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  .sub-anim { animation: subFadeIn 0.24s ease-out; }
+  .gear-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+  .gear-box {
+    background: rgba(8, 14, 26, 0.92); border: 1.5px solid rgba(76,201,240,0.42);
+    border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .gear-num { font-family: monospace; font-size: 24px; font-weight: 900; color: #aef0ff; }
+  .scope-wrap {
+    width: 100%; border-radius: 12px; overflow: hidden;
+    border: 1.5px solid rgba(76,201,240,0.45); background: #040a14;
+  }
+  .scope-wrap canvas { width: 100%; height: 112px; display: block; }
+  .freq-slider { width: 100%; accent-color: var(--cyan); height: 30px; }
   .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
   .dock-btn {
     flex: 1; padding: 7px 8px; border-radius: 99px;
@@ -366,7 +395,7 @@
 
   const SETTINGS_KEY = 'svt_settings_v2';
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
-  const CH3_SAVE_KEY = 'svt_ch3_save_v1';
+  const CH3_SAVE_KEY = 'svt_ch3_save_v2';
 
   let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
   try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
@@ -381,6 +410,7 @@
     flashlightOn: true,
     uvMode: false,
     timeMin: 2 * 60 + 45,
+    crankTaken: false,
     boathouseOpen: false,
     braceletTaken: false,
     flashbackDone: false,
@@ -456,6 +486,7 @@
       else if (kind === 'unlock') { tone(523, 659, 0.14, 'triangle', 0.11); setTimeout(() => tone(784, 1046, 0.25, 'triangle', 0.12), 120); }
       else if (kind === 'error') tone(165, 105, 0.25, 'sawtooth', 0.11);
       else if (kind === 'door') { tone(180, 260, 0.28, 'sawtooth', 0.05); setTimeout(() => tone(240, 130, 0.32, 'sawtooth', 0.045), 200); }
+      else if (kind === 'grate_lift') { for (let k = 0; k < 5; k++) setTimeout(() => { tone(140 + k*18, 82, 0.14, 'sawtooth', 0.09); tone(420 + k*35, 210, 0.08, 'square', 0.04); }, k * 190); this.vibrate(110); }
       else if (kind === 'bell') { tone(220, 214, 2.4, 'sine', 0.15); tone(442, 436, 1.8, 'triangle', 0.06); }
       else if (kind === 'glass_knock') {
         for (let k = 0; k < 3; k++) setTimeout(() => tone(310, 140, 0.09, 'sine', 0.18), k * 240);
@@ -544,6 +575,14 @@
     if (!last || last.text !== text) { dlgHistory.push({ spk, text, time: t }); if (dlgHistory.length > 40) dlgHistory.shift(); }
     const tag = document.getElementById('speakerTag');
     tag.textContent = spk; tag.className = 'spk ' + col;
+    const row = tag.parentElement;
+    if (row) {
+      row.classList.remove('cyan-line', 'crimson-line', 'sub-anim');
+      if (col === 'cyan') row.classList.add('cyan-line');
+      else if (col === 'crimson') row.classList.add('crimson-line');
+      void row.offsetWidth;
+      row.classList.add('sub-anim');
+    }
     document.getElementById('dlgText').textContent = text;
     if (!silent) {
       if (voiceFileId) audio.playVoice(voiceFileId, text, voiceChar, fxType);
@@ -556,7 +595,7 @@
     const b = document.getElementById('modalBody'); b.innerHTML = '';
     fn(b); elModal.classList.add('open');
   }
-  function closeModal() { elModal.classList.remove('open'); }
+  function closeModal() { if (typeof scopeAnimTimer !== 'undefined') clearInterval(scopeAnimTimer); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -566,11 +605,12 @@
     document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   function updateHUD() {
-    const cnt = 2 + (st.braceletTaken ? 1 : 0);
+    const cnt = 2 + (st.crankTaken ? 1 : 0) + (st.braceletTaken ? 1 : 0);
     document.getElementById('btnInv').textContent = `🎒 Предметы (${cnt})`;
     const obj = document.getElementById('objPill');
-    if (!st.boathouseOpen) obj.innerHTML = '<strong>Цель:</strong> Открой ключом Павла затопленную лодочную слева на пирсе';
-    else if (!st.braceletTaken) obj.innerHTML = '<strong>Цель:</strong> Осмотри затопленную лодку и забери браслет Алисы';
+    if (!st.boathouseOpen && !st.crankTaken) obj.innerHTML = '<strong>Цель:</strong> Вход в лодочную перекрыт решёткой — найди вороток лебёдки на ящике справа на пирсе';
+    else if (!st.boathouseOpen) obj.innerHTML = '<strong>Цель:</strong> Подойди к ржавой решётке лодочной слева и подними её лебёдкой';
+    else if (!st.braceletTaken) obj.innerHTML = '<strong>Цель:</strong> Зайди под поднятую решётку в лодочную и забери браслет Алисы';
     else if (!st.flashbackDone) obj.innerHTML = '<strong>Цель:</strong> Коснись разбитого фонаря 1986 года в лодочной';
     else if (!st.beaconLit) obj.innerHTML = '<strong>Цель:</strong> Подай питание на щиток маяка 104.7 МГц справа на пирсе';
     else if (!st.pierAmbushSurvived) obj.innerHTML = '<strong>Цель:</strong> ТЕНЬ НА ПИРСЕ! Выстрели из ракетницы (🔥)!';
@@ -658,79 +698,231 @@
   flashLight.position.set(0.18, -0.15, -0.15); flashLight.target.position.set(0, -0.05, -5.0);
   camera.add(flashLight); camera.add(flashLight.target);
 
-  // Flashlight & Flare Gun in Hands
-  const flashRig = new THREE.Group(); flashRig.position.set(0.24, -0.22, -0.44);
-  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.24, 12), M.iron); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  // Detailed Tactical Flashlight & Realistic Signal Flare Pistol in Hands
+  const flashRig = new THREE.Group();
+  flashRig.position.set(0.24, -0.23, -0.44); flashRig.rotation.set(0.05, 0.14, -0.06);
+  const fBodyMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.42, metalness: 0.72 });
+  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.019, 0.22, 14), fBodyMat); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  const fHead = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.022, 0.065, 16), fBodyMat); fHead.rotation.x = Math.PI/2; fHead.position.z = -0.135; flashRig.add(fHead);
+  const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.brass); fBezel.rotation.x = Math.PI/2; fBezel.position.z = -0.17; flashRig.add(fBezel);
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
+  const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
   camera.add(flashRig);
 
-  const flareRig = new THREE.Group(); flareRig.position.set(-0.26, -0.22, -0.42);
-  const fgB = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xd9483b, roughness: 0.4, metalness: 0.45 }));
-  fgB.rotation.x = Math.PI/2; fgB.position.set(0, 0.02, -0.06); flareRig.add(fgB);
-  addBox(0.028, 0.085, 0.036, M.iron, 0, -0.035, 0.01, flareRig);
+  const flareRig = new THREE.Group();
+  flareRig.position.set(-0.25, -0.24, -0.44); flareRig.rotation.set(0.06, -0.14, 0.05);
+  const fgRed = new THREE.MeshStandardMaterial({ color: 0x9e232b, roughness: 0.48, metalness: 0.28 });
+  const fgSteel = new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.36, metalness: 0.78 });
+  const fgB = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.16, 12), fgRed);
+  fgB.rotation.x = Math.PI/2; fgB.position.set(0, 0.024, -0.065); flareRig.add(fgB);
+  const fgMuz = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.016, 12), fgSteel);
+  fgMuz.rotation.x = Math.PI/2; fgMuz.position.set(0, 0.024, -0.142); flareRig.add(fgMuz);
+  addBox(0.008, 0.014, 0.014, fgSteel, 0, 0.044, -0.132, flareRig);
+  addBox(0.032, 0.046, 0.072, fgSteel, 0, 0.012, 0.02, flareRig);
+  const fgGrip = addBox(0.028, 0.095, 0.038, new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85 }), 0, -0.045, 0.036, flareRig);
+  fgGrip.rotation.x = 0.24;
+  addBox(0.012, 0.026, 0.036, fgSteel, 0, -0.022, -0.005, flareRig);
   camera.add(flareRig);
 
-  // Black Lake Water Plane
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), M.water);
-  lake.rotation.x = -Math.PI / 2; lake.position.set(0, -0.35, -10); scene.add(lake);
+  // Starry Night Sky Dome + Pale Moon over Black Lake
+  const skyTex = makeTex(512, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0.0, '#02060d'); gr.addColorStop(0.45, '#071324'); gr.addColorStop(0.68, '#10263f'); gr.addColorStop(1.0, '#03070e');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = `rgba(210,232,255,${0.2 + Math.random()*0.55})`;
+      g.fillRect(Math.random()*s, Math.random()*s*0.48, 1.5, 1.5);
+    }
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(62, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  const moonSp = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xdbeeff, fog: false }));
+  moonSp.position.set(-14, 18, -36); scene.add(moonSp);
 
-  // Main Wooden Pier Deck (Z: 16 down to -24, Width: 3.4)
+  // Black Lake Water Plane + Dark Pine Forest Shoreline Behind Pier (connects seamlessly to Ch2!)
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), M.water);
+  lake.rotation.x = -Math.PI / 2; lake.position.set(0, -0.35, -10); scene.add(lake);
+  addBox(46, 0.4, 14, new THREE.MeshStandardMaterial({ color: 0x0f1f16, roughness: 0.95 }), 0, -0.25, 22.0);
+  const pTrG = new THREE.CylinderGeometry(0.14, 0.22, 2.2, 7), pCnG = new THREE.ConeGeometry(1.35, 3.6, 8);
+  const pBarkM = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.94 });
+  const pLeafM = new THREE.MeshStandardMaterial({ color: 0x10261b, roughness: 0.9 });
+  [-12, -8, -4.5, 4.5, 8, 12, -6.5, 6.5].forEach((px, pi) => {
+    const tr = new THREE.Mesh(pTrG, pBarkM); tr.position.set(px, 0.9, 17.2 + (pi % 3) * 1.8); scene.add(tr);
+    const cn = new THREE.Mesh(pCnG, pLeafM); cn.position.set(px, 3.2, 17.2 + (pi % 3) * 1.8); scene.add(cn);
+  });
+
+  // ICONIC "ПРИЧАЛ-4" WOODEN ARCHWAY GATE (Unified visual identity with Prologue!)
+  const mArchWood = new THREE.MeshStandardMaterial({ map: TEX.pierWood, color: 0x6b5644, roughness: 0.85 });
+  addBox(0.24, 3.2, 0.24, mArchWood, -1.65, 1.55, 11.2);
+  addBox(0.24, 3.2, 0.24, mArchWood,  1.65, 1.55, 11.2);
+  addBox(3.75, 0.30, 0.28, mArchWood, 0, 3.08, 11.2);
+  const pierSignTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#241c15'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#6e5844'; g.lineWidth = 10; g.strokeRect(10, 10, s - 20, s - 20);
+    g.fillStyle = '#e0d3ba'; g.font = '900 38px monospace'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4', s/2, s*0.54);
+    g.fillStyle = '#4cc9f0'; g.font = 'bold 16px sans-serif'; g.fillText('ОПАСНАЯ ЗОНА • 1986', s/2, s*0.78);
+  });
+  addBox(1.95, 0.56, 0.08, new THREE.MeshStandardMaterial({ map: pierSignTex, roughness: 0.78 }), 0, 3.28, 11.34);
+  const archLanPivot = new THREE.Group(); archLanPivot.position.set(0, 2.94, 11.2);
+  addBox(0.03, 0.32, 0.03, M.iron, 0, -0.16, 0, archLanPivot);
+  const archLanGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.09, 0.22, 6), new THREE.MeshBasicMaterial({ color: 0x8be6ff }));
+  archLanGlass.position.y = -0.42; archLanPivot.add(archLanGlass);
+  const archLight = new THREE.PointLight(0x4cc9f0, 2.2, 11.0, 1.4); archLight.position.y = -0.42; archLanPivot.add(archLight);
+  scene.add(archLanPivot);
+
+  // Main Wooden Pier Deck (Z: 16 down to -24, Width: 3.4) — CLEAN GAP at Boathouse Entrance (z = -2.0)!
   addBox(3.4, 0.18, 42, M.pier, 0, -0.08, -5.0);
+  const mRope = new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.95 });
   for (let pz = 14; pz >= -22; pz -= 3.2) {
-    addBox(0.16, 1.15, 0.16, M.wall, -1.65, 0.42, pz);
+    // CRITICAL FIX: Skip left post inside boathouse doorway (-3.6 .. -0.4)!
+    if (!(pz > -3.6 && pz < -0.4)) {
+      addBox(0.16, 1.15, 0.16, M.wall, -1.65, 0.42, pz);
+    }
     addBox(0.16, 1.15, 0.16, M.wall,  1.65, 0.42, pz);
   }
+  // Pier Side Railings (leaving clean doorway gap on left from z = -0.4 to -3.6!)
+  addBox(0.08, 0.08, 14.4, mRope, -1.65, 0.88, 6.8);
+  addBox(0.08, 0.08, 18.4, mRope, -1.65, 0.88, -12.8);
+  addBox(0.08, 0.08, 36.0, mRope,  1.65, 0.88, -4.0);
+  // Warm Glowing Pier Lanterns for visual depth along the foggy jetty
+  [6.0, -7.2, -18.5].forEach((lz, li) => {
+    const lx = li % 2 === 0 ? 1.65 : -1.65;
+    addBox(0.10, 1.65, 0.10, M.iron, lx, 1.05, lz);
+    const gl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.18, 6), new THREE.MeshBasicMaterial({ color: 0xffd284 }));
+    gl.position.set(lx, 1.94, lz); scene.add(gl);
+    const pl = new THREE.PointLight(0xffad4c, 1.35, 9.0, 1.6); pl.position.set(lx, 1.94, lz); scene.add(pl);
+  });
 
-  // --- LEFT SIDE: FLOODED BOATHOUSE (X: -1.8 .. -6.5, Z: 1 .. -5) ---
+  // Mooring Crate on RIGHT edge of pier holding the Iron Winch Crank Handle (Z = 4.2, X = 1.18)!
+  addBox(0.68, 0.54, 0.68, mArchWood, 1.18, 0.28, 4.2);
+  const crankItemGroup = new THREE.Group();
+  crankItemGroup.position.set(1.18, 0.60, 4.2);
+  const crBar = addBox(0.36, 0.045, 0.045, M.brass, 0, 0, 0, crankItemGroup);
+  const crHdl = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.14, 10), new THREE.MeshStandardMaterial({ color: 0x8c3a32, roughness: 0.7 }));
+  crHdl.position.set(0.16, 0.06, 0); crankItemGroup.add(crHdl);
+  const crGlow = new THREE.PointLight(0x4cc9f0, 1.1, 3.8, 1.6); crGlow.position.y = 0.25; crankItemGroup.add(crGlow);
+  scene.add(crankItemGroup);
+
+  // --- LEFT SIDE: FLOODED BOATHOUSE WITH RUSTY IRON LIFTING GRATE (X: -1.8 .. -6.5, Z: 1 .. -5) ---
   const bh = new THREE.Group(); bh.position.set(-4.2, 0, -2.0); scene.add(bh);
   addBox(4.8, 0.14, 6.2, M.pier, 0, -0.05, 0, bh);
+  // Shallow flooded shimmering water puddle inside boathouse floor
+  const bhWater = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 5.6), new THREE.MeshStandardMaterial({ color: 0x0a1e30, roughness: 0.10, metalness: 0.7, transparent: true, opacity: 0.75 }));
+  bhWater.rotation.x = -Math.PI/2; bhWater.position.set(0, 0.03, 0); bh.add(bhWater);
   addBox(4.8, 3.0, 0.16, M.wall, 0, 1.45, -3.0, bh);
   addBox(4.8, 3.0, 0.16, M.wall, 0, 1.45,  3.0, bh);
   addBox(0.16, 3.0, 6.2, M.wall, -2.35, 1.45, 0, bh);
-  // Front wall facing pier (+X) with doorway
-  addBox(0.16, 3.0, 2.2, M.wall, 2.35, 1.45, -1.9, bh);
-  addBox(0.16, 3.0, 2.2, M.wall, 2.35, 1.45,  1.9, bh);
-  addBox(0.16, 0.8, 1.8, M.wall, 2.35, 2.55,  0.0, bh);
+  // Front wall facing pier (+X) with wide 1.8m doorway
+  addBox(0.16, 3.0, 2.1, M.wall, 2.35, 1.45, -1.95, bh);
+  addBox(0.16, 3.0, 2.1, M.wall, 2.35, 1.45,  1.95, bh);
+  addBox(0.16, 0.75, 2.0, M.wall, 2.35, 2.60,  0.0, bh);
   addBox(5.2, 0.16, 6.6, M.iron, 0, 3.02, 0, bh);
-  const bhDoorPivot = new THREE.Group(); bhDoorPivot.position.set(2.35, 0.05, -0.8);
-  addBox(0.08, 2.1, 1.6, M.pier, 0, 1.05, 0.8, bhDoorPivot);
-  bh.add(bhDoorPivot);
 
-  // Half-submerged wooden rowboat inside boathouse
-  addBox(2.2, 0.35, 1.15, new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.85 }), -0.4, 0.18, -0.2, bh);
-  // Alice's Glowing Cyan-Silver Bracelet inside boat!
+  // Heavy Rusty Iron Lifting Grate (physically slides UPWARD when winch puzzle is solved!)
+  const mRust = new THREE.MeshStandardMaterial({ color: 0x4f352a, roughness: 0.76, metalness: 0.58 });
+  const bhGrate = new THREE.Group();
+  bhGrate.position.set(2.35, 0.0, 0.0);
+  for (let gz = -0.78; gz <= 0.78; gz += 0.22) {
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 2.18, 8), mRust);
+    bar.position.set(0, 1.10, gz); bhGrate.add(bar);
+  }
+  [0.25, 1.12, 2.05].forEach(gy => addBox(0.07, 0.07, 1.82, mRust, 0, gy, 0, bhGrate));
+  bh.add(bhGrate);
+  // Chain Winch Box mounted right next to the grate on the pier side!
+  addBox(0.24, 0.42, 0.32, M.iron, 2.48, 1.25, 1.15, bh);
+  const winchLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.06, 0.06, 0.06, winchLedMat, 2.61, 1.38, 1.15, bh);
+
+  // Detailed Half-Submerged Wooden Rowboat inside Boathouse (hull + side walls + benches + oar!)
+  const boatGrp = new THREE.Group(); boatGrp.position.set(-0.45, 0.05, -0.2); boatGrp.rotation.y = 0.12;
+  const mBoat = new THREE.MeshStandardMaterial({ color: 0x3b2a1e, roughness: 0.86 });
+  addBox(2.2, 0.12, 1.08, mBoat, 0, 0.08, 0, boatGrp);
+  addBox(2.25, 0.34, 0.08, mBoat, 0, 0.26, -0.52, boatGrp);
+  addBox(2.25, 0.34, 0.08, mBoat, 0, 0.26,  0.52, boatGrp);
+  addBox(0.08, 0.34, 1.08, mBoat, -1.10, 0.26, 0, boatGrp);
+  addBox(0.08, 0.34, 1.08, mBoat,  1.10, 0.26, 0, boatGrp);
+  addBox(0.28, 0.05, 1.02, mArchWood, -0.45, 0.34, 0, boatGrp);
+  addBox(0.28, 0.05, 1.02, mArchWood,  0.42, 0.34, 0, boatGrp);
+  bh.add(boatGrp);
+
+  // Alice's Glowing Cyan-Silver Bracelet resting on the rowboat bench!
   const braceletMesh = new THREE.Mesh(
     new THREE.TorusGeometry(0.085, 0.018, 10, 20),
     new THREE.MeshStandardMaterial({ color: 0x58c7eb, emissive: 0x2a8fb5, emissiveIntensity: 0.9, roughness: 0.2 })
   );
-  braceletMesh.rotation.x = Math.PI / 2; braceletMesh.position.set(-0.2, 0.42, 0.1); bh.add(braceletMesh);
-  const bhLight = new THREE.PointLight(0x4cc9f0, 1.4, 7.0, 1.5); bhLight.position.set(-0.2, 1.8, 0); bh.add(bhLight);
+  braceletMesh.rotation.x = Math.PI / 2; braceletMesh.position.set(-0.05, 0.45, -0.15); bh.add(braceletMesh);
+  const bhLight = new THREE.PointLight(0x4cc9f0, 1.5, 7.5, 1.5); bhLight.position.set(-0.2, 1.9, 0); bh.add(bhLight);
 
   // Broken 1986 Lantern on crate inside boathouse
   addBox(0.65, 0.55, 0.65, M.wall, -1.4, 0.28, -1.8, bh);
   const lantern1986 = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.26, 8), M.brass);
   lantern1986.rotation.z = 0.45; lantern1986.position.set(-1.4, 0.65, -1.8); bh.add(lantern1986);
 
-  // --- RIGHT SIDE: LIGHTHOUSE BEACON 104.7 MHz PANEL (X: 2.2, Z: -13.5) ---
-  addBox(0.18, 2.4, 0.18, M.iron, 2.1, 1.2, -13.5);
-  addBox(0.45, 0.65, 0.28, M.iron, 1.9, 1.35, -13.5);
+  // --- RIGHT SIDE: LIGHTHOUSE BEACON 104.7 MHz PANEL + ROTATING SEARCHLIGHT (X: 2.2, Z: -13.5) ---
+  addBox(0.22, 4.4, 0.22, M.iron, 2.1, 2.2, -13.5);
+  addBox(0.45, 0.68, 0.30, M.iron, 1.88, 1.35, -13.5);
   const beaconLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
-  addBox(0.12, 0.12, 0.04, beaconLedMat, 1.66, 1.52, -13.5);
+  addBox(0.12, 0.12, 0.04, beaconLedMat, 1.64, 1.52, -13.5);
   const beaconLight = new THREE.PointLight(0x4cc9f0, 0.0, 28.0, 1.2);
   beaconLight.position.set(2.1, 4.5, -13.5); scene.add(beaconLight);
+  const beaconSweep = new THREE.Group(); beaconSweep.position.set(2.1, 4.45, -13.5);
+  const bCone = new THREE.Mesh(
+    new THREE.ConeGeometry(2.6, 14.0, 16, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x7de6ff, transparent: true, opacity: 0.10, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
+  );
+  bCone.rotation.x = Math.PI / 2; bCone.position.z = -7.0; beaconSweep.add(bCone);
+  beaconSweep.visible = false; scene.add(beaconSweep);
 
-  // --- FAR END: CLOCK TOWER & FROZEN MIRROR 03:17 (Z: -25.5) ---
+  // --- FAR END: CLOCK TOWER WITH GLOWING 03:10 DIAL & FROZEN MIRROR 03:17 (Z: -26.5) ---
   const tw = new THREE.Group(); tw.position.set(0, 0, -26.5); scene.add(tw);
   addBox(6.4, 0.16, 6.4, M.stone, 0, -0.05, 0, tw);
-  addBox(6.4, 8.5, 0.24, M.stone, 0, 4.2, -3.1, tw);
-  addBox(0.24, 8.5, 6.4, M.stone, -3.1, 4.2, 0, tw);
-  addBox(0.24, 8.5, 6.4, M.stone,  3.1, 4.2, 0, tw);
-  // Front wall with doorway
-  addBox(2.4, 8.5, 0.24, M.stone, -1.9, 4.2, 3.1, tw);
-  addBox(2.4, 8.5, 0.24, M.stone,  1.9, 4.2, 3.1, tw);
-  addBox(1.8, 6.2, 0.24, M.stone,  0.0, 5.4, 3.1, tw);
+  addBox(6.4, 9.0, 0.24, M.stone, 0, 4.45, -3.1, tw);
+  addBox(0.24, 9.0, 6.4, M.stone, -3.1, 4.45, 0, tw);
+  addBox(0.24, 9.0, 6.4, M.stone,  3.1, 4.45, 0, tw);
+  // Front wall with doorway + Illuminated Giant Clock Face high on facade!
+  addBox(2.4, 9.0, 0.24, M.stone, -1.9, 4.45, 3.1, tw);
+  addBox(2.4, 9.0, 0.24, M.stone,  1.9, 4.45, 3.1, tw);
+  addBox(1.8, 6.6, 0.24, M.stone,  0.0, 5.65, 3.1, tw);
+  const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 3.4, 4), M.iron);
+  towerRoof.rotation.y = Math.PI / 4; towerRoof.position.set(0, 10.6, 0); tw.add(towerRoof);
+  const clockFaceTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#081524'; g.fillRect(0, 0, s, s);
+    g.beginPath(); g.arc(s/2, s/2, 118, 0, Math.PI*2); g.fillStyle = '#d4aa52'; g.fill();
+    g.beginPath(); g.arc(s/2, s/2, 106, 0, Math.PI*2); g.fillStyle = '#0c2238'; g.fill();
+    g.strokeStyle = '#7ce6ff'; g.lineWidth = 4;
+    for (let i = 0; i < 12; i++) {
+      const a = (i/12)*Math.PI*2;
+      g.beginPath(); g.moveTo(s/2+Math.cos(a)*82, s/2+Math.sin(a)*82); g.lineTo(s/2+Math.cos(a)*98, s/2+Math.sin(a)*98); g.stroke();
+    }
+    g.fillStyle = '#ccf5ff'; g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('03:10', s/2, s/2 + 16);
+  });
+  const towerClock = new THREE.Mesh(new THREE.CircleGeometry(1.35, 24), new THREE.MeshBasicMaterial({ map: clockFaceTex }));
+  towerClock.position.set(0, 5.8, 3.26); tw.add(towerClock);
+
   const twDoorPivot = new THREE.Group(); twDoorPivot.position.set(-0.75, 0.05, 3.1);
   addBox(1.5, 2.25, 0.10, M.pier, 0.75, 1.12, 0, twDoorPivot);
   tw.add(twDoorPivot);
+
+  // Drifting Lake Mist Layers + Batched 3D Rain
+  const mistTex = makeTex(256, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(110, 180, 225, 0.20)'); gr.addColorStop(1, 'rgba(70, 120, 170, 0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const lakeMist = [];
+  for (let mi = 0; mi < 8; mi++) {
+    const mp = new THREE.Mesh(new THREE.PlaneGeometry(11, 8), new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide }));
+    mp.rotation.x = -Math.PI/2; mp.position.set((mi % 2 === 0 ? -3.5 : 3.5), 0.12 + (mi % 3)*0.12, 10 - mi * 4.5);
+    scene.add(mp); lakeMist.push({ mesh: mp, bx: mp.position.x, ph: mi * 1.1 });
+  }
+  const RAIN_N = 110;
+  const rDrops = Array.from({ length: RAIN_N }, () => ({ x: (Math.random()-0.5)*16, y: Math.random()*7, z: (Math.random()-0.5)*18, spd: 9.0 + Math.random()*3.0 }));
+  const rArr = new Float32Array(RAIN_N * 6);
+  const rGeo = new THREE.BufferGeometry(); const rAttr = new THREE.BufferAttribute(rArr, 3); rAttr.setUsage(THREE.DynamicDrawUsage); rGeo.setAttribute('position', rAttr);
+  const rainLines = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x8cc8ff, transparent: true, opacity: 0.36 }));
+  rainLines.frustumCulled = false; scene.add(rainLines);
 
   // The Frozen Mirror inside Clock Tower
   addBox(1.45, 2.25, 0.12, M.brass, 0, 1.55, -2.85, tw);
@@ -804,36 +996,167 @@
     });
   }
 
-  function openBeaconPuzzle() {
-    openModal('ЩИТОК МАЯКА • ЧАСТОТА 104.7 МГц', body => {
-      if (st.beaconLit) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Маяк 104.7 МГц запущен! Дверь часовой башни открыта.</div>'; return; }
-      const freqs = [40.2, 34.5, 30.0, 20.5];
-      const on = [false, false, false, false];
+  function openGrateWinchPuzzle() {
+    openModal('ЛЕБЁДКА РЕШЁТКИ ЛОДОЧНОЙ', body => {
+      if (st.boathouseOpen) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Ржавая решётка поднята! Проход в лодочную свободен.</div>';
+        return;
+      }
+      if (!st.crankTaken) {
+        body.innerHTML = `<div style="font-size:13px;color:var(--muted);text-align:center;line-height:1.5">Замок Павла я открыл, но тяжёлая железная решётка приржавела намертво!<br><br><strong style="color:var(--cyan)">Нужен вороток от лебёдки:</strong> проверь старый ящик у правого края пирса чуть ближе к входу.</div><button class="btn-main" id="grNeedCrank">Пойду поищу вороток</button>`;
+        body.querySelector('#grNeedCrank').onclick = () => { audio.sfx('click'); closeModal(); };
+        setDialogue('АНДРЕЙ', 'Решётка приржавела намертво, руками не поднять. Надо найти железный вороток от лебёдки где-то на пирсе.', 'andrey');
+        return;
+      }
+      // Unique 3-Gear Counterweight Balance Puzzle: Align gears to Year of Tragedy "8 - 6" -> [1, 9, 8] or simple clear clue [8, 6, 4] (1986, Причал-4)!
+      // Even better: visual counterweight tension gears that must all lock to "03:17" -> 3, 1, 7!
+      const gears = [0, 0, 0];
+      let liftClicks = 0;
       const render = () => {
-        const sum = Math.round(freqs.reduce((a, v, i) => a + (on[i] ? v : 0), 0) * 10) / 10;
+        const unlocked = (gears[0] === 3 && gears[1] === 1 && gears[2] === 7);
         body.innerHTML = `
-          <div style="text-align:center;font-size:12px;color:var(--muted)">Собери частоту ровно <strong style="color:var(--cyan)">104.7 МГц</strong>, чтобы подать ток на часовую башню:</div>
-          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 104.7 ? 'var(--green)' : 'var(--cyan)'}">${sum.toFixed(1)} / 104.7 МГц</div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
-            ${freqs.map((v, i) => `<button class="sw-btn ${on[i] ? 'on' : ''}" data-f="${i}">📡 Канал ${i+1}<br><strong>+${v.toFixed(1)}</strong></button>`).join('')}
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
+            ${!unlocked
+              ? 'Вороток вставлен! Чтобы снять стопор цепи, выставь на трёх шестернях роковое время башни (<strong style="color:var(--cyan)">03:17 → 3 • 1 • 7</strong>):'
+              : '<strong style="color:var(--green)">Стопор цепи снят!</strong> Крути вороток, чтобы поднять ржавую решётку вверх:'}
           </div>
+          <div class="gear-row">
+            ${gears.map((v, i) => `
+              <div class="gear-box" style="${unlocked ? 'border-color:var(--green)' : ''}">
+                <div style="font-size:9.5px;color:var(--muted);font-weight:800">ШЕСТЕРНЯ ${i+1}</div>
+                <div class="gear-num">${v}</div>
+                ${!unlocked ? `<button class="btn-sec" data-g="${i}" style="width:100%;padding:6px">⚙️ +1</button>` : '<span style="color:var(--green);font-size:11px;font-weight:800">✓ ЗАЖАТО</span>'}
+              </div>
+            `).join('')}
+          </div>
+          ${unlocked ? `<button class="btn-main" id="btnHoistGrate">⛓️ КРУТИТЬ ВОРОТОК (${liftClicks} / 3)</button>` : ''}
         `;
-        body.querySelectorAll('[data-f]').forEach(b => {
-          b.onclick = () => {
-            const idx = parseInt(b.dataset.f, 10);
-            on[idx] = !on[idx]; audio.sfx('click');
-            const ns = Math.round(freqs.reduce((a, v, j) => a + (on[j] ? v : 0), 0) * 10) / 10;
-            if (ns === 104.7) {
-              st.beaconLit = true; st.towerDoorOpen = true;
-              beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5;
-              audio.sfx('unlock'); advanceClock(8); saveCh3(); closeModal(); updateHUD();
-              showToast('📡 104.7 МГц! Маяк вспыхнул — но Тень поднялась из воды!');
-              setTimeout(() => startPierAmbush(), 800);
-            } else render();
+        body.querySelectorAll('[data-g]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.g, 10);
+            gears[idx] = (gears[idx] + 1) % 10;
+            audio.sfx('click');
+            if (gears[0] === 3 && gears[1] === 1 && gears[2] === 7) {
+              audio.sfx('unlock'); audio.vibrate(45);
+              showToast('🔓 Стопор щёлкнул! Теперь крути вороток лебёдки!');
+            }
+            render();
           };
         });
+        const hb = body.querySelector('#btnHoistGrate');
+        if (hb) {
+          hb.onclick = () => {
+            liftClicks++;
+            audio.sfx('grate_lift');
+            if (liftClicks >= 3) {
+              st.boathouseOpen = true;
+              winchLedMat.color.setHex(0x2ec4b6);
+              saveCh3(); closeModal(); updateHUD();
+              showToast('⛓️ Решётка поднялась со скрежетом! Зайди в затопленную лодочную.');
+              setDialogue('АНДРЕЙ', 'Решётка наверху! Захожу внутрь — вон в полузатопленной лодке что-то светится голубым.', 'andrey', 'cyan');
+            } else {
+              render();
+            }
+          };
+        }
       };
       render();
+    });
+  }
+
+  let scopeAnimTimer = null;
+  function openBeaconPuzzle() {
+    clearInterval(scopeAnimTimer);
+    openModal('МАЯК ПРИЧАЛА-4 • ОСЦИЛЛОГРАФ 104.7 МГц', body => {
+      if (st.beaconLit) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Маяк 104.7 МГц запущен! Дверь часовой башни открыта.</div>'; return; }
+      let curFreq = 99.4, phStep = 0;
+      body.innerHTML = `
+        <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+          <strong>Шаг 1:</strong> Ползунком совмести голубую волну с пунктирной (цель: <strong style="color:var(--cyan)">104.7 МГц</strong>).<br>
+          <strong>Шаг 2:</strong> По очереди включи тумблеры стабилизации (1 → 2 → 3).
+        </div>
+        <div class="scope-wrap"><canvas id="scopeCvs" width="380" height="112"></canvas></div>
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <span style="font-size:11px;color:var(--muted);font-weight:800">ЧАСТОТА МАЯКА:</span>
+          <span id="scFreqVal" style="font-family:monospace;font-size:22px;font-weight:900;color:var(--cyan)">99.4 МГц</span>
+        </div>
+        <input type="range" class="freq-slider" id="scSlider" min="980" max="1080" step="1" value="994">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px" id="phRow">
+          <button class="sw-btn" data-ph="1">1. Фаза A</button>
+          <button class="sw-btn" data-ph="2">2. Фаза B</button>
+          <button class="sw-btn" data-ph="3">3. МАЯК</button>
+        </div>
+      `;
+      const scCvs = body.querySelector('#scopeCvs'), sg = scCvs.getContext('2d');
+      const sl = body.querySelector('#scSlider'), fv = body.querySelector('#scFreqVal');
+      const phBtns = body.querySelectorAll('[data-ph]');
+      let phaseT = 0;
+
+      const drawScope = () => {
+        if (!elModal.classList.contains('open')) { clearInterval(scopeAnimTimer); return; }
+        phaseT += 0.16;
+        const W = scCvs.width, H = scCvs.height;
+        sg.fillStyle = '#040a14'; sg.fillRect(0, 0, W, H);
+        sg.strokeStyle = 'rgba(76,201,240,0.12)'; sg.lineWidth = 1;
+        for (let x = 20; x < W; x += 38) { sg.beginPath(); sg.moveTo(x,0); sg.lineTo(x,H); sg.stroke(); }
+        sg.beginPath(); sg.moveTo(0, H/2); sg.lineTo(W, H/2); sg.stroke();
+        // Target Ghost Wave (104.7)
+        sg.strokeStyle = 'rgba(232,168,56,0.55)'; sg.lineWidth = 2; sg.setLineDash([6, 4]);
+        sg.beginPath();
+        for (let x = 0; x < W; x += 4) {
+          const y = H/2 + Math.sin(x * 0.055 + phaseT) * 32;
+          if (x === 0) sg.moveTo(x, y); else sg.lineTo(x, y);
+        }
+        sg.stroke(); sg.setLineDash([]);
+        // Player Live Tuned Wave
+        const diff = Math.abs(curFreq - 104.7);
+        const locked = diff <= 0.15;
+        sg.strokeStyle = locked ? '#2ec4b6' : '#4cc9f0'; sg.lineWidth = 3;
+        sg.beginPath();
+        for (let x = 0; x < W; x += 4) {
+          const k = 0.055 + (curFreq - 104.7) * 0.0085;
+          const jitter = locked ? 0 : (Math.random() - 0.5) * Math.min(18, diff * 4.5);
+          const y = H/2 + Math.sin(x * k + phaseT) * 32 + jitter;
+          if (x === 0) sg.moveTo(x, y); else sg.lineTo(x, y);
+        }
+        sg.stroke();
+      };
+      scopeAnimTimer = setInterval(drawScope, 40);
+
+      sl.oninput = () => {
+        curFreq = parseInt(sl.value, 10) / 10;
+        const locked = Math.abs(curFreq - 104.7) <= 0.15;
+        fv.textContent = curFreq.toFixed(1) + ' МГц' + (locked ? ' ✓' : '');
+        fv.style.color = locked ? 'var(--green)' : 'var(--cyan)';
+      };
+
+      phBtns.forEach(btn => {
+        btn.onclick = () => {
+          const n = parseInt(btn.dataset.ph, 10);
+          if (Math.abs(curFreq - 104.7) > 0.15) {
+            audio.sfx('error');
+            showToast('Сначала настрой ползунок точно на 104.7 МГц!');
+            return;
+          }
+          if (n === phStep + 1) {
+            phStep = n;
+            btn.classList.add('on');
+            audio.sfx('click');
+            if (phStep === 3) {
+              clearInterval(scopeAnimTimer);
+              st.beaconLit = true; st.towerDoorOpen = true;
+              beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; beaconSweep.visible = true;
+              audio.sfx('unlock'); advanceClock(8); saveCh3(); closeModal(); updateHUD();
+              showToast('📡 104.7 МГц! Прожектор маяка вспыхнул — но Тень поднялась из воды!');
+              setTimeout(() => startPierAmbush(), 800);
+            }
+          } else {
+            phStep = 0; phBtns.forEach(b => b.classList.remove('on'));
+            audio.sfx('error');
+            showToast('❌ Включай строго по порядку: 1 → 2 → 3!');
+          }
+        };
+      });
     });
   }
 
@@ -910,48 +1233,57 @@
   // =========================================================================
   function getTargets() {
     const list = [];
-    list.push({
-      id: 'bh_door', label: st.boathouseOpen ? 'Дверь лодочной (открыта)' : 'Затопленная лодочная — Отпереть ключом Павла',
-      btnText: st.boathouseOpen ? '🚪 Открыто' : '🗝️ Отпереть', x: -1.85, y: 1.25, z: -2.0, r: 1.15,
-      act: () => {
-        if (!st.boathouseOpen) {
-          st.boathouseOpen = true; audio.sfx('unlock'); audio.sfx('door'); saveCh3(); updateHUD();
-          showToast('🔓 Ключ Павла подошёл! Зайди внутрь лодочной.');
+    if (!st.crankTaken) {
+      list.push({
+        id: 'winch_crank', label: 'Железный вороток лебёдки на ящике — Взять', btnText: '🔧 Взять вороток',
+        x: 1.18, y: 0.68, z: 4.2, r: 0.88,
+        act: () => {
+          st.crankTaken = true; crankItemGroup.visible = false;
+          audio.sfx('unlock'); audio.vibrate(45); saveCh3(); updateHUD();
+          showToast('🔧 Взят вороток лебёдки! Подойди к ржавой решётке лодочной слева.');
+          setDialogue('АНДРЕЙ', 'Тяжёлый вороток! Подойду к лебёдке у ржавой решётки лодочной — подниму её.', 'andrey', 'cyan');
         }
-      }
-    });
+      });
+    }
+    if (!st.boathouseOpen) {
+      list.push({
+        id: 'bh_grate', label: st.crankTaken ? 'Лебёдка ржавой решётки — Поднять' : 'Ржавая решётка лодочной — Осмотреть',
+        btnText: st.crankTaken ? '⛓️ Поднять решётку' : '⛓️ Осмотреть', x: -1.72, y: 1.25, z: -1.4, r: 1.25,
+        act: () => openGrateWinchPuzzle()
+      });
+    }
     if (st.boathouseOpen) {
       if (!st.braceletTaken) {
         list.push({
           id: 'alice_bracelet', label: 'Браслет Алисы в затопленной лодке — Забрать', btnText: '💫 Взять браслет',
-          x: -4.4, y: 0.55, z: -1.9, r: 0.95,
+          x: -4.25, y: 0.52, z: -2.15, r: 1.05,
           act: () => {
             st.braceletTaken = true; braceletMesh.visible = false; audio.sfx('unlock'); saveCh3(); updateHUD();
             showToast('💫 Найден браслет Алисы! Рядом на ящике лежит разбитый фонарь 1986 года.');
-            setDialogue('АНДРЕЙ', 'Её браслет... Она правда была здесь. А на ящике лежит мой старый разбитый фонарь из 1986-го...', 'andrey', 'cyan');
+            setDialogue('АНДРЕЙ', 'Её браслет... Она правда была здесь. А на ящике в глубине лежит мой старый разбитый фонарь из 1986-го...', 'andrey', 'cyan');
           }
         });
       }
       if (st.braceletTaken && !st.flashbackDone) {
         list.push({
           id: 'lantern_1986', label: 'Разбитый фонарь 1986 года — Коснуться', btnText: '🏮 Вспомнить 1986',
-          x: -5.6, y: 0.72, z: -3.8, r: 0.95,
+          x: -5.6, y: 0.72, z: -3.8, r: 1.05,
           act: () => trigger1986Flashback()
         });
       }
     }
     list.push({
-      id: 'beacon_panel', label: st.beaconLit ? 'Маяк 104.7 МГц (работает)' : 'Щиток маяка 104.7 МГц — Запустить',
-      btnText: '📡 Маяк 104.7', x: 1.75, y: 1.35, z: -13.5, r: 1.05,
+      id: 'beacon_panel', label: st.beaconLit ? 'Маяк 104.7 МГц (работает)' : 'Щиток маяка 104.7 МГц — Настроить',
+      btnText: '📡 Маяк 104.7', x: 1.75, y: 1.35, z: -13.5, r: 1.15,
       act: () => {
-        if (!st.flashbackDone) { audio.sfx('error'); showToast('Сначала осмотри затопленную лодочную слева!'); return; }
+        if (!st.flashbackDone) { audio.sfx('error'); showToast('Сначала подними решётку и осмотри лодочную слева!'); return; }
         openBeaconPuzzle();
       }
     });
     if (st.pierAmbushSurvived) {
       list.push({
         id: 'frozen_mirror', label: 'Ледяное зеркало (03:17) — Подойти', btnText: '🪞 К зеркалу',
-        x: 0, y: 1.55, z: -29.2, r: 1.55,
+        x: 0, y: 1.55, z: -29.2, r: 1.65,
         act: () => triggerAliceMirrorFinale()
       });
     }
@@ -960,20 +1292,22 @@
 
   function hitsWall(nx, nz) {
     if (nz > 15.8 || nz < -29.2) return true;
-    // Inside boathouse area (x: -1.8 .. -6.2, z: 0.6 .. -4.6)
-    if (nx < -1.55) {
+    // Seamless entrance through the raised boathouse grate (z: -3.0 .. -1.0) into flooded boathouse (x: -1.48 .. -6.15, z: -4.6 .. 0.6)!
+    if (nx < -1.42) {
       if (!st.boathouseOpen) return true;
-      if (nz > 0.6 || nz < -4.6 || nx < -6.2) return true;
+      // Doorway jambs along x = -1.85: only pass through open grate between z = -2.85 and z = -1.15
+      if (nx > -2.15 && (nz > -1.15 || nz < -2.85)) return true;
+      if (nz > 0.55 || nz < -4.55 || nx < -6.15) return true;
       return false;
     }
     // Inside clock tower (z < -23.4)
     if (nz < -23.4) {
       if (!st.towerDoorOpen) return true;
-      if (Math.abs(nx) > 2.75) return true;
+      if (Math.abs(nx) > 2.72) return true;
       return false;
     }
-    // Pier railings
-    if (Math.abs(nx) > 1.48) return true;
+    // Right pier railing
+    if (nx > 1.44) return true;
     return false;
   }
 
@@ -1022,6 +1356,9 @@
     document.getElementById('btnUV').classList.toggle('uv-on', uv);
     document.getElementById('uvVignette').classList.toggle('show', uv);
     flashLight.color.setHex(uv ? 0x8e6bff : 0xfff0d4);
+    coneMat.color.setHex(uv ? 0x9a6bff : 0xffefc2);
+    fLensMat.color.setHex(st.flashlightOn ? (uv ? 0xb78cff : 0xfff3cc) : 0x242830);
+    flashCone.visible = st.flashlightOn;
   }
   document.getElementById('btnFlash').onclick = () => { audio.sfx('flash'); if (st.flashlightOn && st.uvMode) st.uvMode = false; else { st.flashlightOn = !st.flashlightOn; if (!st.flashlightOn) st.uvMode = false; } syncFlashUI(); saveCh3(); };
   document.getElementById('btnUV').onclick = () => { audio.sfx('flash'); if (!st.flashlightOn) { st.flashlightOn = true; st.uvMode = true; } else st.uvMode = !st.uvMode; syncFlashUI(); saveCh3(); };
@@ -1038,6 +1375,7 @@
     audio.sfx('click');
     openModal('СНАРЯЖЕНИЕ', b => {
       const items = ['🗝️ Ключ от лодочной Причала-4', '🔫 Сигнальная ракетница Павла'];
+      if (st.crankTaken) items.push('🔧 Железный вороток лебёдки');
       if (st.braceletTaken) items.push('💫 Браслет Алисы');
       b.innerHTML = items.map(x => `<div class="log-item">${x}</div>`).join('');
     });
@@ -1073,31 +1411,50 @@
     return best;
   }
 
-  // Boot
+  // Boot (with strict camera safety clamping so player always sees Pier-4 cleanly!)
   loadCh3();
+  st.cam.pitch = Math.max(-0.6, Math.min(0.6, Number(st.cam.pitch) || -0.02));
+  if (isNaN(st.cam.x) || isNaN(st.cam.z)) { st.cam = { x: 0.0, y: 1.62, z: 14.0, yaw: 0.0, pitch: -0.02 }; }
   camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
+  crankItemGroup.visible = !st.crankTaken;
   braceletMesh.visible = !st.braceletTaken;
-  if (st.beaconLit) { beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; }
+  if (st.boathouseOpen) winchLedMat.color.setHex(0x2ec4b6);
+  if (st.beaconLit) { beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; beaconSweep.visible = true; }
   syncFlashUI(); advanceClock(0); updateHUD();
   setTimeout(() => {
     document.getElementById('sceneFade').classList.add('hidden');
-    setDialogue('АНДРЕЙ', 'Причал-4... Туман такой густой, что воды почти не видно. Сначала открою лодочную слева ключом Павла.', 'andrey', 'cyan');
+    setDialogue('АНДРЕЙ', 'Вышел к Причалу-4 со стороны леса... Впереди та самая арка и часовая башня. Вход в лодочную слева перекрыт ржавой решёткой — надо найти вороток лебёдки.', 'andrey', 'cyan');
   }, 1050);
 
   const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
-  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), bhAng = 0, twAng = 0;
+  let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), grateLiftY = st.boathouseOpen ? 2.15 : 0, twAng = 0;
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
     const sec = nowMs * 0.001;
 
-    bhAng += ((st.boathouseOpen ? 1.55 : 0) - bhAng) * (1 - Math.exp(-6*dt));
-    bhDoorPivot.rotation.y = bhAng;
+    // Smooth vertical hoist of the rusty iron boathouse grate!
+    grateLiftY += ((st.boathouseOpen ? 2.15 : 0) - grateLiftY) * (1 - Math.exp(-4.2 * dt));
+    bhGrate.position.y = grateLiftY;
     twAng += ((st.towerDoorOpen ? -1.55 : 0) - twAng) * (1 - Math.exp(-6*dt));
     twDoorPivot.rotation.y = twAng;
     braceletMesh.rotation.z = sec * 1.8;
+    crankItemGroup.rotation.y = sec * 0.9;
+    archLanPivot.rotation.z = Math.sin(sec * 1.5) * 0.08;
+    if (beaconSweep.visible) beaconSweep.rotation.y = sec * 0.85;
+    for (let mi = 0; mi < lakeMist.length; mi++) {
+      lakeMist[mi].mesh.position.x = lakeMist[mi].bx + Math.sin(sec * 0.25 + lakeMist[mi].ph) * 1.4;
+    }
+    let rp = 0;
+    for (let i = 0; i < RAIN_N; i++) {
+      const r = rDrops[i]; r.y -= r.spd * dt;
+      if (r.y < 0.05) { r.y = 6.5; r.x = st.cam.x + (Math.random()-0.5)*15; r.z = st.cam.z + (Math.random()-0.5)*15; }
+      rArr[rp++] = r.x; rArr[rp++] = r.y; rArr[rp++] = r.z;
+      rArr[rp++] = r.x - 0.06; rArr[rp++] = r.y + 0.34; rArr[rp++] = r.z;
+    }
+    rAttr.needsUpdate = true;
 
     if (ambushActive) {
       ambushTimer -= dt;

@@ -175,19 +175,60 @@
   #btnInteract.ready { border-color: var(--amber); color: #fff; background: linear-gradient(135deg, rgba(232,168,56,0.34), rgba(232,168,56,0.14)); box-shadow: 0 0 22px rgba(232,168,56,0.42); }
   #btnInteract.ready.mystic { border-color: var(--cyan); background: linear-gradient(135deg, rgba(76,201,240,0.32), rgba(76,201,240,0.12)); }
 
-  /* Bottom Dock — Sleek Floating Cinematic Style */
+  /* Bottom Dock — Sleek Frosted Cinematic Dialogue Card */
   .bottom-dock {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.68) 45%, rgba(4,7,14,0.88) 100%);
-    padding: 10px 12px max(8px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column; align-items: center; gap: 6px;
+    background: linear-gradient(180deg, rgba(4,7,14,0) 0%, rgba(4,7,14,0.72) 42%, rgba(4,7,14,0.94) 100%);
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 7px;
     pointer-events: none;
   }
-  .sub-row { display: flex; align-items: baseline; justify-content: center; gap: 7px; min-height: 18px; max-width: 620px; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,0.98); }
-  .spk { font-size: 10.5px; font-weight: 900; color: var(--amber); text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0; }
-  .spk.cyan { color: var(--cyan); }
-  .spk.crimson { color: var(--crimson); }
-  .sub-text { font-size: 12.4px; line-height: 1.35; color: #f0f5fc; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .sub-row {
+    display: flex; align-items: center; justify-content: flex-start; gap: 9px;
+    width: min(560px, 96vw); min-height: 36px;
+    padding: 7px 12px; border-radius: 12px;
+    background: rgba(9, 15, 28, 0.86);
+    border: 1px solid rgba(135, 175, 225, 0.24);
+    border-left: 3px solid var(--amber);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.62);
+    text-align: left;
+  }
+  .sub-row.cyan-line { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.32); }
+  .sub-row.crimson-line { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.42); }
+  .spk {
+    font-size: 9.8px; font-weight: 900; color: #05080e; background: var(--amber);
+    padding: 2px 7px; border-radius: 6px;
+    text-transform: uppercase; letter-spacing: 0.7px; flex-shrink: 0;
+  }
+  .spk.cyan { background: var(--cyan); color: #04101a; }
+  .spk.crimson { background: var(--crimson); color: #fff; }
+  .sub-text { font-size: 12.4px; line-height: 1.38; color: #f2f7fd; font-weight: 500; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  @keyframes subFadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+  .sub-anim { animation: subFadeIn 0.24s ease-out; }
+  .wheel-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0; }
+  .wheel-col {
+    background: linear-gradient(180deg, #1b2434, #0d131f);
+    border: 1.5px solid rgba(232,168,56,0.48); border-radius: 12px;
+    padding: 8px 4px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  .wheel-btn {
+    width: 100%; padding: 5px 0; border-radius: 7px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(255,255,255,0.06); color: #dce8f8; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .wheel-btn:active { background: var(--amber); color: #05080e; }
+  .wheel-num { font-family: monospace; font-size: 26px; font-weight: 900; color: #ffe29e; text-shadow: 0 0 10px rgba(232,168,56,0.45); }
+  .rpm-track {
+    position: relative; width: 100%; height: 26px; border-radius: 13px;
+    background: #0a101c; border: 1.5px solid rgba(135,175,225,0.35); overflow: hidden;
+  }
+  .rpm-zone {
+    position: absolute; top: 0; bottom: 0; left: 37%; width: 26%;
+    background: rgba(46, 196, 182, 0.36); border-left: 2px solid var(--green); border-right: 2px solid var(--green);
+  }
+  .rpm-needle {
+    position: absolute; top: 2px; bottom: 2px; width: 6px; border-radius: 4px;
+    background: #ffd166; box-shadow: 0 0 12px #ffd166; left: 50%; transform: translateX(-50%);
+  }
   .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(380px, 100%); }
   .dock-btn {
     flex: 1; padding: 7px 8px; border-radius: 99px;
@@ -261,7 +302,7 @@
   .log-item { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid var(--border); font-size: 12px; line-height: 1.42; }
   .log-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--amber); margin-bottom: 3px; }
   .toast {
-    position: fixed; top: 88px; left: 50%; transform: translateX(-50%);
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     z-index: 95; background: rgba(10, 18, 32, 0.96); border: 1px solid var(--cyan); color: #fff;
     padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
     box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
@@ -598,6 +639,14 @@
     if (!last || last.text !== text) { dlgHistory.push({ spk, text, time: t }); if (dlgHistory.length > 45) dlgHistory.shift(); }
     const tag = document.getElementById('speakerTag');
     tag.textContent = spk; tag.className = 'spk ' + col;
+    const row = tag.parentElement;
+    if (row) {
+      row.classList.remove('cyan-line', 'crimson-line', 'sub-anim');
+      if (col === 'cyan') row.classList.add('cyan-line');
+      else if (col === 'crimson') row.classList.add('crimson-line');
+      void row.offsetWidth;
+      row.classList.add('sub-anim');
+    }
     document.getElementById('dlgText').textContent = text;
     if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 220);
   }
@@ -607,7 +656,7 @@
     const b = document.getElementById('modalBody'); b.innerHTML = '';
     fn(b); elModal.classList.add('open');
   }
-  function closeModal() { elModal.classList.remove('open'); }
+  function closeModal() { if (typeof genRpmTimer !== 'undefined') clearInterval(genRpmTimer); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -759,31 +808,43 @@
   flashLight.position.set(0.18, -0.15, -0.15); flashLight.target.position.set(0, -0.05, -5.0);
   camera.add(flashLight); camera.add(flashLight.target);
 
-  // 3D Flashlight Mesh
+  // 3D Tactical Flashlight Mesh (Multi-part body, grip rings, flared head & brass bezel)
   const flashRig = new THREE.Group();
-  flashRig.position.set(0.24, -0.22, -0.44); flashRig.rotation.set(0.05, 0.14, -0.06);
-  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.24, 12), M.iron); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  flashRig.position.set(0.24, -0.23, -0.44); flashRig.rotation.set(0.05, 0.14, -0.06);
+  const fBodyMat = new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.42, metalness: 0.72 });
+  const fH = new THREE.Mesh(new THREE.CylinderGeometry(0.021, 0.019, 0.22, 14), fBodyMat); fH.rotation.x = Math.PI/2; flashRig.add(fH);
+  const fHead = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.022, 0.065, 16), fBodyMat); fHead.rotation.x = Math.PI/2; fHead.position.z = -0.135; flashRig.add(fHead);
+  const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.brass); fBezel.rotation.x = Math.PI/2; fBezel.position.z = -0.17; flashRig.add(fBezel);
   const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
-  const fL = new THREE.Mesh(new THREE.CircleGeometry(0.032, 12), fLensMat); fL.position.z = -0.13; fL.rotation.y = Math.PI; flashRig.add(fL);
+  const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
   const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
-  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.75; flashRig.add(flashCone);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
   camera.add(flashRig);
 
   // 3D Held Item 1: Red Diesel Fuel Can in Left Hand
   const heldFuelRig = new THREE.Group();
-  heldFuelRig.position.set(-0.28, -0.26, -0.45); heldFuelRig.rotation.set(0.18, 0.42, -0.12);
+  heldFuelRig.position.set(-0.28, -0.27, -0.45); heldFuelRig.rotation.set(0.18, 0.42, -0.12);
   addBox(0.14, 0.19, 0.09, M.redFuel, 0, 0, 0, heldFuelRig);
-  addBox(0.08, 0.03, 0.03, M.iron, 0, 0.11, 0, heldFuelRig);
+  addBox(0.08, 0.026, 0.026, M.iron, 0, 0.11, 0, heldFuelRig);
+  const fNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.016, 0.045, 10), M.brass); fNozzle.position.set(0.042, 0.105, -0.01); fNozzle.rotation.z = -0.35; heldFuelRig.add(fNozzle);
   heldFuelRig.visible = false;
   camera.add(heldFuelRig);
 
-  // 3D Held Item 2: Pavel's Signal Flare Gun in Left Hand
+  // 3D Held Item 2: Detailed Signal Flare Pistol (Matte crimson receiver + steel barrel + grip + trigger guard!)
   const heldFlareRig = new THREE.Group();
-  heldFlareRig.position.set(-0.26, -0.22, -0.42); heldFlareRig.rotation.set(0.08, -0.15, 0.05);
-  const fgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.18, 10), new THREE.MeshStandardMaterial({ color: 0xd9483b, roughness: 0.38, metalness: 0.45 }));
-  fgBarrel.rotation.x = Math.PI/2; fgBarrel.position.set(0, 0.02, -0.06); heldFlareRig.add(fgBarrel);
-  addBox(0.028, 0.085, 0.036, M.iron, 0, -0.035, 0.01, heldFlareRig);
+  heldFlareRig.position.set(-0.25, -0.24, -0.44); heldFlareRig.rotation.set(0.06, -0.14, 0.05);
+  const fgRed = new THREE.MeshStandardMaterial({ color: 0x9e232b, roughness: 0.48, metalness: 0.28 });
+  const fgSteel = new THREE.MeshStandardMaterial({ color: 0x262d38, roughness: 0.36, metalness: 0.78 });
+  const fgBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.017, 0.16, 12), fgRed);
+  fgBarrel.rotation.x = Math.PI/2; fgBarrel.position.set(0, 0.024, -0.065); heldFlareRig.add(fgBarrel);
+  const fgMuzzle = new THREE.Mesh(new THREE.CylinderGeometry(0.0185, 0.0185, 0.016, 12), fgSteel);
+  fgMuzzle.rotation.x = Math.PI/2; fgMuzzle.position.set(0, 0.024, -0.142); heldFlareRig.add(fgMuzzle);
+  addBox(0.008, 0.014, 0.014, fgSteel, 0, 0.044, -0.132, heldFlareRig); // Front sight
+  addBox(0.032, 0.046, 0.072, fgSteel, 0, 0.012, 0.02, heldFlareRig); // Receiver breech
+  const fgGrip = addBox(0.028, 0.095, 0.038, new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85 }), 0, -0.045, 0.036, heldFlareRig);
+  fgGrip.rotation.x = 0.24;
+  addBox(0.012, 0.026, 0.036, fgSteel, 0, -0.022, -0.005, heldFlareRig); // Trigger guard
   heldFlareRig.visible = false;
   camera.add(heldFlareRig);
 
@@ -797,7 +858,7 @@
   const pines = [];
   for (let pz = 16; pz >= -36; pz -= 2.8) {
     [-1, 1].forEach((side, si) => {
-      if (pz < -21 && pz > -34 && Math.abs(side * 3.5) < 5.2) return; // Clear space for Pavel's Cabin!
+      if (pz < -18.5 && pz > -34 && Math.abs(side * 3.5) < 7.6) return; // Clear cabin yard & exit arch!
       const grp = new THREE.Group();
       const x = side * (2.8 + ((Math.abs(pz * 7) + si) % 4) * 0.45);
       grp.position.set(x, 0, pz);
@@ -857,71 +918,129 @@
 
   function buildNpc3D(opts) {
     const g = new THREE.Group();
-    const skinM = new THREE.MeshStandardMaterial({ color: opts.skin || 0xd6aa90, roughness: 0.65 });
-    const coatM = new THREE.MeshStandardMaterial({ color: opts.coat, roughness: 0.78 });
-    const pantsM = new THREE.MeshStandardMaterial({ color: opts.pants || 0x1d2636, roughness: 0.85 });
-    const bootM = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.45 });
-    const hairM = new THREE.MeshStandardMaterial({ color: opts.hair, roughness: 0.72 });
-    // Boots & Articulated Legs
+    const isF = !!opts.female;
+    const coatHex = '#' + (opts.coat || 0x3b3228).toString(16).padStart(6, '0');
+    const coatTex = makeTex(256, (ctx, s) => {
+      ctx.fillStyle = coatHex; ctx.fillRect(0, 0, s, s);
+      for (let i = 0; i < 650; i++) {
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.075)';
+        ctx.fillRect(Math.random()*s, Math.random()*s, 3, 9);
+      }
+      // Jacket placket, buttons, belt & pockets
+      const cx = s * 0.5;
+      ctx.fillStyle = 'rgba(0,0,0,0.34)'; ctx.fillRect(cx - 8, 0, 16, s);
+      for (let by = 32; by < s - 28; by += 42) {
+        ctx.fillStyle = '#14171f'; ctx.beginPath(); ctx.arc(cx, by, 4.5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#cfa85c'; ctx.beginPath(); ctx.arc(cx, by, 2.2, 0, Math.PI*2); ctx.fill();
+      }
+      if (!isF) {
+        ctx.fillStyle = '#1e1915'; ctx.fillRect(0, s * 0.68, s, 18); // Watchman belt
+        ctx.fillStyle = '#d4aa52'; ctx.fillRect(cx - 12, s * 0.67, 24, 20);
+      }
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.fillRect(cx - 56, s * 0.52, 34, 24); ctx.fillRect(cx + 22, s * 0.52, 34, 24);
+    });
+    const skinM = new THREE.MeshStandardMaterial({ color: opts.skin || (isF ? 0xd8ae96 : 0xcfa084), roughness: 0.65 });
+    const coatM = new THREE.MeshStandardMaterial({ map: coatTex, roughness: 0.82 });
+    const collarM = new THREE.MeshStandardMaterial({ color: isF ? 0x161b26 : 0x26201a, roughness: 0.88 });
+    const pantsM = new THREE.MeshStandardMaterial({ color: opts.pants || 0x1d2636, roughness: 0.86 });
+    const bootM = new THREE.MeshStandardMaterial({ color: 0x14171e, roughness: 0.42, metalness: 0.14 });
+    const hairM = new THREE.MeshStandardMaterial({ color: opts.hair, roughness: 0.74 });
+
+    // Articulated Legs & Boots
     g.userData.legs = [];
     [-1, 1].forEach(s => {
-      const piv = new THREE.Group(); piv.position.set(s*0.095, 0.72, 0);
-      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.68, 10), pantsM); lg.position.set(0, -0.34, 0); piv.add(lg);
-      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.10, 0.20), bootM); bt.position.set(0, -0.67, 0.04); piv.add(bt);
+      const piv = new THREE.Group(); piv.position.set(s * 0.10, 0.74, 0);
+      const th = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.056, 0.36, 12), pantsM); th.position.set(0, -0.18, 0); piv.add(th);
+      const kn = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), pantsM); kn.position.set(0, -0.36, 0.008); piv.add(kn);
+      const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.044, 0.30, 12), pantsM); cf.position.set(0, -0.50, 0); piv.add(cf);
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.050, 0.14, 12), bootM); bt.position.set(0, -0.66, 0.0); piv.add(bt);
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 8), bootM); toe.scale.set(0.95, 0.65, 1.55); toe.position.set(0, -0.70, 0.065); piv.add(toe);
       g.add(piv); g.userData.legs.push(piv);
     });
-    // Torso Coat + Collar/Scarf
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(opts.female ? 0.16 : 0.20, opts.female ? 0.22 : 0.21, 0.66, 14), coatM);
-    torso.scale.set(1.05, 1, 0.72); torso.position.y = 0.98; g.add(torso);
-    if (opts.scarf) {
-      const scf = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.08, 12), new THREE.MeshStandardMaterial({ color: opts.scarf, roughness: 0.9 }));
-      scf.position.y = 1.32; g.add(scf);
-    }
-    // Arms & Hands
+
+    // Sculpted Torso Coat (LatheGeometry silhouette!)
+    const chest = new THREE.Group(); g.add(chest); g.userData.chest = chest;
+    const pts = isF
+      ? [new THREE.Vector2(0.22,0.68), new THREE.Vector2(0.18,0.88), new THREE.Vector2(0.185,1.14), new THREE.Vector2(0.14,1.30), new THREE.Vector2(0.07,1.34)]
+      : [new THREE.Vector2(0.205,0.68), new THREE.Vector2(0.20,0.92), new THREE.Vector2(0.225,1.18), new THREE.Vector2(0.16,1.32), new THREE.Vector2(0.08,1.35)];
+    const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 18), coatM);
+    torso.scale.set(1.06, 1.0, 0.74); torso.rotation.y = Math.PI; chest.add(torso);
+    // Collar lapels & optional scarf
     [-1, 1].forEach(s => {
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.036, 0.52, 10), coatM);
-      arm.position.set(s*(opts.female ? 0.20 : 0.24), 1.02, 0.02); arm.rotation.z = s*0.10; g.add(arm);
-      const hnd = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), skinM);
-      hnd.position.set(s*(opts.female ? 0.22 : 0.26), 0.74, 0.04); g.add(hnd);
+      const lap = new THREE.Mesh(new THREE.BoxGeometry(0.062, 0.095, 0.095), collarM);
+      lap.position.set(s * 0.092, 1.32, 0.02); lap.rotation.set(0.26, s * 0.24, s * -0.22); chest.add(lap);
     });
-    // Head + Detailed Realistic Face Texture & Blinking Eyelids
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.10, 10), skinM); neck.position.y = 1.36; g.add(neck);
+    if (opts.scarf) {
+      const scf = new THREE.Mesh(new THREE.CylinderGeometry(0.078, 0.092, 0.07, 14), new THREE.MeshStandardMaterial({ color: opts.scarf, roughness: 0.92 }));
+      scf.position.y = 1.335; chest.add(scf);
+    }
+
+    // Articulated Arms with Shoulders, Elbows, Cuffs & Hands
+    [-1, 1].forEach(s => {
+      const ap = new THREE.Group(); ap.position.set(s * (isF ? 0.195 : 0.225), 1.24, 0.0);
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(isF ? 0.050 : 0.058, 10, 8), coatM); ap.add(sh);
+      const ua = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.048 : 0.056, isF ? 0.042 : 0.048, 0.27, 10), coatM);
+      ua.position.set(s * 0.014, -0.135, 0.01); ua.rotation.z = s * 0.08; ap.add(ua);
+      const fa = new THREE.Mesh(new THREE.CylinderGeometry(isF ? 0.040 : 0.046, isF ? 0.034 : 0.038, 0.25, 10), coatM);
+      fa.position.set(s * 0.024, -0.37, 0.055); fa.rotation.x = -0.26; ap.add(fa);
+      const hnd = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.075, 0.052), skinM);
+      hnd.position.set(s * 0.024, -0.51, 0.095); ap.add(hnd);
+      chest.add(ap);
+    });
+
+    // Neck, Detailed Head, Weathered Beard Texture & Peaked Cap
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.052, 0.11, 10), skinM); neck.position.y = 1.37; chest.add(neck);
+    const headGrp = new THREE.Group(); headGrp.position.set(0, 1.505, 0.01); chest.add(headGrp); g.userData.head = headGrp;
     const fTex = makeTex(256, (ctx, s) => {
       const gr = ctx.createLinearGradient(0, 0, 0, s);
-      gr.addColorStop(0, '#dfb9a0'); gr.addColorStop(0.55, '#cfa287'); gr.addColorStop(1, '#9e745c');
+      gr.addColorStop(0, isF ? '#e0bba2' : '#d6aa8e'); gr.addColorStop(0.55, isF ? '#cfa287' : '#c29274'); gr.addColorStop(1, '#8f6650');
       ctx.fillStyle = gr; ctx.fillRect(0, 0, s, s);
-      ctx.fillStyle = opts.hairHex || '#161a24'; ctx.fillRect(0, 0, s, 68);
-      // Shaded eye sockets & detailed eyes
+      ctx.fillStyle = opts.hairHex || '#161a24'; ctx.fillRect(0, 0, s, 66);
       [104, 152].forEach(ex => {
-        ctx.fillStyle = 'rgba(72,44,34,0.22)'; ctx.beginPath(); ctx.arc(ex, 124, 15, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#eef2f6'; ctx.beginPath(); ctx.ellipse(ex, 124, 10, 6.5, 0, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = opts.female ? '#3b645c' : '#3a556e'; ctx.beginPath(); ctx.arc(ex, 124, 4.8, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#080b10'; ctx.beginPath(); ctx.arc(ex, 124, 2.2, 0, Math.PI*2); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex - 1.6, 122.4, 1.3, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(72,44,34,0.26)'; ctx.beginPath(); ctx.arc(ex, 122, 15, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#eef2f6'; ctx.beginPath(); ctx.ellipse(ex, 122, 9.5, 6, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = isF ? '#3b645c' : '#3a556e'; ctx.beginPath(); ctx.arc(ex, 122, 4.5, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#080b10'; ctx.beginPath(); ctx.arc(ex, 122, 2.1, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex - 1.5, 120.5, 1.2, 0, Math.PI*2); ctx.fill();
       });
-      ctx.strokeStyle = opts.hairHex || '#161a24'; ctx.lineWidth = opts.female ? 3.5 : 4.5; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(90, 110); ctx.quadraticCurveTo(104, 106, 116, 111); ctx.moveTo(166, 110); ctx.quadraticCurveTo(152, 106, 140, 111); ctx.stroke();
-      ctx.fillStyle = 'rgba(90,56,44,0.34)'; ctx.beginPath(); ctx.ellipse(128, 142, 6, 3, 0, 0, Math.PI*2); ctx.fill();
-      ctx.strokeStyle = '#995358'; ctx.lineWidth = 2.8;
-      ctx.beginPath(); ctx.moveTo(116, 160); ctx.quadraticCurveTo(128, 165, 140, 160); ctx.stroke();
+      ctx.strokeStyle = opts.hairHex || '#161a24'; ctx.lineWidth = isF ? 3.5 : 4.8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(90, 108); ctx.quadraticCurveTo(104, 104, 116, 109); ctx.moveTo(166, 108); ctx.quadraticCurveTo(152, 104, 140, 109); ctx.stroke();
+      if (opts.beard) {
+        // Salt-and-pepper weathered beard & mustache painted onto jaw cleanly (no floating snowman ball!)
+        ctx.fillStyle = 'rgba(138, 145, 156, 0.90)';
+        ctx.beginPath(); ctx.ellipse(128, 182, 42, 34, 0, 0, Math.PI*2); ctx.fill();
+        ctx.fillStyle = 'rgba(165, 172, 182, 0.92)';
+        ctx.beginPath(); ctx.ellipse(128, 156, 26, 9, 0, 0, Math.PI*2); ctx.fill();
+        ctx.strokeStyle = '#5c403c'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(118, 163); ctx.lineTo(138, 163); ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#995358'; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(116, 160); ctx.quadraticCurveTo(128, 165, 140, 160); ctx.stroke();
+      }
     });
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.114, 20, 16), new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.62 }));
-    head.scale.set(0.90, 1.12, 0.96); head.rotation.y = -Math.PI/2; head.position.y = 1.50; g.add(head);
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.03, 6), skinM);
-    nose.rotation.x = Math.PI * 0.45; nose.position.set(0, 1.49, 0.112); g.add(nose);
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.12, 16, 12), hairM);
-    crown.position.set(0, 1.54, -0.02); g.add(crown);
-    if (opts.female) {
-      const bob = new THREE.Mesh(new THREE.SphereGeometry(0.128, 16, 12), hairM);
-      bob.scale.set(1.02, 1.38, 0.86); bob.position.set(0, 1.44, -0.044); g.add(bob);
+    head.scale.set(0.90, 1.12, 0.96); head.rotation.y = -Math.PI/2; headGrp.add(head);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.013, 0.032, 6), skinM);
+    nose.rotation.x = Math.PI * 0.45; nose.position.set(0, -0.01, 0.11); headGrp.add(nose);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 12), hairM);
+    crown.position.set(0, 0.032, -0.02); headGrp.add(crown);
+    if (isF) {
+      const bob = new THREE.Mesh(new THREE.SphereGeometry(0.118, 16, 12), hairM);
+      bob.scale.set(0.98, 1.44, 0.80); bob.position.set(0, -0.052, -0.044); headGrp.add(bob);
     }
     if (opts.beard) {
-      const brd = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbcc4cf, roughness: 0.92 }));
-      brd.scale.set(1.0, 1.1, 0.8); brd.position.set(0, 1.41, 0.055); g.add(brd);
+      // Subtle sculpted chin-beard geometry blended neatly under jaw
+      const jaw = new THREE.Mesh(new THREE.ConeGeometry(0.072, 0.11, 10), new THREE.MeshStandardMaterial({ color: 0x9aa2ad, roughness: 0.92 }));
+      jaw.rotation.x = Math.PI; jaw.scale.set(1.15, 1.0, 0.65); jaw.position.set(0, -0.115, 0.048); headGrp.add(jaw);
     }
     if (opts.cap) {
-      const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.13, 0.08, 12), M.iron);
-      cp.position.set(0, 1.63, 0); g.add(cp);
+      // Detailed Peaked Watchman Cap with Front Visor & Brass Badge!
+      const capMat = new THREE.MeshStandardMaterial({ color: 0x1f2836, roughness: 0.62 });
+      const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.115, 0.075, 14), capMat); cp.position.set(0, 0.105, -0.005); headGrp.add(cp);
+      const visor = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.132, 0.014, 14, 1, false, -0.9, 1.8), new THREE.MeshStandardMaterial({ color: 0x10141c, roughness: 0.35 }));
+      visor.position.set(0, 0.072, 0.052); visor.rotation.x = 0.14; headGrp.add(visor);
+      const badge = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.022, 0.012), M.brass); badge.position.set(0, 0.105, 0.114); headGrp.add(badge);
     }
     return g;
   }
@@ -935,7 +1054,7 @@
 
   // Dynamic Event: Dry Pine Tree at z = -15.5 that crashes down on lightning strike!
   const fallTreePivot = new THREE.Group();
-  fallTreePivot.position.set(-2.55, 0, -15.5);
+  fallTreePivot.position.set(-3.15, 0, -14.8);
   const fTr = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.18, 4.8, 8), M.bark);
   fTr.position.y = 2.4; fallTreePivot.add(fTr);
   const fC1 = new THREE.Mesh(new THREE.ConeGeometry(0.95, 2.2, 8), M.pine);
@@ -1047,24 +1166,24 @@
   const flareLight = new THREE.PointLight(0xff2a3c, 0.0, 16.0, 1.2);
   flareLight.position.set(0, 1.6, -24.5); scene.add(flareLight);
 
-  // Final Exit Archway beside cabin leading to Lake & Pier-4 (with Bright Sign & Cyan Beacon!)
-  addBox(0.22, 2.8, 0.22, M.woodDark, -4.8, 1.4, -29.5);
-  addBox(0.22, 2.8, 0.22, M.woodDark, -2.2, 1.4, -29.5);
-  addBox(2.9, 0.24, 0.24, M.woodDark, -3.5, 2.75, -29.5);
+  // Final Exit Archway cleanly outside to the LEFT of cabin (X = -5.6, zero wall clipping!)
+  addBox(0.22, 2.8, 0.22, M.woodDark, -6.9, 1.4, -28.5);
+  addBox(0.22, 2.8, 0.22, M.woodDark, -4.3, 1.4, -28.5);
+  addBox(2.9, 0.24, 0.24, M.woodDark, -5.6, 2.75, -28.5);
   const exitSignTex = makeTex(256, (g, s) => {
     g.fillStyle = '#0c1b2e'; g.fillRect(0, 0, s, s);
     g.strokeStyle = '#4cc9f0'; g.lineWidth = 10; g.strokeRect(8, 8, s-16, s-16);
     g.fillStyle = '#ccf5ff'; g.font = '900 34px monospace'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4', s/2, 118);
     g.fillStyle = '#e8a838'; g.font = 'bold 24px sans-serif'; g.fillText('⚓ ВЫХОД К ОЗЕРУ', s/2, 185);
   });
-  addBox(1.85, 0.56, 0.08, new THREE.MeshBasicMaterial({ map: exitSignTex }), -3.5, 2.95, -29.38);
+  addBox(1.85, 0.56, 0.08, new THREE.MeshBasicMaterial({ map: exitSignTex }), -5.6, 2.95, -28.38);
   const pierExitLight = new THREE.PointLight(0x4cc9f0, 2.8, 14.0, 1.4);
-  pierExitLight.position.set(-3.5, 2.2, -29.2); scene.add(pierExitLight);
+  pierExitLight.position.set(-5.6, 2.2, -28.2); scene.add(pierExitLight);
   const pierBeaconCone = new THREE.Mesh(
     new THREE.ConeGeometry(2.2, 6.5, 16, 1, true),
     new THREE.MeshBasicMaterial({ color: 0x4cc9f0, transparent: true, opacity: 0.12, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
   );
-  pierBeaconCone.position.set(-3.5, 3.2, -29.5); pierBeaconCone.visible = false; scene.add(pierBeaconCone);
+  pierBeaconCone.position.set(-5.6, 3.2, -28.5); pierBeaconCone.visible = false; scene.add(pierBeaconCone);
 
   // Batched 3D Storm Rain
   const RAIN_N = 130;
@@ -1078,49 +1197,61 @@
   // 5. HARDER, MULTI-STEP PUZZLES & BRANCHING DIALOGUE
   // =========================================================================
   function openGateCipherPuzzle() {
-    openModal('ВОРОТА ЛЕСНИЧЕСТВА • ШИФР СТОРОЖА', body => {
+    openModal('ВОРОТА ЛЕСНИЧЕСТВА • КОДОВЫЙ ЗАМОК', body => {
       if (st.gateUnlocked) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">✅ Ворота открыты!</div>'; return; }
-      let code = '';
-      body.innerHTML = `
-        <div class="paper-note" style="padding:11px 13px">
-          <h4>ТАБЛИЧКА НА ЗАМКЕ</h4>
-          <p style="font-size:13px">«Введи 4 цифры. Подсказку я оставил невидимыми чернилами на дорожном столбе слева — посвети <strong>🟣 УФ-светом</strong>!»</p>
-        </div>
-        <div class="pin-dots" id="gDots"><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div><div class="pin-dot"></div></div>
-        <div class="pin-grid" id="gGrid"></div>
-        <button class="btn-sec" id="gHint" style="font-size:11.5px">💡 Подумать</button>
-        <div class="pin-hint-box" id="gHintBox"></div>
-      `;
-      const dots = body.querySelectorAll('.pin-dot'), grid = body.querySelector('#gGrid');
-      const ref = (err = false) => dots.forEach((d, i) => d.className = 'pin-dot' + (i < code.length ? ' filled' : '') + (err ? ' err' : ''));
-      ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
-        const b = document.createElement('button'); b.className = 'pin-key'; b.textContent = k;
-        b.onclick = () => {
-          if (k === '⌫') { code = code.slice(0, -1); audio.sfx('click'); ref(); return; }
-          if (k !== '✓' && code.length < 4) { code += k; audio.sfx('click'); ref(); }
-          if (code.length === 4) {
-            if (code === '1428') {
-              st.gateUnlocked = true; gatePadlock.visible = false;
-              audio.sfx('unlock'); audio.vibrate(55); advanceClock(5); saveCh2(); closeModal(); updateHUD();
-              showToast('🔓 1428! Ворота лесничества со скрипом распахнулись.');
-              setDialogue('АНДРЕЙ', 'Ворота открыты! Впереди Тень — гаси фонарь и прячься за камнями. Если она коснётся тебя дважды, вырваться уже не получится!', 'andrey', 'cyan');
-            } else {
-              audio.sfx('error'); ref(true); setTimeout(() => { code = ''; ref(false); }, 400);
-            }
+      const wheels = [0, 3, 1, 7];
+      const render = () => {
+        body.innerHTML = `
+          <div class="paper-note" style="padding:11px 13px">
+            <h4>БИРКА НА РЖАВОМ ЗАМКЕ</h4>
+            <p style="font-size:13px">«Поверни 4 латунных барабана. Подсказку я оставил невидимыми чернилами на дорожном столбе слева — посвети <strong>🟣 УФ-светом</strong>!»</p>
+          </div>
+          <div class="wheel-row">
+            ${wheels.map((v, i) => `
+              <div class="wheel-col">
+                <button class="wheel-btn" data-w="${i}" data-d="1">▲</button>
+                <div class="wheel-num">${v}</div>
+                <button class="wheel-btn" data-w="${i}" data-d="-1">▼</button>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn-main" id="gPull">🔓 Дёрнуть дужку замка</button>
+          <button class="btn-sec" id="gHint" style="font-size:11.5px">💡 Подумать</button>
+          <div class="pin-hint-box" id="gHintBox"></div>
+        `;
+        body.querySelectorAll('[data-w]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.w, 10), d = parseInt(btn.dataset.d, 10);
+            wheels[idx] = (wheels[idx] + d + 10) % 10;
+            audio.sfx('click');
+            render();
+          };
+        });
+        body.querySelector('#gPull').onclick = () => {
+          if (wheels.join('') === '1428') {
+            st.gateUnlocked = true; gatePadlock.visible = false;
+            audio.sfx('unlock'); audio.vibrate(55); advanceClock(5); saveCh2(); closeModal(); updateHUD();
+            showToast('🔓 1428! Ворота лесничества со скрипом распахнулись.');
+            setDialogue('АНДРЕЙ', 'Ворота открыты! Впереди Тень — надо гасить фонарь и прятаться за камнями. Если она коснётся меня дважды, вырваться уже не получится!', 'andrey', 'cyan');
+          } else {
+            audio.sfx('error'); audio.vibrate(40);
+            showToast('❌ Дужка не поддаётся. Проверь УФ-подсказку на столбе слева!');
           }
         };
-        grid.appendChild(b);
-      });
-      body.querySelector('#gHint').onclick = () => {
-        audio.sfx('click');
-        const hb = body.querySelector('#gHintBox');
-        hb.textContent = '💡 На столбе в УФ-свете написано: «03:17 → КАЖДУЮ +1». Прибавь 1 к каждой цифре: 0+1=1, 3+1=4, 1+1=2, 7+1=8 → 1428!';
-        hb.classList.add('show');
+        body.querySelector('#gHint').onclick = () => {
+          audio.sfx('click');
+          const hb = body.querySelector('#gHintBox');
+          hb.textContent = '💡 На столбе в УФ-свете написано: «03:17 → КАЖДУЮ +1». Прибавь 1 к каждой цифре: 0+1=1, 3+1=4, 1+1=2, 7+1=8 → 1428!';
+          hb.classList.add('show');
+        };
       };
+      render();
     });
   }
 
+  let genRpmTimer = null;
   function openGeneratorPuzzle() {
+    clearInterval(genRpmTimer);
     openModal('ДИЗЕЛЬ-ГЕНЕРАТОР СТОРОЖКИ', body => {
       if (st.genStarted) { body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Генератор работает! Свет у сторожки включён.</div>'; return; }
       if (!st.fuelTaken) {
@@ -1128,33 +1259,66 @@
         body.querySelector('#genNoFuel').onclick = () => { audio.sfx('click'); closeModal(); };
         return;
       }
-      // Harder pressure-balance puzzle: reach exact 12 BAR using [+5, +4, +7, -2, -3]
-      const vals = [5, 4, 7, -2, -3];
-      const on = [false, false, false, false, false];
+      let fuelValve = false, chokeOn = false, primes = 0, sparks = 0, rpmPos = 10, rpmDir = 1;
       const render = () => {
-        const bar = vals.reduce((a, v, idx) => a + (on[idx] ? v : 0), 0);
+        clearInterval(genRpmTimer);
+        const readyIgnite = fuelValve && chokeOn && primes >= 3;
         body.innerHTML = `
-          <div style="text-align:center;font-size:12px;color:var(--muted)">Топливо залито! Настрой давление ровно на <strong style="color:var(--amber)">12 БАР</strong> (можно комбинировать подачу и сброс), чтобы запустить мотор:</div>
-          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${bar === 12 ? 'var(--green)' : (bar > 12 || bar < 0 ? 'var(--crimson)' : 'var(--amber)')}">${bar} / 12 БАР</div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
-            ${vals.map((v, i) => `<button class="sw-btn ${on[i] ? 'on' : ''}" data-v="${i}">⚙️ Клапан ${i+1}<br><strong>${v > 0 ? '+' + v : v} БАР</strong></button>`).join('')}
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+            ${!readyIgnite
+              ? '<strong>Этап 1:</strong> Открой кран, включи подсос и 3 раза прокачай дизель:'
+              : '<strong>Этап 2 (Запуск!):</strong> Поймай стрелку в <span style="color:var(--green);font-weight:800">зелёной зоне</span> и дёрни стартер 2 раза!'}
           </div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+            <button class="sw-btn ${fuelValve ? 'on' : ''}" id="gValve">⛽ Топливный кран<br><strong>${fuelValve ? 'ОТКРЫТ ✓' : 'ЗАКРЫТ'}</strong></button>
+            <button class="sw-btn ${chokeOn ? 'on' : ''}" id="gChoke">🌬️ Заслонка подсоса<br><strong>${chokeOn ? 'ВКЛ ✓' : 'ВЫКЛ'}</strong></button>
+          </div>
+          <button class="sw-btn ${primes >= 3 ? 'on' : ''}" id="gPrime">🔧 Подкачка топлива (${primes} / 3)</button>
+          ${readyIgnite ? `
+            <div style="margin-top:4px;display:flex;flex-direction:column;gap:8px">
+              <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800;color:var(--cyan)">
+                <span>ОБОРОТЫ ЗАЖИГАНИЯ</span><span>ИСКРА: ${sparks} / 2</span>
+              </div>
+              <div class="rpm-track"><div class="rpm-zone"></div><div class="rpm-needle" id="rpmNeedle"></div></div>
+              <button class="btn-main" id="gPullStart">⚡ ДЁРНУТЬ СТАРТЕР!</button>
+            </div>
+          ` : ''}
         `;
-        body.querySelectorAll('[data-v]').forEach(b => {
-          b.onclick = () => {
-            const idx = parseInt(b.dataset.v, 10);
-            on[idx] = !on[idx]; audio.sfx('click');
-            const newBar = vals.reduce((a, v, j) => a + (on[j] ? v : 0), 0);
-            if (newBar === 12) {
-              st.genStarted = true; genLedMat.color.setHex(0x2ec4b6);
-              audio.sfx('gen_start'); audio.vibrate(65); advanceClock(6); saveCh2(); closeModal(); updateHUD();
-              showToast('⚡ 12 БАР! Генератор загудел — прожектор сторожки разогнал туман.');
-              setDialogue('АНДРЕЙ', 'Есть! Свет заработал. Теперь можно войти в сторожку и поговорить с Павлом.', 'andrey', 'cyan');
+        body.querySelector('#gValve').onclick = () => { fuelValve = !fuelValve; audio.sfx('click'); render(); };
+        body.querySelector('#gChoke').onclick = () => { chokeOn = !chokeOn; audio.sfx('click'); render(); };
+        body.querySelector('#gPrime').onclick = () => {
+          if (!fuelValve) { audio.sfx('error'); showToast('Сначала открой топливный кран!'); return; }
+          if (primes < 3) { primes++; audio.sfx('click'); render(); }
+        };
+        if (readyIgnite) {
+          const needle = body.querySelector('#rpmNeedle');
+          genRpmTimer = setInterval(() => {
+            if (!elModal.classList.contains('open')) { clearInterval(genRpmTimer); return; }
+            rpmPos += rpmDir * (sparks === 0 ? 2.5 : 3.4);
+            if (rpmPos >= 96) { rpmPos = 96; rpmDir = -1; }
+            else if (rpmPos <= 4) { rpmPos = 4; rpmDir = 1; }
+            if (needle) needle.style.left = rpmPos + '%';
+          }, 22);
+          body.querySelector('#gPullStart').onclick = () => {
+            if (rpmPos >= 35 && rpmPos <= 65) {
+              sparks++;
+              audio.sfx('gen_start'); audio.vibrate(55);
+              if (sparks >= 2) {
+                clearInterval(genRpmTimer);
+                st.genStarted = true; genLedMat.color.setHex(0x2ec4b6);
+                advanceClock(6); saveCh2(); closeModal(); updateHUD();
+                showToast('⚡ Мотор завёлся! Прожектор сторожки разогнал туман.');
+                setDialogue('АНДРЕЙ', 'Есть! Свет заработал. Теперь можно войти в сторожку и поговорить с Павлом.', 'andrey', 'cyan');
+              } else {
+                showToast('🔥 Схватило! Ещё один рывок в зелёной зоне!');
+                render();
+              }
             } else {
-              render();
+              audio.sfx('error'); audio.vibrate(40);
+              showToast('❌ Промах! Жми, когда жёлтая стрелка внутри зелёной зоны.');
             }
           };
-        });
+        }
       };
       render();
     });
@@ -1344,14 +1508,14 @@
       }});
     }
     if (st.matrixSolved && st.ambushSurvived) {
-      list.push({ id: 'pier_exit', label: 'Арка Причала-4 — Завершить Главу II', btnText: '⚓ К Причалу-4', mystic: true, x: -3.5, y: 1.35, z: -29.5, r: 1.55, act: () => triggerChapter2Ending() });
+      list.push({ id: 'pier_exit', label: 'Арка Причала-4 — Завершить Главу II', btnText: '⚓ К Причалу-4', mystic: true, x: -5.6, y: 1.35, z: -28.5, r: 1.65, act: () => triggerChapter2Ending() });
     }
     return list;
   }
 
   function hitsWall(nx, nz) {
     const r = 0.35;
-    if (nz > 16.5 || nz < -31.5 || nx < -6.5 || nx > 6.5) return true;
+    if (nz > 16.5 || nz < -31.5 || nx < -7.4 || nx > 6.5) return true;
     if (!st.gateUnlocked && nz < 4.5 && nz > 3.5) return true;
     // Cabin perimeter walls (Local Z -29.55 .. -22.45, X -3.65 .. 3.65)
     if (nz < -22.2 && nz > -29.8) {
@@ -1564,6 +1728,18 @@
     const uvDist = Math.hypot(st.cam.x - (-1.65), st.cam.z - 7.2);
     uvHintMat.opacity = (uvOn && uvDist < 5.5) ? Math.min(0.95, (5.5 - uvDist)/2.0) : 0.0;
 
+    // Living Watchman Pavel breathing & looking toward Andrey inside cabin
+    if (pavelNpc.userData.chest) {
+      pavelNpc.userData.chest.position.y = Math.sin(sec * 2.0) * 0.006;
+    }
+    if (st.cam.z < -21.5) {
+      const pTargetY = Math.atan2(st.cam.x - (-0.55), st.cam.z - (-27.65));
+      let pd = pTargetY - pavelNpc.rotation.y;
+      while (pd > Math.PI) pd -= Math.PI * 2;
+      while (pd < -Math.PI) pd += Math.PI * 2;
+      pavelNpc.rotation.y += pd * (1 - Math.exp(-3.2 * dt));
+    }
+
     // Companion Katya walks naturally with animated legs & faces Andrey
     if (withKatya) {
       const tx = Math.max(-1.6, Math.min(1.6, st.cam.x + 0.85));
@@ -1596,7 +1772,7 @@
       setDialogue('АНДРЕЙ', 'Чёрт! Сосна чуть не накрыла нас! Сторожка уже близко — бежим!', 'andrey', 'crimson');
       saveCh2();
     }
-    const targetFallA = st.treeFallDone ? -1.32 : 0;
+    const targetFallA = st.treeFallDone ? -1.46 : 0;
     fallTreeAng += (targetFallA - fallTreeAng) * (1 - Math.exp(-5.5 * dt));
     fallTreePivot.rotation.z = fallTreeAng;
 
