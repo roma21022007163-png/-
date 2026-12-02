@@ -696,8 +696,9 @@
   #cliffOverlay {
     position: fixed; inset: 0; z-index: 68;
     background: #03050a;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px; text-align: center;
+    display: none; flex-direction: column; align-items: center; justify-content: safe center;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+    text-align: center; overflow-y: auto;
   }
   #cliffOverlay.active { display: flex; }
   .cliff-freq {
@@ -2719,15 +2720,30 @@
   addBox(0.09, 2.26, 0.18, MAT.woodDark,  0.63, 1.26, 1.94, scene, false);
   addBox(1.36, 0.10, 0.18, MAT.woodDark,  0.00, 2.34, 1.94, scene, false);
 
-  // B) Tall Wooden Wardrobe in front-right corner (slightly ajar!) + Storage Box on top
+  // B) Tall Hollow Wooden Wardrobe in front-right corner with hinged door & Alice's 3D Jacket inside!
   const wardGrp = new THREE.Group();
   wardGrp.position.set(4.12, 0.16, 1.36);
-  addBox(1.26, 2.12, 0.62, MAT.wood, 0, 1.06, 0, wardGrp);
-  addBox(0.58, 1.96, 0.04, MAT.woodDark, -0.30, 1.06, -0.32, wardGrp, false);
-  const ajarDoor = addBox(0.58, 1.96, 0.04, MAT.woodDark, 0.32, 1.06, -0.36, wardGrp, false);
-  ajarDoor.rotation.y = 0.18;
-  addBox(0.03, 0.18, 0.03, MAT.brass, -0.06, 1.08, -0.35, wardGrp, false);
-  addBox(0.03, 0.18, 0.03, MAT.brass,  0.10, 1.08, -0.40, wardGrp, false);
+  addBox(1.26, 2.12, 0.06, MAT.wood, 0, 1.06, 0.28, wardGrp); // Back
+  addBox(0.06, 2.12, 0.62, MAT.wood, -0.60, 1.06, 0, wardGrp); // Left
+  addBox(0.06, 2.12, 0.62, MAT.wood,  0.60, 1.06, 0, wardGrp); // Right
+  addBox(1.26, 0.06, 0.62, MAT.wood, 0, 2.09, 0, wardGrp); // Top
+  addBox(1.26, 0.08, 0.62, MAT.woodDark, 0, 0.04, 0, wardGrp); // Bottom
+  // Hanging rod + Alice's warm teal winter jacket inside!
+  const wRod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 1.12, 8), MAT.brass);
+  wRod.rotation.z = Math.PI / 2; wRod.position.set(0, 1.72, 0); wardGrp.add(wRod);
+  const wJacketMat = new THREE.MeshStandardMaterial({ color: 0x2d6275, roughness: 0.85 });
+  addBox(0.38, 0.78, 0.16, wJacketMat, 0.18, 1.28, 0.02, wardGrp, false);
+  addBox(0.11, 0.66, 0.12, wJacketMat, -0.04, 1.24, 0.02, wardGrp, false);
+  addBox(0.11, 0.66, 0.12, wJacketMat,  0.40, 1.24, 0.02, wardGrp, false);
+  addBox(0.58, 1.96, 0.04, MAT.woodDark, -0.30, 1.06, -0.31, wardGrp, false);
+  addBox(0.03, 0.18, 0.03, MAT.brass, -0.06, 1.08, -0.34, wardGrp, false);
+  // Hinged right wardrobe door pivot
+  const wardDoorPivot = new THREE.Group();
+  wardDoorPivot.position.set(0.58, 1.06, -0.31);
+  addBox(0.58, 1.96, 0.04, MAT.woodDark, -0.29, 0, 0, wardDoorPivot, false);
+  addBox(0.03, 0.18, 0.03, MAT.brass, -0.50, 0.02, -0.03, wardDoorPivot, false);
+  wardGrp.add(wardDoorPivot);
+  let wardOpen = false, wardAng = 0.18;
   addBox(0.54, 0.28, 0.42, new THREE.MeshStandardMaterial({ color: 0x7a5f42, roughness: 0.88 }), -0.22, 2.26, 0, wardGrp, false);
   addBox(0.42, 0.22, 0.36, new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.85 }),  0.30, 2.23, 0.02, wardGrp, false);
   scene.add(wardGrp);
@@ -3493,9 +3509,11 @@
       headPivot.add(ear);
     });
 
+    faceTex.minFilter = THREE.LinearMipmapLinearFilter;
+    faceTex.magFilter = THREE.LinearFilter;
     const lidGeo = new THREE.SphereGeometry(0.024, 10, 8);
     const lidL = new THREE.Mesh(lidGeo, skinMat);
-    lidL.scale.set(1.1, 0.55, 0.45); lidL.position.set(-0.036, 0.011, 0.102); lidL.visible = false;
+    lidL.scale.set(1.15, 0.52, 0.35); lidL.position.set(-0.035, 0.010, 0.107); lidL.visible = false;
     headPivot.add(lidL);
     const lidR = lidL.clone(); lidR.position.x = 0.036; headPivot.add(lidR);
 
@@ -3884,12 +3902,15 @@
     });
     list.push({
       id: 'wardrobe_ch1',
-      label: 'Приоткрытый шкаф — Заглянуть',
-      btnText: '🚪 Заглянуть',
-      x: 4.02, y: 1.15, z: 1.05, r: 0.62,
+      label: wardOpen ? 'Шкаф Алисы — Закрыть' : 'Приоткрытый шкаф — Открыть',
+      btnText: wardOpen ? '🚪 Закрыть' : '🚪 Открыть шкаф',
+      x: 4.02, y: 1.15, z: 1.05, r: 0.65,
       act: () => {
-        audio.sfx('door');
-        setDialogue('АНДРЕЙ', 'Тёплая куртка Алисы всё ещё висит в шкафу. Она выскочила обратно в ночной ливень налегке — значит, спешила спасти что-то очень дорогое.', 'andrey');
+        wardOpen = !wardOpen;
+        audio.sfx('creak_slow');
+        if (wardOpen) {
+          setDialogue('АНДРЕЙ', 'Тёплая куртка Алисы всё ещё висит внутри на вешалке. Она выскочила обратно в ночной ливень налегке — значит, спешила спасти что-то очень дорогое.', 'andrey');
+        }
       }
     });
 
@@ -5614,7 +5635,8 @@
         const t = nearby[i];
         const isAimed = currentTarget && currentTarget.id === t.id;
         m.visible = true;
-        m.position.set(t.x, t.y + 0.25 + Math.sin(sec * 3.8 + i) * 0.035, t.z);
+        const yBoost = (t.id === 'katya_npc') ? 0.56 : 0.25;
+        m.position.set(t.x, t.y + yBoost + Math.sin(sec * 3.8 + i) * 0.035, t.z);
         m.rotation.y = sec * 2.2 + i;
         m.scale.setScalar(isAimed ? 1.35 : 0.80);
         m.material.color.setHex(t.mystic || isAimed ? 0x4cc9f0 : 0xe8a838);
@@ -5660,6 +5682,8 @@
     drawerMeshes.night_bot.position.x = -4.23 + state.drawers.night_bot * 0.44;
     drawerMeshes.radio_cab.position.z = -4.52 + state.drawers.radio_cab * 0.44;
     doorPivot.rotation.y = -state.doorAngle;
+    wardAng += ((wardOpen ? 1.55 : 0.18) - wardAng) * (1 - Math.exp(-7.0 * dt));
+    wardDoorPivot.rotation.y = wardAng;
 
     diaryMesh.visible = !state.solved.deskSolved;
     photoMesh.visible = !state.solved.photoTaken;

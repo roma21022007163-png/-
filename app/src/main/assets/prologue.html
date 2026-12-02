@@ -740,7 +740,8 @@
         document.getElementById('locName').textContent = 'Школа №4 • Коридор';
         document.getElementById('clockPill').textContent = pState.dutyDone ? '14:55' : (pState.egorTalked ? '14:28' : '14:20');
         const obj = document.getElementById('objPill');
-        if (!pState.lockerOpen) obj.innerHTML = '<strong>Цель:</strong> Вычисли код по доске объявлений и открой свой шкафчик №14';
+        if (!pState.katyaSchoolTalked) obj.innerHTML = '<strong>Цель:</strong> Поговори с Катей у стенда справа от входа';
+        else if (!pState.lockerOpen) obj.innerHTML = '<strong>Цель:</strong> Вычисли код по доске объявлений и открой свой шкафчик №14';
         else if (!pState.egorTalked) obj.innerHTML = '<strong>Цель:</strong> Подойди к Егору у большого окна в конце коридора';
         else if (!pState.dutyDone) obj.innerHTML = '<strong>Цель:</strong> Закончи дежурство в кабинете 204 (дверь справа в коридоре)';
         else if (!pState.noteRead) obj.innerHTML = '<strong>Цель:</strong> Подойди к шкафчику №14 — в дверце торчит сложенная записка';
@@ -2091,9 +2092,11 @@
       headPivot.add(ear);
     });
 
+    faceTex.minFilter = THREE.LinearMipmapLinearFilter;
+    faceTex.magFilter = THREE.LinearFilter;
     const lidGeo = new THREE.SphereGeometry(0.024, 10, 8);
     const lidL = new THREE.Mesh(lidGeo, skinMat);
-    lidL.scale.set(1.1, 0.55, 0.45); lidL.position.set(-0.036, 0.011, 0.102); lidL.visible = false;
+    lidL.scale.set(1.15, 0.52, 0.35); lidL.position.set(-0.035, 0.010, 0.107); lidL.visible = false;
     headPivot.add(lidL);
     const lidR = lidL.clone(); lidR.position.x = 0.036; headPivot.add(lidR);
 
@@ -2695,7 +2698,13 @@
   kCord.position.set(0, 2.85, 0); cutKitchenGroup.add(kCord);
   const kShade = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.18, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xf0c97d, emissive: 0xd98a22, emissiveIntensity: 0.7, side: THREE.DoubleSide }));
   kShade.position.set(0, 2.34, 0); cutKitchenGroup.add(kShade);
-  const kitSunLight = new THREE.PointLight(0xffb866, 1.55, 9.5, 1.45);
+  // Potted herb on kitchen windowsill & round kitchen wall clock
+  addBox(0.14, 0.14, 0.14, new THREE.MeshStandardMaterial({ color: 0xa65a3c, roughness: 0.8 }), 0.68, 1.14, -1.52, cutKitchenGroup);
+  const kPlant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 1), new THREE.MeshStandardMaterial({ color: 0x2d6b45, roughness: 0.85 }));
+  kPlant.position.set(0.68, 1.28, -1.52); cutKitchenGroup.add(kPlant);
+  const kClock = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 16), new THREE.MeshStandardMaterial({ color: 0xf2ecdc, roughness: 0.4 }));
+  kClock.rotation.x = Math.PI / 2; kClock.position.set(-1.35, 2.02, -1.56); cutKitchenGroup.add(kClock);
+  const kitSunLight = new THREE.PointLight(0xffbe70, 1.35, 9.5, 1.45);
   kitSunLight.position.set(0, 2.22, 0.65); cutKitchenGroup.add(kitSunLight);
 
   // Real 3D Breakfast Dining Table + Runner + Teapot + Plates + Steaming Mugs!
@@ -3197,8 +3206,8 @@
         body.innerHTML = '';
         if (stage === 0) {
           const promiseRef = pState.promiseChoice === 'lie'
-            ? '«Ты вчера обещала помочь нам разговориться... Я весь урок на него смотрела, а сейчас он стоит один у окна в конце коридора!»'
-            : '«Я знаю, ты вчера устала от физики, но посмотри — Егор остался один у окна в конце коридора! Может, это мой шанс?»';
+            ? 'Ты вчера обещала помочь нам разговориться... Я весь урок на него смотрела, а сейчас он стоит один у окна в конце коридора!'
+            : 'Я знаю, ты вчера устала от физики, но посмотри — Егор остался один у окна в конце коридора! Может, это мой шанс?';
           body.innerHTML = `
             <div style="background:rgba(88,199,235,0.10);border:1px solid rgba(88,199,235,0.35);border-radius:12px;padding:12px;font-size:13px;line-height:1.48">
               <strong style="color:var(--cyan);font-size:11px;letter-spacing:0.8px">КАТЯ (волнуясь, теребит край шарфа):</strong><br><br>
@@ -3398,7 +3407,7 @@
       sch_egor_run:   { p: [0.85, 1.48, -9.05],  l: [-0.25, 1.24, -9.8] },
       sch_katya:      { p: [0.35, 1.42, -5.85],  l: [-1.28, 1.35, -4.4] },
       pier_both:      { p: [1.05, 1.44, -14.3],  l: [-0.05, 1.26, -16.5] },
-      pier_katya:     { p: [-0.32, 1.42, -15.3], l: [0.40, 1.34, -17.15] },
+      pier_katya:     { p: [0.28, 1.42, -15.45], l: [0.42, 1.34, -17.15] },
       pier_alice:     { p: [0.68, 1.42, -17.0],  l: [-0.46, 1.30, -15.7] }
     };
     const sh = shots[sc.camShot] || shots.sofa_both;
@@ -3779,7 +3788,7 @@
       updateHUD();
       setTimeout(() => {
         fade.classList.add('hidden');
-        setDialogue('АЛИСА', 'Уроки закончились. Надо забрать тетрадь из шкафчика №14 — только сначала гляну код на доске объявлений.', 'alice');
+        setDialogue('АЛИСА', 'Уроки закончились. Вон Катя ждёт меня у стенда справа — подойду к ней, а потом заберу тетрадь из шкафчика №14.', 'alice');
       }, 900);
     }, 600);
   }

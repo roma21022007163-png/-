@@ -322,6 +322,7 @@
   <div class="obj-wrap">
     <div class="obj-pill" id="objPill"><strong>Цель:</strong> Иди по ночной тропе к воротам лесничества и сторожке Павла</div>
     <div id="threatBarWrap">
+      <span id="threatHearts">❤️❤️</span>
       <span id="threatLabel">👁️ ТЕНЬ РЯДОМ — ВЫКЛЮЧИ ФОНАРЬ И ПРИСЯДЬ!</span>
       <div class="threat-track"><div class="threat-fill" id="threatFill"></div></div>
     </div>
@@ -411,7 +412,8 @@
     pavelTalked: false,
     matrixSolved: false,
     boathouseKey: false,
-    flareGun: false
+    flareGun: false,
+    shadowHits: 0
   };
 
   function saveCh2() {
@@ -685,7 +687,16 @@
     pine: new THREE.MeshStandardMaterial({ map: TEX.pine, roughness: 0.88 }),
     iron: new THREE.MeshStandardMaterial({ color: 0x262f3b, roughness: 0.45, metalness: 0.72 }),
     brass: new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.3, metalness: 0.85 }),
-    rock: new THREE.MeshStandardMaterial({ color: 0x2c3642, roughness: 0.55 }),
+    rock: new THREE.MeshStandardMaterial({
+      map: makeTex(128, (g, s) => {
+        g.fillStyle = '#1b2229'; g.fillRect(0, 0, s, s);
+        for (let i = 0; i < 900; i++) {
+          g.fillStyle = i % 3 === 0 ? '#27313b' : (i % 5 === 0 ? '#182b1e' : '#11161c');
+          g.fillRect(Math.random()*s, Math.random()*s, 4, 4);
+        }
+      }),
+      roughness: 0.92, metalness: 0.05
+    }),
     redFuel: new THREE.MeshStandardMaterial({ color: 0xb82936, roughness: 0.42, metalness: 0.25 })
   };
 
@@ -775,9 +786,9 @@
     { x:  1.35, z: -7.5 },
     { x: -1.30, z: -12.0 }
   ];
-  coverSpots.forEach(cs => {
-    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78, 1), M.rock);
-    rk.position.set(cs.x, 0.55, cs.z); rk.scale.set(1.15, 0.95, 1.0); scene.add(rk);
+  coverSpots.forEach((cs, ci) => {
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.84, 0), M.rock);
+    rk.position.set(cs.x, 0.52, cs.z); rk.scale.set(1.22, 0.88, 1.08); rk.rotation.set(0.3*ci, 1.1*ci, 0.2); scene.add(rk);
   });
 
   // The Watcher (Хранитель Тени) — Tall eerie shadowy stalker with pale glowing eyes!
@@ -792,12 +803,67 @@
   watcher.position.set(0, 0, -6.5);
   scene.add(watcher);
 
-  // Companion Katya (if player chose to bring Katya from Chapter I!)
-  const katyaNpc = new THREE.Group();
-  const kCoat = new THREE.MeshStandardMaterial({ color: 0x202736, roughness: 0.75 });
-  const kBody = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.22, 1.15, 10), kCoat); kBody.position.y = 0.72; katyaNpc.add(kBody);
-  const kHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshStandardMaterial({ color: 0xd9b098, roughness: 0.65 })); kHead.position.y = 1.46; katyaNpc.add(kHead);
-  const kHair = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0x151822, roughness: 0.8 })); kHair.position.set(0, 1.48, -0.02); katyaNpc.add(kHair);
+  function buildNpc3D(opts) {
+    const g = new THREE.Group();
+    const skinM = new THREE.MeshStandardMaterial({ color: opts.skin || 0xd6aa90, roughness: 0.65 });
+    const coatM = new THREE.MeshStandardMaterial({ color: opts.coat, roughness: 0.78 });
+    const pantsM = new THREE.MeshStandardMaterial({ color: opts.pants || 0x1d2636, roughness: 0.85 });
+    const bootM = new THREE.MeshStandardMaterial({ color: 0x12151c, roughness: 0.45 });
+    const hairM = new THREE.MeshStandardMaterial({ color: opts.hair, roughness: 0.72 });
+    // Boots & Legs
+    [-1, 1].forEach(s => {
+      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.045, 0.68, 10), pantsM); lg.position.set(s*0.095, 0.38, 0); g.add(lg);
+      const bt = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.10, 0.20), bootM); bt.position.set(s*0.095, 0.05, 0.04); g.add(bt);
+    });
+    // Torso Coat + Collar/Scarf
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(opts.female ? 0.16 : 0.20, opts.female ? 0.22 : 0.21, 0.66, 14), coatM);
+    torso.scale.set(1.05, 1, 0.72); torso.position.y = 0.98; g.add(torso);
+    if (opts.scarf) {
+      const scf = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.10, 0.08, 12), new THREE.MeshStandardMaterial({ color: opts.scarf, roughness: 0.9 }));
+      scf.position.y = 1.32; g.add(scf);
+    }
+    // Arms & Hands
+    [-1, 1].forEach(s => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.036, 0.52, 10), coatM);
+      arm.position.set(s*(opts.female ? 0.20 : 0.24), 1.02, 0.02); arm.rotation.z = s*0.10; g.add(arm);
+      const hnd = new THREE.Mesh(new THREE.SphereGeometry(0.034, 8, 8), skinM);
+      hnd.position.set(s*(opts.female ? 0.22 : 0.26), 0.74, 0.04); g.add(hnd);
+    });
+    // Head + Painted Face Texture
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.10, 10), skinM); neck.position.y = 1.36; g.add(neck);
+    const fTex = makeTex(256, (ctx, s) => {
+      ctx.fillStyle = opts.skinHex || '#d6aa90'; ctx.fillRect(0, 0, s, s);
+      ctx.fillStyle = opts.hairHex || '#161a24'; ctx.fillRect(0, 0, s, 72);
+      ctx.fillStyle = '#eef2f6';
+      ctx.beginPath(); ctx.ellipse(104, 124, 11, 7, 0, 0, Math.PI*2); ctx.ellipse(152, 124, 11, 7, 0, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#1b2a36';
+      ctx.beginPath(); ctx.arc(104, 124, 5, 0, Math.PI*2); ctx.arc(152, 124, 5, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = opts.hairHex || '#161a24'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(90, 110); ctx.lineTo(116, 112); ctx.moveTo(166, 110); ctx.lineTo(140, 112); ctx.stroke();
+      ctx.strokeStyle = '#8c4c4e'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(116, 158); ctx.quadraticCurveTo(128, 163, 140, 158); ctx.stroke();
+    });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 18, 14), new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.62 }));
+    head.scale.set(0.92, 1.12, 0.96); head.rotation.y = -Math.PI/2; head.position.y = 1.50; g.add(head);
+    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), hairM);
+    crown.position.set(0, 1.54, -0.02); g.add(crown);
+    if (opts.female) {
+      const bob = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.12, 0.25, 12), hairM);
+      bob.position.set(0, 1.41, -0.05); g.add(bob);
+    }
+    if (opts.beard) {
+      const brd = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbcc4cf, roughness: 0.92 }));
+      brd.scale.set(1.0, 1.1, 0.8); brd.position.set(0, 1.41, 0.055); g.add(brd);
+    }
+    if (opts.cap) {
+      const cp = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.13, 0.08, 12), M.iron);
+      cp.position.set(0, 1.63, 0); g.add(cp);
+    }
+    return g;
+  }
+
+  // Companion Katya (detailed 3D model!)
+  const katyaNpc = buildNpc3D({ coat: 0x202736, scarf: 0x7d2c36, hair: 0x151822, hairHex: '#151822', female: true });
   const kLan = new THREE.PointLight(0xffbe66, 0.9, 5.0, 1.6); kLan.position.set(0.2, 1.1, 0.2); katyaNpc.add(kLan);
   katyaNpc.position.set(0.95, 0, 13.5);
   katyaNpc.visible = withKatya;
@@ -820,7 +886,14 @@
   addBox(3.0, 3.0, 0.18, M.logWall, -2.18, 1.55, 3.55, cab);
   addBox(3.0, 3.0, 0.18, M.logWall,  2.18, 1.55, 3.55, cab);
   addBox(1.4, 0.78, 0.18, M.logWall, 0, 2.68, 3.55, cab);
-  addBox(1.2, 1.0, 0.06, new THREE.MeshBasicMaterial({ color: 0xffc670 }), -2.15, 1.65, 3.66, cab);
+  // Framed Glowing Cabin Window with Wooden Mullions & Shutters + Porch Step
+  addBox(1.28, 1.08, 0.08, M.woodDark, -2.15, 1.65, 3.63, cab);
+  addBox(1.12, 0.92, 0.04, new THREE.MeshBasicMaterial({ color: 0xffbe62 }), -2.15, 1.65, 3.67, cab);
+  addBox(0.06, 0.96, 0.06, M.woodDark, -2.15, 1.65, 3.69, cab);
+  addBox(1.16, 0.06, 0.06, M.woodDark, -2.15, 1.65, 3.69, cab);
+  addBox(0.34, 1.04, 0.05, M.wood, -2.96, 1.65, 3.66, cab);
+  addBox(0.34, 1.04, 0.05, M.wood, -1.34, 1.65, 3.66, cab);
+  addBox(2.2, 0.14, 0.72, M.woodDark, 0, 0.07, 3.98, cab);
   // Hinged Cabin Door
   const cabDoorPivot = new THREE.Group();
   cabDoorPivot.position.set(-0.62, 0.16, 3.55);
@@ -845,25 +918,36 @@
   addBox(1.2, 0.55, 0.55, M.bark, -2.85, 0.28, 4.55, cab);
   const fuelCanMesh = addBox(0.28, 0.38, 0.18, M.redFuel, -2.25, 0.22, 4.75, cab);
 
-  // Cabin Interior: Wood Stove, Pavel's Desk, Iron Cipher Box (3x3 Matrix), Pier-4 Wall Map, Watchman Pavel 3D!
+  // Cabin Interior: Wood Stove + Chimney, Rug, Cot, Shelves, Lake Map, Desk, Chair & Detailed Pavel!
   addBox(0.75, 1.15, 0.75, M.iron, -2.75, 0.68, -2.45, cab);
-  addBox(0.32, 0.28, 0.04, new THREE.MeshBasicMaterial({ color: 0xff6b24 }), -2.75, 0.52, -2.06, cab); // Glowing stove embers
-  // Desk & Iron Cipher Box
+  const chPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.85, 10), M.iron);
+  chPipe.position.set(-2.75, 2.15, -2.45); cab.add(chPipe);
+  addBox(0.32, 0.28, 0.04, new THREE.MeshBasicMaterial({ color: 0xff6b24 }), -2.75, 0.52, -2.06, cab);
+  // Warm woven rug & wooden cot on left wall
+  addBox(2.8, 0.015, 2.2, new THREE.MeshStandardMaterial({ color: 0x52262e, roughness: 0.95 }), 0, 0.17, 0.2, cab);
+  addBox(1.15, 0.42, 2.05, M.woodDark, -2.95, 0.37, 0.65, cab);
+  addBox(1.05, 0.14, 1.92, new THREE.MeshStandardMaterial({ color: 0x354a3d, roughness: 0.9 }), -2.95, 0.62, 0.65, cab);
+  // Wall Shelf & Pier-4 Map on back wall
+  addBox(1.6, 0.05, 0.28, M.wood, 1.65, 1.72, -3.32, cab);
+  const mapTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#dfd2b8'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#3b4a5e'; g.lineWidth = 4; g.strokeRect(10, 10, s-20, s-20);
+    g.fillStyle = '#244b6e'; g.beginPath(); g.ellipse(180, 90, 56, 38, -0.2, 0, Math.PI*2); g.fill();
+    g.fillStyle = '#8c2632'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText('ПРИЧАЛ-4 • 1986', s/2, 224);
+  });
+  addBox(1.18, 0.86, 0.03, new THREE.MeshStandardMaterial({ map: mapTex, roughness: 0.8 }), -0.55, 1.75, -3.44, cab);
+  // Desk, Chair, Lamp & Iron Cipher Box
   addBox(1.85, 0.07, 0.85, M.wood, 1.65, 0.84, -2.45, cab);
   addBox(0.10, 0.76, 0.76, M.woodDark, 0.85, 0.46, -2.45, cab);
   addBox(0.10, 0.76, 0.76, M.woodDark, 2.45, 0.46, -2.45, cab);
+  addBox(0.46, 0.44, 0.44, M.woodDark, 1.55, 0.38, -1.55, cab);
   const cipherBoxMesh = addBox(0.46, 0.26, 0.36, M.iron, 1.85, 1.01, -2.40, cab);
   const cipherLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
   addBox(0.18, 0.06, 0.02, cipherLedMat, 1.85, 1.04, -2.21, cab);
 
-  // Watchman Pavel 3D NPC inside cabin
-  const pavelNpc = new THREE.Group();
+  // Detailed Watchman Pavel 3D NPC inside cabin
+  const pavelNpc = buildNpc3D({ coat: 0x3b3228, pants: 0x26231f, hair: 0x8f96a0, hairHex: '#8f96a0', beard: true, cap: true, female: false });
   pavelNpc.position.set(-0.55, 0.16, -1.65);
-  const pvCoat = new THREE.MeshStandardMaterial({ color: 0x3b3228, roughness: 0.88 });
-  const pvB = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.26, 1.25, 10), pvCoat); pvB.position.y = 0.75; pavelNpc.add(pvB);
-  const pvH = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: 0xc99c80, roughness: 0.7 })); pvH.position.y = 1.54; pavelNpc.add(pvH);
-  const pvBeard = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), new THREE.MeshStandardMaterial({ color: 0xbcc4cf, roughness: 0.9 })); pvBeard.position.set(0, 1.46, 0.06); pavelNpc.add(pvBeard);
-  const pvCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 12), M.iron); pvCap.position.y = 1.66; pavelNpc.add(pvCap);
   cab.add(pavelNpc);
 
   // Final Exit Archway behind/beside cabin leading to Lake & Pier-4 (Chapter III)
@@ -909,7 +993,7 @@
               st.gateUnlocked = true; gatePadlock.visible = false;
               audio.sfx('unlock'); audio.vibrate(55); advanceClock(5); saveCh2(); closeModal(); updateHUD();
               showToast('🔓 1428! Ворота лесничества со скрипом распахнулись.');
-              setDialogue('АНДРЕЙ', 'Ворота открыты! Осторожно — впереди густой туман. Если почувствуешь холод, сразу выключай фонарь и прячься за камнем!', 'andrey', 'cyan');
+              setDialogue('АНДРЕЙ', 'Ворота открыты! Впереди Тень — гаси фонарь и прячься за камнями. Если она коснётся тебя дважды, вырваться уже не получится!', 'andrey', 'cyan');
             } else {
               audio.sfx('error'); ref(true); setTimeout(() => { code = ''; ref(false); }, 400);
             }
@@ -1101,9 +1185,9 @@
     list.push({ id: 'cab_door', label: st.cabinDoorOpen ? 'Дверь сторожки — Закрыть' : 'Дверь сторожки Павла — Открыть', btnText: st.cabinDoorOpen ? '🚪 Закрыть' : '🚪 Войти', x: 0, y: 1.25, z: -22.45, r: 0.90, act: () => {
       st.cabinDoorOpen = !st.cabinDoorOpen; audio.sfx('door'); saveCh2();
     }});
-    if (st.cabinDoorOpen) {
-      list.push({ id: 'pavel_npc', label: 'Смотритель Павел — Поговорить', btnText: '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: -27.65, r: 0.95, act: () => openPavelDialogue() });
-      list.push({ id: 'cipher_box', label: st.matrixSolved ? 'Шкатулка Павла (открыта)' : 'Железная шкатулка — Взломать матрицу', btnText: '🧩 Матрица 3×3', mystic: st.pavelTalked && !st.matrixSolved, x: 1.85, y: 1.05, z: -28.40, r: 0.75, act: () => {
+    if (st.cabinDoorOpen || st.cam.z < -22.2) {
+      list.push({ id: 'pavel_npc', label: 'Смотритель Павел — Поговорить', btnText: '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: -27.65, r: 1.25, act: () => openPavelDialogue() });
+      list.push({ id: 'cipher_box', label: st.matrixSolved ? 'Шкатулка Павла (открыта)' : 'Железная шкатулка — Взломать матрицу', btnText: '🧩 Матрица 3×3', mystic: st.pavelTalked && !st.matrixSolved, x: 1.85, y: 1.05, z: -28.40, r: 0.95, act: () => {
         if (!st.pavelTalked) { audio.sfx('error'); showToast('Сначала поговори со смотрителем Павлом!'); return; }
         openMatrixCipherPuzzle();
       }});
@@ -1226,7 +1310,7 @@
     let best = null, bestS = Infinity;
     for (const t of getTargets()) {
       const vx = t.x - cx, vy = t.y - cy, vz = t.z - cz, d = Math.hypot(vx, vy, vz);
-      if (d > 3.4 || d < 0.15) continue;
+      if (d > 4.2 || d < 0.15) continue;
       const proj = vx*dx + vy*dy + vz*dz; if (proj <= 0) continue;
       const perp = Math.hypot(vx - dx*proj, vy - dy*proj, vz - dz*proj);
       if (perp <= t.r * 0.8 + 0.15 && perp + d*0.05 < bestS) { bestS = perp + d*0.05; best = t; }
@@ -1314,12 +1398,22 @@
         }
         elThreatFill.style.width = `${threatLvl.toFixed(0)}%`;
         document.getElementById('vignette').classList.toggle('danger', threatLvl > 35);
+        document.getElementById('threatHearts').textContent = st.shadowHits === 0 ? '❤️❤️' : '❤️🖤';
         if (threatLvl >= 100) {
           threatLvl = 0; elThreatFill.style.width = '0%';
-          audio.sfx('mystic'); audio.vibrate(180); flashScreen('rgba(230,57,70,0.55)');
-          st.cam.x = 0; st.cam.z = 3.2; // Push back to safe gate checkpoint
-          showToast('👁️ Тень заметила свет фонаря! Выключай фонарь (🔦) и приседай (⬇️)!');
-          setDialogue('АНДРЕЙ', 'Чёрт, она идёт на свет! Нужно гасить фонарь и приседать за камнями, пока она проходит мимо!', 'andrey', 'crimson');
+          st.shadowHits = (st.shadowHits || 0) + 1;
+          audio.sfx('mystic'); audio.vibrate(200); flashScreen('rgba(230,57,70,0.65)');
+          if (st.shadowHits >= 2) {
+            try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {}
+            openModal('ТЕНЬ НАСТИГЛА ТЕБЯ', b => {
+              b.innerHTML = `<div style="text-align:center;font-size:13.5px;color:#ffb3ba;line-height:1.5;padding:8px">Хранитель Тени коснулся тебя во второй раз — ледяной туман поглотил тропу.<br><br><strong style="color:#fff">Выключай фонарик (🔦) и приседай (⬇️) за камнями, когда Тень рядом!</strong></div><button class="btn-main" id="ch2Retry">↺ Начать Главу II заново</button>`;
+              b.querySelector('#ch2Retry').onclick = () => location.reload();
+            });
+          } else {
+            st.cam.x = 0; st.cam.z = 3.2; saveCh2();
+            showToast('👁️ Тень задела тебя! Осталась 1 попытка (❤️🖤) — выключай фонарь и приседай!');
+            setDialogue('АНДРЕЙ', 'Чёрт, ещё одно касание — и я не выберусь! Надо гасить фонарь и прятаться за камнем!', 'andrey', 'crimson');
+          }
         }
       } else {
         threatLvl = Math.max(0, threatLvl - dt * 30);
