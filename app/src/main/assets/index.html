@@ -747,6 +747,89 @@
   }
   .cliff-summary strong { color: #fff; }
 
+
+  /* VN-Stage v3.0 Overlay (Blurred Live 3D Backdrop + Half-Body Illustrated Portraits + Graphic-Novel Box) */
+  #glCanvas { transition: filter 0.45s ease, transform 0.55s ease; }
+  body.vn-blur-3d #glCanvas { filter: blur(4px) brightness(0.68) contrast(1.08); transform: scale(1.03); }
+  #vnOverlay {
+    position: fixed; inset: 0; z-index: 70;
+    display: none; pointer-events: auto;
+    background: radial-gradient(circle at 50% 42%, rgba(8,14,26,0.14) 0%, rgba(3,6,12,0.68) 100%);
+  }
+  #vnOverlay.active { display: block; }
+  .vn-top-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+    background: linear-gradient(180deg, rgba(3,5,10,0.85) 0%, rgba(3,5,10,0) 100%);
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  .vn-badge {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(232,168,56,0.18); border: 1px solid rgba(232,168,56,0.58); color: var(--amber);
+  }
+  .vn-badge.crimson { background: rgba(230,57,70,0.22); border-color: rgba(230,57,70,0.68); color: #ff9ca4; }
+  .vn-badge.cyan { background: rgba(76,201,240,0.18); border-color: rgba(76,201,240,0.60); color: var(--cyan); }
+  .vn-stage {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 clamp(6px, 4vw, 48px) clamp(56px, 14vh, 96px);
+    overflow: hidden;
+  }
+  .vn-slot {
+    height: min(78vh, 420px); aspect-ratio: 420 / 520;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; transform: translateY(18px) scale(0.94);
+    transition: opacity 0.34s ease, transform 0.36s cubic-bezier(0.22,1,0.36,1), filter 0.3s ease;
+  }
+  .vn-slot.show { opacity: 1; transform: translateY(0) scale(0.96); }
+  .vn-slot.active { opacity: 1; transform: translateY(-4px) scale(1.04); filter: brightness(1.06) drop-shadow(0 8px 26px rgba(0,0,0,0.68)); z-index: 2; }
+  .vn-slot.dim { opacity: 0.92; transform: translateY(6px) scale(0.93); filter: brightness(0.46) saturate(0.72); z-index: 1; }
+  .vn-slot canvas { height: 100%; width: auto; display: block; animation: vnBreathe 4.2s ease-in-out infinite; }
+  .vn-slot.left canvas { animation: vnBreatheFlip 4.2s ease-in-out infinite; }
+  @keyframes vnBreathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes vnBreatheFlip { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-3px); } }
+  .vn-center-actions {
+    position: absolute; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 11;
+    width: min(460px, 86vw); display: none; flex-direction: column; gap: 9px;
+  }
+  .vn-center-actions.show { display: flex; }
+  .vn-choice-btn {
+    padding: 12px 15px; border-radius: 13px;
+    border: 1.5px solid rgba(232,168,56,0.68);
+    background: rgba(8, 14, 26, 0.92); color: #fff;
+    font-size: 12.6px; font-weight: 700; text-align: left; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(0,0,0,0.72);
+  }
+  .vn-choice-btn:active { transform: scale(0.97); background: var(--amber); color: #05080e; }
+  .vn-choice-btn h4 { font-size: 13px; color: var(--amber); margin-bottom: 3px; }
+  .vn-choice-btn p { font-size: 11.4px; color: #cbd8ec; font-weight: 500; line-height: 1.38; }
+  .vn-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 20px 16px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,10,0) 0%, rgba(3,5,10,0.65) 38%, rgba(3,5,10,0.95) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .vn-card {
+    position: relative; max-width: 680px; width: 100%; text-align: left;
+    padding: 15px 18px 13px; border-radius: 15px;
+    background: rgba(9, 14, 26, 0.92);
+    border: 1.5px solid rgba(232, 168, 56, 0.36); border-left: 4px solid var(--amber);
+    box-shadow: 0 12px 34px rgba(0,0,0,0.72); cursor: pointer;
+  }
+  .vn-card.cyan { border-left-color: var(--cyan); border-color: rgba(76,201,240,0.42); }
+  .vn-card.crimson { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.48); }
+  .vn-nameplate {
+    position: absolute; top: -13px; left: 16px;
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase;
+    color: #05080e; background: linear-gradient(135deg, #ffd17a, #e89b2d);
+    padding: 3px 12px; border-radius: 7px; box-shadow: 0 4px 14px rgba(0,0,0,0.55);
+  }
+  .vn-nameplate.cyan { background: linear-gradient(135deg, #8ae6ff, #38b2db); color: #04101a; }
+  .vn-nameplate.crimson { background: linear-gradient(135deg, #ff6b78, #c92638); color: #fff; }
+  .vn-line { font-size: clamp(12.5px, 2.3vw, 14.8px); line-height: 1.46; color: #f4f7fc; font-weight: 500; min-height: 2.6em; }
+  .vn-ctrl-row { max-width: 680px; width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
+
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -903,6 +986,29 @@
     <div style="display:flex;gap:10px;width:min(340px,90vw)">
       <button class="btn-sec" id="btnCliffMenu" style="flex:1">🏠 В главное меню</button>
       <button class="btn-main" id="btnCliffNext" style="flex:1">▶ Далее</button>
+    </div>
+  </div>
+
+  <!-- VN-Stage v3.0 Full-Screen Interrogation & Final Choice Overlay -->
+  <div id="vnOverlay">
+    <div class="vn-top-bar">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="vn-badge crimson" id="vnTopBadge">ДОПРОС КАТИ</span>
+        <span style="font-size:12px;font-weight:800;text-shadow:0 2px 6px #000" id="vnTopRight">❤️❤️❤️</span>
+      </div>
+      <button class="btn-sec" id="vnCloseBtn" style="padding:6px 12px;font-size:11px">✕ Отойти</button>
+    </div>
+    <div class="vn-stage">
+      <div class="vn-slot left" id="vnSlotL"><canvas id="vnCvsL" width="420" height="520"></canvas></div>
+      <div class="vn-slot right" id="vnSlotR"><canvas id="vnCvsR" width="420" height="520"></canvas></div>
+    </div>
+    <div class="vn-center-actions" id="vnChoices"></div>
+    <div class="vn-bottom">
+      <div class="vn-card" id="vnCard">
+        <span class="vn-nameplate" id="vnSpk">КАТЯ</span>
+        <div class="vn-line" id="vnLine"></div>
+      </div>
+      <div class="vn-ctrl-row" id="vnCtrlRow"></div>
     </div>
   </div>
 
@@ -4770,21 +4876,66 @@
           g.fillStyle = '#ffd166'; g.fillRect(231, 62, 12, 16);
           g.fillStyle = 'rgba(130,210,245,0.22)'; g.fillRect(0, 175, 360, 26);
 
-          // Left figure: Alice (warm amber scarf, smiling slightly)
-          g.fillStyle = '#1d2d45'; g.beginPath(); g.roundRect(48, 175, 110, 185, 32); g.fill();
-          g.fillStyle = '#d98a38'; g.beginPath(); g.roundRect(72, 170, 62, 24, 10); g.fill();
-          g.fillStyle = '#efc9ae'; g.beginPath(); g.ellipse(103, 132, 34, 42, 0, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#472c1e'; g.beginPath(); g.arc(103, 118, 36, Math.PI, 0); g.fill();
-          g.fillStyle = '#182230'; g.beginPath(); g.arc(91, 130, 3.5, 0, Math.PI * 2); g.arc(115, 130, 3.5, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = '#995252'; g.lineWidth = 2.5; g.beginPath(); g.arc(103, 144, 10, 0.15, Math.PI - 0.15); g.stroke();
+          // Left figure: Alice (CANON Prologue look — wavy golden-blonde hair, mustard-amber jacket, blue eyes!)
+          // Flowing golden-blonde back hair
+          const aHairBack = g.createLinearGradient(56, 84, 150, 230);
+          aHairBack.addColorStop(0, '#fae09e'); aHairBack.addColorStop(0.55, '#d9ab57'); aHairBack.addColorStop(1, '#9c6f2d');
+          g.fillStyle = aHairBack;
+          g.beginPath();
+          g.moveTo(64, 116); g.quadraticCurveTo(52, 178, 62, 236); g.lineTo(148, 236); g.quadraticCurveTo(156, 178, 144, 116);
+          g.arc(104, 116, 40, 0, Math.PI, true); g.closePath(); g.fill();
+          // Warm mustard-amber jacket + neckline
+          const aCoat = g.createLinearGradient(48, 175, 158, 360);
+          aCoat.addColorStop(0, '#d98a2b'); aCoat.addColorStop(0.6, '#b56818'); aCoat.addColorStop(1, '#7a420d');
+          g.fillStyle = aCoat; g.beginPath(); g.roundRect(50, 178, 108, 182, 32); g.fill();
+          g.fillStyle = '#f5cfb6'; g.beginPath(); g.roundRect(94, 162, 20, 26, 8); g.fill();
+          // Face with gentle shading
+          const aSkin = g.createRadialGradient(98, 126, 6, 104, 134, 44);
+          aSkin.addColorStop(0, '#fff0e4'); aSkin.addColorStop(0.65, '#f4cdb5'); aSkin.addColorStop(1, '#d6a48a');
+          g.fillStyle = aSkin; g.beginPath(); g.ellipse(104, 134, 30, 37, 0, 0, Math.PI * 2); g.fill();
+          // Sky-blue eyes + lashes
+          [92, 116].forEach(ex => {
+            g.fillStyle = '#ffffff'; g.beginPath(); g.ellipse(ex, 133, 6.5, 5.2, 0, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#2684d4'; g.beginPath(); g.arc(ex, 133, 3.8, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#09182e'; g.beginPath(); g.arc(ex, 133, 1.8, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 1.3, 131.5, 1.1, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = '#1c1518'; g.lineWidth = 2.1; g.beginPath(); g.arc(ex, 134, 6.8, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+          });
+          // Soft arched blonde brows & coral smile
+          g.strokeStyle = '#8f6434'; g.lineWidth = 1.8;
+          g.beginPath(); g.moveTo(84, 123); g.quadraticCurveTo(92, 120, 98, 123); g.moveTo(110, 123); g.quadraticCurveTo(116, 120, 124, 123); g.stroke();
+          g.strokeStyle = '#c8646c'; g.lineWidth = 2.4; g.beginPath(); g.arc(104, 146, 8, 0.18, Math.PI - 0.18); g.stroke();
+          // Front golden bangs & side locks framing face
+          g.fillStyle = '#ebd088';
+          g.beginPath();
+          g.moveTo(70, 134); g.quadraticCurveTo(72, 92, 104, 92); g.quadraticCurveTo(136, 92, 138, 134);
+          g.quadraticCurveTo(126, 108, 106, 104); g.quadraticCurveTo(96, 118, 84, 112); g.quadraticCurveTo(75, 120, 70, 134);
+          g.closePath(); g.fill();
 
-          // Right figure: Katya (dark raincoat, holding up left wrist with glowing black 3-crescent mark!)
-          g.fillStyle = '#253147'; g.beginPath(); g.roundRect(192, 178, 116, 182, 32); g.fill();
-          g.fillStyle = '#8c3540'; g.beginPath(); g.roundRect(216, 172, 66, 24, 10); g.fill();
-          g.fillStyle = '#e8c1a7'; g.beginPath(); g.ellipse(250, 136, 33, 41, 0, 0, Math.PI * 2); g.fill();
-          g.fillStyle = '#131722'; g.beginPath(); g.arc(250, 122, 36, Math.PI, 0); g.fill();
-          g.fillStyle = '#182230'; g.beginPath(); g.arc(238, 134, 3.5, 0, Math.PI * 2); g.arc(262, 134, 3.5, 0, Math.PI * 2); g.fill();
-          g.strokeStyle = '#8a484c'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(240, 152); g.lineTo(260, 150); g.stroke();
+          // Right figure: Katya (CANON dark bob hair, dark navy raincoat, burgundy scarf, raised left wrist with mark!)
+          g.fillStyle = '#131722';
+          g.beginPath(); g.moveTo(212, 122); g.lineTo(208, 198); g.lineTo(292, 198); g.lineTo(288, 122); g.arc(250, 122, 38, 0, Math.PI, true); g.closePath(); g.fill();
+          g.fillStyle = '#202838'; g.beginPath(); g.roundRect(194, 180, 112, 180, 32); g.fill();
+          g.fillStyle = '#852e3a'; g.beginPath(); g.roundRect(218, 172, 64, 24, 10); g.fill();
+          g.fillStyle = '#e6bfa6'; g.beginPath(); g.roundRect(240, 162, 20, 18, 6); g.fill();
+          const kSkin = g.createRadialGradient(246, 130, 5, 250, 136, 42);
+          kSkin.addColorStop(0, '#f3d5c0'); kSkin.addColorStop(0.68, '#dfbaa0'); kSkin.addColorStop(1, '#ba8f75');
+          g.fillStyle = kSkin; g.beginPath(); g.ellipse(250, 136, 29, 36, 0, 0, Math.PI * 2); g.fill();
+          [238, 262].forEach(ex => {
+            g.fillStyle = '#eef2f6'; g.beginPath(); g.ellipse(ex, 135, 6.2, 4.8, 0, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#385e58'; g.beginPath(); g.arc(ex, 135, 3.4, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#090d14'; g.beginPath(); g.arc(ex, 135, 1.6, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#fff'; g.beginPath(); g.arc(ex - 1.2, 133.8, 1.0, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = '#151822'; g.lineWidth = 2.0; g.beginPath(); g.arc(ex, 136, 6.4, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+          });
+          g.strokeStyle = '#181c26'; g.lineWidth = 2.1;
+          g.beginPath(); g.moveTo(230, 126); g.quadraticCurveTo(238, 123, 244, 126); g.moveTo(256, 126); g.quadraticCurveTo(262, 123, 270, 126); g.stroke();
+          g.strokeStyle = '#995054'; g.lineWidth = 2.2; g.beginPath(); g.moveTo(241, 153); g.quadraticCurveTo(250, 151, 259, 153); g.stroke();
+          // Dark center-parted hair bangs
+          g.fillStyle = '#141824';
+          g.beginPath();
+          g.moveTo(217, 134); g.quadraticCurveTo(220, 96, 250, 96); g.quadraticCurveTo(280, 96, 283, 134);
+          g.quadraticCurveTo(268, 110, 250, 108); g.quadraticCurveTo(232, 110, 217, 134); g.closePath(); g.fill();
 
           // Katya's raised wrist in foreground with highlighted RED CIRCLE + BLACK MARK ☾ ☽ ☾
           g.fillStyle = '#e8c1a7'; g.beginPath(); g.roundRect(198, 244, 72, 34, 14); g.fill();
@@ -4870,84 +5021,457 @@
     });
   }
 
+
+  // =========================================================================
+  // VN-STAGE v3.0: GRAPHIC-NOVEL HALF-BODY PORTRAIT ENGINE + CUSTOM PNG LOADER
+  // Auto-loads portraits/<char>_<mood>.png or portraits/<char>.png if present!
+  // =========================================================================
+  const VN_PNG_CACHE = {};
+  function renderVNCharacter(canvasEl, charId, mood = 'calm', tone = 'warm') {
+    if (!canvasEl || !charId) return;
+    const W = canvasEl.width || 420, H = canvasEl.height || 520;
+    const g = canvasEl.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+
+    // Check if user provided custom PNG in portraits/
+    const keyM = `${charId}_${mood}`, keyB = `${charId}`;
+    const drawImgCover = (img) => {
+      g.clearRect(0, 0, W, H);
+      const s = Math.min(W / img.width, H / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      g.drawImage(img, (W - dw) * 0.5, H - dh, dw, dh);
+    };
+    if (VN_PNG_CACHE[keyM] && VN_PNG_CACHE[keyM] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyM]); return; }
+    if (VN_PNG_CACHE[keyB] && VN_PNG_CACHE[keyB] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyB]); return; }
+
+    // Trigger background probe once per key (instant fallback to procedural art!)
+    if (!VN_PNG_CACHE[keyM]) {
+      VN_PNG_CACHE[keyM] = 'miss';
+      const im = new Image();
+      im.onload = () => { VN_PNG_CACHE[keyM] = im; if (canvasEl.dataset.vnKey === keyM) drawImgCover(im); };
+      im.src = `portraits/${keyM}.png`;
+    }
+    if (!VN_PNG_CACHE[keyB]) {
+      VN_PNG_CACHE[keyB] = 'miss';
+      const im2 = new Image();
+      im2.onload = () => { VN_PNG_CACHE[keyB] = im2; if (canvasEl.dataset.vnChar === charId && VN_PNG_CACHE[keyM] === 'miss') drawImgCover(im2); };
+      im2.src = `portraits/${keyB}.png`;
+    }
+    canvasEl.dataset.vnKey = keyM;
+    canvasEl.dataset.vnChar = charId;
+
+    g.clearRect(0, 0, W, H);
+    const cx = W * 0.5;
+    const cy = H * 0.34;
+
+    // Scene-matched rim light color
+    const rimCol = tone === 'cold' ? 'rgba(95, 215, 255, 0.55)'
+      : (tone === 'fire' ? 'rgba(255, 165, 78, 0.52)'
+      : (tone === 'noir' ? 'rgba(130, 175, 235, 0.42)' : 'rgba(255, 216, 138, 0.55)'));
+
+    const CFG = {
+      alice:  { female: true,  skin1:'#fff4ea', skin2:'#f7cfb6', skin3:'#cc977e', hair1:'#ffefb8', hair2:'#dfa950', hair3:'#946321', eye1:'#103a6e', eye2:'#2992e0', eye3:'#7fe4ff', coat1:'#d98c2e', coat2:'#a85d14', coat3:'#693608', scarf:null,      brow:'#855829', lip:'#dc6e78', longHair:true,  age:0 },
+      katya:  { female: true,  skin1:'#f7dfd0', skin2:'#e2b9a0', skin3:'#b3826b', hair1:'#2c3347', hair2:'#151926', hair3:'#090b12', eye1:'#18332f', eye2:'#3d756c', eye3:'#88c4b8', coat1:'#293347', coat2:'#1a2130', coat3:'#0f131d', scarf:'#8f2d3c', brow:'#181c28', lip:'#b55c64', bobHair:true,   age:0 },
+      andrey: { female: false, skin1:'#ebd0bc', skin2:'#d1a388', skin3:'#9c6e56', hair1:'#3d3a3b', hair2:'#222021', hair3:'#111012', eye1:'#182a3b', eye2:'#436a8a', eye3:'#7ea6c4', coat1:'#364354', coat2:'#222c38', coat3:'#131921', scarf:'#4d4640', brow:'#242224', lip:'#a66c62', stubble:true,   age:1 },
+      egor:   { female: false, skin1:'#f5d9c4', skin2:'#dfb295', skin3:'#b08066', hair1:'#634733', hair2:'#3e2b1d', hair3:'#21160e', eye1:'#1c344d', eye2:'#4475a6', eye3:'#85b7e0', coat1:'#2d4869', coat2:'#1e324a', coat3:'#121e2e', hood:'#7d8899',  brow:'#3d2a1c', lip:'#b8766c', messyHair:true, age:0 },
+      pavel:  { female: false, skin1:'#e5c3aa', skin2:'#c49476', skin3:'#8f6249', hair1:'#c2cad6', hair2:'#8b93a0', hair3:'#535a66', eye1:'#1c2c38', eye2:'#4c6b7d', eye3:'#88a9bc', coat1:'#4a4033', coat2:'#302920', coat3:'#1c1712', scarf:'#2b241d', brow:'#9fa7b3', lip:'#99635a', beard:true, cap:true, age:2 },
+      maxim:  { female: false, skin1:'#e8eef5', skin2:'#c4d2e0', skin3:'#869db3', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#4385b8', eye3:'#9ce0ff', coat1:'#2d4157', coat2:'#1c2a3b', coat3:'#0f1722', stripe:true,   brow:'#2e2420', lip:'#8f6e78', messyHair:true, age:0 }
+    };
+    const c = CFG[charId] || CFG.andrey;
+
+    // Subtle atmospheric backlit aura behind character
+    const aura = g.createRadialGradient(cx, cy + 40, 20, cx, cy + 40, 210);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.24)'));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aura; g.fillRect(0, 0, W, H);
+
+    // 1. BACK HAIR LAYER
+    const hairGrad = g.createLinearGradient(cx - 100, cy - 120, cx + 100, cy + 200);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+    if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 88, cy - 20);
+      g.bezierCurveTo(cx - 122, cy + 68, cx - 118, cy + 185, cx - 94, H - 18);
+      g.quadraticCurveTo(cx, H + 6, cx + 94, H - 18);
+      g.bezierCurveTo(cx + 118, cy + 185, cx + 122, cy + 68, cx + 88, cy - 20);
+      g.arc(cx, cy - 22, 90, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    } else if (c.bobHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 86, cy - 18);
+      g.bezierCurveTo(cx - 104, cy + 56, cx - 94, cy + 118, cx - 64, cy + 136);
+      g.lineTo(cx + 64, cy + 136);
+      g.bezierCurveTo(cx + 94, cy + 118, cx + 104, cy + 56, cx + 86, cy - 18);
+      g.arc(cx, cy - 22, 88, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    }
+
+    // 2. SHOULDERS & DETAILED CLOTHING (Half-body bust down to bottom edge!)
+    const shW = c.female ? 128 : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 120, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
+    g.fillStyle = coatG;
+    g.beginPath();
+    g.moveTo(cx - shW - 18, H + 4);
+    g.bezierCurveTo(cx - shW + 4, cy + 165, cx - 72, cy + 128, cx - 34, cy + 118);
+    g.lineTo(cx + 34, cy + 118);
+    g.bezierCurveTo(cx + 72, cy + 128, cx + shW - 4, cy + 165, cx + shW + 18, H + 4);
+    g.closePath(); g.fill();
+
+    // Rim-light stroke on shoulders
+    g.strokeStyle = rimCol; g.lineWidth = 3.5;
+    g.beginPath();
+    g.moveTo(cx - shW - 6, H - 10);
+    g.bezierCurveTo(cx - shW + 8, cy + 165, cx - 70, cy + 128, cx - 34, cy + 118);
+    g.stroke();
+
+    // Inner shirt / hoodie / sweater / stripes
+    if (c.hood) {
+      g.fillStyle = c.hood;
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 118);
+      g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
+      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 18, cy + 150); g.lineTo(cx - 22, cy + 230); g.moveTo(cx + 18, cy + 150); g.lineTo(cx + 22, cy + 230); g.stroke();
+    } else if (c.stripe) {
+      g.fillStyle = '#d4dee8';
+      g.beginPath(); g.moveTo(cx - 42, cy + 120); g.lineTo(cx + 42, cy + 120); g.lineTo(cx + 32, H); g.lineTo(cx - 32, H); g.closePath(); g.fill();
+      g.fillStyle = '#263a52';
+      for (let sy = cy + 148; sy < H; sy += 24) g.fillRect(cx - 36, sy, 72, 10);
+    } else if (c.female && !c.scarf) {
+      // Alice's warm cardigan V-neck + subtle cream tee
+      g.fillStyle = '#f4eadc';
+      g.beginPath(); g.moveTo(cx - 34, cy + 118); g.lineTo(cx, cy + 215); g.lineTo(cx + 34, cy + 118); g.closePath(); g.fill();
+      g.strokeStyle = '#753d0a'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(cx - 36, cy + 118); g.lineTo(cx, cy + 218); g.lineTo(cx + 36, cy + 118); g.stroke();
+    } else {
+      // Coat lapels & placket
+      g.fillStyle = 'rgba(0,0,0,0.34)';
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx, cy + 225); g.lineTo(cx + 46, cy + 118); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.14)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(cx - 46, cy + 118); g.lineTo(cx - 72, cy + 195); g.lineTo(cx - 8, cy + 235);
+      g.moveTo(cx + 46, cy + 118); g.lineTo(cx + 72, cy + 195); g.lineTo(cx + 8, cy + 235); g.stroke();
+    }
+
+    // 3. NECK & CHIN SHADOW
+    const nW = c.female ? 22 : 29;
+    const neckG = g.createLinearGradient(cx, cy + 72, cx, cy + 148);
+    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.45, c.skin2); neckG.addColorStop(1, c.skin1);
+    g.fillStyle = neckG;
+    g.beginPath(); g.roundRect(cx - nW, cy + 70, nW * 2, 72, 16); g.fill();
+
+    // Knitted Scarf (Katya / Andrey / Pavel)
+    if (c.scarf) {
+      g.fillStyle = c.scarf;
+      g.beginPath(); g.roundRect(cx - (nW + 24), cy + 108, (nW + 24) * 2, 42, 20); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 2.5;
+      g.beginPath(); g.moveTo(cx - nW - 14, cy + 124); g.quadraticCurveTo(cx, cy + 138, cx + nW + 14, cy + 124); g.stroke();
+      if (charId === 'katya') {
+        g.fillStyle = '#73212e';
+        g.beginPath(); g.roundRect(cx + 16, cy + 142, 34, 88, 10); g.fill();
+      }
+    }
+
+    // 4. SCULPTED HEAD & JAW
+    const fW = c.female ? 66 : 72, fH = c.female ? 90 : 96;
+    const skinG = g.createRadialGradient(cx - 18, cy - 18, 10, cx, cy + 6, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.58, c.skin2); skinG.addColorStop(1, c.skin3);
+    // Ears
+    g.fillStyle = c.skin2;
+    [-1, 1].forEach(s => { g.beginPath(); g.ellipse(cx + s * (fW - 2), cy + 10, 10, 18, s * 0.14, 0, Math.PI * 2); g.fill(); });
+    // Tapered graphic-novel face contour
+    g.fillStyle = skinG;
+    g.beginPath();
+    g.moveTo(cx - fW, cy - 18);
+    g.bezierCurveTo(cx - fW, cy + 44, cx - (c.female ? 28 : 40), cy + fH - 12, cx, cy + fH);
+    g.bezierCurveTo(cx + (c.female ? 28 : 40), cy + fH - 12, cx + fW, cy + 44, cx + fW, cy - 18);
+    g.bezierCurveTo(cx + fW, cy - 86, cx - fW, cy - 86, cx - fW, cy - 18);
+    g.closePath(); g.fill();
+
+    // Soft blush for shy / female / scared
+    if (c.female || mood === 'shy') {
+      const blOp = mood === 'shy' ? 0.42 : (c.female ? 0.26 : 0.12);
+      [-36, 36].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 28, 2, cx + bx, cy + 28, 26);
+        bl.addColorStop(0, `rgba(235, 112, 124, ${blOp})`); bl.addColorStop(1, 'rgba(235, 112, 124, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 28, 26, 0, Math.PI * 2); g.fill();
+      });
+    }
+
+    // Subtle age/fatigue shading for Andrey & Pavel
+    if (c.age >= 1) {
+      g.strokeStyle = 'rgba(72, 46, 36, 0.30)'; g.lineWidth = 2;
+      g.beginPath(); g.arc(cx - 28, cy + 16, 15, 0.25, Math.PI - 0.35); g.stroke();
+      g.beginPath(); g.arc(cx + 28, cy + 16, 15, 0.35, Math.PI - 0.25); g.stroke();
+    }
+    if (c.stubble) {
+      const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 68, 62);
+      stG.addColorStop(0, 'rgba(32, 30, 36, 0.26)'); stG.addColorStop(1, 'rgba(32, 30, 36, 0)');
+      g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 56, 34, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 5. EXPRESSIVE EYES & EYEBROWS
+    const isAngry = mood === 'angry';
+    const isSad = mood === 'sad' || mood === 'worried';
+    const isScared = mood === 'scared' || mood === 'nervous';
+    const isHappy = mood === 'happy';
+    const eyeY = cy + 4;
+    const eyeH = isScared ? (c.female ? 18 : 15) : (isAngry ? (c.female ? 12 : 10) : (c.female ? 16 : 12.5));
+    const pupilR = isScared ? 3.2 : (c.female ? 5.6 : 4.8);
+
+    const drawEye = (ex, side) => {
+      g.save();
+      g.beginPath();
+      g.moveTo(ex - 21, eyeY + 2);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 21, eyeY + 2);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 13 : 10), ex - 21, eyeY + 2);
+      g.closePath();
+      g.fillStyle = '#f4f7fc'; g.fill(); g.clip();
+      const irR = c.female ? 13.5 : 11.2;
+      const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
+      g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 1, irR, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 1, pupilR, 0, Math.PI * 2); g.fill();
+      // Crisp dual catchlights
+      g.fillStyle = 'rgba(255,255,255,0.96)'; g.beginPath(); g.arc(ex - 4.4, eyeY - 3.8, 3.4, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(255,255,255,0.75)'; g.beginPath(); g.arc(ex + 4.2, eyeY + 4.2, 1.7, 0, Math.PI * 2); g.fill();
+      g.restore();
+      // Upper lash line
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 4.2 : 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 22, eyeY + 2); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 22, eyeY + 2); g.stroke();
+      if (c.female) {
+        g.lineWidth = 2.6;
+        g.beginPath(); g.moveTo(ex + side * 20, eyeY + 1); g.lineTo(ex + side * 27, eyeY - 6); g.stroke();
+      }
+      // Eyelid crease
+      g.strokeStyle = 'rgba(95, 60, 48, 0.42)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(ex - 15, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 9, ex + 15, eyeY - eyeH - 2); g.stroke();
+      // Glistening tears for scared / sad Katya or Alice
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
+        g.strokeStyle = 'rgba(135, 225, 255, 0.82)'; g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 6, eyeY + 13); g.quadraticCurveTo(ex + side * 9, eyeY + 30, ex + side * 5, eyeY + 42); g.stroke();
+      }
+    };
+    drawEye(cx - 29, -1);
+    drawEye(cx + 29,  1);
+
+    // Expressive Eyebrows
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.4 : 4.8; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 16 : (isSad || isScared ? eyeY - 30 : eyeY - 23);
+    const bOuterY = isAngry ? eyeY - 28 : (isSad || isScared ? eyeY - 19 : eyeY - 22);
+    g.beginPath(); g.moveTo(cx - 48, bOuterY); g.quadraticCurveTo(cx - 29, Math.min(bInnerY, bOuterY) - 5, cx - 12, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 48, bOuterY); g.quadraticCurveTo(cx + 29, Math.min(bInnerY, bOuterY) - 5, cx + 12, bInnerY); g.stroke();
+
+    // Nose shadow
+    g.strokeStyle = 'rgba(115, 72, 56, 0.48)'; g.lineWidth = 2.0; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx - 2, cy + 28); g.quadraticCurveTo(cx - 5, cy + 35, cx + 2, cy + 37); g.stroke();
+
+    // 6. BEARD OR MOUTH
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 42, cx, cy + 128);
+      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#8a929e'); bG.addColorStop(1, '#58606b');
+      g.fillStyle = bG;
+      g.beginPath();
+      g.moveTo(cx - 56, cy + 32);
+      g.bezierCurveTo(cx - 60, cy + 92, cx - 28, cy + 126, cx, cy + 132);
+      g.bezierCurveTo(cx + 28, cy + 126, cx + 60, cy + 92, cx + 56, cy + 32);
+      g.quadraticCurveTo(cx + 36, cy + 56, cx, cy + 52);
+      g.quadraticCurveTo(cx - 36, cy + 56, cx - 56, cy + 32);
+      g.closePath(); g.fill();
+      // Mustache
+      g.fillStyle = '#c8cfd9';
+      g.beginPath();
+      g.moveTo(cx - 34, cy + 54); g.quadraticCurveTo(cx, cy + 38, cx + 34, cy + 54);
+      g.quadraticCurveTo(cx, cy + 58, cx - 34, cy + 54); g.fill();
+      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.4;
+      g.beginPath(); g.moveTo(cx - 14, cy + 59); g.lineTo(cx + 14, cy + 59); g.stroke();
+    } else {
+      const my = cy + 58;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.8; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 19, my - 2); g.quadraticCurveTo(cx, my + 14, cx + 19, my - 2); g.stroke();
+        g.fillStyle = 'rgba(255, 240, 240, 0.85)';
+        g.beginPath(); g.moveTo(cx - 14, my); g.quadraticCurveTo(cx, my + 9, cx + 14, my); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#522229';
+        g.beginPath(); g.ellipse(cx, my + 4, 11, 8.5, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 2.2; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 18, my + 4); g.quadraticCurveTo(cx, my - 5, cx + 18, my + 4); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 16, my + 5); g.quadraticCurveTo(cx, my - 2, cx + 16, my + 5); g.stroke();
+      } else {
+        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx, my + 5, cx + 16, my); g.stroke();
+      }
+    }
+
+    // 7. FRONT HAIR & CAP
+    g.fillStyle = hairGrad;
+    if (c.longHair) {
+      g.beginPath();
+      g.moveTo(cx - 82, cy + 16);
+      g.quadraticCurveTo(cx - 84, cy - 104, cx, cy - 104);
+      g.quadraticCurveTo(cx + 84, cy - 104, cx + 82, cy + 16);
+      g.quadraticCurveTo(cx + 62, cy - 58, cx + 16, cy - 72);
+      g.quadraticCurveTo(cx - 12, cy - 40, cx - 38, cy - 62);
+      g.quadraticCurveTo(cx - 64, cy - 36, cx - 82, cy + 16);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255, 250, 220, 0.68)'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 6, cy - 48, 56, Math.PI * 1.12, Math.PI * 1.72); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 80, cy + 28);
+      g.quadraticCurveTo(cx - 82, cy - 102, cx, cy - 102);
+      g.quadraticCurveTo(cx + 82, cy - 102, cx + 80, cy + 28);
+      g.quadraticCurveTo(cx + 66, cy - 54, cx + 12, cy - 68);
+      g.quadraticCurveTo(cx, cy - 46, cx - 10, cy - 68);
+      g.quadraticCurveTo(cx - 66, cy - 54, cx - 80, cy + 28);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 170, 225, 0.35)'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 46, 56, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+    } else if (c.messyHair) {
+      g.beginPath();
+      g.moveTo(cx - 76, cy - 8);
+      g.quadraticCurveTo(cx - 84, cy - 100, cx, cy - 106);
+      g.quadraticCurveTo(cx + 84, cy - 100, cx + 76, cy - 8);
+      g.lineTo(cx + 58, cy - 46); g.lineTo(cx + 34, cy - 32); g.lineTo(cx + 12, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 38, cy - 52); g.lineTo(cx - 58, cy - 36);
+      g.closePath(); g.fill();
+    } else {
+      // Short styled adult hair (Andrey / Pavel)
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 6);
+      g.quadraticCurveTo(cx - 78, cy - 98, cx, cy - 100);
+      g.quadraticCurveTo(cx + 78, cy - 98, cx + 74, cy - 6);
+      g.quadraticCurveTo(cx + 58, cy - 64, cx, cy - 66);
+      g.quadraticCurveTo(cx - 58, cy - 64, cx - 74, cy - 6);
+      g.closePath(); g.fill();
+      if (charId === 'andrey') {
+        // Subtle silver temples
+        g.fillStyle = 'rgba(195, 205, 220, 0.45)';
+        g.fillRect(cx - 74, cy - 36, 12, 26); g.fillRect(cx + 62, cy - 36, 12, 26);
+      }
+    }
+
+    // Watchman Pavel's Peaked Cap with Brass Badge
+    if (c.cap) {
+      g.fillStyle = '#1e2736';
+      g.beginPath(); g.moveTo(cx - 82, cy - 52); g.quadraticCurveTo(cx, cy - 118, cx + 82, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0e131c';
+      g.beginPath(); g.ellipse(cx, cy - 48, 86, 16, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#e6bc58';
+      g.beginPath(); g.roundRect(cx - 14, cy - 82, 28, 18, 4); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 14, cy - 82, 28, 18);
+    }
+
+    // Optional Icy Frozen Glass Overlay (for Alice behind the Clock Tower mirror in Chapter 3!)
+    if (tone === 'mirror_ice') {
+      const ice = g.createLinearGradient(0, 0, W, H);
+      ice.addColorStop(0, 'rgba(130, 225, 255, 0.24)'); ice.addColorStop(0.5, 'rgba(30, 120, 175, 0.14)'); ice.addColorStop(1, 'rgba(170, 240, 255, 0.28)');
+      g.fillStyle = ice; g.fillRect(0, 0, W, H);
+      // Frost crack lines
+      g.strokeStyle = 'rgba(205, 245, 255, 0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(W * 0.12, H * 0.14); g.lineTo(W * 0.34, H * 0.32); g.lineTo(W * 0.22, H * 0.54); g.stroke();
+    }
+  }
+
+  let vnTypeTimer = null;
+  function vnTypeText(el, fullText) {
+    clearInterval(vnTypeTimer);
+    let idx = 0; el.textContent = '';
+    vnTypeTimer = setInterval(() => {
+      idx += 2;
+      if (idx >= fullText.length) { el.textContent = fullText; clearInterval(vnTypeTimer); }
+      else el.textContent = fullText.slice(0, idx);
+    }, 34);
+  }
+  function closeVNOverlay() {
+    clearInterval(vnTypeTimer);
+    document.getElementById('vnOverlay').classList.remove('active');
+    document.body.classList.remove('vn-blur-3d', 'cinema-mode');
+    document.getElementById('vnSlotL').className = 'vn-slot left';
+    document.getElementById('vnSlotR').className = 'vn-slot right';
+    audio.setMode('room');
+  }
+  document.getElementById('vnCloseBtn').onclick = () => { audio.sfx('click'); closeVNOverlay(); };
+
+  function setVNChars(leftCfg, rightCfg, activeSide, tone = 'noir') {
+    const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
+    const cL = document.getElementById('vnCvsL'), cR = document.getElementById('vnCvsR');
+    const apply = (slot, cvs, cfg, side) => {
+      if (!cfg) { slot.className = `vn-slot ${side}`; return; }
+      renderVNCharacter(cvs, cfg.id, cfg.mood || 'calm', tone);
+      slot.className = `vn-slot ${side} show ` + (activeSide === side ? 'active' : (activeSide && activeSide !== 'both' ? 'dim' : ''));
+    };
+    apply(sL, cL, leftCfg, 'left');
+    apply(sR, cR, rightCfg, 'right');
+  }
+
   function startInterrogation() {
     audio.setMode('interrogation');
     if (state.interrogationIdx >= INTERROGATION_STEPS.length) { openFinalChoice(); return; }
-    openModal('ДОПРОС КАТИ НА КРЫЛЬЦЕ', body => {
-      const step = INTERROGATION_STEPS[state.interrogationIdx];
-      const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
-      const eyeRy = step.katyaMood === 'scared' ? 9.5 : (step.katyaMood === 'nervous' ? 8 : 6.8);
-      const browY = step.katyaMood === 'scared' ? 76 : (step.katyaMood === 'nervous' ? 79 : 81);
-      const tearSvg = step.katyaMood === 'scared'
-        ? '<path d="M 78 109 Q 76 122 79 130" stroke="#7dd8ff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity="0.85"/><path d="M 122 109 Q 124 121 121 128" stroke="#7dd8ff" stroke-width="2.4" stroke-linecap="round" fill="none" opacity="0.85"/>'
-        : '';
-      body.innerHTML = `
-        <div style="text-align:center;font-size:12px;font-weight:700">ТЕРПЕНИЕ: ${hearts}</div>
-        <div class="int-portrait-wrap">
-          <svg viewBox="0 0 200 200" width="100%" height="100%">
-            <defs>
-              <radialGradient id="kBg" cx="50%" cy="40%" r="65%"><stop offset="0%" stop-color="#1b2a42"/><stop offset="100%" stop-color="#080e18"/></radialGradient>
-              <radialGradient id="kSkin" cx="50%" cy="42%" r="55%"><stop offset="0%" stop-color="#ebd0bc"/><stop offset="75%" stop-color="#cf9f85"/><stop offset="100%" stop-color="#9e715b"/></radialGradient>
-            </defs>
-            <rect width="200" height="200" fill="url(#kBg)"/>
-            <path d="M 46 86 Q 48 26 100 24 Q 152 26 154 86 L 160 176 L 40 176 Z" fill="#131722"/>
-            <path d="M 32 200 Q 48 154 100 152 Q 152 154 168 200 Z" fill="#202634"/>
-            <rect x="74" y="144" width="52" height="18" rx="9" fill="#7d2c36"/>
-            <rect x="90" y="130" width="20" height="22" rx="6" fill="#c7977d"/>
-            <ellipse cx="100" cy="96" rx="38" ry="46" fill="url(#kSkin)"/>
-            <path d="M 60 66 Q 68 32 100 32 Q 132 32 140 66 Q 122 44 100 44 Q 78 44 60 66 Z" fill="#131722"/>
-            <ellipse cx="82" cy="96" rx="9" ry="${eyeRy}" fill="#f0f4fa"/>
-            <ellipse cx="118" cy="96" rx="9" ry="${eyeRy}" fill="#f0f4fa"/>
-            <circle cx="82" cy="96" r="4.6" fill="#3a605a"/><circle cx="118" cy="96" r="4.6" fill="#3a605a"/>
-            <circle cx="82" cy="96" r="2.2" fill="#090c12"/><circle cx="118" cy="96" r="2.2" fill="#090c12"/>
-            <circle cx="80.5" cy="94.5" r="1.2" fill="#fff"/><circle cx="116.5" cy="94.5" r="1.2" fill="#fff"/>
-            <path d="M 70 ${browY + 4} Q 82 ${browY} 92 ${browY + 3}" stroke="#161a26" stroke-width="3" stroke-linecap="round" fill="none"/>
-            <path d="M 130 ${browY + 4} Q 118 ${browY} 108 ${browY + 3}" stroke="#161a26" stroke-width="3" stroke-linecap="round" fill="none"/>
-            <path d="M 88 ${step.katyaMood === 'calm' ? 124 : 126} Q 100 ${step.katyaMood === 'scared' ? 120 : 123} 112 ${step.katyaMood === 'calm' ? 124 : 126}" stroke="#964c52" stroke-width="2.8" stroke-linecap="round" fill="none"/>
-            ${tearSvg}
-          </svg>
-        </div>
-        <div class="statement-card"><div class="stmt-step">${step.stepTitle}</div><div class="stmt-quote">${step.quote}</div></div>
-        <button class="btn-main" id="btnPickLie">⚡ ПРЕДЪЯВИТЬ УЛИКУ</button>
-      `;
-      setDialogue('КАТЯ', step.quote, 'katya', 'amber');
-      body.querySelector('#btnPickLie').onclick = () => {
-        closeModal();
-        openEvidenceBoard(clueId => {
-          if (step.validIds.includes(clueId)) {
-            audio.sfx('objection'); flashScreen('rgba(76,201,240,0.35)');
-            const reactText = typeof step.hitReaction === 'function' ? step.hitReaction() : step.hitReaction;
-            setDialogue('РАЗОБЛАЧЕНИЕ!', reactText, 'katya', 'cyan');
-            state.interrogationIdx++; saveState();
-            openModal('КАТЯ СЛОМАЛАСЬ!', rb => {
-              rb.innerHTML = `
-                <div style="font-size:12px;font-style:italic;color:var(--muted);text-align:center;line-height:1.45">${step.hitStage || ''}</div>
-                <div style="background:rgba(76,201,240,0.10);border:1px solid rgba(76,201,240,0.45);border-radius:12px;padding:13px;font-size:13.2px;line-height:1.52;color:#eef6ff">
-                  <strong style="color:var(--cyan);font-size:10.5px;letter-spacing:0.8px">КАТЯ:</strong><br>${reactText}
-                </div>
-                <button class="btn-main" id="btnNextInt">${state.interrogationIdx >= INTERROGATION_STEPS.length ? '▶ Принять решение' : '▶ Продолжить допрос'}</button>
-              `;
-              rb.querySelector('#btnNextInt').onclick = () => {
-                audio.sfx('click');
-                closeModal();
-                if (state.interrogationIdx >= INTERROGATION_STEPS.length) {
-                  state.solved.interrogationDone = true; saveState(); openFinalChoice();
-                } else {
-                  startInterrogation();
-                }
-              };
-            });
-          } else {
-            audio.sfx('error'); state.trust = Math.max(1, state.trust - 1); saveState();
-            setDialogue('КАТЯ', step.missReaction, 'katya', 'crimson'); showToast('❌ Не та улика!');
-            setTimeout(startInterrogation, 1100);
-          }
-        });
-      };
-    });
+    const ov = document.getElementById('vnOverlay');
+    const step = INTERROGATION_STEPS[state.interrogationIdx];
+    const hearts = '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
+    document.body.classList.add('vn-blur-3d', 'cinema-mode');
+    ov.classList.add('active');
+    document.getElementById('vnCloseBtn').style.display = 'block';
+    const badge = document.getElementById('vnTopBadge');
+    badge.textContent = step.stepTitle; badge.className = 'vn-badge crimson';
+    document.getElementById('vnTopRight').textContent = 'ТЕРПЕНИЕ: ' + hearts;
+
+    setVNChars({ id: 'andrey', mood: 'worried' }, { id: 'katya', mood: step.katyaMood }, 'right', 'noir');
+    const card = document.getElementById('vnCard'), spk = document.getElementById('vnSpk');
+    card.className = 'vn-card'; spk.className = 'vn-nameplate'; spk.textContent = 'КАТЯ';
+    vnTypeText(document.getElementById('vnLine'), step.quote);
+    setDialogue('КАТЯ', step.quote, 'katya', 'amber');
+
+    const chBox = document.getElementById('vnChoices');
+    chBox.classList.remove('show'); chBox.innerHTML = '';
+    const ctrl = document.getElementById('vnCtrlRow');
+    ctrl.innerHTML = `<button class="btn-main" id="vnPickLie" style="border-color:var(--crimson);background:linear-gradient(135deg,rgba(230,57,70,0.45),rgba(140,18,32,0.4))">⚡ ПРЕДЪЯВИТЬ УЛИКУ</button>`;
+    ctrl.querySelector('#vnPickLie').onclick = () => {
+      audio.sfx('click');
+      openEvidenceBoard(clueId => {
+        if (step.validIds.includes(clueId)) {
+          audio.sfx('objection'); flashScreen('rgba(76,201,240,0.35)');
+          const reactText = typeof step.hitReaction === 'function' ? step.hitReaction() : step.hitReaction;
+          setDialogue('РАЗОБЛАЧЕНИЕ!', reactText, 'katya', 'cyan');
+          state.interrogationIdx++; saveState();
+          // Show dramatic breakdown right on the VN stage!
+          badge.textContent = '⚡ РАЗОБЛАЧЕНИЕ!'; badge.className = 'vn-badge cyan';
+          setVNChars({ id: 'andrey', mood: 'angry' }, { id: 'katya', mood: 'scared' }, 'right', 'cold');
+          card.className = 'vn-card cyan'; spk.className = 'vn-nameplate cyan'; spk.textContent = 'КАТЯ (СЛОМАЛАСЬ)';
+          vnTypeText(document.getElementById('vnLine'), reactText);
+          ctrl.innerHTML = `<button class="btn-main" id="vnNextStep">${state.interrogationIdx >= INTERROGATION_STEPS.length ? '▶ Принять решение' : '▶ Следующее показание'}</button>`;
+          ctrl.querySelector('#vnNextStep').onclick = () => {
+            audio.sfx('click');
+            if (state.interrogationIdx >= INTERROGATION_STEPS.length) {
+              state.solved.interrogationDone = true; saveState(); openFinalChoice();
+            } else {
+              startInterrogation();
+            }
+          };
+        } else {
+          audio.sfx('error'); state.trust = Math.max(1, state.trust - 1); saveState();
+          setDialogue('КАТЯ', step.missReaction, 'katya', 'crimson');
+          showToast('❌ Не та улика!');
+          document.getElementById('vnTopRight').textContent = 'ТЕРПЕНИЕ: ' + '❤️'.repeat(state.trust) + '🖤'.repeat(Math.max(0, 3 - state.trust));
+          setVNChars({ id: 'andrey', mood: 'worried' }, { id: 'katya', mood: 'angry' }, 'right', 'noir');
+          card.className = 'vn-card crimson'; spk.className = 'vn-nameplate crimson'; spk.textContent = 'КАТЯ';
+          vnTypeText(document.getElementById('vnLine'), step.missReaction);
+        }
+      });
+    };
   }
 
-  
   // =========================================================================
   // 6C. CHAPTER I CLIFFHANGER FINALE (1986 RADIO TRANSMISSION)
   // =========================================================================
@@ -5039,28 +5563,45 @@
   }
 
   function openFinalChoice() {
-    openModal('ФИНАЛЬНЫЙ ВЫБОР ГЛАВЫ I', body => {
-      body.innerHTML = `
-        <div style="background:rgba(232,168,56,0.10);border:1px solid rgba(232,168,56,0.38);border-radius:11px;padding:10px;font-size:12.4px;line-height:1.48;color:#f5ebd6">
-          <strong style="color:var(--amber)">КАТЯ (сквозь слёзы):</strong> «Андрей Сергеевич, я знаю, вы имеете право меня ненавидеть... Но Алиса — моя лучшая подруга. Я вывела её туда, я помогу её вернуть!»
-        </div>
-        <p style="font-size:12.5px;line-height:1.45;color:var(--muted)">До <strong style="color:#fff">03:17</strong> остаётся совсем немного. Этот выбор напрямую повлияет на <strong style="color:var(--cyan)">Главу II</strong>:</p>
-        <div class="choice-card" id="cKatya"><h4>🤝 Простить и взять Катю с серебряным оберегом</h4><p>Она знает короткую тропу к сторожке и башне, но чёрная метка на её запястье может привлечь Хранителя.</p></div>
-        <div class="choice-card" id="cAlone"><h4>📻 Пойти одному с радио на 104.7 МГц</h4><p>Никакого риска повторного предательства, но пробираться через ночной лес придётся вслепую по сигналу.</p></div>
-      `;
-      const done = ch => {
-        state.finalChoice = ch;
-        chaptersMeta.ch1Completed = true; chaptersMeta.ch1Choice = ch; chaptersMeta.ch1CompletedAt = formatClockNow();
-        chaptersMeta.ch1CluesMax = Math.max(chaptersMeta.ch1CluesMax, state.clues.length);
-        saveChaptersMeta(); saveState();
-        closeModal();
-        playCh1Cliffhanger(ch);
-      };
-      body.querySelector('#cKatya').onclick = () => done('with_katya');
-      body.querySelector('#cAlone').onclick = () => done('alone_radio');
-    });
-  }
+    const ov = document.getElementById('vnOverlay');
+    document.body.classList.add('vn-blur-3d', 'cinema-mode');
+    ov.classList.add('active');
+    document.getElementById('vnCloseBtn').style.display = 'none';
+    const badge = document.getElementById('vnTopBadge');
+    badge.textContent = 'ФИНАЛЬНЫЙ ВЫБОР • ГЛАВА I'; badge.className = 'vn-badge';
+    document.getElementById('vnTopRight').textContent = '⏳ ДО 03:17';
 
+    setVNChars({ id: 'andrey', mood: 'worried' }, { id: 'katya', mood: 'scared' }, 'right', 'cold');
+    const card = document.getElementById('vnCard'), spk = document.getElementById('vnSpk');
+    card.className = 'vn-card'; spk.className = 'vn-nameplate'; spk.textContent = 'КАТЯ (СКВОЗЬ СЛЁЗЫ)';
+    vnTypeText(document.getElementById('vnLine'), '«Андрей Сергеевич, я знаю, вы имеете право меня ненавидеть... Но Алиса — моя лучшая подруга. Я вывела её туда — я помогу её вернуть!»');
+
+    const chBox = document.getElementById('vnChoices');
+    chBox.innerHTML = `
+      <button class="vn-choice-btn" id="vnCKatya">
+        <h4>🤝 Простить и взять Катю с серебряным оберегом</h4>
+        <p>Она знает короткую тропу к сторожке, но чёрная метка на её запястье может привлечь Хранителя.</p>
+      </button>
+      <button class="vn-choice-btn" id="vnCAlone">
+        <h4>📻 Пойти одному с радио на 104.7 МГц</h4>
+        <p>Никакого риска повторного предательства, но пробираться через ночной лес придётся одному по сигналу.</p>
+      </button>
+    `;
+    chBox.classList.add('show');
+    document.getElementById('vnCtrlRow').innerHTML = '';
+
+    const done = ch => {
+      audio.sfx('click');
+      state.finalChoice = ch;
+      chaptersMeta.ch1Completed = true; chaptersMeta.ch1Choice = ch; chaptersMeta.ch1CompletedAt = formatClockNow();
+      chaptersMeta.ch1CluesMax = Math.max(chaptersMeta.ch1CluesMax, state.clues.length);
+      saveChaptersMeta(); saveState();
+      closeVNOverlay();
+      playCh1Cliffhanger(ch);
+    };
+    chBox.querySelector('#vnCKatya').onclick = () => done('with_katya');
+    chBox.querySelector('#vnCAlone').onclick = () => done('alone_radio');
+  }
 
   // =========================================================================
   // 6B. HYBRID CINEMATIC INTRO (Custom video/intro.mp4 OR 4-Scene Story + 3D Flythrough)
