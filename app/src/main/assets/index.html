@@ -830,6 +830,102 @@
   .vn-line { font-size: clamp(12.5px, 2.3vw, 14.8px); line-height: 1.46; color: #f4f7fc; font-weight: 500; min-height: 2.6em; }
   .vn-ctrl-row { max-width: 680px; width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
 
+  /* CHAPTER I 3.0 — THRILLER, HORROR & ACTION FX LAYER */
+  #vignette.danger {
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 30%, rgba(175,18,34,0.78) 100%);
+  }
+  #frostOverlay {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background:
+      radial-gradient(circle at 50% 50%, rgba(130,225,255,0) 46%, rgba(88,195,245,0.34) 84%, rgba(195,242,255,0.58) 100%);
+    opacity: 0; transition: opacity 0.45s ease;
+  }
+  #frostOverlay.show { opacity: 1; }
+  #glitchOverlay {
+    position: fixed; inset: 0; z-index: 88; pointer-events: none;
+    background: repeating-linear-gradient(0deg,
+      rgba(76,201,240,0.16) 0px, rgba(76,201,240,0.16) 3px,
+      rgba(230,57,70,0.14) 3px, rgba(230,57,70,0.14) 6px,
+      transparent 6px, transparent 16px);
+    opacity: 0; mix-blend-mode: screen;
+    transition: opacity 0.08s ease;
+  }
+  #glitchOverlay.active { opacity: 0.92; animation: glitchJitter 0.14s steps(2) infinite; }
+  @keyframes glitchJitter {
+    0% { transform: translate(0, 0); }
+    50% { transform: translate(-4px, 2px); }
+    100% { transform: translate(4px, -2px); }
+  }
+  #dangerBanner {
+    display: none; align-items: center; gap: 7px; margin-top: 5px;
+    background: rgba(38, 10, 16, 0.94); border: 1.5px solid var(--crimson);
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 900; color: #ffb3ba;
+    box-shadow: 0 0 18px rgba(230,57,70,0.55);
+  }
+  #dangerBanner.show { display: inline-flex; }
+  #dangerBanner.stun { background: rgba(16, 22, 46, 0.94); border-color: #a855f7; color: #e9d5ff; box-shadow: 0 0 18px rgba(168,85,247,0.58); }
+
+  /* Incoming Phantom Call Card in Night Yard */
+  #callToast {
+    position: fixed; top: max(62px, calc(env(safe-area-inset-top) + 56px)); left: 50%; transform: translateX(-50%);
+    z-index: 66; width: min(340px, 90vw);
+    background: rgba(8, 15, 28, 0.96); border: 1.5px solid var(--cyan);
+    border-radius: 16px; padding: 12px 14px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.85), 0 0 26px rgba(76,201,240,0.38);
+    display: none; flex-direction: column; gap: 9px; align-items: center; text-align: center;
+    animation: callPulse 0.9s ease-in-out infinite;
+  }
+  #callToast.show { display: flex; }
+  @keyframes callPulse { 0%, 100% { border-color: var(--cyan); } 50% { border-color: #ff6b78; } }
+  .call-btn-ans {
+    width: 100%; padding: 10px 14px; border-radius: 11px; border: 1.5px solid #2ec4b6;
+    background: linear-gradient(135deg, rgba(46,196,182,0.42), rgba(20,115,105,0.65));
+    color: #fff; font-size: 13px; font-weight: 900; letter-spacing: 0.7px; cursor: pointer;
+  }
+  .call-btn-ans:active { transform: scale(0.96); }
+
+  /* Right-Pad UV Stun Pulse Button (Basement Trap & Porch Siege) */
+  #btnUvPulse {
+    display: none; min-width: 132px; height: 48px; padding: 0 13px; border-radius: 14px;
+    border: 2px solid #c084fc;
+    background: linear-gradient(135deg, rgba(168,85,247,0.55), rgba(76,29,149,0.72));
+    color: #fff; font-size: 12.4px; font-weight: 900; letter-spacing: 0.5px; cursor: pointer;
+    box-shadow: 0 0 22px rgba(168,85,247,0.65);
+    align-items: center; justify-content: center; gap: 6px;
+  }
+  #btnUvPulse.show { display: flex; }
+  #btnUvPulse.cooling { opacity: 0.52; border-color: rgba(160,150,190,0.35); box-shadow: none; background: rgba(14,18,32,0.85); }
+  #btnUvPulse:active { transform: scale(0.93); }
+
+  /* Action QTE Overlay (Mirror Grab, Basement Hatch Lever, Porch Siege) */
+  #ch1QteWrap {
+    position: fixed; left: 50%; bottom: max(114px, calc(env(safe-area-inset-bottom) + 108px));
+    transform: translateX(-50%); z-index: 67;
+    display: none; flex-direction: column; align-items: center; gap: 8px;
+    width: min(340px, 88vw); pointer-events: auto;
+  }
+  #ch1QteWrap.show { display: flex; }
+  #ch1QteTitle { font-size: 11px; font-weight: 900; color: #ffe29e; letter-spacing: 1px; text-shadow: 0 2px 8px #000; text-align: center; }
+  #btnCh1Qte {
+    width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid #ff6b78;
+    background: linear-gradient(135deg, rgba(230,57,70,0.94), rgba(145,18,34,0.94));
+    color: #fff; font-size: 14px; font-weight: 900; letter-spacing: 0.8px; cursor: pointer;
+    box-shadow: 0 0 30px rgba(230,57,70,0.88);
+    animation: qteBeatCh1 0.52s ease-in-out infinite;
+  }
+  #btnCh1Qte.amber {
+    border-color: var(--amber);
+    background: linear-gradient(135deg, rgba(232,168,56,0.94), rgba(168,94,18,0.94));
+    color: #080c14; box-shadow: 0 0 26px rgba(232,168,56,0.78);
+  }
+  #btnCh1Qte.cyan {
+    border-color: var(--cyan);
+    background: linear-gradient(135deg, rgba(76,201,240,0.92), rgba(22,102,148,0.92));
+    color: #03101a; box-shadow: 0 0 28px rgba(76,201,240,0.82);
+  }
+  @keyframes qteBeatCh1 { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
+  .qte-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.2); overflow: hidden; border: 1px solid rgba(255,107,107,0.5); }
+  .qte-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffbe0b, #ff0033); transition: width 0.08s linear; }
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -867,6 +963,8 @@
   <canvas id="lensRain"></canvas>
   <div id="intuitionVignette"></div>
   <div id="uvVignette"></div>
+  <div id="frostOverlay"></div>
+  <div id="glitchOverlay"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
   <div id="saveBadge">💾 СОХРАНЕНО</div>
@@ -945,7 +1043,7 @@
     </div>
   </div>
 
-  <div class="obj-wrap"><div class="obj-pill" id="objPill"><strong>Цель:</strong> Подойди к входной двери дома и войди в комнату Алисы</div></div>
+  <div class="obj-wrap" style="flex-direction:column;align-items:flex-start"><div class="obj-pill" id="objPill"><strong>Цель:</strong> Подойди к входной двери дома и войди в комнату Алисы</div><div id="dangerBanner"></div></div>
 
   <!-- Center Crosshair -->
   <div id="crosshair"></div>
@@ -954,13 +1052,28 @@
   <!-- Left Joystick -->
   <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
 
+  <!-- Incoming Phantom Call Card -->
+  <div id="callToast">
+    <div style="font-size:10.5px;font-weight:900;letter-spacing:1.4px;color:var(--cyan)">📞 ВХОДЯЩИЙ ЗВОНОК • НЕТ СЕТИ?!</div>
+    <div style="font-size:17px;font-weight:900;color:#fff">Алиса ❤️</div>
+    <button class="call-btn-ans" id="btnAnswerPhantomCall">📞 ОТВЕТИТЬ</button>
+  </div>
+
   <!-- Right Action & Movement Cluster -->
   <div class="right-pad">
     <div class="mini-pad-row">
       <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
       <button class="mini-pad-btn" id="btnCrouch" title="Присесть">⬇️</button>
     </div>
+    <button id="btnUvPulse">⚡ ИМПУЛЬС УФ</button>
     <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <!-- Interactive Action QTE Overlay -->
+  <div id="ch1QteWrap">
+    <div id="ch1QteTitle">⚠️ ДЕЙСТВИЕ!</div>
+    <button id="btnCh1Qte">⚡ НАЖМИ!</button>
+    <div class="qte-track"><div class="qte-fill" id="ch1QteFill"></div></div>
   </div>
 
   <!-- Bottom Subtitle & Quick Dock -->
@@ -1252,11 +1365,45 @@
         setTimeout(() => tone(425, 425, 0.22, 'sine', 0.06), 1150);
         setTimeout(() => tone(425, 425, 0.22, 'sine', 0.06), 1550);
       } else if (kind === 'intro_sms') {
-        // Phone vibration + sharp SMS notification ping + dark bass hit
         this.vibrate(110);
         tone(987.77, 1318.5, 0.14, 'sine', 0.09);
         setTimeout(() => tone(1318.5, 1318.5, 0.22, 'sine', 0.075), 110);
         setTimeout(() => tone(92, 38, 1.2, 'sawtooth', 0.12), 260);
+      } else if (kind === 'phone_ring') {
+        this.vibrate(120);
+        tone(880, 1174, 0.14, 'sine', 0.09);
+        setTimeout(() => tone(1174, 880, 0.16, 'sine', 0.08), 160);
+        setTimeout(() => tone(880, 1174, 0.14, 'sine', 0.08), 360);
+      } else if (kind === 'hatch_slam') {
+        this.vibrate(160);
+        tone(84, 24, 0.42, 'sawtooth', 0.22);
+        setTimeout(() => tone(130, 38, 0.28, 'triangle', 0.18), 75);
+      } else if (kind === 'bulb_pop') {
+        this.vibrate(90);
+        tone(2200, 160, 0.11, 'sawtooth', 0.14);
+        setTimeout(() => tone(110, 35, 0.28, 'triangle', 0.12), 55);
+      } else if (kind === 'uv_burst') {
+        this.vibrate(120);
+        tone(1850, 320, 0.26, 'square', 0.11);
+        setTimeout(() => tone(640, 1620, 0.34, 'sine', 0.09), 50);
+        setTimeout(() => tone(135, 45, 0.55, 'sawtooth', 0.14), 90);
+      } else if (kind === 'clock_chime') {
+        tone(196, 192, 2.3, 'sine', 0.15);
+        tone(392, 388, 1.7, 'triangle', 0.055);
+      } else if (kind === 'lever_pull') {
+        this.vibrate(55);
+        tone(380, 175, 0.11, 'square', 0.09);
+        setTimeout(() => tone(560, 290, 0.12, 'triangle', 0.09), 70);
+      } else if (kind === 'glass_crack') {
+        this.vibrate(110);
+        tone(2400, 520, 0.16, 'sawtooth', 0.12);
+        setTimeout(() => tone(1900, 410, 0.18, 'square', 0.08), 90);
+      } else if (kind === 'radio_burst') {
+        tone(1550, 740, 0.28, 'sawtooth', 0.065);
+        setTimeout(() => tone(420, 980, 0.35, 'sine', 0.045), 180);
+      } else if (kind === 'heartbeat') {
+        tone(64, 34, 0.15, 'sine', 0.19);
+        setTimeout(() => tone(54, 30, 0.17, 'sine', 0.14), 220);
       }
     }
     startRadioStatic(clarity = 0) {
@@ -1353,7 +1500,9 @@
     alice_basement_note: { id: 'alice_basement_note', icon: '📄', title: 'Записка Алисы в подвале', desc: '«Пап, я нашла папку про дядю Максима. Я знаю, что оно ждёт тебя, поэтому пошла на Причал-4 сама — не вини себя».' },
     ded_alice_sacrifice: { id: 'ded_alice_sacrifice', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Жертва Алисы', desc: 'Алиса спустилась в подвал, узнала правду о 1986 годе и пошла к зеркалу Причала-4, чтобы закрыть долг отца вместо него!' },
     pavel_letter: { id: 'pavel_letter', icon: '✉️', title: 'Письмо смотрителя Павла', desc: 'Найдено в почтовом ящике у калитки: «Андрей, туман снова поднялся над Причалом-4. Проверь свой старый архив в подвале, пока не поздно».' },
-    pier_map_1986: { id: 'pier_map_1986', icon: '🗺️', title: 'Схема тропы к сторожке и Причалу-4', desc: 'Восстановленная в подвале карта 1986 года с короткой тропой через ночной лес к сторожке Павла (пригодится в Главе II!).' }
+    pier_map_1986: { id: 'pier_map_1986', icon: '🗺️', title: 'Схема тропы к сторожке и Причалу-4', desc: 'Восстановленная в подвале карта 1986 года с короткой тропой через ночной лес к сторожке Павла (пригодится в Главе II!).' },
+    mom_ring: { id: 'mom_ring', icon: '💍', title: 'Обручальное кольцо («А + Е • 2006»)', desc: 'Найдено в тайнике нижнего ящика стола под УФ-светом. На руке Андрея есть след от кольца, но имя жены стёрто из памяти...' },
+    ded_erased_mom: { id: 'ded_erased_mom', icon: '⚡', isDeduction: true, title: 'ВЫВОД: Зеркало стирает память!', desc: 'Кольцо «А + Е» и проклятие 1986 года сходятся: когда стекло закрывается в 03:17, живые забывают того, кто остался внутри! Если не успеть, завтра Андрей забудет и Алису!' }
   };
 
   const DEDUCTION_RECIPES = [
@@ -1361,16 +1510,19 @@
     { a: 'mirror_mark', b: 'future_voice', result: 'ded_rift_time', msg: 'Зеркальное 71:30 — это 03:17! У нас время только до трёх семнадцати.' },
     { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит чёрную метку. Она точно знает, что произошло!' },
     { a: 'uv_footprints', b: 'uv_wall_1986', result: 'ded_debt_1986', msg: 'Босые следы обрываются у стекла, а на стене — 1986 год... Он забрал Алису, чтобы выманить на Причал-4 меня!' },
-    { a: 'tape_1986', b: 'alice_basement_note', result: 'ded_alice_sacrifice', msg: 'Господи... Алиса узнала про Максима из моего сейфа и пошла на Причал-4 сама, чтобы защитить меня!' }
+    { a: 'tape_1986', b: 'alice_basement_note', result: 'ded_alice_sacrifice', msg: 'Господи... Алиса узнала про Максима из моего сейфа и пошла на Причал-4 сама, чтобы защитить меня!' },
+    { a: 'mom_ring', b: 'uv_wall_1986', result: 'ded_erased_mom', msg: 'Боже... У Алисы была мама — Елена! Зеркало стёрло её из нашей памяти! Если часы пробьют 03:17, завтра я забуду даже собственную дочь!!' }
   ];
 
   function getPrologueMemory() {
-    let promise = 'lie', dadReply = 'promise';
+    let promise = 'lie', dadReply = 'promise', momHint = false, schoolPhoto = false;
     try {
       promise = localStorage.getItem('svt_prologue_promise') || 'lie';
       dadReply = localStorage.getItem('svt_prologue_dad_reply') || 'promise';
+      momHint = localStorage.getItem('svt_prologue_mom_hint') === '1';
+      schoolPhoto = localStorage.getItem('svt_prologue_school_photo') === '1';
     } catch (_) {}
-    return { promise, dadReply };
+    return { promise, dadReply, momHint, schoolPhoto };
   }
 
   const INTERROGATION_STEPS = [
@@ -1418,7 +1570,7 @@
     drawers: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     drawerTarget: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     doorAngle: 0, doorTarget: 0,
-    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, uvFootprintsFound: false, uvWallFound: false, suspenseDoorDone: false, suspenseMirrorDone: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false, fuseTaken: false, powerRestored: false, paintingMoved: false, keyTaken: false, rugMoved: false, hatchUnlocked: false, safeOpened: false, tapePlayed: false, basementNoteRead: false, mailboxChecked: false, mapPuzzleSolved: false },
+    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, uvFootprintsFound: false, uvWallFound: false, suspenseDoorDone: false, suspenseMirrorDone: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false, fuseTaken: false, powerRestored: false, paintingMoved: false, keyTaken: false, rugMoved: false, hatchUnlocked: false, safeOpened: false, tapePlayed: false, basementNoteRead: false, mailboxChecked: false, mapPuzzleSolved: false, yardCallDone: false, mirrorGrabDone: false, elenaRadioDone: false, momRingTaken: false, clockChimeDone: false, basementTrapEscaped: false },
     interrogationIdx: 0, trust: 3, finalChoice: null
   };
 
@@ -1718,13 +1870,18 @@
           const hasCur = loadStatePeek();
           const ch1Done = chaptersMeta.ch1Completed;
           const choiceLabel = chaptersMeta.ch1Choice === 'with_katya' ? 'Выбор: пойти с Катей и оберегом' : (chaptersMeta.ch1Choice === 'alone_radio' ? 'Выбор: пойти одному с радио 104.7' : 'Финал ещё не выбран');
+          const peekKey = k => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (_) { return null; } };
+          const pSave = peekKey('svt_prologue_save_v3');
+          const c2Save = peekKey('svt_ch2_save_v3') || peekKey('svt_ch2_save_v2');
+          const c3Save = peekKey('svt_ch3_save_v3');
+
           const c0 = document.createElement('div');
           const pDone = !!chaptersMeta.prologueCompleted;
           c0.className = 'chapter-card' + (pDone ? ' done' : '');
           c0.innerHTML = `
-            <div class="ch-head"><span class="ch-title">Пролог: За три часа до дождя</span><span class="ch-status ${pDone ? 'ok' : ''}">${pDone ? '✅ ПРОЙДЕН' : 'ДОСТУПЕН'}</span></div>
-            <div class="ch-meta">Утро в доме у озера, Школа №4, Егор, ревность Кати и та самая записка про Причал-4.</div>
-            <div class="ch-actions"><button class="btn-main" id="ch0Play">▶ ${pDone ? 'ПЕРЕПРОЙТИ ПРОЛОГ' : 'ИГРАТЬ ПРОЛОГ'}</button></div>
+            <div class="ch-head"><span class="ch-title">1. Пролог: За три часа до дождя</span><span class="ch-status ${pDone ? 'ok' : ''}">${pDone ? '✅ ПРОЙДЕН' : (pSave ? '💾 СОХРАНЕНО' : 'ДОСТУПЕН')}</span></div>
+            <div class="ch-meta">Играбельный кошмар 03:17, утро, Школа №4, сумеречная тропа и ночной прорыв Алисы с «Полароидом».${pSave && pSave.savedAt ? `<br>💾 Сохранено в: <strong>${pSave.savedAt}</strong>` : ''}</div>
+            <div class="ch-actions"><button class="btn-main" id="ch0Play">▶ ${pSave ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ПРОЛОГ' : (pDone ? 'ПЕРЕПРОЙТИ ПРОЛОГ' : 'ИГРАТЬ ПРОЛОГ')}</button></div>
           `;
           body.appendChild(c0);
           c0.querySelector('#ch0Play').onclick = () => { audio.sfx('click'); window.location.href = 'prologue.html'; };
@@ -1732,8 +1889,8 @@
           const c1 = document.createElement('div');
           c1.className = 'chapter-card' + (ch1Done ? ' done' : '');
           c1.innerHTML = `
-            <div class="ch-head"><span class="ch-title">Глава I: Комната без отражения</span><span class="ch-status ${ch1Done ? 'ok' : ''}">${ch1Done ? '✅ ПРОЙДЕНА' : (hasCur ? '⏳ В ПРОЦЕССЕ' : 'ДОСТУПНА')}</span></div>
-            <div class="ch-meta">Рекорд улик: <strong>${Math.max(chaptersMeta.ch1CluesMax, state.clues.length)}/${Object.keys(CLUES_DB).length}</strong><br>${choiceLabel}${hasCur && hasCur.savedAt ? `<br>Сохранено в: <strong>${hasCur.savedAt}</strong>` : ''}</div>
+            <div class="ch-head"><span class="ch-title">2. Глава I: Комната без отражения</span><span class="ch-status ${ch1Done ? 'ok' : ''}">${ch1Done ? '✅ ПРОЙДЕНА' : (hasCur ? '💾 СОХРАНЕНО' : 'ДОСТУПНА')}</span></div>
+            <div class="ch-meta">Рекорд улик: <strong>${Math.max(chaptersMeta.ch1CluesMax, state.clues.length)}/${Object.keys(CLUES_DB).length}</strong><br>${choiceLabel}${hasCur && hasCur.savedAt ? `<br>💾 Сохранено в: <strong>${hasCur.savedAt}</strong>` : ''}</div>
             <div class="ch-actions">${hasCur ? '<button class="btn-main" id="ch1Cont">▶ ПРОДОЛЖИТЬ</button>' : ''}<button class="btn-sec" id="ch1Replay">↺ ${hasCur || ch1Done ? 'ПЕРЕПРОЙТИ ЗАНОВО' : 'НАЧАТЬ ГЛАВУ I'}</button></div><button class="btn-sec" id="ch1IntroOnly" style="margin-top:4px;font-size:11.5px">🎬 Посмотреть интро Главы I</button>
           `;
           body.appendChild(c1);
@@ -1746,9 +1903,9 @@
           const ch2Done = !!chaptersMeta.ch2Completed;
           c2.className = 'chapter-card' + (ch2Done ? ' done' : '');
           c2.innerHTML = `
-            <div class="ch-head"><span class="ch-title">Глава II: Тропа и дом смотрителя</span><span class="ch-status ${ch2Done ? 'ok' : ''}">${ch2Done ? '✅ ПРОЙДЕНА' : 'ДОСТУПНА'}</span></div>
-            <div class="ch-meta">Ночной шторм, стелс от Хранителя Тени, шифр ворот, дизель-генератор, сторожка Павла и матрица маяка 3×3!</div>
-            <div class="ch-actions"><button class="btn-main" id="ch2Play">▶ ${ch2Done ? 'ПЕРЕПРОЙТИ ГЛАВУ II' : 'ИГРАТЬ ГЛАВУ II'}</button></div>
+            <div class="ch-head"><span class="ch-title">3. Глава II: Тропа и дом смотрителя</span><span class="ch-status ${ch2Done ? 'ok' : ''}">${ch2Done ? '✅ ПРОЙДЕНА' : (c2Save ? '💾 СОХРАНЕНО' : 'ДОСТУПНА')}</span></div>
+            <div class="ch-meta">КПП лесничества, рухнувший мост, стелс у автобуса ПАЗ-672, грозовой бурелом, сторожка Павла и осада!${c2Save && c2Save.savedAt ? `<br>💾 Сохранено в: <strong>${c2Save.savedAt}</strong>` : ''}</div>
+            <div class="ch-actions"><button class="btn-main" id="ch2Play">▶ ${c2Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ II' : (ch2Done ? 'ПЕРЕПРОЙТИ ГЛАВУ II' : 'ИГРАТЬ ГЛАВУ II')}</button></div>
           `;
           body.appendChild(c2);
           c2.querySelector('#ch2Play').onclick = () => { audio.sfx('click'); window.location.href = 'chapter2.html'; };
@@ -1757,18 +1914,23 @@
           const ch3Done = !!chaptersMeta.ch3Completed;
           c3.className = 'chapter-card' + (ch3Done ? ' done' : '');
           c3.innerHTML = `
-            <div class="ch-head"><span class="ch-title">Глава III: Причал-4</span><span class="ch-status ${ch3Done ? 'ok' : ''}">${ch3Done ? '✅ ПРОЙДЕНА' : 'ДОСТУПНА'}</span></div>
-            <div class="ch-meta">Чёрное озеро, затопленная лодочная с браслетом Алисы, флешбэк 1986, маяк 104.7 МГц и зеркало в часовой башне!</div>
-            <div class="ch-actions"><button class="btn-main" id="ch3Play">▶ ${ch3Done ? 'ПЕРЕПРОЙТИ ГЛАВУ III' : 'ИГРАТЬ ГЛАВУ III'}</button></div>
+            <div class="ch-head"><span class="ch-title">4. Глава III: Причал-4</span><span class="ch-status ${ch3Done ? 'ok' : ''}">${ch3Done ? '✅ ПРОЙДЕНА' : (c3Save ? '💾 СОХРАНЕНО' : 'ДОСТУПНА')}</span></div>
+            <div class="ch-meta">Затопленная лодочная с браслетом Алисы, медальон Елены, пролом пирса, бой с ракетницей и Часовая башня!${c3Save && c3Save.savedAt ? `<br>💾 Сохранено в: <strong>${c3Save.savedAt}</strong>` : ''}</div>
+            <div class="ch-actions"><button class="btn-main" id="ch3Play">▶ ${c3Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ III' : (ch3Done ? 'ПЕРЕПРОЙТИ ГЛАВУ III' : 'ИГРАТЬ ГЛАВУ III')}</button></div>
           `;
           body.appendChild(c3);
           c3.querySelector('#ch3Play').onclick = () => { audio.sfx('click'); window.location.href = 'chapter3.html'; };
 
           const futureChapters = [
             {
-              title: 'Глава IV: 03:17 (Финал)',
-              status: '🔒 ЗАКРЫТА',
-              meta: 'Обратная сторона зеркала, финальный детективный поединок умов с Хранителем Тени и 4 концовки по вашим выборам.'
+              title: '5. Глава IV: Осколки памяти',
+              status: '🔒 СКОРО',
+              meta: 'Переход по ту сторону стекла: сюрреалистичное Зазеркалье (дом, школа и Гомель-1986), воссоединение с Еленой и Алисой, главная тайна Хранителя.'
+            },
+            {
+              title: '6. Глава V: 03:17 (Гранд-финал)',
+              status: '🔒 СКОРО',
+              meta: 'Оборона пирса, финальный детективный поединок умов и экшен-схватка до 03:17 с 4 концовками по всем твоим решениям.'
             }
           ];
           futureChapters.forEach(fc => {
@@ -2593,6 +2755,16 @@
 
   drawerMeshes.desk_bot = createHollowDrawer(0.68, 0.18, 0.72, 'z');
   drawerMeshes.desk_bot.position.set(-2.55, 0.26, -4.33); scene.add(drawerMeshes.desk_bot);
+  // Secret Velvet Ring Box ("А + Е • 2006") hidden in the bottom desk drawer!
+  const momRingBox = new THREE.Group();
+  momRingBox.position.set(-0.08, -0.052, 0.14);
+  addBox(0.11, 0.048, 0.11, new THREE.MeshStandardMaterial({ color: 0x3b1224, roughness: 0.75 }), 0, 0, 0, momRingBox, false);
+  const momRingTorus = new THREE.Mesh(
+    new THREE.TorusGeometry(0.026, 0.007, 8, 16),
+    new THREE.MeshStandardMaterial({ color: 0xffe296, emissive: 0xc28a24, emissiveIntensity: 0.75, roughness: 0.2, metalness: 0.9 })
+  );
+  momRingTorus.rotation.x = Math.PI / 2; momRingTorus.position.y = 0.032; momRingBox.add(momRingTorus);
+  drawerMeshes.desk_bot.add(momRingBox);
 
   // Desk Lamp + Mug + Open Notebook
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.05, 14), MAT.brass); lampBase.position.set(-3.75, 0.90, -4.48); scene.add(lampBase);
@@ -3311,6 +3483,50 @@
   addBox(0.42, 0.30, 0.48, mFolderBlue, -0.02, 1.93, -0.18, archRack, false);
   basementGroup.add(archRack);
 
+  // Basement Emergency Hatch Override Lever right next to the staircase (for Basement Trap Escape!)
+  const basementLeverGrp = new THREE.Group();
+  basementLeverGrp.position.set(0.86, 1.32, 2.35);
+  addBox(0.18, 0.34, 0.12, new THREE.MeshStandardMaterial({ color: 0x262e3a, roughness: 0.5, metalness: 0.65 }), 0, 0, 0, basementLeverGrp, false);
+  const bLeverArm = addBox(0.05, 0.26, 0.05, new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0x991220, emissiveIntensity: 0.65 }), -0.04, 0.06, -0.08, basementLeverGrp, false);
+  bLeverArm.rotation.x = -0.55;
+  const bLeverLedMat = new THREE.MeshBasicMaterial({ color: 0x2ec4b6 });
+  addBox(0.06, 0.06, 0.04, bLeverLedMat, 0, 0.12, -0.07, basementLeverGrp, false);
+  const bLeverLight = new THREE.PointLight(0xe63946, 0.0, 6.0, 1.4);
+  bLeverLight.position.set(-0.2, 0.15, -0.25); basementLeverGrp.add(bLeverLight);
+  basementGroup.add(basementLeverGrp);
+
+  // UV-Hidden Mom Inscription on Basement Wall ("Е. — НЕ ЗАБЫВАЙ МЕНЯ")
+  const uvElenaTex = makeTex(256, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.shadowColor = '#a855f7'; g.shadowBlur = 18;
+    g.fillStyle = 'rgba(210, 185, 255, 0.92)'; g.textAlign = 'center';
+    g.font = 'italic bold 28px Georgia, serif'; g.fillText('Е. — не забывай', s/2, 108);
+    g.fillText('меня, Андрей...', s/2, 152);
+    g.fillStyle = 'rgba(130, 225, 255, 0.8)'; g.font = 'bold 20px monospace'; g.fillText('104.7 МГц', s/2, 206);
+  });
+  makeUvDecal(1.35, 0.92, uvElenaTex, 39.9, 1.58, -3.49, 0, 0, 0, scene);
+
+  // Reusable 3D Shadow Watcher Builder (for Yard Flash, Basement Trap & Porch Siege!)
+  function makeShadowEntity() {
+    const g = new THREE.Group();
+    const bm = new THREE.MeshBasicMaterial({ color: 0x020409, transparent: true, opacity: 0.94 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.72, 10), bm); body.position.y = 0.96; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), bm); head.position.y = 1.98; g.add(head);
+    const em = new THREE.MeshBasicMaterial({ color: 0x9bf0ff });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), em); e1.position.set(-0.06, 2.00, 0.16); g.add(e1);
+    const e2 = e1.clone(); e2.position.x = 0.06; g.add(e2);
+    const gl = new THREE.PointLight(0x4cc9f0, 1.8, 7.0, 1.5); gl.position.set(0, 1.8, 0.25); g.add(gl);
+    return g;
+  }
+  const yardWatcher = makeShadowEntity();
+  yardWatcher.position.set(-4.35, 0, 7.6); yardWatcher.rotation.y = 1.15; yardWatcher.visible = false; scene.add(yardWatcher);
+
+  const basementWatcher = makeShadowEntity();
+  basementWatcher.position.set(42.2, 0, -2.0); basementWatcher.visible = false; scene.add(basementWatcher);
+
+  const porchSiegeWatcher = makeShadowEntity();
+  porchSiegeWatcher.position.set(0.0, 0, 10.6); porchSiegeWatcher.visible = false; scene.add(porchSiegeWatcher);
+
   // 6) KATYA 3D NPC ANCHOR ON PORCH (Supports models/katya.glb + realistic built-in fallback!)
   const katyaAnchor = new THREE.Group();
   katyaAnchor.position.set(0.10, 0.16, 3.05);
@@ -3849,10 +4065,25 @@
     if (state.inBasement) {
       return [
         {
-          id: 'basement_stairs', label: 'Лестница наверх — Вернуться в комнату Алисы', btnText: '🪜 Наверх',
+          id: 'basement_stairs',
+          label: basementTrapActive ? 'Люк захлопнут! Сорви красный рычаг справа у лестницы!' : 'Лестница наверх — Вернуться в комнату Алисы',
+          btnText: basementTrapActive ? '🔒 Заблокировано' : '🪜 Наверх',
+          mystic: basementTrapActive,
           x: 40.0, y: 1.35, z: 2.35, r: 1.15,
-          act: () => toggleBasementTransition(false)
+          act: () => {
+            if (basementTrapActive) {
+              audio.sfx('hatch_slam');
+              showToast('🔒 Люк заклинило! Дёрни красный аварийный рычаг справа от лестницы!');
+              return;
+            }
+            toggleBasementTransition(false);
+          }
         },
+        ...(basementTrapActive ? [{
+          id: 'basement_emer_lever', label: '🔴 АВАРИЙНЫЙ РЫЧАГ ЛЮКА — Сорвать задвижку!', btnText: '⚡ СОРВАТЬ РЫЧАГ!',
+          mystic: true, priority: 3, x: 40.86, y: 1.32, z: 2.35, r: 1.20,
+          act: () => startCh1QTE('basement_lever', '⚡ ТЕНЬ В ПОДВАЛЕ! СОРВИ ЗАДВИЖКУ ЛЮКА!', '🔧 СОРВАТЬ ЗАДВИЖКУ', 4, 6.5, 'amber')
+        }] : []),
         {
           id: 'basement_calendar', label: 'Календарь «Апрель 1986» — Посмотреть', btnText: '📅 Посмотреть',
           x: 36.15, y: 1.65, z: -1.15, r: 0.72,
@@ -3971,8 +4202,15 @@
       label: state.drawerTarget.desk_bot > 0.5 ? 'Нижний ящик стола — Закрыть' : 'Нижний ящик стола — Выдвинуть',
       btnText: state.drawerTarget.desk_bot > 0.5 ? '🗄️ Задвинуть' : '🗄️ Открыть ящик',
       x: -2.55, y: 0.22, z: -3.95 + d3, r: 0.34,
-      act: () => toggleDrawer('desk_bot', 'В нижнем ящике тетради и ленточка для волос Алисы. Больше ничего.')
+      act: () => toggleDrawer('desk_bot', state.solved.momRingTaken ? 'В нижнем ящике остались только тетради.' : 'Под тетрадями прячется старая бархатная коробочка... Наведи на неё и забери!')
     });
+    if (state.drawers.desk_bot > 0.55 && !state.solved.momRingTaken) {
+      list.push({
+        id: 'item_mom_ring', label: '💍 Старая бархатная коробочка с кольцом — Осмотреть', btnText: '💍 Осмотреть кольцо',
+        mystic: true, priority: 2, x: -2.63, y: 0.22, z: -4.18 + d3, r: 0.38,
+        act: () => openMomRingFlashback()
+      });
+    }
 
     list.push({
       id: 'drawer_night_top',
@@ -4588,23 +4826,277 @@
       body.querySelector('#btnReplayTape').onclick = () => { audio.sfx('click'); playLine(); };
       playLine();
     });
-    // Micro-horror suspense event in the basement on first playback!
-    if (firstPlay) {
+    // FULL PLAYABLE HORROR SETPIECE: BASEMENT TRAP & SURVIVAL ESCAPE!
+    if (firstPlay && !state.solved.basementTrapEscaped) {
       setTimeout(() => {
         if (!state.inBasement) return;
-        basementHorrorTimer = 3.2;
-        camShake = 0.34;
-        audio.sfx('ceiling_steps');
-        audio.vibrate(120);
-        flashScreen('rgba(76, 201, 240, 0.22)');
-        showToast('👣 Сверху над люком послышались глухие шаги и скрип досок!');
-        setTimeout(() => {
-          if (state.inBasement && !elModal.classList.contains('open')) {
-            setDialogue('АНДРЕЙ', 'Что это было?! Над люком в комнате только что кто-то прошёл... Надо быстрее подниматься наверх!', 'andrey', 'crimson');
-          }
-        }, 1600);
-      }, 3200);
+        closeModal();
+        triggerBasementTrap();
+      }, 3400);
     }
+  }
+
+
+  // =========================================================================
+  // 6A. CHAPTER I 3.0 — THRILLER, HORROR & ACTION SETPIECE ENGINE
+  // (Phantom Call, Mom's Ring VN Flashback, Mirror Grab QTE, UV Stun Pulse,
+  //  Basement Trap Escape, Spontaneous 104.7 Radio & Porch Siege Climax!)
+  // =========================================================================
+  let glitchTimer = 0, frostLevel = 0, uvPulseCooldown = 0, uvPulseVis = 0;
+  let yardWatcherTimer = 0, basementTrapActive = false, basementWatcherStun = 0, lastCh1Beat = 0;
+  let porchSiegeActive = false, porchSiegeChoice = null;
+  let ch1Qte = null; // { kind, taps, goal, timer, maxTimer, onWin }
+
+  const elGlitch = document.getElementById('glitchOverlay');
+  const elFrost = document.getElementById('frostOverlay');
+  const elDangerBanner = document.getElementById('dangerBanner');
+  const elCh1QteWrap = document.getElementById('ch1QteWrap');
+  const elCh1QteTitle = document.getElementById('ch1QteTitle');
+  const elCh1QteBtn = document.getElementById('btnCh1Qte');
+  const elCh1QteFill = document.getElementById('ch1QteFill');
+  const elBtnUvPulse = document.getElementById('btnUvPulse');
+
+  function triggerGlitch(dur = 0.45) {
+    glitchTimer = Math.max(glitchTimer, dur);
+    elGlitch.classList.add('active');
+  }
+
+  function closeCh1QTE() {
+    ch1Qte = null;
+    elCh1QteWrap.classList.remove('show');
+  }
+
+  function startCh1QTE(kind, title, btnLabel, goal, maxTimer, btnStyle, onWin) {
+    if (ch1Qte) return;
+    ch1Qte = { kind, taps: 0, goal, timer: maxTimer, maxTimer, btnLabel, onWin };
+    elCh1QteTitle.textContent = title;
+    elCh1QteBtn.className = btnStyle || '';
+    elCh1QteBtn.textContent = `${btnLabel} (0 / ${goal})`;
+    elCh1QteFill.style.width = '100%';
+    elCh1QteWrap.classList.add('show');
+    document.getElementById('vignette').classList.add('danger');
+  }
+
+  elCh1QteBtn.onclick = () => {
+    if (!ch1Qte) return;
+    ch1Qte.taps++;
+    if (ch1Qte.kind === 'mirror_grab') {
+      audio.sfx('glass_crack'); audio.sfx('heartbeat'); camShake = 0.45; triggerGlitch(0.22);
+    } else if (ch1Qte.kind === 'basement_lever') {
+      audio.sfx('lever_pull'); audio.sfx('heartbeat'); camShake = 0.35;
+      bLeverArm.rotation.x = -0.55 + (ch1Qte.taps / ch1Qte.goal) * 1.15;
+    } else {
+      audio.sfx('uv_burst'); audio.sfx('thunder'); camShake = 0.48;
+    }
+    elCh1QteBtn.textContent = `${ch1Qte.btnLabel} (${ch1Qte.taps} / ${ch1Qte.goal})`;
+    if (ch1Qte.taps >= ch1Qte.goal) {
+      const k = ch1Qte.kind, cb = ch1Qte.onWin;
+      closeCh1QTE();
+      document.getElementById('vignette').classList.remove('danger');
+      if (k === 'mirror_grab') {
+        MAT.mirror.map = TEX.mirrorClear; MAT.mirror.needsUpdate = true;
+        audio.sfx('unlock'); flashScreen('rgba(76,201,240,0.45)');
+        // Push Andrey back from mirror
+        state.cam.x = Math.max(-1.0, state.cam.x - 1.35);
+        showToast('💨 Ты вырвался из хватки зеркала! Стекло снова застыло.');
+        setDialogue('АНДРЕЙ', 'Чёрт!! Оно чуть не затащило меня прямо в стекло!! Теперь я точно знаю — Алиса жива по ту сторону!', 'andrey', 'crimson');
+      } else if (k === 'basement_lever') {
+        escapeBasementTrap();
+      } else if (k === 'porch_siege') {
+        finishPorchSiege();
+      }
+      if (cb) cb();
+    }
+  };
+
+  // --- UV STUN PULSE WEAPON (Active during Basement Trap & Porch Siege!) ---
+  function fireUvStunPulse() {
+    if ((!basementTrapActive && !porchSiegeActive) || elModal.classList.contains('open')) return;
+    if (uvPulseCooldown > 0) {
+      audio.sfx('click');
+      showToast(`⚡ Заряд УФ-импульса (${Math.ceil(uvPulseCooldown)}с)...`);
+      return;
+    }
+    uvPulseCooldown = 4.5;
+    uvPulseVis = 0.50;
+    flashRecoil = 1.0;
+    audio.sfx('uv_burst');
+    flashScreen('rgba(168, 85, 247, 0.72)');
+    triggerGlitch(0.32);
+
+    if (basementTrapActive) {
+      const dist = Math.hypot(basementWatcher.position.x - state.cam.x, basementWatcher.position.z - state.cam.z);
+      if (dist < 7.5) {
+        basementWatcherStun = 3.8;
+        camShake = 0.35;
+        basementWatcher.position.set(42.4, 0, -2.1);
+        showToast('⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ! Беги к красному рычагу у лестницы!');
+      } else {
+        showToast('⚡ Вспышка УФ озарила подвал — беги к красному рычагу у лестницы!');
+      }
+    } else if (porchSiegeActive) {
+      porchSiegeWatcher.position.z = Math.min(12.2, porchSiegeWatcher.position.z + 3.8);
+      camShake = 0.35;
+      showToast('⚡ УФ-ИМПУЛЬС ОТБРОСИЛ ТЕНЬ! Прорывайся к тропе!');
+    }
+  }
+  elBtnUvPulse.onclick = () => { audio.init(); fireUvStunPulse(); };
+
+  // --- EVENT 1: PHANTOM CALL FROM ALICE IN THE RAINY YARD ---
+  const elCallToast = document.getElementById('callToast');
+  let callRingIv = null;
+  function triggerYardPhantomCall() {
+    state.solved.yardCallDone = true;
+    saveState();
+    lightning = 1.0; camShake = 0.48;
+    yardWatcherTimer = 1.15;
+    audio.sfx('thunder'); audio.sfx('mirror_gasp');
+    triggerGlitch(0.38);
+    setTimeout(() => {
+      if (elModal.classList.contains('open') || !state.started) return;
+      elCallToast.classList.add('show');
+      audio.sfx('phone_ring');
+      clearInterval(callRingIv);
+      callRingIv = setInterval(() => {
+        if (elCallToast.classList.contains('show')) audio.sfx('phone_ring');
+        else clearInterval(callRingIv);
+      }, 1700);
+    }, 850);
+  }
+  document.getElementById('btnAnswerPhantomCall').onclick = () => {
+    clearInterval(callRingIv);
+    elCallToast.classList.remove('show');
+    audio.sfx('radio_burst'); audio.sfx('mystic');
+    triggerGlitch(0.55); camShake = 0.32;
+    flashScreen('rgba(76,201,240,0.34)');
+    setDialogue('АЛИСА (СКВОЗЬ ЛЁД)', '«Папа... не смотри в зеркало... оно уже в моей комнате... спаси...» — *СВЯЗЬ ОБОРВАЛАСЬ*', 'alice', 'crimson');
+    showToast('📞 Звонок оборвался — но на экране «НЕТ СЕТИ»!');
+  };
+
+  // --- EVENT 2: MOM'S RING MEMORY-LOSS VN FLASHBACK ---
+  function openMomRingFlashback() {
+    state.solved.momRingTaken = true;
+    try { localStorage.setItem('svt_found_mom_ring', '1'); } catch (_) {}
+    addClue('mom_ring');
+    audio.sfx('mystic'); triggerGlitch(0.45); camShake = 0.32;
+    flashScreen('rgba(232,168,56,0.30)');
+    const mem = getPrologueMemory();
+    const extraRef = mem.momHint
+      ? 'Утром Алиса смотрела на пустую серебряную рамку... А теперь я держу обручальное кольцо с гравировкой «А + Е • 2006»!'
+      : 'Внутри кольца выгравировано «А + Е • 2006»... На моём безымянном пальце до сих пор белая полоса от него!';
+
+    const ov = document.getElementById('vnOverlay');
+    document.body.classList.add('vn-blur-3d', 'cinema-mode');
+    ov.classList.add('active');
+    document.getElementById('vnCloseBtn').style.display = 'none';
+    const badge = document.getElementById('vnTopBadge');
+    badge.textContent = '💍 СТЁРТАЯ ПАМЯТЬ • НАХОДКА'; badge.className = 'vn-badge';
+    document.getElementById('vnTopRight').textContent = 'А + Е • 2006';
+    setVNChars({ id: 'andrey', mood: 'sad' }, null, 'left', 'noir');
+    const card = document.getElementById('vnCard'), spk = document.getElementById('vnSpk');
+    card.className = 'vn-card cyan'; spk.className = 'vn-nameplate cyan'; spk.textContent = 'АНДРЕЙ (В ШОКЕ)';
+    const fullLine = `«${extraRef} Кто такая "Е."?! Почему в моей голове ледяная пустота, как только я пытаюсь вспомнить её лицо?! Сопоставлю это кольцо с надписью 1986 года на Доске улик!»`;
+    vnTypeText(document.getElementById('vnLine'), fullLine);
+    setDialogue('АНДРЕЙ', fullLine, 'andrey', 'cyan');
+    const chBox = document.getElementById('vnChoices'); chBox.classList.remove('show'); chBox.innerHTML = '';
+    const ctrl = document.getElementById('vnCtrlRow');
+    ctrl.innerHTML = `<button class="btn-main" id="vnRingOk">💍 Убрать кольцо в улики</button>`;
+    ctrl.querySelector('#vnRingOk').onclick = () => {
+      audio.sfx('click'); closeVNOverlay();
+      showToast('💡 Открой Доску улик ⚡ и соедини «Обручальное кольцо» + «УФ-надпись 1986»!');
+    };
+  }
+
+  // --- EVENT 3: SPONTANEOUS RADIO 104.7 BROADCAST (ELENA'S WARNING) ---
+  function triggerElenaRadioBroadcast() {
+    if (state.solved.elenaRadioDone) return;
+    state.solved.elenaRadioDone = true;
+    saveState();
+    audio.sfx('radio_burst'); audio.sfx('spark');
+    lampAnomalyTimer = 2.2; triggerGlitch(0.38);
+    flashScreen('rgba(76,201,240,0.22)');
+    showToast('📻 Старое радио на комоде само включилось на 104.7 МГц!');
+    setDialogue('ЖЕНСКИЙ ГОЛОС (104.7 МГц)', '«...ш-ш-ш... Андрей!! Не дай ему стереть Алису, как оно стёрло меня!! Беги на Причал-4 до трёх семнадцати... ш-ш-ш...»', 'alice', 'cyan');
+  }
+
+  // --- EVENT 4: FULL PLAYABLE BASEMENT HORROR TRAP & SURVIVAL ESCAPE ---
+  function triggerBasementTrap() {
+    basementTrapActive = true;
+    basementWatcherStun = 0;
+    uvPulseCooldown = 0;
+    basementHorrorTimer = 999;
+    bLeverLedMat.color.setHex(0xff3b4f);
+    bLeverLight.intensity = 2.8;
+    bLeverArm.rotation.x = -0.55;
+    basementWatcher.visible = true;
+    basementWatcher.position.set(42.2, 0, -2.0);
+    elBtnUvPulse.classList.add('show');
+    elDangerBanner.textContent = '👁️ ТЕНЬ В ПОДВАЛЕ! ЖМИ «⚡ ИМПУЛЬС УФ» И СОРВИ КРАСНЫЙ РЫЧАГ У ЛЕСТНИЦЫ!';
+    elDangerBanner.className = 'show';
+    document.getElementById('vignette').classList.add('danger');
+    audio.sfx('hatch_slam');
+    setTimeout(() => { audio.sfx('bulb_pop'); }, 260);
+    audio.sfx('mystic');
+    triggerGlitch(0.65); camShake = 0.68;
+    flashScreen('rgba(230, 57, 70, 0.55)');
+    showToast('🚨 ЛЮК ЗАХЛОПНУЛСЯ! Лампа лопнула — ослепляй Тень (⚡ УФ) и сорви красный рычаг у лестницы!');
+    setDialogue('АНДРЕЙ', 'Чёрт!! Люк захлопнулся, а лампа лопнула! Оно здесь, в темноте!! Добегу до красного рычага у лестницы и вырвусь наверх!!', 'andrey', 'crimson');
+    updateHUD();
+  }
+
+  function escapeBasementTrap() {
+    basementTrapActive = false;
+    basementHorrorTimer = 0;
+    state.solved.basementTrapEscaped = true;
+    basementWatcher.visible = false;
+    bLeverLedMat.color.setHex(0x2ec4b6);
+    bLeverLight.intensity = 0;
+    elBtnUvPulse.classList.remove('show');
+    elDangerBanner.className = '';
+    document.getElementById('vignette').classList.remove('danger');
+    audio.sfx('unlock'); audio.sfx('hatch_slam');
+    flashScreen('rgba(76, 201, 240, 0.52)');
+    saveState();
+    toggleBasementTransition(false);
+    setTimeout(() => {
+      showToast('💨 Ты вырвался из подвала и захлопнул люк прямо перед Тенью!');
+      setDialogue('АНДРЕЙ', 'Еле успел!! Захлопнул люк прямо перед его лицом... Теперь я знаю всю правду о 1986 годе. Нужно закончить расследование и спасти Алису!', 'andrey', 'cyan');
+    }, 1150);
+  }
+
+  // --- EVENT 5: EXPLOSIVE PORCH SIEGE CLIMAX BEFORE CHAPTER I CLIFFHANGER ---
+  function startPorchSiegeClimax(ch) {
+    porchSiegeChoice = ch;
+    porchSiegeActive = true;
+    // Place Andrey on the porch facing the dark stormy yard!
+    state.inBasement = false;
+    state.cam = { x: 0.0, y: 1.62, z: 3.15, yaw: Math.PI, pitch: -0.02 };
+    camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
+    porchSiegeWatcher.visible = true;
+    porchSiegeWatcher.position.set(0.0, 0, 10.6);
+    porchLight.intensity = 0.08;
+    deskLight.intensity = 0.0;
+    elBtnUvPulse.classList.add('show');
+    elDangerBanner.textContent = '🌪️ ЧЁРНЫЙ ТУМАН ОКРУЖАЕТ ДОМ! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!';
+    elDangerBanner.className = 'show';
+    audio.sfx('bulb_pop'); audio.sfx('thunder'); audio.sfx('mystic');
+    triggerGlitch(0.65); camShake = 0.65;
+    flashScreen('rgba(230, 57, 70, 0.52)');
+    setDialogue(ch === 'with_katya' ? 'КАТЯ' : 'АНДРЕЙ', ch === 'with_katya'
+      ? 'Андрей Сергеевич, свет во всём доме погас — ОНО У КАЛИТКИ!! Прорываемся к лесной тропе!!'
+      : 'Свет в доме погас, а за калиткой встаёт чёрная стена тумана!! Прорываюсь на тропу к Причалу-4!!', ch === 'with_katya' ? 'katya' : 'andrey', 'crimson');
+    startCh1QTE('porch_siege', '🌪️ ОСАДА КРЫЛЬЦА! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!', '🏃 ПРОРВАТЬСЯ СКВОЗЬ ТУМАН!', 4, 7.0, 'cyan');
+  }
+
+  function finishPorchSiege() {
+    porchSiegeActive = false;
+    porchSiegeWatcher.visible = false;
+    elBtnUvPulse.classList.remove('show');
+    elDangerBanner.className = '';
+    document.getElementById('vignette').classList.remove('danger');
+    audio.sfx('thunder'); audio.sfx('uv_burst');
+    flashScreen('rgba(205, 244, 255, 0.90)');
+    setTimeout(() => { playCh1Cliffhanger(porchSiegeChoice || 'with_katya'); }, 420);
   }
 
   function openDeskDiaryPuzzle() {
@@ -5524,12 +6016,14 @@
       const dadLabel = mem.dadReply === 'rebel' ? 'Сказала отцу: «Я уже не маленькая»' : 'Пообещала отцу вернуться до грозы';
       const choiceText = choice === 'with_katya' ? 'Идти с Катей и её серебряным оберегом' : 'Идти одному по сигналу радио 104.7 МГц';
       const found1986 = state.clues.includes('uv_wall_1986') ? 'Найдена в УФ-свете' : 'Пропущена (🟣 УФ-свет)';
-      const foundBase = state.solved.tapePlayed ? 'Раскрыта запись 1986 + записка Алисы' : 'Подвал под ковром не исследован';
+      const foundBase = state.solved.basementTrapEscaped ? 'Вырвался из ловушки в подвале + запись 1986' : (state.solved.tapePlayed ? 'Раскрыта запись 1986' : 'Подвал под ковром не исследован');
+      const foundMom = state.solved.momRingTaken ? '💍 Найдено кольцо «А + Е • 2006» (память стёрта!)' : '❌ Тайник нижнего ящика стола не осмотрен';
       sum.innerHTML = `
         <div class="conseq-badge">🗺️ КАРТА ПОСЛЕДСТВИЙ • ПЕРЕНОС В ГЛАВУ II</div>
         <div style="font-size:12px;margin-bottom:4px"><strong>Собрано улик и выводов:</strong> ${state.clues.length} из ${Object.keys(CLUES_DB).length}</div>
         <div class="conseq-grid">
-          <div class="conseq-row"><span class="conseq-ico">💛</span><div><strong>Пролог (Катя и отец):</strong> ${promLabel} • ${dadLabel}</div></div>
+          <div class="conseq-row"><span class="conseq-ico">💛</span><div><strong>Пролог:</strong> ${promLabel} • ${dadLabel}${mem.schoolPhoto ? ' • 📷 Кадр у школы' : ''}</div></div>
+          <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Тайна мамы (Елена):</strong> ${foundMom}</div></div>
           <div class="conseq-row"><span class="conseq-ico">🟣</span><div><strong>Тайна 1986 года:</strong> ${found1986}</div></div>
           <div class="conseq-row"><span class="conseq-ico">📼</span><div><strong>Подвал дома:</strong> ${foundBase}</div></div>
           <div class="conseq-row"><span class="conseq-ico">${choice === 'with_katya' ? '🤝' : '📻'}</span><div><strong>Выбор маршрута:</strong> ${choiceText}</div></div>
@@ -5597,7 +6091,7 @@
       chaptersMeta.ch1CluesMax = Math.max(chaptersMeta.ch1CluesMax, state.clues.length);
       saveChaptersMeta(); saveState();
       closeVNOverlay();
-      playCh1Cliffhanger(ch);
+      startPorchSiegeClimax(ch);
     };
     chBox.querySelector('#vnCKatya').onclick = () => done('with_katya');
     chBox.querySelector('#vnCAlone').onclick = () => done('alone_radio');
@@ -6385,13 +6879,125 @@
     hatchPadlock.visible = !state.solved.hatchUnlocked;
     aliceNoteMesh.visible = !state.solved.basementNoteRead;
     if (basementHorrorTimer > 0) basementHorrorTimer = Math.max(0, basementHorrorTimer - dt);
+    momRingBox.visible = !state.solved.momRingTaken;
+    if (momRingBox.visible) momRingTorus.rotation.z = sec * 2.2;
+
+    if (glitchTimer > 0) {
+      glitchTimer = Math.max(0, glitchTimer - dt);
+      if (glitchTimer <= 0) elGlitch.classList.remove('active');
+    }
+    if (uvPulseCooldown > 0) uvPulseCooldown = Math.max(0, uvPulseCooldown - dt);
+    if (uvPulseVis > 0) uvPulseVis = Math.max(0, uvPulseVis - dt);
+    if (elBtnUvPulse.classList.contains('show')) {
+      if (uvPulseCooldown > 0) { elBtnUvPulse.classList.add('cooling'); elBtnUvPulse.textContent = `⚡ Заряд ${Math.ceil(uvPulseCooldown)}с`; }
+      else { elBtnUvPulse.classList.remove('cooling'); elBtnUvPulse.textContent = '⚡ ИМПУЛЬС УФ'; }
+    }
+
+    // Active Ch1 QTE Timer Countdown
+    if (ch1Qte) {
+      ch1Qte.timer -= dt;
+      elCh1QteFill.style.width = `${Math.max(0, (ch1Qte.timer / ch1Qte.maxTimer) * 100).toFixed(1)}%`;
+      if (nowMs - lastCh1Beat > 420) { lastCh1Beat = nowMs; audio.sfx('heartbeat'); }
+      if (ch1Qte.timer <= 0) {
+        ch1Qte.timer = ch1Qte.maxTimer;
+        camShake = 0.58; triggerGlitch(0.35);
+        audio.sfx('mirror_gasp'); flashScreen('rgba(230,57,70,0.68)');
+        showToast('⚡ НЕ МЕДЛИ! Жми красную кнопку быстрее!');
+      }
+    }
+
+    // EVENT 1: Yard Lightning Silhouette & Phantom Call from Alice!
+    if (state.started && !onTitle && !intro.active && !modalOpen && !state.inBasement && !state.solved.yardCallDone && state.cam.z < 7.6 && state.cam.z > 2.2) {
+      triggerYardPhantomCall();
+    }
+    if (yardWatcherTimer > 0) {
+      yardWatcherTimer = Math.max(0, yardWatcherTimer - dt);
+      yardWatcher.visible = (Math.sin(sec * 28) > -0.45);
+    } else {
+      yardWatcher.visible = false;
+    }
+
+    // EVENT 2: Frozen Clock Chime Anomaly & Spontaneous Elena Radio Broadcast
+    if (state.started && !onTitle && !intro.active && !modalOpen && !state.inBasement && state.cam.z < 1.5) {
+      if (!state.solved.clockChimeDone && state.clues.length >= 4) {
+        state.solved.clockChimeDone = true;
+        lampAnomalyTimer = 2.6; triggerGlitch(0.35);
+        audio.sfx('clock_chime');
+        showToast('🕒 Застывшие часы 21:14 вдруг ударили сами по себе...');
+        setDialogue('АНДРЕЙ', 'Часы же встали в 21:14... Почему они только что пробили?! В комнате резко похолодало.', 'andrey', 'cyan');
+      }
+      if (!state.solved.elenaRadioDone && (state.solved.uvWallFound || state.solved.hatchUnlocked)) {
+        triggerElenaRadioBroadcast();
+      }
+      // EVENT 3: Mirror Grab QTE when player approaches the cleared mirror after finding phone or diary!
+      if (!state.solved.mirrorGrabDone && state.solved.mirrorSolved && (state.solved.phoneTaken || state.solved.deskSolved) && !ch1Qte) {
+        const dMir = Math.hypot(state.cam.x - 4.73, state.cam.z + 2.1);
+        if (dMir < 2.25 && Math.sin(state.cam.yaw) > 0.55) {
+          state.solved.mirrorGrabDone = true;
+          saveState();
+          MAT.mirror.map = TEX.mirrorSpook; MAT.mirror.needsUpdate = true;
+          audio.sfx('glass_crack'); audio.sfx('mirror_gasp');
+          triggerGlitch(0.65); camShake = 0.55;
+          flashScreen('rgba(140, 232, 255, 0.52)');
+          setDialogue('АНДРЕЙ', 'ЧЁРТ!! РУКИ ИЗ ЗЕРКАЛА!! Оно тянет меня внутрь стекла!!', 'andrey', 'crimson');
+          startCh1QTE('mirror_grab', '🪞 ТЕНЬ ТЯНЕТ ТЕБЯ В ЗЕРКАЛО!', '⚡ ОТТОЛКНУТЬСЯ ОТ СТЕКЛА!', 4, 5.5, '');
+        }
+      }
+    }
+
+    // Frost Screen Vignette when near Cursed Mirror, in Basement Trap, or during Porch Siege!
+    const distMirFrost = (!state.inBasement && !onTitle && !intro.active) ? Math.hypot(state.cam.x - 4.73, state.cam.z + 2.1) : 99;
+    const wantFrost = (distMirFrost < 2.8) || basementTrapActive || porchSiegeActive || (ch1Qte && ch1Qte.kind === 'mirror_grab');
+    elFrost.classList.toggle('show', wantFrost);
+
+    // EVENT 4: Basement Lighting & Stalker Watcher AI!
     if (state.inBasement) {
-      const horrorFlick = basementHorrorTimer > 0 ? (Math.sin(sec * 58) > 0.15 ? 1.0 : 0.08) : 1.0;
-      basementLight.intensity = state.solved.powerRestored ? ((2.15 + Math.sin(sec * 7.5) * 0.08) * horrorFlick) : 0.14;
-      baseBulbMat.color.setHex(state.solved.powerRestored && horrorFlick > 0.5 ? 0xffdf9a : 0x282520);
-      baseConeMat.opacity = (state.solved.powerRestored && horrorFlick > 0.5) ? 0.075 : 0.0;
-      recLedMat.color.setHex(state.solved.powerRestored ? 0x2ec4b6 : 0x55181e);
+      if (basementTrapActive) {
+        basementLight.intensity = 0.04;
+        baseBulbMat.color.setHex(0x161922);
+        baseConeMat.opacity = 0.0;
+        bLeverLight.intensity = 2.6 + Math.sin(sec * 11) * 0.9;
+        if (basementWatcherStun > 0) {
+          basementWatcherStun = Math.max(0, basementWatcherStun - dt);
+          basementWatcher.visible = Math.sin(sec * 34) > 0.25;
+          elDangerBanner.textContent = `⚡ ТЕНЬ ОСЛЕПЛЕНА (${Math.ceil(basementWatcherStun)}с) — БЕГИ К КРАСНОМУ РЫЧАГУ!`;
+          elDangerBanner.className = 'show stun';
+        } else if (!modalOpen) {
+          basementWatcher.visible = true;
+          elDangerBanner.textContent = '👁️ ТЕНЬ В ПОДВАЛЕ! ЖМИ «⚡ ИМПУЛЬС УФ» И СОРВИ КРАСНЫЙ РЫЧАГ У ЛЕСТНИЦЫ!';
+          elDangerBanner.className = 'show';
+          const dxB = state.cam.x - basementWatcher.position.x, dzB = state.cam.z - basementWatcher.position.z;
+          const dB = Math.hypot(dxB, dzB);
+          if (dB > 0.25) {
+            const bSpd = ch1Qte ? 0.65 : 1.42;
+            basementWatcher.position.x += (dxB / dB) * bSpd * dt;
+            basementWatcher.position.z += (dzB / dB) * bSpd * dt;
+          }
+          basementWatcher.lookAt(state.cam.x, 1.5, state.cam.z);
+          if (nowMs - lastCh1Beat > Math.max(300, dB * 125)) { lastCh1Beat = nowMs; audio.sfx('heartbeat'); }
+          if (dB < 1.18) {
+            audio.sfx('mirror_gasp'); audio.vibrate(150); camShake = 0.65; triggerGlitch(0.45);
+            flashScreen('rgba(230, 57, 70, 0.72)');
+            basementWatcher.position.set(42.2, 0, -2.2);
+            showToast('👁️ Тень задела тебя! Используй «⚡ ИМПУЛЬС УФ», чтобы отбросить её!');
+          }
+        }
+      } else {
+        const horrorFlick = basementHorrorTimer > 0 ? (Math.sin(sec * 58) > 0.15 ? 1.0 : 0.08) : 1.0;
+        basementLight.intensity = state.solved.powerRestored ? ((2.15 + Math.sin(sec * 7.5) * 0.08) * horrorFlick) : 0.14;
+        baseBulbMat.color.setHex(state.solved.powerRestored && horrorFlick > 0.5 ? 0xffdf9a : 0x282520);
+        baseConeMat.opacity = (state.solved.powerRestored && horrorFlick > 0.5) ? 0.075 : 0.0;
+      }
+      recLedMat.color.setHex(state.solved.powerRestored && !basementTrapActive ? 0x2ec4b6 : 0x55181e);
       if (state.solved.tapePlayed) { reelL.rotation.y = sec * 2.2; reelR.rotation.y = sec * 2.2; }
+    }
+
+    // EVENT 5: Porch Siege Watcher Closing In!
+    if (porchSiegeActive) {
+      porchSiegeWatcher.visible = true;
+      porchSiegeWatcher.position.z = Math.max(4.4, porchSiegeWatcher.position.z - 0.95 * dt);
+      porchSiegeWatcher.lookAt(state.cam.x, 1.5, state.cam.z);
+      porchLight.intensity = Math.sin(sec * 42) > 0.5 ? 0.45 : 0.04;
     }
     rainLines.visible = !state.inBasement;
 
@@ -6605,6 +7211,7 @@
       if (!state.solved.backpackChecked) pts.push([-2.55, 0.55, 1.32]);
       if (!state.solved.deskSolved) pts.push([-2.55, 0.68, -3.95]);
       if (!state.solved.photoTaken) pts.push([-2.55, 0.45, -3.95]);
+      if (!state.solved.momRingTaken) pts.push([-2.55, 0.26, -3.95]);
       if (!state.solved.phoneTaken) pts.push([-3.82, 0.30, -1.85]);
       if (!state.solved.mirrorSolved) pts.push([4.62, 1.62, -2.10]);
       if (!state.solved.radioSolved) pts.push([3.45, 1.08, -4.50]);
@@ -6655,10 +7262,10 @@
     const anomFlick = lampAnomalyTimer > 0 ? (Math.sin(sec * 52) > 0 ? 1.0 : 0.15) : 1.0;
     deskLight.intensity = (1.85 + Math.sin(sec * 7.5) * 0.07) * anomFlick;
     mirrorLight.intensity = 1.15 + Math.sin(sec * 2.4) * 0.28;
-    flashLight.intensity = (state.flashlightOn && !onTitle) ? 2.6 : 0.0;
+    flashLight.intensity = uvPulseVis > 0 ? 11.0 : ((state.flashlightOn && !onTitle) ? 2.6 : 0.0);
 
     // Player movement & camera
-    if (state.started && !modalOpen && !intro.active && !onTitle) {
+    if (state.started && !modalOpen && !intro.active && !onTitle && !porchSiegeActive && !(ch1Qte && ch1Qte.kind === 'mirror_grab')) {
       let strafe = joy.dx, fwd = -joy.dy;
       if (keys.has('w') || keys.has('arrowup')) fwd += 1;
       if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
