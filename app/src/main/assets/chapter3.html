@@ -44,15 +44,25 @@
 
   /* Curtain */
   #sceneFade {
-    position: fixed; inset: 0; z-index: 98; background: #03060c;
+    position: fixed; inset: 0; z-index: 98;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(76, 201, 240, 0.34) 0%, rgba(110, 165, 255, 0.18) 36%, rgba(6, 12, 24, 0.94) 74%, #03060d 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; text-align: center; padding: 20px;
-    opacity: 1; pointer-events: auto; transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    gap: 11px; text-align: center; padding: 24px;
+    opacity: 1; transform: scale(1); filter: blur(0px); pointer-events: auto;
+    transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1), transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), filter 0.85s ease;
   }
-  #sceneFade.hidden { opacity: 0; pointer-events: none; }
-  .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
-  .fade-title { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2.5px; color: #fff; }
-  .fade-sub { font-size: 12.5px; color: var(--muted); max-width: 380px; line-height: 1.45; }
+  #sceneFade.hidden { opacity: 0; transform: scale(1.06); filter: blur(5px); pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 14px; font-weight: 900; color: #6ce2ff; letter-spacing: 2.6px; text-shadow: 0 0 18px rgba(76, 201, 240, 0.6); }
+  .fade-title { font-size: clamp(22px, 5.2vw, 34px); font-weight: 900; letter-spacing: 3px; color: #fff; text-shadow: 0 0 28px rgba(76, 201, 240, 0.5), 0 4px 16px rgba(0, 0, 0, 0.5); }
+  .fade-line {
+    width: 130px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #6ce2ff, #ffffff, #88b8ff, transparent);
+    box-shadow: 0 0 16px rgba(76, 201, 240, 0.75);
+    animation: fadeLineGlow 2.4s ease-in-out infinite;
+  }
+  @keyframes fadeLineGlow { 0%, 100% { transform: scaleX(0.82); opacity: 0.75; } 50% { transform: scaleX(1.25); opacity: 1; } }
+  .fade-sub { font-size: 13px; color: #c4d9f0; max-width: 390px; line-height: 1.5; }
 
   /* Top HUD */
   .top-hud {
@@ -595,6 +605,7 @@
   <div id="sceneFade">
     <div class="fade-time" id="fadeTime">02:45 • ГЛАВА III</div>
     <div class="fade-title" id="fadeTitle">ПРИЧАЛ-4</div>
+    <div class="fade-line"></div>
     <div class="fade-sub" id="fadeSub">Чёрное озеро, затопленная лодочная и часовая башня в тумане...</div>
     <div class="fade-actions" id="fadeActions"></div>
   </div>
@@ -975,16 +986,19 @@
       wSrc.start();
     }
     updateWind(sec, intensity = 0.0) {
-      if (!this.ctx) return;
-      this._initAtmosphereBus();
-      const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
-      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
-      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
-      const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
-      const targetF = 210 + gust * 390;
-      this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
-      this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
-      return gust;
+      try {
+        if (!this.ctx) return 0.4;
+        this._initAtmosphereBus();
+        if (!this.windGain || !this.windFlt) return 0.4;
+        const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
+        const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
+        const targetF = 210 + gust * 390;
+        this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
+        this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
+        return gust;
+      } catch (_) { return 0.4; }
     }
     playSpatial(kind, pan = 0) {
       this.init();
@@ -3490,13 +3504,37 @@
         b.querySelector('#c3Voc').onclick = () => { audio.sfx('click'); audio.voiceOn = !audio.voiceOn; if (!audio.voiceOn) audio.stopVoice(); saveCh3Settings(); render(); };
         b.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => { audio.sfx('click'); settings.graphics = gb.dataset.g; applyGraphics(); saveCh3Settings(); showToast('✨ Графика обновлена'); render(); });
         b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {} location.reload(); };
-        b.querySelector('#mH').onclick = () => { saveCh3(false); window.location.href = 'index.html'; };
+        b.querySelector('#mH').onclick = () => {
+          audio.sfx('click'); saveCh3(false); closeModal();
+          document.getElementById('fadeTime').textContent = 'СЛЕД В ТИШИНЕ';
+          document.getElementById('fadeTitle').textContent = 'ГЛАВНОЕ МЕНЮ';
+          document.getElementById('fadeSub').textContent = 'Прогресс сохранён...';
+          document.getElementById('fadeActions').classList.remove('show');
+          document.getElementById('sceneFade').classList.remove('hidden');
+          setTimeout(() => { window.location.href = 'index.html'; }, 580);
+        };
       };
       render();
     });
   };
-  document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
-  document.getElementById('btnEndCh4').onclick = () => { audio.sfx('click'); window.location.href = 'chapter4.html'; };
+  document.getElementById('btnEndMenu').onclick = () => {
+    audio.sfx('click');
+    document.getElementById('fadeTime').textContent = 'СЛЕД В ТИШИНЕ';
+    document.getElementById('fadeTitle').textContent = 'ГЛАВНОЕ МЕНЮ';
+    document.getElementById('fadeSub').textContent = '';
+    document.getElementById('fadeActions').classList.remove('show');
+    document.getElementById('sceneFade').classList.remove('hidden');
+    setTimeout(() => { window.location.href = 'index.html'; }, 580);
+  };
+  document.getElementById('btnEndCh4').onclick = () => {
+    audio.sfx('click');
+    document.getElementById('fadeTime').textContent = '03:13 • ГЛАВА IV';
+    document.getElementById('fadeTitle').textContent = 'ОСКОЛКИ ПАМЯТИ';
+    document.getElementById('fadeSub').textContent = 'Шаг сквозь разбитое стекло...';
+    document.getElementById('fadeActions').classList.remove('show');
+    document.getElementById('sceneFade').classList.remove('hidden');
+    setTimeout(() => { window.location.href = 'chapter4.html'; }, 660);
+  };
 
   function findTarget() {
     const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
@@ -3627,10 +3665,18 @@
   let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), grateLiftY = st.boathouseOpen ? 2.15 : 0, twAng = st.towerDoorOpen ? -1.55 : 0;
   let camRoll = 0, curStrafe = 0, lastTickMs = 0;
 
+  let revealBloom = 1.0;
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
     const sec = nowMs * 0.001;
+    const sfEl = document.getElementById('sceneFade');
+    if (sfEl && sfEl.classList.contains('hidden')) {
+      if (revealBloom > 0) revealBloom = Math.max(0, revealBloom - dt * 0.85);
+    } else {
+      revealBloom = 1.0;
+    }
+    renderer.toneMappingExposure = 1.12 + revealBloom * 0.30;
     const modalOpen = elModal.classList.contains('open');
     const cineOpen = elCine.classList.contains('active');
     const endOpen = document.getElementById('endOverlay').classList.contains('active');

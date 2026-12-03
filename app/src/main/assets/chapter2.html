@@ -48,16 +48,24 @@
   /* Curtain */
   #sceneFade {
     position: fixed; inset: 0; z-index: 98;
-    background: #04070d;
+    background:
+      radial-gradient(circle at 50% 42%, rgba(46, 196, 182, 0.32) 0%, rgba(240, 177, 75, 0.16) 36%, rgba(7, 14, 24, 0.94) 74%, #040812 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 10px; text-align: center; padding: 20px;
-    opacity: 1; pointer-events: auto;
-    transition: opacity 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    gap: 11px; text-align: center; padding: 24px;
+    opacity: 1; transform: scale(1); filter: blur(0px); pointer-events: auto;
+    transition: opacity 1.05s cubic-bezier(0.22, 1, 0.36, 1), transform 1.05s cubic-bezier(0.22, 1, 0.36, 1), filter 0.85s ease;
   }
-  #sceneFade.hidden { opacity: 0; pointer-events: none; }
-  .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--cyan); letter-spacing: 2px; }
-  .fade-title { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2.5px; color: #fff; }
-  .fade-sub { font-size: 12.5px; color: var(--muted); max-width: 390px; line-height: 1.45; }
+  #sceneFade.hidden { opacity: 0; transform: scale(1.06); filter: blur(5px); pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 14px; font-weight: 900; color: #4de8d6; letter-spacing: 2.6px; text-shadow: 0 0 18px rgba(46, 196, 182, 0.55); }
+  .fade-title { font-size: clamp(22px, 5.2vw, 34px); font-weight: 900; letter-spacing: 3px; color: #fff; text-shadow: 0 0 28px rgba(46, 196, 182, 0.45), 0 4px 16px rgba(0, 0, 0, 0.5); }
+  .fade-line {
+    width: 130px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, #4de8d6, #ffffff, #f0b14b, transparent);
+    box-shadow: 0 0 16px rgba(46, 196, 182, 0.7);
+    animation: fadeLineGlow 2.4s ease-in-out infinite;
+  }
+  @keyframes fadeLineGlow { 0%, 100% { transform: scaleX(0.82); opacity: 0.75; } 50% { transform: scaleX(1.25); opacity: 1; } }
+  .fade-sub { font-size: 13px; color: #c4d8e8; max-width: 390px; line-height: 1.5; }
 
   /* Top HUD */
   .top-hud {
@@ -586,6 +594,7 @@
   <div id="sceneFade">
     <div class="fade-time" id="fadeTime">22:10 • ГЛАВА II</div>
     <div class="fade-title" id="fadeTitle">ТРОПА И ДОМ СМОТРИТЕЛЯ</div>
+    <div class="fade-line"></div>
     <div class="fade-sub" id="fadeSub">КПП лесничества, разрушенный мост, заброшенный автобус 1986 года и сторожка Павла...</div>
     <div class="fade-actions" id="fadeActions"></div>
   </div>
@@ -991,16 +1000,19 @@
       wSrc.start();
     }
     updateWind(sec, intensity = 0.0) {
-      if (!this.ctx) return;
-      this._initAtmosphereBus();
-      const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
-      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
-      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
-      const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
-      const targetF = 210 + gust * 390;
-      this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
-      this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
-      return gust;
+      try {
+        if (!this.ctx) return 0.4;
+        this._initAtmosphereBus();
+        if (!this.windGain || !this.windFlt) return 0.4;
+        const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
+        const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
+        const targetF = 210 + gust * 390;
+        this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
+        this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
+        return gust;
+      } catch (_) { return 0.4; }
     }
     playSpatial(kind, pan = 0) {
       this.init();
@@ -3649,7 +3661,16 @@
       render();
     });
   };
-  document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
+  document.getElementById('btnEndMenu').onclick = () => {
+    audio.sfx('click');
+    const fd = document.getElementById('sceneFade');
+    document.getElementById('fadeTime').textContent = 'СЛЕД В ТИШИНЕ';
+    document.getElementById('fadeTitle').textContent = 'ГЛАВНОЕ МЕНЮ';
+    document.getElementById('fadeSub').textContent = '';
+    document.getElementById('fadeActions').classList.remove('show');
+    fd.classList.remove('hidden');
+    setTimeout(() => { window.location.href = 'index.html'; }, 580);
+  };
   document.getElementById('btnEndCh3').onclick = () => {
     const fd = document.getElementById('sceneFade');
     document.getElementById('fadeTime').textContent = '02:45 • ГЛАВА III';
@@ -3806,10 +3827,18 @@
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), lightning = 0, threatLvl = 0, lastBeat = 0, gateAng = 0, cabDoorAng = 0, wasInside = false, camRoll = 0, curStrafe = 0;
 
+  let revealBloom = 1.0;
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
     const sec = nowMs * 0.001;
+    const sfEl = document.getElementById('sceneFade');
+    if (sfEl && sfEl.classList.contains('hidden')) {
+      if (revealBloom > 0) revealBloom = Math.max(0, revealBloom - dt * 0.85);
+    } else {
+      revealBloom = 1.0;
+    }
+    renderer.toneMappingExposure = 1.12 + revealBloom * 0.30;
     const blocked = elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active') || document.getElementById('endOverlay').classList.contains('active');
 
     // Update #2.5: Dynamic Storm Wind Swell + Binaural Forest Echoes + P.T. Lightning Bus Mutation!

@@ -59,26 +59,33 @@
   #titleScreen {
     position: fixed; inset: 0; z-index: 60;
     background:
-      radial-gradient(circle at 50% 42%, rgba(8, 14, 26, 0.16) 0%, rgba(4, 7, 13, 0.72) 72%, rgba(3, 5, 10, 0.90) 100%),
-      linear-gradient(110deg, rgba(4, 8, 16, 0.84) 0%, rgba(5, 10, 20, 0.36) 50%, rgba(4, 8, 16, 0.78) 100%);
+      radial-gradient(circle at 50% 42%, rgba(255, 194, 102, 0.08) 0%, rgba(16, 32, 58, 0.18) 38%, rgba(5, 10, 20, 0.54) 78%, rgba(3, 6, 13, 0.74) 100%),
+      linear-gradient(180deg, rgba(6, 12, 24, 0.36) 0%, rgba(8, 16, 30, 0.10) 48%, rgba(4, 8, 16, 0.52) 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
     overflow-y: auto;
-    transition: opacity 0.55s ease;
+    opacity: 1; transform: scale(1); filter: blur(0px);
+    transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s ease;
   }
-  #titleScreen.hidden { opacity: 0; pointer-events: none; }
+  #titleScreen.hidden { opacity: 0; transform: scale(1.045); filter: blur(4px); pointer-events: none; }
   .title-shell {
     width: min(760px, 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 16px; text-align: center;
+    animation: titleFloatIn 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes titleFloatIn {
+    0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
   }
   .title-hero { display: flex; flex-direction: column; align-items: center; }
   .title-actions {
     display: flex; flex-direction: column; align-items: center; width: min(300px, 100%);
     padding: 14px; border-radius: 16px;
-    background: rgba(7, 12, 22, 0.62);
-    border: 1px solid rgba(140, 180, 230, 0.22);
-    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.55);
+    background: rgba(8, 16, 30, 0.52);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(130, 200, 255, 0.30);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), 0 0 28px rgba(76, 201, 240, 0.12);
   }
   .title-emblem {
     width: 60px; height: 60px; margin-bottom: 10px; border-radius: 50%;
@@ -974,20 +981,51 @@
 </script>
 <style>
   body.from-prologue #titleScreen { display: none !important; }
+  body.from-prologue #chCurtain { opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1); transition: none; }
   #chCurtain {
+    --cur-g1: rgba(76, 201, 240, 0.30);
+    --cur-g2: rgba(240, 177, 75, 0.18);
+    --cur-accent: #4cc9f0;
     position: fixed; inset: 0; z-index: 98;
-    background: #04070d;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    gap: 8px; text-align: center; padding: 20px;
-    opacity: 1; transition: opacity 0.85s ease;
+    background:
+      radial-gradient(circle at 50% 44%, var(--cur-g1) 0%, var(--cur-g2) 34%, rgba(7, 13, 25, 0.94) 72%, #040812 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 10px; text-align: center; padding: 24px;
+    opacity: 0; visibility: hidden; pointer-events: none;
+    transform: scale(1.03);
+    transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.6s;
   }
-  #chCurtain.show { display: flex; }
-  #chCurtain.fade { opacity: 0; pointer-events: none; }
+  #chCurtain.show {
+    opacity: 1; visibility: visible; pointer-events: auto; transform: scale(1);
+    transition: opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1), transform 0.62s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+  }
+  #chCurtain.fade {
+    opacity: 0; visibility: hidden; pointer-events: none; transform: scale(1.06);
+    transition: opacity 0.95s cubic-bezier(0.22, 1, 0.36, 1), transform 0.95s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.96s;
+  }
+  .cur-time {
+    font-family: monospace; font-size: 13.5px; font-weight: 900; letter-spacing: 2.6px;
+    color: var(--cur-accent); text-shadow: 0 0 18px var(--cur-g1);
+  }
+  .cur-title {
+    font-size: clamp(22px, 5.2vw, 34px); font-weight: 900; letter-spacing: 3px; color: #fff;
+    text-shadow: 0 0 30px var(--cur-g1), 0 4px 18px rgba(0, 0, 0, 0.55);
+  }
+  .cur-bar {
+    width: 120px; height: 2px; border-radius: 2px; margin: 2px 0;
+    background: linear-gradient(90deg, transparent, var(--cur-accent), #ffffff, var(--cur-accent), transparent);
+    box-shadow: 0 0 16px var(--cur-accent);
+    transform: scaleX(0.35); opacity: 0.5;
+    transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+  }
+  #chCurtain.show .cur-bar { transform: scaleX(1.35); opacity: 1; }
+  .cur-sub { font-size: 12.5px; color: #b7cae4; max-width: 390px; line-height: 1.5; }
 </style>
 <div id="chCurtain">
-  <div style="font-family:monospace;font-size:13px;font-weight:900;color:#4cc9f0;letter-spacing:2px">21:30 • ГЛАВА I</div>
-  <div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2.5px;color:#fff">КОМНАТА БЕЗ ОТРАЖЕНИЯ</div>
-  <div style="font-size:12px;color:#8ea1bd">Ночной ливень у дома...</div>
+  <div class="cur-time">21:30 • ГЛАВА I</div>
+  <div class="cur-title">КОМНАТА БЕЗ ОТРАЖЕНИЯ</div>
+  <div class="cur-bar"></div>
+  <div class="cur-sub">Ночной ливень у дома...</div>
 </div>
 <div id="app">
   <canvas id="glCanvas"></canvas>
@@ -1534,16 +1572,19 @@
       wSrc.start();
     }
     updateWind(sec, intensity = 0.0) {
-      if (!this.ctx) return;
-      this._initAtmosphereBus();
-      const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
-      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
-      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
-      const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
-      const targetF = 210 + gust * 390;
-      this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
-      this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
-      return gust;
+      try {
+        if (!this.ctx) return 0.4;
+        this._initAtmosphereBus();
+        if (!this.windGain || !this.windFlt) return 0.4;
+        const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
+        const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
+        const targetF = 210 + gust * 390;
+        this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
+        this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
+        return gust;
+      } catch (_) { return 0.4; }
     }
     playSpatial(kind, pan = 0) {
       this.init();
@@ -2087,7 +2128,7 @@
           testBtn.className = 'btn-main'; testBtn.textContent = '🔊 ПРОВЕРИТЬ ГОЛОС ДИКТОРА';
           testBtn.onclick = () => audio.speak('Дождь не утихает. В комнате Алисы зеркало покрыто инеем изнутри.', 'andrey');
           body.appendChild(testBtn);
-        } else {
+        } else if (activeTab === 'chapters') {
           const hasCur = loadStatePeek();
           const ch1Done = chaptersMeta.ch1Completed;
           const choiceLabel = chaptersMeta.ch1Choice === 'with_katya' ? 'Выбор: пойти с Катей и оберегом' : (chaptersMeta.ch1Choice === 'alone_radio' ? 'Выбор: пойти одному с радио 104.7' : 'Финал ещё не выбран');
@@ -2105,7 +2146,7 @@
             <div class="ch-actions"><button class="btn-main" id="ch0Play">▶ ${pSave ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ПРОЛОГ' : (pDone ? 'ПЕРЕПРОЙТИ ПРОЛОГ' : 'ИГРАТЬ ПРОЛОГ')}</button></div>
           `;
           body.appendChild(c0);
-          c0.querySelector('#ch0Play').onclick = () => { audio.sfx('click'); window.location.href = 'prologue.html'; };
+          c0.querySelector('#ch0Play').onclick = () => { closeModal(); goToChapterSmooth('prologue.html', '03:17 • ПРОЛОГ', 'СЛЕД В ТИШИНЕ', 'За три часа до дождя...', 'amber'); };
 
           const c1 = document.createElement('div');
           c1.className = 'chapter-card' + (ch1Done ? ' done' : '');
@@ -2129,7 +2170,7 @@
             <div class="ch-actions"><button class="btn-main" id="ch2Play">▶ ${c2Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ II' : (ch2Done ? 'ПЕРЕПРОЙТИ ГЛАВУ II' : 'ИГРАТЬ ГЛАВУ II')}</button></div>
           `;
           body.appendChild(c2);
-          c2.querySelector('#ch2Play').onclick = () => { audio.sfx('click'); window.location.href = 'chapter2.html'; };
+          c2.querySelector('#ch2Play').onclick = () => { closeModal(); goToChapterSmooth('chapter2.html', '22:10 • ГЛАВА II', 'ТРОПА И ДОМ СМОТРИТЕЛЯ', 'КПП лесничества, разрушенный мост и сторожка Павла...', 'teal'); };
 
           const c3 = document.createElement('div');
           const ch3Done = !!chaptersMeta.ch3Completed;
@@ -2140,7 +2181,7 @@
             <div class="ch-actions"><button class="btn-main" id="ch3Play">▶ ${c3Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ III' : (ch3Done ? 'ПЕРЕПРОЙТИ ГЛАВУ III' : 'ИГРАТЬ ГЛАВУ III')}</button></div>
           `;
           body.appendChild(c3);
-          c3.querySelector('#ch3Play').onclick = () => { audio.sfx('click'); window.location.href = 'chapter3.html'; };
+          c3.querySelector('#ch3Play').onclick = () => { closeModal(); goToChapterSmooth('chapter3.html', '02:45 • ГЛАВА III', 'ПРИЧАЛ-4', 'Чёрное озеро, затопленная лодочная и часовая башня...', 'cyan'); };
 
           const c4Save = peekKey('svt_ch4_save_v3');
           const c4 = document.createElement('div');
@@ -2152,7 +2193,7 @@
             <div class="ch-actions"><button class="btn-main" id="ch4Play">▶ ${c4Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ IV' : (ch4Done ? 'ПЕРЕПРОЙТИ ГЛАВУ IV' : 'ИГРАТЬ ГЛАВУ IV')}</button></div>
           `;
           body.appendChild(c4);
-          c4.querySelector('#ch4Play').onclick = () => { audio.sfx('click'); window.location.href = 'chapter4.html'; };
+          c4.querySelector('#ch4Play').onclick = () => { closeModal(); goToChapterSmooth('chapter4.html', '03:13 • ГЛАВА IV', 'ОСКОЛКИ ПАМЯТИ', 'По ту сторону зеркала дождь летит в небо...', 'violet'); };
 
           const futureChapters = [
             {
@@ -6616,12 +6657,7 @@
       audio.sfx('click');
       if (!showingSummary) { showSummaryView(); return; }
       audio.stopSpeak();
-      const cur = document.getElementById('chCurtain');
-      if (cur) {
-        cur.innerHTML = '<div style="font-family:monospace;font-size:13px;font-weight:900;color:#4cc9f0;letter-spacing:2px">22:10 • ГЛАВА II</div><div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2.5px;color:#fff">ТРОПА И ДОМ СМОТРИТЕЛЯ</div><div style="font-size:12px;color:#8ea1bd">Ночной шторм сгущается...</div>';
-        cur.classList.add('show'); cur.classList.remove('fade');
-      }
-      setTimeout(() => { window.location.href = 'chapter2.html'; }, 650);
+      goToChapterSmooth('chapter2.html', '22:10 • ГЛАВА II', 'ТРОПА И ДОМ СМОТРИТЕЛЯ', 'Ночной шторм сгущается...', 'teal');
     };
     btnMenu.onclick = () => {
       audio.sfx('click');
@@ -7306,6 +7342,29 @@
   }
 
   let walkBob = 0, bobAmp = 0, lastStepAt = 0, lightning = 0;
+  let titleBlend = 1.0, revealBloom = 0.0;
+
+  const CURTAIN_THEMES = {
+    amber:  { g1: 'rgba(244, 184, 72, 0.34)', g2: 'rgba(76, 201, 240, 0.16)', acc: '#ffd166' },
+    cyan:   { g1: 'rgba(76, 201, 240, 0.34)', g2: 'rgba(120, 175, 255, 0.18)', acc: '#6ce2ff' },
+    teal:   { g1: 'rgba(46, 196, 182, 0.32)', g2: 'rgba(240, 177, 75, 0.16)', acc: '#4de8d6' },
+    violet: { g1: 'rgba(168, 85, 247, 0.36)', g2: 'rgba(88, 212, 255, 0.22)', acc: '#d49bff' }
+  };
+  function goToChapterSmooth(url, timeTxt, titleTxt, subTxt, themeKey = 'cyan') {
+    try { audio.init(); audio.sfx('click'); } catch (_) {}
+    const cur = document.getElementById('chCurtain');
+    const th = CURTAIN_THEMES[themeKey] || CURTAIN_THEMES.cyan;
+    if (cur) {
+      cur.style.setProperty('--cur-g1', th.g1);
+      cur.style.setProperty('--cur-g2', th.g2);
+      cur.style.setProperty('--cur-accent', th.acc);
+      cur.innerHTML = `<div class="cur-time">${timeTxt}</div><div class="cur-title">${titleTxt}</div><div class="cur-bar"></div><div class="cur-sub">${subTxt}</div>`;
+      cur.classList.remove('fade');
+      void cur.offsetWidth;
+      cur.classList.add('show');
+    }
+    setTimeout(() => { window.location.href = url; }, 680);
+  }
 
   function beginGame(reset) {
     audio.init(); audio.sfx('click');
@@ -7316,6 +7375,7 @@
     camTarget.yaw = state.cam.yaw; camTarget.pitch = state.cam.pitch; bobAmp = 0;
     isCrouching = false; isSprinting = false;
     btnCrouch.classList.remove('on'); btnSprint.classList.remove('run-on'); document.getElementById('vignette').classList.remove('crouch');
+    revealBloom = 1.0;
     hideTitleScreen();
     applyGraphicsQuality(); syncFlashlightUI(); advanceClock(0); updateHUD(); applyMusicVolume();
     audio.setEnvironment(state.cam.z > 2.0);
@@ -7324,13 +7384,7 @@
   }
 
   document.getElementById('btnNewGame').onclick = () => {
-    audio.sfx('click');
-    const cur = document.getElementById('chCurtain');
-    if (cur) {
-      cur.innerHTML = '<div style="font-family:monospace;font-size:13px;font-weight:900;color:#f0b14b;letter-spacing:2px">03:17 • ПРОЛОГ</div><div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2.5px;color:#fff">СЛЕД В ТИШИНЕ</div><div style="font-size:12px;color:#8ea1bd">Загрузка истории...</div>';
-      cur.classList.add('show'); cur.classList.remove('fade');
-    }
-    setTimeout(() => { window.location.href = 'prologue.html'; }, 550);
+    goToChapterSmooth('prologue.html', '03:17 • ПРОЛОГ', 'СЛЕД В ТИШИНЕ', 'Загрузка истории...', 'amber');
   };
   document.getElementById('btnContinue').onclick = () => beginGame(false);
 
@@ -7358,10 +7412,11 @@
       localStorage.removeItem('svt_pending_ch1');
       const cur = document.getElementById('chCurtain');
       if (cur) cur.classList.add('show');
+      titleBlend = 0.0;
       try { beginGame(true); } catch (e) { console.error(e); }
       document.body.classList.remove('from-prologue');
-      setTimeout(() => { if (cur) cur.classList.add('fade'); }, 750);
-      setTimeout(() => { if (cur) cur.classList.remove('show', 'fade'); }, 1650);
+      setTimeout(() => { revealBloom = 1.0; if (cur) cur.classList.add('fade'); }, 750);
+      setTimeout(() => { if (cur) cur.classList.remove('show', 'fade'); }, 1750);
     }
   } catch (_) {
     const cur = document.getElementById('chCurtain');
@@ -7684,9 +7739,14 @@
       ml.mesh.position.x = ml.baseX + Math.sin(sec * ml.spd + ml.phase) * 1.45;
     }
     godRayMat.opacity = 0.34 + lightning * 0.45 + Math.sin(sec * 1.4) * 0.04;
+    const targetTitleB = onTitle ? 1.0 : 0.0;
+    titleBlend += (targetTitleB - titleBlend) * (1 - Math.exp(-3.2 * dt));
+    if (revealBloom > 0) revealBloom = Math.max(0, revealBloom - dt * 0.88);
     const porchPulse = Math.sin(sec * 6.5) * 0.09 + Math.sin(sec * 15.0) * 0.03;
-    porchHalo.scale.setScalar(2.3 + porchPulse);
-    porchLight.intensity = 2.65 + porchPulse * 0.85;
+    porchHalo.scale.setScalar(2.3 + titleBlend * 0.72 + porchPulse);
+    if (!porchSiegeActive) {
+      porchLight.intensity = 2.65 + titleBlend * 1.95 + porchPulse * 0.85;
+    }
     deskHalo.material.opacity = (0.62 + Math.sin(sec * 7.5) * 0.06) * (lampAnomalyTimer > 0 ? 0.2 : 1.0);
 
     // Update Screen-Space Lens Raindrops when outside (throttled for smooth mobile FPS)
@@ -7895,17 +7955,23 @@
       }
     }
 
-    // Atmospheric lightning & light flicker (intensifies during Katya's arrival anomaly!)
-    if (Math.random() < 0.0018 && lightning <= 0 && state.started) {
-      lightning = 1.0; if (state.cam.z > 1.8) { audio.sfx('thunder'); camShake = 0.28; }
+    // Atmospheric lightning & light flicker (also adds gentle distant storm glow on Title Preview!)
+    if (Math.random() < (onTitle ? 0.0014 : 0.0018) && lightning <= 0 && (state.started || onTitle)) {
+      lightning = onTitle ? 0.65 : 1.0;
+      if (!onTitle && state.cam.z > 1.8) { audio.sfx('thunder'); camShake = 0.28; }
     }
-    if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.4);
+    if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.2);
     if (lampAnomalyTimer > 0) lampAnomalyTimer = Math.max(0, lampAnomalyTimer - dt);
-    const skyR = 0.025 + lightning * 0.22, skyG = 0.045 + lightning * 0.26, skyB = 0.085 + lightning * 0.34;
+    const skyR = 0.025 + titleBlend * 0.026 + lightning * 0.22;
+    const skyG = 0.045 + titleBlend * 0.048 + lightning * 0.26;
+    const skyB = 0.085 + titleBlend * 0.082 + lightning * 0.34;
     scene.background.setRGB(skyR, skyG, skyB);
     fog.color.setRGB(skyR, skyG, skyB);
-    fog.density = (onTitle || state.cam.z > 2.0) ? 0.044 : 0.028;
-    moonLight.intensity = 0.65 + lightning * 2.6;
+    const baseFog = state.cam.z > 2.0 ? 0.044 : 0.028;
+    fog.density = baseFog * (1 - titleBlend) + 0.021 * titleBlend;
+    hemiLight.intensity = 0.56 + titleBlend * 0.56;
+    moonLight.intensity = 0.65 + titleBlend * 0.72 + lightning * 2.6;
+    renderer.toneMappingExposure = 1.12 + titleBlend * 0.24 + revealBloom * 0.28;
     const anomFlick = lampAnomalyTimer > 0 ? (Math.sin(sec * 52) > 0 ? 1.0 : 0.15) : 1.0;
     deskLight.intensity = (1.85 + Math.sin(sec * 7.5) * 0.07) * anomFlick;
     mirrorLight.intensity = 1.15 + Math.sin(sec * 2.4) * 0.28;
