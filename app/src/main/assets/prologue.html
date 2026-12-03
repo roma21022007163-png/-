@@ -806,7 +806,7 @@
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       o.connect(g); g.connect(this.ctx.destination);
       o.start(now); o.stop(now + dur + 0.05);
@@ -1019,13 +1019,70 @@
     }
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
-    speak(text, char = 'alice') {
+    _voiceMap() {
+      if (!this._vMap) this._vMap = {"пока алиса спасала проводку в кабинете 204 в пустом коридоре ослеплённая обидой катя вырвала лист из тетради написала печатными буквами записку от имени егора и просунула её в решётку шкафчика 14":["prologue_001_narrator","normal"],"спасибо алиска не знаю что бы я без тебя делала только не уходи без меня хорошо":["prologue_002_katya","normal"],"успеем до дождя обещаю ты лучшая подруга алис я сейчас мигом вернусь из учительской":["prologue_003_katya","normal"],"алиса береги мой браслет сегодня с озера тянет странный туман прошу близко не подходи к старому причалу 4 там с восемьдесят шестого дурное место обещаешь мне":["prologue_004_andrey","normal"],"пап а чья это старая синяя кружка стоит на верхней полке ты каждый раз на неё смотришь и хмуришься":["prologue_005_alice","normal"],"не знаю солнышко будто она всегда тут стояла но я никак не могу вспомнить чья она просто береги себя и беги в школу а то опоздаешь":["prologue_006_andrey","normal"],"не знаю солнышко будто она всегда тут стояла но в голове пусто я уже потерял близких однажды и слишком боюсь потерять тебя беги на первый урок":["prologue_007_andrey","normal"],"алиса хорошо что ты подошла я всё откладывал но больше не хочу молчать ты мне очень нравишься ещё с начала осени и мне правда нравится как ты смотришь на мир через свой фотоаппарат":["prologue_008_egor","normal"],"может сходим как нибудь на набережную пофотографировать закат вдвоём если конечно ты сама этого хочешь":["prologue_009_egor","normal"],"с первого этажа доносится свисток и громкий оклик тренера егор вздрагивает и смущённо оглядывается на лестницу":["prologue_010_narrator","normal"],"чёрт мне пора на тренировку тренер убьёт за опоздание если освобожусь пораньше загляну к тебе или оставлю записку до вечера алис":["prologue_011_egor","normal"],"алиса не замечает что из за угла у шкафчиков за ними всё это время наблюдала катя только что вернувшаяся из учительской":["prologue_012_narrator","normal"],"алис закрой учебник на минутку слушай девчонки в раздевалке сегодня опять травили байку про старый причал 4 говорят если в сумерках прошептать зеркалу в башне чьё то имя сбудется глупости да":["prologue_013_katya","normal"],"кать папа на дух не переносит этот причал у него там в восемьдесят шестом брат пропал погоди ты чего вдруг так покраснела чьё имя ты там шептать собралась":["prologue_014_alice","normal"],"только поклянись что никому мне уже полгода нравится егор я каждый урок на него смотрю а подойти боюсь алис скажи честно тебе самой в классе точно никто не нравится":["prologue_015_katya","normal"],"фух спасибо алиска ты единственный человек которому я доверяю на все сто обещай что завтра после уроков пойдём к нему вместе ладно":["prologue_016_katya","normal"],"ладно я понимаю контрольная важнее просто не бросай меня завтра после уроков хорошо с тобой рядом мне не так страшно":["prologue_017_katya","normal"],"конечно кать почему же у меня так сжалось сердце когда я это сказала":["prologue_018_alice","normal"],"не брошу обещаю только бы она не заметила как я сама смотрю на егора":["prologue_019_alice","normal"],"вот он папин браслет бегу обратно нет вспышка не сработала туман сомкнулся вокруг башни и стекло затягивает меня внутрь папа":["prologue_020_alice","normal"],"в 20 40 катя кричала в чате чтобы подруга не входила в туман но ответа уже не было в 21 14 часы в комнате алисы замерли а на телефон андрея пришло сухое смс с точкой в конце и отец бросился к дому под проливным дождём":["prologue_021_narrator","normal"],"под мигающим фонарём у ворот стоит знакомый силуэт но когда фигура шагает навстречу из тумана алиса замирает это вовсе не егор":["prologue_022_narrator","normal"],"ждала его алиса записку написала я хотела посмотреть как быстро ты забудешь про лучшую подругу и про своё вчерашнее обещание":["prologue_023_katya","normal"],"кать ты с ума сошла я сама хотела всё тебе рассказать я не хотела делать тебе больно ты же мне как сестра":["prologue_024_alice","normal"],"в этот миг с чёрного озера накатил ледяной туман и на старой башне у причала сам собой ударил колокол":["prologue_025_narrator","normal"],"помирившись со слезами подруги дошли по туманному пирсу до старой башни катя вспомнила легенду и в шутку шепнула зеркалу своё имя а алиса щёлкнула полароидом вспышка озарила чужую тень за стеклом и обожгла запястье кати чёрной меткой":["prologue_026_narrator","normal"],"влетев домой алиса в панике спрятала страшный снимок в стол нацарапала подсказку в дневнике и похолодела на руке не было папиного браслета схватив один полароид она без куртки бросилась обратно в ночной шторм":["prologue_027_narrator","normal"],"ледяной туман обжигает лёгкие впереди старое зеркало на причале 4 стрелки замерли на 03 17 и чужой шёпот прямо у виска алиса не оборачивайся":["prologue_028_narrator","glass"],"фух я дома в своей комнате подожди почему так холодно почему за окном темно а часы всё ещё показывают три семнадцать":["prologue_029_alice","normal"],"учебники на месте а тетрадь по физике я вчера оставила в школьном шкафчике пора к папе на кухню":["prologue_030_alice","normal"],"папа почти никогда не говорит про восемьдесят шестой год и про дядю максима но иногда я слышу как он зовёт его во сне":["prologue_031_alice","normal"],"катька ещё ночью прислала сообщение а в соседней вкладке я вчера искала легенду про старую башню на причале 4":["prologue_032_alice","normal"],"странно старая серебряная рамка лежит лицом вниз а снимок вырван остался только обрывок подписи лена 2016 почему в голове пусто когда пытаюсь вспомнить её":["prologue_033_alice","normal"],"папа подарил её чтобы в доме не было тихо он с юности терпеть не может мёртвую тишину говорит в ней слышно чужой шёпот":["prologue_034_alice","normal"],"ч что это было на секунду показалось будто за моей спиной кто то стоял наверное просто не выспалась после того сна":["prologue_035_alice","normal"],"причал 4 закрыт с 1986 года странно почему егор назначил встречу именно здесь папа бы с ума сошёл если бы узнал":["prologue_036_alice","normal"],"вот он без папиного браслета я никуда не выхожу он подарил его на прошлый день рождения":["prologue_037_alice","normal"],"ай по стеклу кто то стукнул снаружи и посмотри на снимок внизу у школьного забора стоит чёрная фигура":["prologue_038_alice","normal"],"фух успела обесточить стенды катя так и не вернулась стой в дверце моего шкафчика 14 торчит сложенный листок неужели егор успел заглянуть":["prologue_039_alice","normal"],"есть свет вернулся теперь видна старая табличка у дороги и ворота причала 4":["prologue_040_alice","normal"],"тетрадь и фотоаппарат забрала ой вон егор стоит один у большого окна и машет мне рукой подойду узнаю что он хотел":["prologue_041_alice","normal"],"посмотрю на доску объявлений справа и открою свой шкафчик 14 пока катя носит журнал":["prologue_042_alice","normal"],"тренировку перенесли он ждёт меня в шесть у старого причала дома скажу папе что прогуляюсь с катькой до набережной чтобы он не переживал":["prologue_043_alice","normal"],"уроки закончились вон катя ждёт меня у стенда справа подойду к ней а потом заберу тетрадь из шкафчика 14":["prologue_044_alice","normal"],"как быстро стемнело телефон еле ловит сеть но до старого причала осталось пройти совсем немного":["prologue_045_alice","normal"],"егор убежал на тренировку а катя так и не вернулась из учительской сделаю кадр заката у окна и зайду в кабинет 204 на дежурство":["prologue_046_alice","normal"],"уф тяжёлая мне показалось или в кустах кто то смотрел на меня починю щиток фонаря и пойду к воротам":["prologue_047_alice","normal"],"нет оно сошло с зеркала и идёт прямо ко мне бегу к входной двери надо вырвать защёлку":["prologue_048_alice","normal"],"вот почему мне приснился этот причал 4 ладно пора брать вещи и выходить к папе на кухню":["prologue_049_alice","normal"],"фух просто кошмар на столе мигает ноутбук катька что то написала после вчерашнего разговора надо собраться в школу":["prologue_050_alice","normal"],"сработало оно боится вспышки полароида бегу на мокрые доски за папиным браслетом":["prologue_051_alice","normal"],"ливень стеной я вся промокла но я не могу оставить здесь папин браслет вспышка полароида отпугнёт эту тварь бегу на пирс":["prologue_052_alice","normal"],"папа написал про шторм прости пап я только на пять минут к егору и сразу побегу домой":["prologue_053_alice","normal"],"ай что со светом фонари гаснут один за другим за моей спиной надо бежать к воротам":["prologue_054_alice","normal"],"кто там егор это ты хватит шутить ладно просто показалось иду к воротам":["prologue_055_alice","normal"],"катя пишет не заходи в туман прости кать я уже вижу браслет на пирсе только бы хватило заряда вспышки":["prologue_056_alice","normal"],"слышно как сосны скрипят на ветру в детстве папа запрещал мне заходить за этот поворот прости пап":["prologue_057_alice","normal"],"в пустой школе после звонка всегда так тихо будто весь город замер перед грозой":["prologue_058_alice","normal"],"алис наконец то ты вчера обещала помочь нам разговориться я весь урок на него смотрела а сейчас он стоит один у окна в конце коридора подожди меня пару минут я только сдам классный журнал в учительскую и вместе к нему подойдём ладно":["prologue_059_katya","normal"],"алис наконец то я знаю ты вчера устала от физики но посмотри егор остался один у окна в конце коридора может это мой шанс подожди меня пару минут я только сдам классный журнал в учительскую и вместе к нему подойдём ладно":["prologue_060_katya","normal"],"господи я вырвала дверь а за ней снова было то ледяное зеркало руки трясутся в ушах звенит колокол зачем катя вообще вчера рассказала про этот причал 4":["prologue_061_alice","normal"],"господи оно почти дотянулось до меня фух это был просто кошмар руки ледяные в ушах звенит колокол зачем катя вообще вчера рассказала про этот причал 4":["prologue_062_alice","normal"],"значит вот как вчера смотрела мне прямо в глаза и клялась что тебе никто не нравится попросила подождать её а сама за моей спиной назначаешь ему свидания":["prologue_063_katya","normal"],"значит вот почему ты вчера ушла от ответа про контрольную знала что он мне полгода нравится и даже не предупредила лучшую подругу":["prologue_064_katya","normal"],"просто блик солнца только на душе неспокойно из за вчерашнего обещания кате":["prologue_065_alice","normal"],"просто показалось пора на кухню папа уже ждёт":["prologue_066_alice","normal"]};
+      return this._vMap;
+    }
+    _normVoiceKey(t) {
+      return String(t || '').replace(/[«»"'„“*]/g, '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
+    }
+    _lookupVoice(text) {
+      const k = this._normVoiceKey(text);
+      if (!k) return null;
+      const vm = this._voiceMap();
+      if (vm[k]) return vm[k];
+      if (k.length >= 34) {
+        const p = k.slice(0, 34);
+        for (const key in vm) { if (key.startsWith(p)) return vm[key]; }
+      }
+      return null;
+    }
+    _setVoiceDuck(active) {
+      try {
+        this._duckMult = active ? 0.36 : 1.0;
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (active) {
+          if (this.windGain) this.windGain.gain.setTargetAtTime(this.windGain.gain.value * 0.35, now, 0.15);
+        } else {
+          // restored smoothly on next updateWind tick
+        }
+      } catch (_) {}
+    }
+    _startVoiceBed(fx) {
+      this._stopVoiceBed();
+      if (fx !== 'radio' && fx !== 'tape') return;
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sr; i++) d[i] = (Math.random() * 2 - 1) * (fx === 'radio' ? 0.7 : 0.35);
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
+        const g = this.ctx.createGain();
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start();
+        this._voiceBedSrc = src; this._voiceBedGain = g;
+      } catch (_) {}
+    }
+    _stopVoiceBed() {
+      if (this._voiceBedSrc) { try { this._voiceBedSrc.stop(); } catch (_) {} this._voiceBedSrc = null; this._voiceBedGain = null; }
+    }
+    _speakNativeTTS(text, char = 'alice') {
       if (!this.voiceOn || !text) return;
       const clean = text.replace(/[«»*"']/g, '').trim();
-      let pitch = 1.22, rate = 0.96, role = 'female';
-      if (char === 'andrey') { role = 'male'; pitch = 0.78; rate = 0.94; }
+      let pitch = 0.78, rate = 0.94, role = 'male';
+      if (char === 'alice') { role = 'female'; pitch = 1.22; rate = 0.96; }
+      else if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'elena') { role = 'female'; pitch = 1.00; rate = 0.89; }
       else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
-      else if (char === 'katya') { role = 'female'; pitch = 1.08; rate = 1.02; }
+      else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
+      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
       else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
@@ -1039,31 +1096,78 @@
         }
       } catch (_) {}
     }
-    playVoice(fileId, fallbackText, char = 'alice', onEnded = null) {
+    speak(text, char = 'alice', fxHint = null) {
+      if (!this.voiceOn || !text) return;
+      const hit = this._lookupVoice(text);
+      if (hit) {
+        this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
+        return;
+      }
+      this.stopSpeak();
+      this._speakNativeTTS(text, char);
+    }
+    playVoice(fileId, fallbackText, char = 'alice', fxOrCb = 'normal', onEnded = null) {
+      let fxType = 'normal', cb = onEnded;
+      if (typeof fxOrCb === 'function') { cb = fxOrCb; } else if (typeof fxOrCb === 'string') { fxType = fxOrCb; }
       this.stopSpeak();
       if (!this.voiceOn) return;
-      if (!fileId) { this.speak(fallbackText, char); return; }
+      if (!fileId && fallbackText) {
+        const hit = this._lookupVoice(fallbackText);
+        if (hit) { fileId = hit[0]; if (fxType === 'normal') fxType = hit[1] || 'normal'; }
+      }
+      if (!fileId) { this._speakNativeTTS(fallbackText, char); return; }
       const el = new Audio(`voices/${fileId}.mp3`);
       el.preload = 'auto';
+      el.volume = 1.0;
       this.currentVoiceAudio = el;
+      this._voicePlaying = true;
+      this._usedMp3 = true;
+      this._setVoiceDuck(true);
+      this._startVoiceBed(fxType);
       let fb = false;
-      const goFb = () => { if (!fb && this.currentVoiceAudio === el) { fb = true; this.speak(fallbackText, char); } };
+      const finishClean = () => {
+        if (this.currentVoiceAudio === el) {
+          this._voicePlaying = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          if (cb) cb();
+        }
+      };
+      const goFb = () => {
+        if (!fb && this.currentVoiceAudio === el) {
+          fb = true;
+          this._voicePlaying = false;
+          this._usedMp3 = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          this._speakNativeTTS(fallbackText, char);
+        }
+      };
       el.onerror = goFb;
-      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
+      el.onended = finishClean;
       const pr = el.play();
       if (pr && typeof pr.catch === 'function') pr.catch(goFb);
     }
     stopSpeak() {
+      this._voicePlaying = false;
+      this._stopVoiceBed();
+      this._setVoiceDuck(false);
       if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
       try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     }
+    stopVoice() { this.stopSpeak(); }
     isSpeaking() {
+      if (this._voicePlaying) return true;
       try { if (window.AndroidNative && window.AndroidNative.isSpeaking) return !!window.AndroidNative.isSpeaking(); } catch (_) {}
       try { if ('speechSynthesis' in window) return !!window.speechSynthesis.speaking; } catch (_) {}
       return false;
     }
-    hasNativeSpeakCheck() { return !!(window.AndroidNative && window.AndroidNative.isSpeaking); }
+    hasNativeSpeakCheck() {
+      return !!(this._usedMp3 || (window.AndroidNative && window.AndroidNative.isSpeaking));
+    }
   }
   const audio = new AudioEngine();
 

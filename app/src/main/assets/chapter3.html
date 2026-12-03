@@ -886,7 +886,7 @@
       const now = this.ctx.currentTime;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
     }
@@ -1084,42 +1084,71 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
 
-    stopVoice() {
-      if (this.currentVoiceAudio) {
-        try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {}
-        this.currentVoiceAudio = null;
+    _voiceMap() {
+      if (!this._vMap) this._vMap = {"андрей фонарь разбился я ничего не вижу в тумане кто там стоит за зеркалом андрей беги за павлом я не могу сдвинуться с места":["maxim_1986","glass"],"держись макс я за две минуты приведу павла с новым фонарём только не смотри в стекло слышишь не называй имя":["ch3_001_andrey","normal"],"мы опоздали на одну минуту оно запомнило твоё имя андрей однажды туман вернётся за тем кто тебе дороже всего на свете":["pavel_1986","radio"],"андрей если ты когда нибудь найдёшь эту кассету значит зеркало снова проснулось сегодня в тумане оно позвало маленькую алису по имени":["ch3_002_elena","radio"],"я иду в часовую башню вместо неё павел сказал что завтра ты забудешь меня и пусть главное чтобы наша дочка выросла под тёплым солнцем люблю тебя мой родной":["ch3_003_elena","radio"],"андрей сергеевич маяк горит на всё озеро мой оберег нагрелся а чёрная метка на руке начала тускнеть я держу туман у входа в башню вытаскивайте алису":["ch3_004_katya","radio"],"папа папа я вижу тебя сквозь трещину ты принёс мой браслет здесь сразу стало теплее до 03 17 осталось совсем чуть чуть":["alice_save_me","glass"],"пап ты держишь её медальон туман рассеялся я наконец вижу её лицо это же мама она все эти часы держала лёд руками чтобы хранитель меня не тронул":["ch3_005_alice","glass"],"пап рядом со мной стоит женщина в голубом платье она держит лёд чтобы хранитель меня не тронул и шепчет андрей вспомни моё имя и стекло рухнет":["ch3_006_alice","glass"],"я здесь солнышко никто больше не останется один в этом тумане мы вернёмся домой вместе":["andrey_promise","normal"],"зеркало озаряется тёплым золотым сиянием трещина распахивается словно дверь в другой мир и андрей делает шаг вперёд навстречу семье которую больше никому не отдаст":["ch3_007_narrator","normal"],"от удара браслета по стеклу разбегается ослепительная сеть трещин колокол башни гудит на всё озеро начинается финальная схватка за 03 17":["ch3_008_narrator","normal"],"voicefileid null fxtype":["ch3_009_andrey","normal"],"елена павел пишет что в 2016 году моя жена пошла сюда одна чтобы спасти маленькую алису надо проверить лодочную с уф светом":["ch3_010_andrey","normal"],"господи я вспомнил её улыбку елена как же я мог забыть тебя я верну и тебя и алису":["ch3_011_andrey","normal"],"прости меня максим но алису я ему не отдам надо запустить маяк 104 7 и открыть часовую башню":["ch3_012_andrey","normal"],"решётка приржавела намертво руками не поднять надо найти железный вороток от лебёдки где то на пирсе":["ch3_013_andrey","normal"],"решётка наверху захожу внутрь вон в полузатопленной лодке что то светится голубым":["ch3_014_andrey","normal"],"записка от максима значит внутри часовой башни нужно будет запустить латунные противовесы чтобы растопить лёд":["ch3_015_andrey","normal"],"кабель загудел ток пошёл к башне маяка теперь заберу конденсатор со стола и проверю старый кассетник рядом":["ch3_016_andrey","normal"],"механизм пошёл лёд вокруг зеркала начал трескаться бегу к стеклу с браслетом алисы":["ch3_017_andrey","normal"],"еле удержался гнилые доски рухнули прямо в чёрную воду прорвусь к щитку маяка 104 7 справа":["ch3_018_andrey","normal"],"засов сорван дверь открыта забегаю в часовую башню алиса я уже здесь":["ch3_019_andrey","normal"],"есть огненная вспышка отбросила его в туман бегу к двери часовой башни":["ch3_020_andrey","normal"],"последний заряд ушёл бегу к двери башни надо успеть сорвать засов":["ch3_021_andrey","normal"],"оно вышло прямо из чёрной воды оглушаю его ракетницей или уф и рвусь к двери часовой башни":["ch3_022_andrey","normal"],"браслет дочки и медальон елены они оба горят тёплым светом прижму их к ледяному стеклу":["ch3_023_andrey","normal"],"папин браслет светится в моих руках прижму его прямо к ледяному стеклу":["ch3_024_andrey","normal"],"тяжёлый вороток подойду к лебёдке у ржавой решётки лодочной подниму её":["ch3_025_andrey","normal"],"её браслет она правда была здесь а в глубине лодочной лежит мой старый разбитый фонарь из 1986 го и чей то рыболовный ящик":["ch3_026_andrey","normal"],"я отдала своё имя зеркалу чтобы оно не тронуло алису береги её андрей прости меня родная теперь я всё помню":["ch3_027_andrey","normal"],"конденсатор и ещё один сигнальный заряд у меня теперь можно бежать по пирсу к башне маяка 104 7":["ch3_028_andrey","normal"],"щиток мёртвый сгорел конденсатор нужно зайти в насосную на восточном доке справа поднять давление и взять запасной конденсатор":["ch3_029_andrey","normal"],"имя плюс память равно свобода вот почему зеркало боится тёплой памяти подойду к стеклу с браслетом":["ch3_030_andrey","normal"],"маяк работает на полной мощности двери башни открыты":["ch3_031_andrey","radio"],"сигнал маяка слабый проверь лодочную слева и щиток 104 7 справа":["ch3_032_andrey","radio"],"вышел к причалу 4 со стороны леса на столбе арки журнал павла а вход в лодочную слева перекрыт ржавой решёткой найду вороток на пирсе":["ch3_033_andrey","normal"],"андрей сергеевич отсюда видно как над башней вспыхнул синий свет включайте маяк 104 7 и будьте готовы к теням":["ch3_034_katya","radio"],"андрей слышишь меня башня загудела ставь конденсатор в маяк 104 7 и держи ракетницу наготове":["ch3_035_pavel","radio"],"держусь андрей сергеевич мой оберег светится жгите их ракетницей":["ch3_036_katya","radio"],"сделаю всё андрей как вспыхнет маяк рви прямо в башню":["ch3_037_pavel","radio"],"я не брошу вас и алису буду ждать у арки с сигналом":["ch3_038_katya","radio"],"упрямый ты как в восемьдесят шестом удачи тебе брат":["ch3_039_pavel","radio"],"чёрт доски провалились прямо под ногами хватаюсь за канат перил":["ch3_040_andrey","normal"],"чёрная вода кажется бездонной в 86 м мы с максимом пускали здесь блинчики по воде и смеялись держитесь родные":["ch3_041_andrey","normal"]};
+      return this._vMap;
+    }
+    _normVoiceKey(t) {
+      return String(t || '').replace(/[«»"'„“*]/g, '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
+    }
+    _lookupVoice(text) {
+      const k = this._normVoiceKey(text);
+      if (!k) return null;
+      const vm = this._voiceMap();
+      if (vm[k]) return vm[k];
+      if (k.length >= 34) {
+        const p = k.slice(0, 34);
+        for (const key in vm) { if (key.startsWith(p)) return vm[key]; }
       }
-      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
-      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+      return null;
     }
-    // Plays live ElevenLabs MP3 from voices/<fileId>.mp3 safely on Android WebView (falls back to TTS if missing!)
-    playVoice(fileId, fallbackText, char = 'andrey', fxType = 'normal', onEnded = null) {
-      this.stopVoice();
-      if (!this.voiceOn) return;
-      if (!fileId) { this.speakTTS(fallbackText, char); return; }
-      const url = `voices/${fileId}.mp3`;
-      const el = new Audio(url);
-      el.preload = 'auto';
-      this.currentVoiceAudio = el;
-      let fellBack = false;
-      const doFallback = () => {
-        if (!fellBack && this.currentVoiceAudio === el) {
-          fellBack = true;
-          this.speakTTS(fallbackText, char);
+    _setVoiceDuck(active) {
+      try {
+        this._duckMult = active ? 0.36 : 1.0;
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (active) {
+          if (this.musicOn && this.ambGain) this.ambGain.gain.setTargetAtTime(0.048 * vol * 0.40, now, 0.16);
+        } else {
+          if (this.musicOn && this.ambGain) this.ambGain.gain.setTargetAtTime(0.048 * vol, now, 0.28);
         }
-      };
-      el.onerror = doFallback;
-      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
-      const p = el.play();
-      if (p && typeof p.catch === 'function') p.catch(doFallback);
+      } catch (_) {}
     }
-    speakTTS(text, char = 'andrey') {
+    _startVoiceBed(fx) {
+      this._stopVoiceBed();
+      if (fx !== 'radio' && fx !== 'tape') return;
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sr; i++) d[i] = (Math.random() * 2 - 1) * (fx === 'radio' ? 0.7 : 0.35);
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
+        const g = this.ctx.createGain();
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start();
+        this._voiceBedSrc = src; this._voiceBedGain = g;
+      } catch (_) {}
+    }
+    _stopVoiceBed() {
+      if (this._voiceBedSrc) { try { this._voiceBedSrc.stop(); } catch (_) {} this._voiceBedSrc = null; this._voiceBedGain = null; }
+    }
+    _speakNativeTTS(text, char = 'andrey') {
       if (!this.voiceOn || !text) return;
       const clean = text.replace(/[«»*"']/g, '').trim();
       let pitch = 0.78, rate = 0.94, role = 'male';
-      if (char === 'alice') { role = 'female'; pitch = 1.24; rate = 0.92; }
+      if (char === 'alice') { role = 'female'; pitch = 1.22; rate = 0.96; }
       else if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'elena') { role = 'female'; pitch = 1.00; rate = 0.89; }
+      else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
+      else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
       else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
         if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
@@ -1132,6 +1161,70 @@
         }
       } catch (_) {}
     }
+    speakTTS(text, char = 'andrey', fxHint = null) {
+      if (!this.voiceOn || !text) return;
+      const hit = this._lookupVoice(text);
+      if (hit) {
+        this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
+        return;
+      }
+      this.stopVoice();
+      this._speakNativeTTS(text, char);
+    }
+    speak(text, char = 'andrey', fxHint = null) { return this.speakTTS(text, char, fxHint); }
+    playVoice(fileId, fallbackText, char = 'andrey', fxOrCb = 'normal', onEnded = null) {
+      let fxType = 'normal', cb = onEnded;
+      if (typeof fxOrCb === 'function') { cb = fxOrCb; } else if (typeof fxOrCb === 'string') { fxType = fxOrCb; }
+      this.stopVoice();
+      if (!this.voiceOn) return;
+      if (!fileId && fallbackText) {
+        const hit = this._lookupVoice(fallbackText);
+        if (hit) { fileId = hit[0]; if (fxType === 'normal') fxType = hit[1] || 'normal'; }
+      }
+      if (!fileId) { this._speakNativeTTS(fallbackText, char); return; }
+      const el = new Audio(`voices/${fileId}.mp3`);
+      el.preload = 'auto';
+      el.volume = 1.0;
+      this.currentVoiceAudio = el;
+      this._voicePlaying = true;
+      this._usedMp3 = true;
+      this._setVoiceDuck(true);
+      this._startVoiceBed(fxType);
+      let fb = false;
+      const finishClean = () => {
+        if (this.currentVoiceAudio === el) {
+          this._voicePlaying = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          if (cb) cb();
+        }
+      };
+      const goFb = () => {
+        if (!fb && this.currentVoiceAudio === el) {
+          fb = true;
+          this._voicePlaying = false;
+          this._usedMp3 = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          this._speakNativeTTS(fallbackText, char);
+        }
+      };
+      el.onerror = goFb;
+      el.onended = finishClean;
+      const pr = el.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(goFb);
+    }
+    stopVoice() {
+      this._voicePlaying = false;
+      this._stopVoiceBed();
+      this._setVoiceDuck(false);
+      if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
+      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    stopSpeak() { this.stopVoice(); }
   }
   const audio = new AudioCh3();
 

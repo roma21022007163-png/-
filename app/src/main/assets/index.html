@@ -1397,7 +1397,7 @@
       const o = this.ctx.createOscillator(); const g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
       g.gain.setValueAtTime(0.0001, now);
-      g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.04);
+      g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.04);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       o.connect(g); g.connect(this.ctx.destination);
       o.start(now); o.stop(now + dur + 0.05);
@@ -1669,16 +1669,73 @@
     }
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
-    speak(text, character = 'andrey') {
+    _voiceMap() {
+      if (!this._vMap) this._vMap = {"андрей сергеевич клянусь я ничего не знаю мы с алисой разошлись ещё после школы я ей вечером даже не писала":["ch1_001_katya","normal"],"откуда у вас её второй телефон ладно я писала ей в 20 40 я умоляла её не возвращаться в туман мне было страшно что вы обвините во всём меня":["ch1_002_katya","normal"],"и что это никак не доказывает что мы общались с ней вечером":["ch1_003_katya","normal"],"да все в школе болтают про причал 4 но я сама туда ни ногой мы не ходили к той башне выдумываете":["ch1_004_katya","normal"],"покажите хоть что то что связывает меня с тем причалом":["ch1_005_katya","normal"],"уже поздно андрей сергеевич туман сомкнулся мы только погибнем там давайте просто вызовем полицию и дождёмся рассвета":["ch1_006_katya","normal"],"три семнадцать значит стекло ещё не закрылось навсегда простите меня андрей сергеевич я виновата перед алисой у меня есть серебряный оберег и я знаю короткую тропу к башне":["ch1_007_katya","normal"],"зачем идти в эту жуть ночью если мы даже не знаем есть ли ещё время":["ch1_008_katya","normal"],"пап мы с катькой пройдёмся до набережной хочу сделать пару фото на закате вернусь к девяти завтра контрольная да и ливень обещают напишу как выйду":["ch1_009_alice","normal"],"к восьми на берег опустился ледяной туман девушки свернули к старой набережной ради пары кадров у воды туда где в темноте маячит заброшенный причал":["ch1_010_narrator","normal"],"за окном стеной пошёл ливень девять часов всё ближе а алиса не отвечает три звонка подряд и только короткие гудки":["ch1_011_narrator","normal"],"задержусь у кати не волнуйся слишком сухо алиса никогда не называла подругу катя и не ставила точку в конце сообщения":["ch1_012_andrey","normal"],"сердце не на месте нужно зайти в дом и осмотреть комнату алисы если что то случилось она оставила бы подсказку":["ch1_013_andrey","normal"],"за окном мелькнула тень лампа мигнула и раздался тревожный стук в дверь выйди на крыльцо":["ch1_014_narrator","normal"],"двадцать шестое апреля восемьдесят шестого дата которую я до сих пор ставлю на старые замки":["ch1_015_andrey","normal"],"господи алиса ты спустилась сюда узнала про максима и пошла к этому зеркалу ради меня":["ch1_016_andrey","normal"],"вещи после переезда из беларуси и свежий след кроссовок алисы в пыли у стеллажа она точно была здесь сегодня вечером":["ch1_017_andrey","normal"],"письмо от старого смотрителя павла он пишет про туман 1986 года и просит проверить архив в подвале":["ch1_018_andrey","normal"],"вот он второй смартфон алисы заблокирован 4 значным pin кодом открой его кнопкой смартфон внизу":["ch1_019_andrey","normal"],"щёлкнул но люстра только искрит из за грозы выбило пробки придётся осматривать комнату с фонариком":["ch1_020_andrey","normal"],"стрелки застыли ровно на 21 14 секунда в секунду когда пришло то смс а на стекле циферблата ледяная трещина":["ch1_021_andrey","normal"],"учебники к контрольной зарядка и сменная одежда на месте алиса точно не собиралась оставаться у кати с ночёвкой нужно проверить её стол":["ch1_022_andrey","normal"],"снимки алисы и кати с лета они ведь не разлей вода стоп одна кнопка вырвана будто алиса в спешке сорвала какое то фото со стены":["ch1_023_andrey","normal"],"тёплая куртка алисы всё ещё висит внутри на вешалке она выскочила обратно в ночной ливень налегке значит спешила спасти что то очень дорогое":["ch1_024_andrey","normal"],"запасной предохранитель с ним смогу восстановить питание в электрощитке у входной двери":["ch1_025_andrey","normal"],"за картиной тайник в стене там лежит мой старый ключ от подвала":["ch1_026_andrey","normal"],"ключ от люка в подвал на месте стоп на обратной стороне что то выцарапано осмотрю его поближе":["ch1_027_andrey","normal"],"люк в подвал на нём висит старый замок ключ я всегда прятал за картиной на стене":["ch1_028_andrey","normal"],"заперто нужно достать латунный ключ из тайника за картиной на дальней стене":["ch1_029_andrey","normal"],"замок открылся можно спуститься в подвал если алиса была там я найду следы":["ch1_030_andrey","normal"],"мокрые следы босых ног алисы она шла прямо к зеркалу а у самой рамы следы просто исчезают будто она шагнула внутрь стекла":["ch1_031_andrey","normal"],"1986 причал 4 он помнит твоё имя папа нет не может быть я же поклялся никогда туда не возвращаться после того лета":["ch1_032_andrey","normal"],"лампа в подвале горит на верстаке лежит свежая записка а в углу мой старый стальной сейф":["ch1_033_andrey","normal"],"здесь темно света нет надо починить электрощиток наверху или светить фонариком осмотрю верстак и сейф":["ch1_034_andrey","normal"],"предохранитель выгорел кажется запасной лежал в ящике комода под старым радиоприёмником":["ch1_035_andrey","normal"],"отлично внизу щёлкнуло реле в подвале заработал свет и розетка у магнитофона":["ch1_036_andrey","normal"],"готово теперь у меня есть старая схема короткой тропы к сторожке павла и причалу 4":["ch1_037_andrey","normal"],"старая папка дела и магнитная бобина максим 1986 поставлю её на бобинный магнитофон на верстаке":["ch1_038_andrey","normal"],"магнитофон не включается в подвале нет тока нужно найти предохранитель в комнате алисы и починить электрощиток у двери":["ch1_039_andrey","normal"],"питание есть но бобина с записью 1986 года заперта в стальном сейфе справа":["ch1_040_andrey","normal"],"андрей не беги ты разбил фонарь максим остался перед зеркалом в башне зеркало запомнит твоё имя и однажды вернётся за твоим долгом":["ch1_041_pavel","tape"],"чёрт оно чуть не затащило меня прямо в стекло теперь я точно знаю алиса жива по ту сторону":["ch1_042_andrey","normal"],"папа не смотри в зеркало оно уже в моей комнате спаси связь оборвалась":["ch1_043_alice","glass"],"ш ш ш андрей не дай ему стереть алису как оно стёрло меня беги на причал 4 до трёх семнадцати ш ш ш":["ch1_044_elena","radio"],"чёрт люк захлопнулся а лампа лопнула оно здесь в темноте добегу до красного рычага у лестницы и вырвусь наверх":["ch1_045_andrey","normal"],"еле успел захлопнул люк прямо перед его лицом теперь я знаю всю правду о 1986 годе нужно закончить расследование и спасти алису":["ch1_046_andrey","normal"],"андрей сергеевич свет во всём доме погас оно у калитки прорываемся к лесной тропе":["ch1_047_andrey","normal"],"свет в доме погас а за калиткой встаёт чёрная стена тумана прорываюсь на тропу к причалу 4":["ch1_048_andrey","normal"],"последняя страница вырвана но остался продавленный отпечаток заштрихую лист грифелем":["ch1_049_andrey","normal"],"не верь смс с точкой зеркало врёт читай цифры с другой стороны частота маяка 104 7 проверю остальные ящики стола и тумбу у окна":["ch1_050_andrey","normal"],"от зеркала веет ледяным холодом сотру иней чтобы увидеть что скрывается в отражении":["ch1_051_andrey","normal"],"стоп отражение показывает то чего нет в комнате отмечу три аномалии прямо на стекле":["ch1_052_andrey","normal"],"перевёрнутые цифры 71 30 это 03 17 проверю этот pin на смартфоне алисы а заодно загляну под ковёр в центре комнаты":["ch1_053_andrey","normal"],"папа я у четвёртого причала не верь её глазам и не смотри в воду":["ch1_054_alice","radio"],"папа если ты это слышишь стекло уже замёрзло часы на причале 4 пробьют три семнадцать и я останусь по ту сторону":["ch1_055_alice","tape"],"алиса и катя у заброшенного причала 4 присмотрись к левому запястью кати там чёрный знак из трёх полумесяцев":["ch1_056_andrey","normal"],"дождь льёт стеной подойду к входной двери и осмотрю комнату алисы":["ch1_057_andrey","normal"],"21 30 шестнадцать минут прошло с того странного смс дождь не утихает зайду в дом и проверю комнату алисы":["ch1_058_andrey","normal"],"часы же встали в 21 14 почему они только что пробили в комнате резко похолодало":["ch1_059_andrey","normal"],"чёрт руки из зеркала оно тянет меня внутрь стекла":["ch1_060_andrey","normal"],"стой на чердаке над головой кто то прошёл от окна к зеркалу в доме же никого нет":["ch1_061_andrey","normal"],"андрей сергеевич я просто мимо шла свет в окне увидела что то случилось с алисой":["ch1_062_katya","normal"],"мне показалось или стул за моей спиной только что сам повернулся к зеркалу":["ch1_063_andrey","normal"],"стой что это за скрип я же точно закрывал входную дверь":["ch1_064_andrey","normal"],"чёрт в зеркале только что кто то стоял у меня за спиной но в комнате никого нет":["ch1_065_andrey","normal"],"в комнате ещё пахнет её чаем и старыми акварельными красками я не позволю этому дому замолчать навсегда":["ch1_066_andrey","normal"],"смс отправила не алиса кто то хотел выиграть время до рассвета":["ch1_067_andrey","normal"],"зеркальное 71 30 это 03 17 у нас время только до трёх семнадцати":["ch1_068_andrey","normal"],"катя была на причале 4 и носит чёрную метку она точно знает что произошло":["ch1_069_andrey","normal"],"босые следы обрываются у стекла а на стене 1986 год он забрал алису чтобы выманить на причал 4 меня":["ch1_070_andrey","normal"],"господи алиса узнала про максима из моего сейфа и пошла на причал 4 сама чтобы защитить меня":["ch1_071_andrey","normal"],"боже у алисы была мама елена зеркало стёрло её из нашей памяти если часы пробьют 03 17 завтра я забуду даже собственную дочь":["ch1_072_andrey","normal"],"утром сказала мне пап я уже не маленькая господи алиса только держись я уже иду за тобой":["ch1_073_andrey","normal"],"утром за завтраком она обещала вернуться до грозы я не могу потерять и тебя солнышко":["ch1_074_andrey","normal"],"не ходи на причал 4 андрей ты уже оставил там одного человека в восемьдесят шестом зеркало помнит твой долг":["ch1_cliff_pavel","radio"],"это я всё испортила вчера она ушла от ответа когда я доверила ей секрет про егора из ревности я подсунула ей записку на причал 4 потом мы помирились я дурой назвала своё имя у зеркала а алиса побежала обратно в туман за вашим браслетом":["ch1_075_katya","normal"],"это я всё испортила вчера она клялась мне в глаза что ей никто не нравится а сегодня я увидела их с егором из ревности я подсунула ей записку на причал 4 потом мы помирились я дурой назвала своё имя у зеркала а алиса побежала обратно в туман за вашим браслетом":["ch1_076_katya","normal"],"утром алиса смотрела на пустую серебряную рамку а теперь я держу обручальное кольцо с гравировкой а е 2006 кто такая е почему в моей голове ледяная пустота как только я пытаюсь вспомнить её лицо сопоставлю это кольцо с надписью 1986 года на доске улик":["ch1_077_andrey","normal"],"внутри кольца выгравировано а е 2006 на моём безымянном пальце до сих пор белая полоса от него кто такая е почему в моей голове ледяная пустота как только я пытаюсь вспомнить её лицо сопоставлю это кольцо с надписью 1986 года на доске улик":["ch1_078_andrey","normal"],"сначала выдвини верхний ящик стола там дневник и сотри иней с зеркала на правой стене там ключ к коду":["ch1_079_andrey","normal"],"в дневнике сказано зеркало врёт читай цифры с другой стороны подойди к замёрзшему зеркалу на правой стене и сотри иней":["ch1_080_andrey","normal"],"на зеркале были цифры 71 30 а в дневнике алиса написала читай цифры с другой стороны переверни 71 30 получится 0317":["ch1_081_andrey","normal"]};
+      return this._vMap;
+    }
+    _normVoiceKey(t) {
+      return String(t || '').replace(/[«»"'„“*]/g, '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
+    }
+    _lookupVoice(text) {
+      const k = this._normVoiceKey(text);
+      if (!k) return null;
+      const vm = this._voiceMap();
+      if (vm[k]) return vm[k];
+      if (k.length >= 34) {
+        const p = k.slice(0, 34);
+        for (const key in vm) { if (key.startsWith(p)) return vm[key]; }
+      }
+      return null;
+    }
+    _setVoiceDuck(active) {
+      try {
+        this._duckMult = active ? 0.36 : 1.0;
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (active) {
+          if (this.musicEnabled && this.rainGain) this.rainGain.gain.setTargetAtTime((wasOutside ? 0.048 : 0.022) * vol * 0.42, now, 0.16);
+          if (this.musicEnabled && this.droneGain) this.droneGain.gain.setTargetAtTime(0.04 * vol * 0.38, now, 0.16);
+        } else {
+          if (this.musicEnabled && this.rainGain) this.rainGain.gain.setTargetAtTime((wasOutside ? 0.048 : 0.022) * vol, now, 0.28);
+          if (this.musicEnabled && this.droneGain) this.droneGain.gain.setTargetAtTime(0.04 * vol, now, 0.28);
+        }
+      } catch (_) {}
+    }
+    _startVoiceBed(fx) {
+      this._stopVoiceBed();
+      if (fx !== 'radio' && fx !== 'tape') return;
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sr; i++) d[i] = (Math.random() * 2 - 1) * (fx === 'radio' ? 0.7 : 0.35);
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
+        const g = this.ctx.createGain();
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start();
+        this._voiceBedSrc = src; this._voiceBedGain = g;
+      } catch (_) {}
+    }
+    _stopVoiceBed() {
+      if (this._voiceBedSrc) { try { this._voiceBedSrc.stop(); } catch (_) {} this._voiceBedSrc = null; this._voiceBedGain = null; }
+    }
+    _speakNativeTTS(text, char = 'andrey') {
       if (!this.voiceEnabled || !text) return;
       const clean = text.replace(/[«»*"']/g, '').trim();
       const preset = VOICE_PRESETS.find(p => p.id === this.voicePresetId) || VOICE_PRESETS[0];
       let pitch = preset.pitch, rate = preset.rate, role = preset.role;
-      if (character === 'katya') { role = 'female'; pitch = 1.12; rate = 1.03; }
-      else if (character === 'alice') { role = 'female'; pitch = 1.24; rate = 0.84; }
-      else if (character === 'narrator') { pitch = Math.max(0.65, preset.pitch * 0.96); rate = preset.rate * 0.96; }
-      else if (character === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.84; }
-      if (this.systemVoiceIdx >= 0 && (character === 'andrey' || character === 'narrator')) role = 'selected';
+      if (char === 'katya') { role = 'female'; pitch = 1.12; rate = 1.03; }
+      else if (char === 'alice') { role = 'female'; pitch = 1.24; rate = 0.84; }
+      else if (char === 'elena') { role = 'female'; pitch = 1.02; rate = 0.90; }
+      else if (char === 'narrator') { pitch = Math.max(0.65, preset.pitch * 0.96); rate = preset.rate * 0.96; }
+      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.84; }
+      if (this.systemVoiceIdx >= 0 && (char === 'andrey' || char === 'narrator')) role = 'selected';
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
         if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
@@ -1693,38 +1750,77 @@
         }
       } catch (_) {}
     }
-    isSpeaking() {
-      try {
-        if (window.AndroidNative && window.AndroidNative.isSpeaking) {
-          return !!window.AndroidNative.isSpeaking();
-        }
-      } catch (_) {}
-      try {
-        if ('speechSynthesis' in window) return !!window.speechSynthesis.speaking;
-      } catch (_) {}
-      return false;
+    speak(text, char = 'andrey', fxHint = null) {
+      if (!this.voiceEnabled || !text) return;
+      const hit = this._lookupVoice(text);
+      if (hit) {
+        this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
+        return;
+      }
+      this.stopSpeak();
+      this._speakNativeTTS(text, char);
     }
-    hasNativeSpeakCheck() {
-      return !!(window.AndroidNative && window.AndroidNative.isSpeaking);
-    }
-    playVoice(fileId, fallbackText, character = 'andrey', onEnded = null) {
+    playVoice(fileId, fallbackText, char = 'andrey', fxOrCb = 'normal', onEnded = null) {
+      let fxType = 'normal', cb = onEnded;
+      if (typeof fxOrCb === 'function') { cb = fxOrCb; } else if (typeof fxOrCb === 'string') { fxType = fxOrCb; }
       this.stopSpeak();
       if (!this.voiceEnabled) return;
-      if (!fileId) { this.speak(fallbackText, character); return; }
+      if (!fileId && fallbackText) {
+        const hit = this._lookupVoice(fallbackText);
+        if (hit) { fileId = hit[0]; if (fxType === 'normal') fxType = hit[1] || 'normal'; }
+      }
+      if (!fileId) { this._speakNativeTTS(fallbackText, char); return; }
       const el = new Audio(`voices/${fileId}.mp3`);
       el.preload = 'auto';
+      el.volume = 1.0;
       this.currentVoiceAudio = el;
+      this._voicePlaying = true;
+      this._usedMp3 = true;
+      this._setVoiceDuck(true);
+      this._startVoiceBed(fxType);
       let fb = false;
-      const goFb = () => { if (!fb && this.currentVoiceAudio === el) { fb = true; this.speak(fallbackText, character); } };
+      const finishClean = () => {
+        if (this.currentVoiceAudio === el) {
+          this._voicePlaying = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          if (cb) cb();
+        }
+      };
+      const goFb = () => {
+        if (!fb && this.currentVoiceAudio === el) {
+          fb = true;
+          this._voicePlaying = false;
+          this._usedMp3 = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          this._speakNativeTTS(fallbackText, char);
+        }
+      };
       el.onerror = goFb;
-      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
+      el.onended = finishClean;
       const pr = el.play();
       if (pr && typeof pr.catch === 'function') pr.catch(goFb);
     }
     stopSpeak() {
+      this._voicePlaying = false;
+      this._stopVoiceBed();
+      this._setVoiceDuck(false);
       if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
       try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    stopVoice() { this.stopSpeak(); }
+    isSpeaking() {
+      if (this._voicePlaying) return true;
+      try { if (window.AndroidNative && window.AndroidNative.isSpeaking) return !!window.AndroidNative.isSpeaking(); } catch (_) {}
+      try { if ('speechSynthesis' in window) return !!window.speechSynthesis.speaking; } catch (_) {}
+      return false;
+    }
+    hasNativeSpeakCheck() {
+      return !!(this._usedMp3 || (window.AndroidNative && window.AndroidNative.isSpeaking));
     }
   }
 

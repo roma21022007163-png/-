@@ -912,7 +912,7 @@
       const now = this.ctx.currentTime;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
     }
@@ -1097,28 +1097,73 @@
     }
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
-    stopVoice() {
-      if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
-      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
-      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    _voiceMap() {
+      if (!this._vMap) this._vMap = {"ш ш ш андрей если ты меня слышишь не верь тишине в лесу держись света и не называй имя у зеркала я держу станцию но лёд ш ш ш":["ch2_001_elena","radio"],"стой кто это был этот голос почему у меня перехватило дыхание будто я знал её всю жизнь но в голове пусто":["ch2_002_andrey","normal"],"серебряный медальон на заднем сиденье внутри старый снимок женщина держит на руках маленькую алису но её лицо исцарапано и я не могу вспомнить кто она":["ch2_003_andrey","normal"],"андрей сергеевич а ведь алиса никогда не рассказывала о своей маме и дома у вас ни одной её фотографии как будто её стёрли надо спросить у павла":["ch2_004_andrey","normal"],"на обороте выгравирована одна буква е у меня раскалывается голова павел обязан знать что здесь произошло":["ch2_005_andrey","normal"],"андрей пробрались через овраг и тот проклятый автобус и девчонка с меткой с тобой садитесь к печке до трёх семнадцати туман сомкнётся":["ch2_006_pavel","normal"],"андрей пробрался один через овраг и автобус с моим радио значит поймал 104 7 времени мало до трёх семнадцати туман сомкнётся":["ch2_007_pavel","normal"],"спасибо сынок я ждал этого разговора всю жизнь забери ключ от лодочной и сигнальную ракетницу из моей железной шкатулки на столе взломай матрицу 3 3 и я прикрою тебя":["ch2_008_pavel","normal"],"она сама умоляла меня молчать андрей боялась что ты бросишься в зеркало за ней и оставишь маленькую алису сиротой забирай ключ и ракетницу из шкатулки на столе спаси их обеих":["ch2_009_pavel","normal"],"автобус паз на поляне тот самый из июля 1986 го надо будет осмотреть его внутри с уф светом":["ch2_010_andrey","normal"],"павел хранил эти снимки тридцать лет и запись про 2016 год он знал про елену с самого начала":["ch2_011_andrey","normal"],"ворота открыты впереди слышен шум чёрного ручья кажется старый мост через овраг обрушился":["ch2_012_andrey","normal"],"есть свет заработал теперь можно войти в сторожку и поговорить с павлом":["ch2_013_andrey","normal"],"ключ и ракетница у меня стой свет погас кто то рвёт входную дверь":["ch2_014_andrey","normal"],"чёрт мост ходит ходуном от грозы а на том берегу поднялась тень рву вперёд":["ch2_015_andrey","normal"],"успел перебрался на северный берег впереди в тумане тот самый автобус паз 672 из 1986 года":["ch2_016_andrey","normal"],"оно снаружи держите дверь андрей сергеевич задвигайте железный засов":["ch2_017_katya","normal"],"тварь на крыльце задвигай железный засов на двери быстро":["ch2_018_pavel","normal"],"засов сорвало взводю ракетницу жри свет тварь":["ch2_019_andrey","normal"],"она ослепла бежим на спринте налево за сторожку к синему маяку причала 4":["ch2_020_katya","normal"],"попал выбегай из сторожки и сразу налево за дом беги к арке причала 4 пока оно не поднялось":["ch2_021_pavel","normal"],"в уф свете проступили цифры 03 17 каждую 1 значит к каждой цифре времени 03 17 нужно прибавить единицу":["ch2_022_andrey","normal"],"на столбе выжжено к сторожке павла но поверхность странно поблёскивает надо посветить уф светом":["ch2_023_andrey","normal"],"все три доски собраны можно достроить настил через овраг и перейти на ту сторону":["ch2_024_andrey","normal"],"держит крепко переходим через овраг за туманом виден ржавый силуэт старого автобуса":["ch2_025_andrey","normal"],"сработало аварийка и гудок притянули тень к капоту быстро уходим через заднюю дверь на север":["ch2_026_andrey","normal"],"автобус встал на поляне андрей пошёл за фонарём с озера бьёт колокол 03 17 господи максим ждал меня прямо здесь":["ch2_027_andrey","normal"],"сквозь помехи пробивается далёкий маяк 104 7 строго на север за оврагом и поляной с автобусом":["ch2_028_andrey","radio"],"андрей сергеевич в старом кпп справа трещит рация и лежит журнал 1986 года а на столбе слева шифр посветите уф светом":["ch2_029_katya","normal"],"в старом кпп справа ловит какая то частота и лежит журнал проверю рацию и найду шифр от ворот лесничества":["ch2_030_katya","normal"],"стой на том берегу оврага в тумане только что блеснули чьи то глаза надо быстрее починить мост":["ch2_031_andrey","normal"],"оно за спиной бегу на спринте к огням сторожки павла":["ch2_032_andrey","normal"],"фух у двора сторожки тень отступила нужно заправить и запустить дизель генератор справа от двери":["ch2_033_andrey","normal"],"андрей сергеевич впереди старый автобус а рация в кармане затрещала мне страшно как мы пройдём мимо него":["ch2_034_katya","normal"],"андрей слышишь треск на 104 7 это тень у старого паза как ты там держишься":["ch2_035_pavel","radio"],"спасибо рядом с вами мне не так страшно проберёмся к кабине автобуса":["ch2_036_katya","normal"],"вот это настрой старина дави клаксон в автобусе и рви ко мне":["ch2_037_pavel","normal"],"поняла иду след в след если что мой оберег наготове":["ch2_038_katya","normal"],"умный ход приседай и гаси фонарь пока тень отвернулась":["ch2_039_pavel","normal"],"чёрт ещё одно касание и я не выберусь надо действовать хитрее":["ch2_040_andrey","normal"],"андрей сергеевич слышите как лес затихает перед громом спасибо что не бросили меня одну на крыльце":["ch2_041_katya","normal"],"эта тропа пахнет мокрой хвоей точно так же как в восемьдесят шестом пора закрыть этот долг":["ch2_042_pavel","normal"],"павел в том старом автобусе я нашёл серебряный медальон с буквой е и фотографией женщины с маленькой алисой почему я не помню её лица и кто звал меня по рации на 104 7":["ch2_043_andrey","normal"],"павел скажи мне честно почему зеркало взяло алису и почему на частоте 104 7 на кпп мне послышался живой женский голос":["ch2_044_andrey","normal"],"ты нашёл её медальон господи когда зеркало закрывается в 03 17 оно стирает память живых о тех кто остался по ту сторону но она жива и всё ещё глушит частоту на старой станции":["ch2_045_pavel","normal"],"в июле восемьдесят шестого зеркало в башне забрало максима не насовсем оно заморозило ту минуту и оно умеет стирать память о тех кто остался по ту сторону стекла":["ch2_046_pavel","normal"]};
+      return this._vMap;
     }
-    playVoice(fileId, fallbackText, char = 'andrey', onEnded = null) {
-      this.stopVoice(); if (!this.voiceOn) return;
-      if (!fileId) { this.speak(fallbackText, char); return; }
-      const el = new Audio(`voices/${fileId}.mp3`); el.preload = 'auto'; this.currentVoiceAudio = el;
-      let fb = false;
-      const goFb = () => { if (!fb && this.currentVoiceAudio === el) { fb = true; this.speak(fallbackText, char); } };
-      el.onerror = goFb;
-      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
-      const pr = el.play(); if (pr && typeof pr.catch === 'function') pr.catch(goFb);
+    _normVoiceKey(t) {
+      return String(t || '').replace(/[«»"'„“*]/g, '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
     }
-    speak(text, char = 'andrey') {
+    _lookupVoice(text) {
+      const k = this._normVoiceKey(text);
+      if (!k) return null;
+      const vm = this._voiceMap();
+      if (vm[k]) return vm[k];
+      if (k.length >= 34) {
+        const p = k.slice(0, 34);
+        for (const key in vm) { if (key.startsWith(p)) return vm[key]; }
+      }
+      return null;
+    }
+    _setVoiceDuck(active) {
+      try {
+        this._duckMult = active ? 0.36 : 1.0;
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (active) {
+          if (this.musicOn && this.rainGain) this.rainGain.gain.setTargetAtTime((wasInside ? 0.022 : 0.052) * vol * 0.40, now, 0.16);
+          if (this.musicOn && this.droneGain) this.droneGain.gain.setTargetAtTime(0.045 * vol * 0.36, now, 0.16);
+        } else {
+          if (this.musicOn && this.rainGain) this.rainGain.gain.setTargetAtTime((wasInside ? 0.022 : 0.052) * vol, now, 0.28);
+          if (this.musicOn && this.droneGain) this.droneGain.gain.setTargetAtTime(0.045 * vol, now, 0.28);
+        }
+      } catch (_) {}
+    }
+    _startVoiceBed(fx) {
+      this._stopVoiceBed();
+      if (fx !== 'radio' && fx !== 'tape') return;
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sr; i++) d[i] = (Math.random() * 2 - 1) * (fx === 'radio' ? 0.7 : 0.35);
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
+        const g = this.ctx.createGain();
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start();
+        this._voiceBedSrc = src; this._voiceBedGain = g;
+      } catch (_) {}
+    }
+    _stopVoiceBed() {
+      if (this._voiceBedSrc) { try { this._voiceBedSrc.stop(); } catch (_) {} this._voiceBedSrc = null; this._voiceBedGain = null; }
+    }
+    _speakNativeTTS(text, char = 'andrey') {
       if (!this.voiceOn || !text) return;
       const clean = text.replace(/[«»*"']/g, '').trim();
       let pitch = 0.78, rate = 0.94, role = 'male';
-      if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
-      else if (char === 'elena') { role = 'female'; pitch = 0.98; rate = 0.88; }
-      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.86; }
+      if (char === 'alice') { role = 'female'; pitch = 1.22; rate = 0.96; }
+      else if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'elena') { role = 'female'; pitch = 1.00; rate = 0.89; }
+      else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
+      else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
+      else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
         if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
@@ -1131,6 +1176,69 @@
         }
       } catch (_) {}
     }
+    speak(text, char = 'andrey', fxHint = null) {
+      if (!this.voiceOn || !text) return;
+      const hit = this._lookupVoice(text);
+      if (hit) {
+        this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
+        return;
+      }
+      this.stopVoice();
+      this._speakNativeTTS(text, char);
+    }
+    playVoice(fileId, fallbackText, char = 'andrey', fxOrCb = 'normal', onEnded = null) {
+      let fxType = 'normal', cb = onEnded;
+      if (typeof fxOrCb === 'function') { cb = fxOrCb; } else if (typeof fxOrCb === 'string') { fxType = fxOrCb; }
+      this.stopVoice();
+      if (!this.voiceOn) return;
+      if (!fileId && fallbackText) {
+        const hit = this._lookupVoice(fallbackText);
+        if (hit) { fileId = hit[0]; if (fxType === 'normal') fxType = hit[1] || 'normal'; }
+      }
+      if (!fileId) { this._speakNativeTTS(fallbackText, char); return; }
+      const el = new Audio(`voices/${fileId}.mp3`);
+      el.preload = 'auto';
+      el.volume = 1.0;
+      this.currentVoiceAudio = el;
+      this._voicePlaying = true;
+      this._usedMp3 = true;
+      this._setVoiceDuck(true);
+      this._startVoiceBed(fxType);
+      let fb = false;
+      const finishClean = () => {
+        if (this.currentVoiceAudio === el) {
+          this._voicePlaying = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          if (cb) cb();
+        }
+      };
+      const goFb = () => {
+        if (!fb && this.currentVoiceAudio === el) {
+          fb = true;
+          this._voicePlaying = false;
+          this._usedMp3 = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          this._speakNativeTTS(fallbackText, char);
+        }
+      };
+      el.onerror = goFb;
+      el.onended = finishClean;
+      const pr = el.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(goFb);
+    }
+    stopVoice() {
+      this._voicePlaying = false;
+      this._stopVoiceBed();
+      this._setVoiceDuck(false);
+      if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
+      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    stopSpeak() { this.stopVoice(); }
   }
   const audio = new AudioCh2();
 

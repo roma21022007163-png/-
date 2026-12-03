@@ -822,7 +822,7 @@
       const now = this.ctx.currentTime;
       const o = this.ctx.createOscillator(), g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume, now + 0.05);
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.05);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
     }
@@ -995,15 +995,71 @@
     }
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
-    speak(text, char = 'andrey') {
+    _voiceMap() {
+      if (!this._vMap) this._vMap = {"андрей ты наконец видишь меня восемь лет я звала тебя сквозь этот туман но зеркало стирало мой голос":["ch4_001_elena","normal"],"елена прости меня как я мог забыть твою улыбку я заберу и тебя и алису мы больше никогда не расстанемся":["ch4_002_andrey","normal"],"возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену":["ch4_003_elena","normal"],"папа ты разбил лёд прости что залезла в подвал и сбежала без куртки я просто не могла позволить зеркалу забрать тебя":["ch4_004_alice","normal"],"всё хорошо родная и знаешь что мама тоже здесь она ждёт нас у алтаря в центре храма":["ch4_005_andrey","normal"],"мама мой полароид снова зарядился жми кнопку вспышка алисы я ослеплю любую тень и проявлю невидимый хрустальный мост на север к берегу 1986 года":["ch4_006_alice","normal"],"вспышка в упор пап смотри его ледяная маска раскололась но почему под ней твоё лицо":["ch4_007_alice","normal"],"боже хранитель тени это не демон и не максим это я сам в шестнадцать лет моя собственная паника и чувство вины сорок лет кормили это зеркало":["ch4_008_andrey","normal"],"я знал что ты не бросал меня брат я написал это в автобусе всё это время мы с еленой вдвоём сдерживали лёд изнутри как ты поступишь со своим прошлым андрей":["ch4_009_maxim","normal"],"спасибо брат теперь цепи 1986 года пали забирай 3 й якорь памяти беги к алтарю в храме и выводи елену и алису через золотой разлом":["ch4_010_maxim","normal"],"твоя ярость сокрушила двойника но будь осторожен снаружи забирай 3 й якорь и выводи семью через золотой разлом пока башня ещё держится":["ch4_011_maxim","normal"],"эта мелодия елена напевала её маленькой алисе подойду к алтарю на краю острова и сломаю иллюзию":["ch4_012_andrey","normal"],"алтарь держит замок иллюзии переключу фазу в истину и проверю что скрыто на кухонном столе":["ch4_013_andrey","normal"],"ледяной кокон не поддаётся переключу фазу в истину и проверю что на самом деле лежит на школьной парте":["ch4_014_andrey","normal"],"хранитель преграждает путь переключу фазу в истину и посмотрю на настоящие следы на песке":["ch4_015_andrey","normal"],"золотой разлом открылся но храм рушится андрей алиса бейте ледяной барьер вместе":["ch4_016_elena","normal"],"барьер рухнул елена алиса прыгайте в разлом первыми я держу его":["ch4_017_andrey","normal"],"на столе стоят только две кружки моя и алисы шёпот твердит что елена сама ушла но это ложь переключу фазу в истину":["ch4_018_andrey","normal"],"вот правда третья синяя кружка с верхней полки и наше обручальное кольцо елена не уходила она закрыла собой алису иду к алтарю слева":["ch4_019_andrey","normal"],"здесь только фальшивая записка кати про егора но почему алиса сбежала ночью без куртки переключу фазу в истину":["ch4_020_andrey","normal"],"господи на парте лежит моя папка 1986 года из подвала алиса пошла к зеркалу чтобы закрыть мой долг вместо меня бегу к её кокону":["ch4_021_andrey","normal"],"красные следы ведут прочь от башни мир хочет чтобы я поверил будто я трусливо бросил максима переключу фазу в истину":["ch4_022_andrey","normal"],"две цепочки следов к сторожке павла я не бросал брата я бежал за новым фонарём и помощью подойду к алтарю хранителя":["ch4_023_andrey","normal"],"я по ту сторону зеркала на западе наш перевёрнутый дом 2016 года переключай фазу чтобы ловить этот мир на лжи":["ch4_024_andrey","normal"],"пап когда дождь летит в небо совсем не страшно пока ты идёшь рядом мы вытащим маму правда":["ch4_025_alice","normal"],"капли дождя застыли в воздухе как стеклянные бусины сколько же лет елена ждала здесь пока я вспомню её имя":["ch4_026_andrey","normal"],"андрей сергеевич тень снаружи штурмует часовую башню мой оберег треснул если она разобьёт маяк 104 7 вы останетесь за стеклом навсегда":["ch4_cliff_katya","radio"],"андрей тень снаружи штурмует часовую башню я отбиваюсь как могу но если она разобьёт маяк разлом схлопнется навсегда":["ch4_cliff_pavel","radio"],"ты сохранил наше кольцо и медальон андрей их тепло усилило твой уф фонарь теперь он заряжается быстрее возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену":["ch4_027_elena","normal"],"ты вспомнил мою синюю кружку и моё имя этого хватило чтобы лёд отпустил меня возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену":["ch4_028_elena","normal"]};
+      return this._vMap;
+    }
+    _normVoiceKey(t) {
+      return String(t || '').replace(/[«»"'„“*]/g, '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
+    }
+    _lookupVoice(text) {
+      const k = this._normVoiceKey(text);
+      if (!k) return null;
+      const vm = this._voiceMap();
+      if (vm[k]) return vm[k];
+      if (k.length >= 34) {
+        const p = k.slice(0, 34);
+        for (const key in vm) { if (key.startsWith(p)) return vm[key]; }
+      }
+      return null;
+    }
+    _setVoiceDuck(active) {
+      try {
+        this._duckMult = active ? 0.36 : 1.0;
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (active) {
+          if (this.windGain) this.windGain.gain.setTargetAtTime(this.windGain.gain.value * 0.35, now, 0.15);
+        } else {
+          // restored smoothly on next updateWind tick
+        }
+      } catch (_) {}
+    }
+    _startVoiceBed(fx) {
+      this._stopVoiceBed();
+      if (fx !== 'radio' && fx !== 'tape') return;
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const sr = this.ctx.sampleRate;
+        const buf = this.ctx.createBuffer(1, sr, sr);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < sr; i++) d[i] = (Math.random() * 2 - 1) * (fx === 'radio' ? 0.7 : 0.35);
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+        flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
+        const g = this.ctx.createGain();
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start();
+        this._voiceBedSrc = src; this._voiceBedGain = g;
+      } catch (_) {}
+    }
+    _stopVoiceBed() {
+      if (this._voiceBedSrc) { try { this._voiceBedSrc.stop(); } catch (_) {} this._voiceBedSrc = null; this._voiceBedGain = null; }
+    }
+    _speakNativeTTS(text, char = 'andrey') {
       if (!this.voiceOn || !text) return;
       const clean = text.replace(/[«»*"']/g, '').trim();
       let pitch = 0.78, rate = 0.94, role = 'male';
-      if (char === 'alice') { role = 'female'; pitch = 1.24; rate = 0.96; }
-      else if (char === 'elena') { role = 'female'; pitch = 1.04; rate = 0.90; }
-      else if (char === 'katya') { role = 'female'; pitch = 1.12; rate = 1.02; }
-      else if (char === 'maxim') { role = 'male'; pitch = 1.02; rate = 0.98; }
+      if (char === 'alice') { role = 'female'; pitch = 1.22; rate = 0.96; }
+      else if (char === 'katya') { role = 'female'; pitch = 1.10; rate = 1.02; }
+      else if (char === 'elena') { role = 'female'; pitch = 1.00; rate = 0.89; }
+      else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
+      else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
       else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
         if (window.AndroidNative && window.AndroidNative.speak) { window.AndroidNative.speak(clean, pitch, rate); return; }
@@ -1016,21 +1072,69 @@
         }
       } catch (_) {}
     }
-    playVoice(fileId, fallbackText, char = 'andrey', onEnded = null) {
-      this.stopSpeak(); if (!this.voiceOn) return;
-      if (!fileId) { this.speak(fallbackText, char); return; }
-      const el = new Audio(`voices/${fileId}.mp3`); el.preload = 'auto'; this.currentVoiceAudio = el;
+    speak(text, char = 'andrey', fxHint = null) {
+      if (!this.voiceOn || !text) return;
+      const hit = this._lookupVoice(text);
+      if (hit) {
+        this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
+        return;
+      }
+      this.stopSpeak();
+      this._speakNativeTTS(text, char);
+    }
+    playVoice(fileId, fallbackText, char = 'andrey', fxOrCb = 'normal', onEnded = null) {
+      let fxType = 'normal', cb = onEnded;
+      if (typeof fxOrCb === 'function') { cb = fxOrCb; } else if (typeof fxOrCb === 'string') { fxType = fxOrCb; }
+      this.stopSpeak();
+      if (!this.voiceOn) return;
+      if (!fileId && fallbackText) {
+        const hit = this._lookupVoice(fallbackText);
+        if (hit) { fileId = hit[0]; if (fxType === 'normal') fxType = hit[1] || 'normal'; }
+      }
+      if (!fileId) { this._speakNativeTTS(fallbackText, char); return; }
+      const el = new Audio(`voices/${fileId}.mp3`);
+      el.preload = 'auto';
+      el.volume = 1.0;
+      this.currentVoiceAudio = el;
+      this._voicePlaying = true;
+      this._usedMp3 = true;
+      this._setVoiceDuck(true);
+      this._startVoiceBed(fxType);
       let fb = false;
-      const goFb = () => { if (!fb && this.currentVoiceAudio === el) { fb = true; this.speak(fallbackText, char); } };
+      const finishClean = () => {
+        if (this.currentVoiceAudio === el) {
+          this._voicePlaying = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          if (cb) cb();
+        }
+      };
+      const goFb = () => {
+        if (!fb && this.currentVoiceAudio === el) {
+          fb = true;
+          this._voicePlaying = false;
+          this._usedMp3 = false;
+          this.currentVoiceAudio = null;
+          this._stopVoiceBed();
+          this._setVoiceDuck(false);
+          this._speakNativeTTS(fallbackText, char);
+        }
+      };
       el.onerror = goFb;
-      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
-      const pr = el.play(); if (pr && typeof pr.catch === 'function') pr.catch(goFb);
+      el.onended = finishClean;
+      const pr = el.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(goFb);
     }
     stopSpeak() {
+      this._voicePlaying = false;
+      this._stopVoiceBed();
+      this._setVoiceDuck(false);
       if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
       try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     }
+    stopVoice() { this.stopSpeak(); }
   }
   const audio = new AudioCh4();
 
