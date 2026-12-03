@@ -276,6 +276,66 @@
     text-align: center; max-width: 90vw;
   }
   .toast.show { opacity: 1; }
+  /* Update #2.5: Tactile Cold Breath Mist & Anomalous HUD Clock */
+  #coldBreath {
+    position: fixed; left: 50%; bottom: -20px; width: 64vw; height: 34vh;
+    transform: translateX(-50%) scale(0.85); pointer-events: none; z-index: 11;
+    background: radial-gradient(ellipse at 50% 88%, rgba(195, 232, 255, 0.24) 0%, rgba(140, 200, 240, 0.08) 48%, rgba(120, 180, 225, 0) 76%);
+    opacity: 0; transition: opacity 1.1s ease, transform 1.6s ease;
+  }
+  #coldBreath.puff { opacity: 0.95; transform: translateX(-50%) translateY(-18px) scale(1.16); }
+  .clock-pill.anom {
+    color: #9beeff !important; border-color: #4cc9f0 !important;
+    box-shadow: 0 0 14px rgba(76,201,240,0.68);
+  }
+
+
+  /* Update #2: Butterfly Effect Banner (Detroit / Until Dawn) */
+  #butterflyBanner {
+    position: fixed; top: max(92px, calc(env(safe-area-inset-top) + 88px)); left: 12px;
+    z-index: 62; max-width: min(330px, 86vw); pointer-events: none;
+    background: linear-gradient(135deg, rgba(10, 18, 34, 0.95), rgba(22, 16, 36, 0.94));
+    border: 1.5px solid rgba(240, 177, 75, 0.72); border-left: 4px solid #58d4ff;
+    border-radius: 12px; padding: 8px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 22px rgba(88, 212, 255, 0.28);
+    display: flex; align-items: center; gap: 9px;
+    opacity: 0; transform: translateX(-18px);
+    transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #butterflyBanner.show { opacity: 1; transform: translateX(0); }
+  .bf-ico { font-size: 20px; flex-shrink: 0; filter: drop-shadow(0 0 8px rgba(88,212,255,0.7)); animation: bfFlap 1.2s ease-in-out infinite; }
+  @keyframes bfFlap { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.14) rotate(5deg); } }
+  .bf-tag { font-size: 9px; font-weight: 900; letter-spacing: 1.2px; color: #ffd17a; text-transform: uppercase; }
+  .bf-txt { font-size: 11.4px; color: #eef5ff; line-height: 1.32; font-weight: 600; margin-top: 1px; }
+
+  /* Update #2: Smart Unobtrusive Path Compass */
+  #compassPill {
+    display: none; align-items: center; gap: 6px;
+    background: rgba(8, 16, 28, 0.84); border: 1px solid rgba(88, 212, 255, 0.48);
+    border-radius: 99px; padding: 3px 10px; font-size: 10.6px; font-weight: 800; color: #c7f2ff;
+    text-shadow: 0 1px 4px #000;
+  }
+  #compassPill.show { display: inline-flex; }
+
+  /* Update #2: Firewatch / Oxenfree Walk-and-Talk Radio Choices */
+  #quickChoiceBar {
+    display: none; flex-direction: column; gap: 5px;
+    width: min(520px, 94vw); pointer-events: auto;
+    margin-bottom: 2px;
+  }
+  #quickChoiceBar.show { display: flex; animation: subFadeIn 0.25s ease-out; }
+  .qc-row { display: flex; gap: 7px; }
+  .qc-btn {
+    flex: 1; padding: 8px 10px; border-radius: 11px;
+    border: 1.5px solid rgba(76, 201, 240, 0.65);
+    background: rgba(8, 16, 30, 0.92); color: #eef6ff;
+    font-size: 11.2px; font-weight: 800; cursor: pointer; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.65);
+  }
+  .qc-btn:active { transform: scale(0.96); background: #4cc9f0; color: #04101a; }
+  .qc-timer { width: 100%; height: 3px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  .qc-timer-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #e8a838, #4cc9f0); transition: width 0.1s linear; }
+
   #saveBadge {
     position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); right: 12px;
     z-index: 25; pointer-events: none;
@@ -390,7 +450,22 @@
     display: none; pointer-events: auto;
   }
   #cineOverlay.active { display: block; }
-  #cineCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0.72; }
+  #cineCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0.78; transition: filter 0.45s ease; }
+  #cineOverlay.flashback-vhs #cineCanvas { filter: sepia(0.52) contrast(1.12) saturate(0.84); }
+  #cineOverlay.flashback-vhs .vn-card { background: rgba(20, 14, 10, 0.92); border-color: rgba(232,168,56,0.48); border-left-color: var(--amber); }
+  .c3-fb-top, .c3-fb-bot {
+    position: fixed; left: 0; right: 0; height: 0; background: #040302;
+    z-index: 75; pointer-events: none; transition: height 0.5s ease;
+  }
+  .c3-fb-top { top: 0; border-bottom: 1px solid rgba(232,168,56,0.28); }
+  .c3-fb-bot { bottom: 0; border-top: 1px solid rgba(232,168,56,0.28); }
+  body.c3-flashback .c3-fb-top, body.c3-flashback .c3-fb-bot { height: clamp(18px, 4.4vh, 32px); }
+  #c3FbScan {
+    position: absolute; inset: 0; z-index: 5; pointer-events: none; opacity: 0;
+    background: repeating-linear-gradient(0deg, rgba(255,220,155,0.035) 0px, rgba(255,220,155,0.035) 2px, transparent 2px, transparent 5px);
+    transition: opacity 0.4s ease;
+  }
+  #cineOverlay.flashback-vhs #c3FbScan { opacity: 1; }
 
   /* CHAPTER III 3.0 — ENHANCED CINEMATIC & ACTION FX */
   #lensRain {
@@ -506,12 +581,14 @@
 <div id="app">
   <canvas id="glCanvas"></canvas>
   <div id="vignette"></div>
+  <div id="coldBreath"></div>
   <canvas id="lensRain"></canvas>
   <div id="uvVignette"></div>
   <div id="frostOverlay"></div>
   <div id="glitchOverlay"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
+  <div id="butterflyBanner"><span class="bf-ico">🦋</span><div><div class="bf-tag">Эффект бабочки</div><div class="bf-txt" id="bfText"></div></div></div>
   <div id="saveBadge">💾 СОХРАНЕНО</div>
 
   <!-- Curtain -->
@@ -532,6 +609,7 @@
       <div class="clock-pill" id="clockPill">02:45</div>
     </div>
     <div class="hud-right">
+      <button class="icon-btn active" id="btnCompass" title="Компас цели">🧭</button>
       <button class="icon-btn" id="btnUV" title="УФ-свет">🟣</button>
       <button class="icon-btn amber-on" id="btnFlash" title="Фонарик">🔦</button>
       <button class="icon-btn" id="btnLog" title="Журнал">📜</button>
@@ -543,6 +621,7 @@
 
   <div class="obj-wrap">
     <div class="obj-pill" id="objPill"><strong>Цель:</strong> Открой ключом Павла затопленную лодочную слева на пирсе</div>
+    <div id="compassPill" class="show">🧭 ...</div>
     <div id="statusBanner"></div>
   </div>
 
@@ -569,6 +648,7 @@
   </div>
 
   <div class="bottom-dock">
+    <div id="quickChoiceBar"><div class="qc-row" id="qcRow"></div><div class="qc-timer"><div class="qc-timer-fill" id="qcFill"></div></div></div>
     <div class="sub-row">
       <span class="spk" id="speakerTag">АНДРЕЙ</span>
       <span class="sub-text" id="dlgText">Чёрная вода плещется о гнилые сваи. Впереди в тумане — часовая башня Причала-4...</span>
@@ -587,8 +667,10 @@
   </div>
 
   <!-- VN-Stage v3.0 Flashback 1986 & Mirror Finale Cinema Overlay -->
+  <div class="c3-fb-top"></div><div class="c3-fb-bot"></div>
   <div id="cineOverlay">
     <canvas id="cineCanvas" width="640" height="400"></canvas>
+    <div id="c3FbScan"></div>
     <div class="vn-top-bar">
       <span class="vn-badge cyan" id="cineTime">ИЮЛЬ 1986 • ФЛЕШБЭК</span>
       <button class="btn-sec" id="btnCineSkip" style="padding:6px 12px;font-size:11px">Пропустить ⏭</button>
@@ -643,6 +725,40 @@
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
   const CH3_SAVE_KEY = 'svt_ch3_save_v3';
 
+  // Update #2: Permanent Account Profile (Trophies, Secrets & Unlocked Endings survive restarts!)
+  const PROFILE_KEY = 'svt_profile_v1';
+  function getProfile() {
+    try {
+      const r = localStorage.getItem(PROFILE_KEY);
+      if (r) { const p = JSON.parse(r); return { secrets: p.secrets || {}, endings: p.endings || {} }; }
+    } catch (_) {}
+    return { secrets: {}, endings: {} };
+  }
+  function unlockProfileSecret(key, title) {
+    try {
+      const p = getProfile();
+      const isNew = !p.secrets[key];
+      p.secrets[key] = true;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      if (isNew && title && typeof showToast === 'function') {
+        setTimeout(() => showToast('🏆 Трофей открыт: ' + title), 900);
+      }
+    } catch (_) {}
+  }
+
+  let bfTimer = null;
+  function showButterfly(msg) {
+    const el = document.getElementById('butterflyBanner');
+    const tx = document.getElementById('bfText');
+    if (!el || !tx) return;
+    tx.textContent = msg;
+    el.classList.add('show');
+    try { if (audio && audio.sfx) audio.sfx('butterfly'); } catch (_) {}
+    clearTimeout(bfTimer);
+    bfTimer = setTimeout(() => el.classList.remove('show'), 5200);
+  }
+
+
   let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
   try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
   let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: 'with_katya', ch2Completed: false, ch3Completed: false };
@@ -663,12 +779,18 @@
     locketTaken: false,
     uvBoathouseFound: false,
     flashbackDone: false,
+    bottleRead: false,
+    substationValvesSolved: false,
+    elenaCassetteHeard: false,
+    capacitorTaken: false,
+    pierCallHeard: false,
     plankSurvived: false,
     beaconLit: false,
     flaresLeft: 2,
     pierAmbushSurvived: false,
     towerBoltBroken: false,
     towerDoorOpen: false,
+    towerClockSynced: false,
     uvTowerRunesFound: false,
     mirrorResonated: false,
     mirrorReached: false,
@@ -728,7 +850,17 @@
       this.ambGain = this.ctx.createGain(); this.ambGain.gain.value = this.musicOn ? 0.048 * settings.musicVolume : 0;
       src.connect(flt); flt.connect(this.ambGain); this.ambGain.connect(this.ctx.destination);
       src.start();
+      const stSrc = this.ctx.createBufferSource(); stSrc.buffer = buf; stSrc.loop = true;
+      const stFlt = this.ctx.createBiquadFilter(); stFlt.type = 'bandpass'; stFlt.frequency.value = 1950; stFlt.Q.value = 2.4;
+      this.staticGain = this.ctx.createGain(); this.staticGain.gain.value = 0.0;
+      stSrc.connect(stFlt); stFlt.connect(this.staticGain); this.staticGain.connect(this.ctx.destination);
+      stSrc.start();
       this.timer = setInterval(() => this.tick(), 1150);
+    }
+    setStaticLevel(lvl) {
+      if (!this.ctx || !this.staticGain) return;
+      const target = this.musicOn ? Math.max(0, Math.min(1, lvl)) * 0.068 * settings.musicVolume : 0;
+      this.staticGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.12);
     }
     tick() {
       if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
@@ -804,7 +936,138 @@
       else if (kind === 'step_water') {
         tone(340 + Math.random() * 80, 120, 0.09, 'sawtooth', 0.045);
       }
+      else if (kind === 'foghorn') {
+        tone(92, 86, 2.2, 'sawtooth', 0.055 * settings.musicVolume);
+        tone(138, 130, 2.0, 'triangle', 0.040 * settings.musicVolume);
+      }
+      else if (kind === 'clock_tick') {
+        tone(760, 240, 0.032, 'triangle', 0.042 * settings.musicVolume);
+      }
+      else if (kind === 'butterfly') { tone(587.33, 659.25, 0.24, 'sine', 0.055); setTimeout(() => tone(880, 1046.5, 0.45, 'triangle', 0.045), 110); }
+      else if (kind === 'memory_whoosh') {
+        tone(220, 640, 0.55, 'sine', 0.068);
+        setTimeout(() => tone(440, 392, 0.9, 'triangle', 0.052), 140);
+        this.vibrate(40);
+      }
     }
+    // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
+    _initAtmosphereBus() {
+      if (!this.ctx || this._atmReady) return;
+      this._atmReady = true;
+      // Stereo echo bus for distant bells, drips & forest sounds
+      this.echoIn = this.ctx.createGain();
+      this.echoDelay = this.ctx.createDelay(1.2); this.echoDelay.delayTime.value = 0.34;
+      this.echoFb = this.ctx.createGain(); this.echoFb.gain.value = 0.42;
+      const echoFlt = this.ctx.createBiquadFilter(); echoFlt.type = 'lowpass'; echoFlt.frequency.value = 1400;
+      this.echoOut = this.ctx.createGain(); this.echoOut.gain.value = 0.65;
+      this.echoIn.connect(this.echoDelay);
+      this.echoDelay.connect(echoFlt); echoFlt.connect(this.echoFb); this.echoFb.connect(this.echoDelay);
+      echoFlt.connect(this.echoOut); this.echoOut.connect(this.ctx.destination);
+
+      // Dynamic Storm Wind Howl Layer (modulated smoothly in updateWind)
+      const wBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const wd = wBuf.getChannelData(0);
+      for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+      const wSrc = this.ctx.createBufferSource(); wSrc.buffer = wBuf; wSrc.loop = true;
+      this.windFlt = this.ctx.createBiquadFilter(); this.windFlt.type = 'bandpass'; this.windFlt.frequency.value = 340; this.windFlt.Q.value = 2.8;
+      this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.0;
+      wSrc.connect(this.windFlt); this.windFlt.connect(this.windGain); this.windGain.connect(this.ctx.destination);
+      wSrc.start();
+    }
+    updateWind(sec, intensity = 0.0) {
+      if (!this.ctx) return;
+      this._initAtmosphereBus();
+      const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
+      const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
+      const targetF = 210 + gust * 390;
+      this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
+      this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
+      return gust;
+    }
+    playSpatial(kind, pan = 0) {
+      this.init();
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      this._initAtmosphereBus();
+      const now = this.ctx.currentTime;
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+      const panned = (node, withEcho = false) => {
+        if (this.ctx.createStereoPanner) {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+          node.connect(pn); pn.connect(this.ctx.destination);
+          if (withEcho && this.echoIn) pn.connect(this.echoIn);
+        } else {
+          node.connect(this.ctx.destination);
+          if (withEcho && this.echoIn) node.connect(this.echoIn);
+        }
+      };
+      if (kind === 'twig_snap') {
+        // Sharp dry branch crack in left/right ear behind the player!
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.12), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.22));
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1450 + Math.random() * 550; f.Q.value = 1.4;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.16 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        s.connect(f); f.connect(g); panned(g, true); s.start(now);
+      } else if (kind === 'drip_echo') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine';
+        const baseF = 820 + Math.random() * 340;
+        o.frequency.setValueAtTime(baseF, now); o.frequency.exponentialRampToValueAtTime(baseF * 1.42, now + 0.075);
+        g.gain.setValueAtTime(0.065 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 0.10);
+      } else if (kind === 'distant_bell_echo') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(218, now); o.frequency.exponentialRampToValueAtTime(212, now + 2.2);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.085 * vol, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 2.35);
+      } else if (kind === 'whisper_pan') {
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.9), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+          const env = Math.sin((i / d.length) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * env * 0.6;
+        }
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1600, now); f.frequency.linearRampToValueAtTime(2600, now + 0.85); f.Q.value = 4.5;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.062 * vol, now);
+        s.connect(f); f.connect(g);
+        if (this.ctx.createStereoPanner) {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(pan < 0 ? -0.9 : 0.9, now);
+          pn.pan.linearRampToValueAtTime(pan < 0 ? 0.9 : -0.9, now + 0.85);
+          g.connect(pn); pn.connect(this.ctx.destination);
+          if (this.echoIn) pn.connect(this.echoIn);
+        } else { g.connect(this.ctx.destination); }
+        s.start(now);
+      } else if (kind === 'sprint_breath') {
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.42), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 720; f.Q.value = 1.8;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.055 * vol, now);
+        s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(now);
+      } else if (kind === 'hum_anomaly') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(112, now); o.frequency.linearRampToValueAtTime(148, now + 0.22);
+        g.gain.setValueAtTime(0.032 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        o.connect(g); panned(g, false); o.start(now); o.stop(now + 0.30);
+      } else if (kind === 'glass_chime_echo') {
+        const freqs = [880, 1046.5, 1318.5, 1567.98];
+        const fr = freqs[Math.floor(Math.random() * freqs.length)];
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(fr, now);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.045 * vol, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 1.0);
+      }
+    }
+
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
 
     stopVoice() {
@@ -909,16 +1172,19 @@
     document.getElementById('clockPill').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   }
   function updateHUD() {
-    const cnt = 2 + (st.crankTaken ? 1 : 0) + (st.braceletTaken ? 1 : 0) + (st.locketTaken ? 1 : 0) + (st.logRead ? 1 : 0);
+    const cnt = 2 + (st.crankTaken ? 1 : 0) + (st.braceletTaken ? 1 : 0) + (st.locketTaken ? 1 : 0) + (st.logRead ? 1 : 0) + (st.capacitorTaken ? 1 : 0) + (st.bottleRead ? 1 : 0);
     document.getElementById('btnInv').textContent = `🎒 Предметы (${cnt})`;
     const obj = document.getElementById('objPill');
     if (!st.boathouseOpen && !st.crankTaken) obj.innerHTML = '<strong>Цель:</strong> Осмотри журнал у арки и найди вороток лебёдки на ящике справа на пирсе';
     else if (!st.boathouseOpen) obj.innerHTML = '<strong>Цель:</strong> Подойди к ржавой решётке лодочной слева и подними её лебёдкой';
     else if (!st.braceletTaken) obj.innerHTML = '<strong>Цель:</strong> Зайди в затопленную лодочную — забери браслет Алисы (и проверь ящик + 🟣 УФ-стену!)';
     else if (!st.flashbackDone) obj.innerHTML = '<strong>Цель:</strong> Коснись разбитого фонаря 1986 года в глубине лодочной';
-    else if (!st.beaconLit) obj.innerHTML = '<strong>Цель:</strong> Проберись по штормовому пирсу к щитку маяка 104.7 МГц справа';
+    else if (!st.substationValvesSolved) obj.innerHTML = '<strong>Цель:</strong> Перейди на Восточный док справа (напротив лодочной) — восстанови давление насосной 104.7!';
+    else if (!st.capacitorTaken) obj.innerHTML = '<strong>Цель:</strong> Забери конденсатор маяка и прослушай кассету Елены (2016) внутри насосной!';
+    else if (!st.beaconLit) obj.innerHTML = '<strong>Цель:</strong> Проберись по штормовому пирсу к башне маяка 104.7 МГц и запусти сигнал!';
     else if (!st.towerBoltBroken) obj.innerHTML = '<strong style="color:#ff8a93">🔥 ПРОРЫВ!</strong> Отбивайся от Тени ракетницей (🔥) и УФ (⚡), добеги до башни и сорви засов!';
-    else if (!st.mirrorResonated) obj.innerHTML = '<strong>Цель:</strong> Внутри Часовой Башни! Подойди к ледяному зеркалу (03:17) и приложи браслет Алисы!';
+    else if (!st.towerClockSynced) obj.innerHTML = '<strong>Цель:</strong> Внутри Часовой Башни! Синхронизируй часовой механизм слева (03:17), чтобы растопить лёд!';
+    else if (!st.mirrorResonated) obj.innerHTML = '<strong>Цель:</strong> Механизм ожил! Подойди к ледяному зеркалу (03:17) и приложи браслет Алисы!';
     else obj.innerHTML = '<strong>Цель:</strong> Зеркало треснуло! Коснись стекла, чтобы поговорить с Алисой!';
   }
 
@@ -1035,6 +1301,20 @@
   const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
   flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
+  // Volumetric Floating Dust/Mist Motes inside Flashlight Beam!
+  const bDustPos = new Float32Array(36 * 3);
+  for (let i = 0; i < 36; i++) {
+    const t = 0.35 + Math.random() * 2.6;
+    const rad = t * 0.21 * Math.random();
+    const ang = Math.random() * Math.PI * 2;
+    bDustPos[i*3] = Math.cos(ang) * rad;
+    bDustPos[i*3+1] = Math.sin(ang) * rad;
+    bDustPos[i*3+2] = -t;
+  }
+  const bDustGeo = new THREE.BufferGeometry(); bDustGeo.setAttribute('position', new THREE.BufferAttribute(bDustPos, 3));
+  const bDustMat = new THREE.PointsMaterial({ color: 0xffefc2, size: 0.026, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  const beamDust = new THREE.Points(bDustGeo, bDustMat);
+  flashRig.add(beamDust);
   camera.add(flashRig);
 
   const flareRig = new THREE.Group();
@@ -1095,6 +1375,15 @@
     t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     return t;
   })();
+  const pierSignSpookTex = (() => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160;
+    const g = c.getContext('2d');
+    g.fillStyle = '#18090d'; g.fillRect(0, 0, 512, 160);
+    g.strokeStyle = '#e63946'; g.lineWidth = 8; g.strokeRect(8, 8, 496, 144);
+    g.fillStyle = '#ffd4da'; g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('ОН ЖДЁТ ТЕБЯ,', 256, 74);
+    g.fillStyle = '#8be8ff'; g.font = '900 32px monospace'; g.fillText('АНДРЕЙ • 03:17', 256, 124);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding; return t;
+  })();
   const signMat = new THREE.MeshBasicMaterial({ map: pierSignTex });
   addBox(2.05, 0.64, 0.12, mArchWood, 0, 3.28, 11.20);
   const signFront = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 0.58), signMat);
@@ -1108,20 +1397,35 @@
   const archLight = new THREE.PointLight(0x4cc9f0, 2.2, 11.0, 1.4); archLight.position.y = -0.42; archLanPivot.add(archLight);
   scene.add(archLanPivot);
 
-  // Main Wooden Pier Deck (Z: 16 down to -24, Width: 3.4) — CLEAN GAP at Boathouse Entrance (z = -2.0)!
+  // Animated Shimmering Moonbeam Reflections across the Black Lake!
+  const moonWaterTex = makeTex(256, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    for (let y = 8; y < s; y += 16) {
+      const w = 40 + Math.sin(y * 0.25) * 35;
+      g.fillStyle = `rgba(145, 215, 255, ${0.18 + (y / s) * 0.12})`;
+      g.fillRect((s - w) * 0.5, y, w, 4);
+    }
+  });
+  const lakeShimmer = new THREE.Mesh(
+    new THREE.PlaneGeometry(16, 48),
+    new THREE.MeshBasicMaterial({ map: moonWaterTex, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  lakeShimmer.rotation.x = -Math.PI / 2; lakeShimmer.position.set(-8.5, -0.31, -8.0); scene.add(lakeShimmer);
+
+  // Main Wooden Pier Deck (Z: 16 down to -24, Width: 3.4) — CLEAN GAPS at West Boathouse & East Pump Dock (z = -2.0)!
   addBox(3.4, 0.18, 42, M.pier, 0, -0.08, -5.0);
   const mRope = new THREE.MeshStandardMaterial({ color: 0x5c4a38, roughness: 0.95 });
   for (let pz = 14; pz >= -22; pz -= 3.2) {
-    // CRITICAL FIX: Skip left post inside boathouse doorway (-3.6 .. -0.4)!
     if (!(pz > -3.6 && pz < -0.4)) {
       addBox(0.16, 1.15, 0.16, M.wall, -1.65, 0.42, pz);
+      addBox(0.16, 1.15, 0.16, M.wall,  1.65, 0.42, pz);
     }
-    addBox(0.16, 1.15, 0.16, M.wall,  1.65, 0.42, pz);
   }
-  // Pier Side Railings (leaving clean doorway gap on left from z = -0.4 to -3.6!)
+  // Pier Side Railings (clean openings on both West Boathouse & East Substation Dock from z = -0.4 to -3.6!)
   addBox(0.08, 0.08, 14.4, mRope, -1.65, 0.88, 6.8);
   addBox(0.08, 0.08, 18.4, mRope, -1.65, 0.88, -12.8);
-  addBox(0.08, 0.08, 36.0, mRope,  1.65, 0.88, -4.0);
+  addBox(0.08, 0.08, 14.4, mRope,  1.65, 0.88, 6.8);
+  addBox(0.08, 0.08, 18.4, mRope,  1.65, 0.88, -12.8);
   // Volumetric Glow Halo Factory (Amber & Cyan)
   const makeHaloTex = (c0, c1, c2) => makeTex(128, (g, s) => {
     const gr = g.createRadialGradient(s/2, s/2, 4, s/2, s/2, s/2);
@@ -1173,10 +1477,16 @@
   addBox(1.06, 0.05, 0.28, mArchWood, 0, 0.32, -0.45, outerBoat);
   addBox(1.06, 0.05, 0.28, mArchWood, 0, 0.32,  0.48, outerBoat);
   scene.add(outerBoat);
+  // Glowing Glass Bottle with Maxim's Note tied to the mooring post beside the dinghy!
+  const bottleGrp = new THREE.Group(); bottleGrp.position.set(1.92, 0.10, 6.2);
+  const btMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.065, 0.24, 10), new THREE.MeshStandardMaterial({ color: 0x4cc9f0, emissive: 0x1a6a8c, emissiveIntensity: 0.7, roughness: 0.15, transparent: true, opacity: 0.85 }));
+  btMesh.rotation.z = 0.45; bottleGrp.add(btMesh);
+  const btLight = new THREE.PointLight(0x58d4ff, 1.1, 3.5, 1.6); btLight.position.y = 0.22; bottleGrp.add(btLight);
+  scene.add(bottleGrp);
 
   // Rusted Oil Drums & Storm Lanterns with Volumetric Halos along the Jetty!
   const drumMat = new THREE.MeshStandardMaterial({ color: 0x3b2c26, roughness: 0.65, metalness: 0.45 });
-  [[-1.32, 9.6], [1.32, -4.8], [-1.30, -14.8]].forEach(([dx, dz]) => {
+  [[-1.32, 9.6], [1.32, -5.8], [-1.30, -14.8]].forEach(([dx, dz]) => {
     const dr = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.72, 12), drumMat);
     dr.position.set(dx, 0.36, dz); scene.add(dr);
   });
@@ -1320,19 +1630,116 @@
   });
   addUvDecal(2.1, 1.35, uvElenaTex, 0.1, 1.55, -2.90, 0, 0, 0, bh);
 
-  // --- RIGHT SIDE: LIGHTHOUSE BEACON 104.7 MHz PANEL + ROTATING SEARCHLIGHT (X: 2.2, Z: -13.5) ---
-  addBox(0.22, 4.4, 0.22, M.iron, 2.1, 2.2, -13.5);
+  // --- NEW EAST WING: RADIO PUMP HOUSE & SUBSTATION 104.7 (X: +1.7 .. +7.6, Z: -4.6 .. +0.4) ---
+  const ed = new THREE.Group(); ed.position.set(4.6, 0, -2.0); scene.add(ed);
+  // Side wooden dock deck & supporting pilings
+  addBox(6.2, 0.16, 4.6, M.pier, 0, -0.06, 0, ed);
+  [[-1.8, -2.1], [2.6, -2.1], [-1.8, 2.1], [2.6, 2.1]].forEach(([px, pz]) => {
+    const pl = new THREE.Mesh(pilingGeo, M.wall); pl.position.set(px, -0.82, pz); ed.add(pl);
+  });
+  // Dock safety railings on outer north/south edges
+  addBox(3.0, 0.08, 0.08, mRope, -1.4, 0.88, -2.2, ed);
+  addBox(3.0, 0.08, 0.08, mRope, -1.4, 0.88,  2.2, ed);
+  // Radio Pump House Walls & Corrugated Metal Roof (Local X: 0.0 .. 3.1, Z: -2.2 .. +2.2)
+  addBox(3.2, 2.8, 0.16, M.wall, 1.5, 1.4, -2.2, ed);
+  addBox(3.2, 2.8, 0.16, M.wall, 1.5, 1.4,  2.2, ed);
+  addBox(0.16, 2.8, 4.5, M.wall, 3.05, 1.4, 0, ed);
+  // Front wall facing pier (-X at local x=0.0) with open 1.6m doorway
+  addBox(0.16, 2.8, 1.45, M.wall, 0.0, 1.4, -1.52, ed);
+  addBox(0.16, 2.8, 1.45, M.wall, 0.0, 1.4,  1.52, ed);
+  addBox(0.16, 0.72, 1.6, M.wall, 0.0, 2.48,  0.0, ed);
+  addBox(3.5, 0.16, 4.8, M.iron, 1.5, 2.88, 0, ed);
+  // Sign above Substation Door ("ПОДСТАНЦИЯ 104.7")
+  const subSignTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#141c29'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#e8a838'; g.lineWidth = 8; g.strokeRect(8, 8, s-16, s-16);
+    g.fillStyle = '#ffe5a3'; g.font = '900 26px monospace'; g.textAlign = 'center'; g.fillText('ПОДСТАНЦИЯ', s/2, 110);
+    g.fillStyle = '#58d4ff'; g.font = '900 32px monospace'; g.fillText('104.7 МГц', s/2, 168);
+  });
+  addBox(0.08, 0.52, 1.28, new THREE.MeshBasicMaterial({ map: subSignTex }), -0.10, 2.46, 0, ed);
+  // Pulsing Red-to-Green Emergency Beacon above the Pump House door!
+  const subBeaconMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  const subBeaconMesh = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), subBeaconMat);
+  subBeaconMesh.position.set(-0.22, 2.75, 0); ed.add(subBeaconMesh);
+  const subBeaconLight = new THREE.PointLight(0xe63946, 1.8, 10.5, 1.45);
+  subBeaconLight.position.set(-0.5, 2.55, 0); ed.add(subBeaconLight);
+  const subBeaconHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }));
+  subBeaconHalo.position.set(-0.22, 2.75, 0); subBeaconHalo.scale.set(1.9, 1.9, 1); ed.add(subBeaconHalo);
+  const subInLight = new THREE.PointLight(0xffb85c, 1.4, 8.2, 1.45);
+  subInLight.position.set(1.5, 2.25, 0); ed.add(subInLight);
+
+  // Inside Pump House: 3 Corroded Brass Pressure Valves on Back Wall (Local X=2.85, Z=-0.4)
+  addBox(0.18, 1.35, 1.75, M.iron, 2.86, 1.25, -0.35, ed);
+  [-0.85, -0.35, 0.15].forEach(vz => {
+    const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.2, 8), M.iron);
+    pipe.position.set(2.82, 1.1, vz); ed.add(pipe);
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.025, 8, 14), M.brass);
+    wheel.rotation.y = Math.PI / 2; wheel.position.set(2.70, 1.32, vz); ed.add(wheel);
+  });
+  const valveLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.08, 0.08, 0.14, valveLedMat, 2.72, 1.75, -0.35, ed);
+
+  // Inside Pump House: Workbench on South Wall with Elena's 2016 Cassette Deck & Brass Capacitor!
+  addBox(1.85, 0.08, 0.72, mArchWood, 1.55, 0.88, 1.65, ed);
+  addBox(0.08, 0.88, 0.68, M.iron, 0.72, 0.44, 1.65, ed);
+  addBox(0.08, 0.88, 0.68, M.iron, 2.38, 0.44, 1.65, ed);
+  // Cassette Deck (Local X=1.1, Z=1.65 -> World X=5.7, Z=-0.35)
+  addBox(0.46, 0.18, 0.30, M.iron, 1.10, 1.01, 1.65, ed);
+  const cassLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
+  addBox(0.06, 0.04, 0.04, cassLedMat, 1.10, 1.04, 1.48, ed);
+  // Brass Lighthouse Capacitor + Spare Flare Pack (Local X=2.0, Z=1.65 -> World X=6.6, Z=-0.35)
+  const capItemGrp = new THREE.Group(); capItemGrp.position.set(2.0, 1.04, 1.65);
+  const capCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.24, 12), M.brass);
+  capItemGrp.add(capCyl);
+  const capGlow = new THREE.PointLight(0xffd284, 1.2, 3.6, 1.6); capGlow.position.y = 0.22; capItemGrp.add(capGlow);
+  ed.add(capItemGrp);
+
+  // --- RIGHT SIDE: REAL 3D STRIPED LIGHTHOUSE TOWER (104.7 MHz) + DUAL ROTATING FRESNEL BEAMS! ---
+  const lhGrp = new THREE.Group(); lhGrp.position.set(3.25, 0, -13.5); scene.add(lhGrp);
+  // Heavy stone foundation & red-white striped cylindrical lighthouse body
+  const lhStripeTex = makeTex(256, (g, s) => {
+    for (let y = 0; y < s; y += 64) {
+      g.fillStyle = (y / 64) % 2 === 0 ? '#a82b36' : '#dce3ec';
+      g.fillRect(0, y, s, 64);
+    }
+    for (let i = 0; i < 600; i++) {
+      g.fillStyle = 'rgba(15,20,28,0.12)'; g.fillRect(Math.random()*s, Math.random()*s, 4, 8);
+    }
+  }, 1, 2);
+  addBox(2.4, 1.2, 2.4, M.stone, 0, 0.25, 0, lhGrp);
+  const lhTower = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.68, 0.96, 5.8, 18),
+    new THREE.MeshStandardMaterial({ map: lhStripeTex, roughness: 0.65 })
+  );
+  lhTower.position.y = 3.65; lhGrp.add(lhTower);
+  // Steel Observation Gallery Balcony + Railing + Glass Lantern Room + Conical Copper Dome
+  const lhDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.85, 0.24, 18), M.iron);
+  lhDeck.position.y = 6.55; lhGrp.add(lhDeck);
+  const lhRail = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.03, 6, 20), M.iron);
+  lhRail.rotation.x = Math.PI/2; lhRail.position.y = 7.02; lhGrp.add(lhRail);
+  const lhGlass = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.58, 0.58, 0.95, 16),
+    new THREE.MeshStandardMaterial({ color: 0x9ceeff, emissive: 0x2a88b5, emissiveIntensity: 0.55, roughness: 0.12, transparent: true, opacity: 0.72 })
+  );
+  lhGlass.position.y = 7.12; lhGrp.add(lhGlass);
+  const lhCap = new THREE.Mesh(new THREE.ConeGeometry(0.76, 0.88, 14), M.iron);
+  lhCap.position.y = 8.02; lhGrp.add(lhCap);
+  const lhHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
+  lhHalo.position.y = 7.15; lhHalo.scale.set(4.5, 4.5, 1); lhGrp.add(lhHalo);
+
+  // Control Panel mounted cleanly on the pier edge beside the Lighthouse!
+  addBox(0.16, 1.85, 0.16, M.iron, 1.92, 0.92, -13.5);
   addBox(0.45, 0.68, 0.30, M.iron, 1.88, 1.35, -13.5);
   const beaconLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
   addBox(0.12, 0.12, 0.04, beaconLedMat, 1.64, 1.52, -13.5);
-  const beaconLight = new THREE.PointLight(0x4cc9f0, 0.0, 28.0, 1.2);
-  beaconLight.position.set(2.1, 4.5, -13.5); scene.add(beaconLight);
-  const beaconSweep = new THREE.Group(); beaconSweep.position.set(2.1, 4.45, -13.5);
-  const bCone = new THREE.Mesh(
-    new THREE.ConeGeometry(2.6, 14.0, 16, 1, true),
-    new THREE.MeshBasicMaterial({ color: 0x7de6ff, transparent: true, opacity: 0.10, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })
-  );
-  bCone.rotation.x = Math.PI / 2; bCone.position.z = -7.0; beaconSweep.add(bCone);
+  const beaconLight = new THREE.PointLight(0x4cc9f0, 0.0, 34.0, 1.15);
+  beaconLight.position.set(3.25, 7.2, -13.5); scene.add(beaconLight);
+  const beaconSweep = new THREE.Group(); beaconSweep.position.set(3.25, 7.15, -13.5);
+  const bConeMat = new THREE.MeshBasicMaterial({ color: 0x7de6ff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const bCone1 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 18.0, 16, 1, true), bConeMat);
+  bCone1.rotation.x = Math.PI / 2; bCone1.position.z = -9.0; beaconSweep.add(bCone1);
+  const bCone2 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 18.0, 16, 1, true), bConeMat);
+  bCone2.rotation.x = -Math.PI / 2; bCone2.position.z = 9.0; beaconSweep.add(bCone2);
   beaconSweep.visible = false; scene.add(beaconSweep);
 
   // --- FAR END: CLOCK TOWER WITH GLOWING 03:10 DIAL & FROZEN MIRROR 03:17 (Z: -26.5) ---
@@ -1361,9 +1768,23 @@
   const towerClock = new THREE.Mesh(new THREE.CircleGeometry(1.35, 24), new THREE.MeshBasicMaterial({ map: clockFaceTex }));
   towerClock.position.set(0, 5.8, 3.26); tw.add(towerClock);
 
+  const twDoorTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#362418'; g.fillRect(0, 0, s, s);
+    for (let x = 0; x < s; x += 42) {
+      g.fillStyle = (x / 42) % 2 === 0 ? '#422d1e' : '#2d1e14'; g.fillRect(x + 2, 0, 38, s);
+      g.fillStyle = '#120b07'; g.fillRect(x, 0, 2, s);
+    }
+    g.fillStyle = '#1a2029'; g.fillRect(0, 46, s, 18); g.fillRect(0, s - 64, s, 18);
+  });
+  const mTowerDoor = new THREE.MeshStandardMaterial({ map: twDoorTex, roughness: 0.78 });
   const twDoorPivot = new THREE.Group(); twDoorPivot.position.set(-0.75, 0.05, 3.1);
-  addBox(1.5, 2.25, 0.10, M.pier, 0.75, 1.12, 0, twDoorPivot);
+  addBox(1.5, 2.25, 0.10, mTowerDoor, 0.75, 1.12, 0, twDoorPivot);
+  addBox(0.08, 0.18, 0.16, M.brass, 1.32, 1.05, 0.02, twDoorPivot);
   tw.add(twDoorPivot);
+  // Heavy Stone Corner Buttresses on Clock Tower Exterior
+  [[-3.25, 3.25], [3.25, 3.25], [-3.25, -3.25], [3.25, -3.25]].forEach(([bx, bz]) => {
+    addBox(0.55, 9.2, 0.55, M.stone, bx, 4.5, bz, tw);
+  });
 
   // Drifting Lake Mist Layers + Batched 3D Rain
   const mistTex = makeTex(256, (g, s) => {
@@ -1421,6 +1842,16 @@
   const pendBob = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18), M.brass);
   pendBob.rotation.x = Math.PI / 2; pendBob.position.y = -3.2; pendulumPivot.add(pendBob);
   tw.add(pendulumPivot);
+  // Clockwork Counterweight Console on Left Tower Wall (World X = -2.45, Z = -26.5)
+  const cwConsole = new THREE.Group(); cwConsole.position.set(-2.55, 0, 0.0);
+  addBox(0.55, 1.35, 1.25, M.iron, 0, 0.68, 0, cwConsole);
+  [-0.36, 0, 0.36].forEach(cz => {
+    addBox(0.08, 0.42, 0.12, M.brass, 0.28, 0.95, cz, cwConsole);
+  });
+  const cwLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
+  addBox(0.06, 0.08, 0.24, cwLedMat, 0.29, 1.25, 0, cwConsole);
+  const cwLight = new THREE.PointLight(0xffcf70, 1.4, 5.5, 1.5); cwLight.position.set(0.5, 1.45, 0); cwConsole.add(cwLight);
+  tw.add(cwConsole);
 
   // Flickering Warm Ceremonial Candles lining the path to the Mirror!
   const candleFlameMat = new THREE.MeshBasicMaterial({ color: 0xffd275 });
@@ -1463,7 +1894,7 @@
   addUvDecal(2.8, 2.8, uvTowerTex, 0, 0.05, -0.8, -Math.PI/2, 0, 0, tw);
 
   // Extra Pier-4 Atmosphere: Drifting Ice Floes on Black Lake, Lighthouse Crates & Carved Clock Tower Pillars!
-  [[-6.5, 4.2, 2.2], [5.8, -3.5, 1.9], [-7.8, -11.5, 2.6], [6.4, -18.2, 2.1], [-5.2, -21.0, 1.7]].forEach(([ix, iz, sc], ii) => {
+  [[-6.5, 4.2, 2.2], [9.6, -4.5, 1.9], [-7.8, -11.5, 2.6], [6.4, -18.2, 2.1], [-5.2, -21.0, 1.7]].forEach(([ix, iz, sc], ii) => {
     const floe = new THREE.Mesh(new THREE.CylinderGeometry(sc * 0.65, sc * 0.72, 0.14, 7), M.ice);
     floe.position.set(ix, -0.32, iz); floe.rotation.y = ii * 1.1; scene.add(floe);
   });
@@ -1557,103 +1988,134 @@
 
     g.clearRect(0, 0, W, H);
     const cx = W * 0.5;
-    const cy = H * 0.34;
+    const cy = H * 0.345;
 
-    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.52)'
-      : (tone === 'fire' ? 'rgba(255, 175, 88, 0.50)'
-      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.44)' : 'rgba(255, 218, 145, 0.48)'));
+    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.56)'
+      : (tone === 'fire' ? 'rgba(255, 175, 92, 0.52)'
+      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.48)' : 'rgba(255, 214, 148, 0.46)'));
 
+    // Update #2.5: Mature Graphic-Novel Noir Palette & Distinct Age Silhouettes!
     const CFG = {
-      alice:  { female: true,  skin1:'#f9e2d2', skin2:'#e5bda5', skin3:'#b88972', hair1:'#f5dc96', hair2:'#cf9e4c', hair3:'#855c22', eye1:'#143c6b', eye2:'#2d7ec2', eye3:'#78c8f5', coat1:'#c9812e', coat2:'#9a5a18', coat3:'#5c320a', scarf:null,      brow:'#7c562c', lip:'#c2686e', longHair:true,  age:0 },
-      katya:  { female: true,  skin1:'#f0d5c4', skin2:'#d9b098', skin3:'#a67963', hair1:'#262d3f', hair2:'#141824', hair3:'#090b12', eye1:'#17332f', eye2:'#3c6e66', eye3:'#78b0a5', coat1:'#263042', coat2:'#181f2c', coat3:'#0d111a', scarf:'#822b38', brow:'#181c26', lip:'#a6565c', bobHair:true,   age:0 },
-      andrey: { female: false, skin1:'#e4c5b0', skin2:'#c79b80', skin3:'#8f654e', hair1:'#3a3533', hair2:'#221f1e', hair3:'#110f0f', eye1:'#192a3b', eye2:'#3f6280', eye3:'#7096b5', coat1:'#364252', coat2:'#222b36', coat3:'#121820', scarf:'#453f3a', brow:'#262220', lip:'#99635b', stubble:true,   age:1 },
-      egor:   { female: false, skin1:'#edd0bc', skin2:'#d4a88c', skin3:'#a3765c', hair1:'#5e4330', hair2:'#3a281b', hair3:'#1f140d', eye1:'#1c344d', eye2:'#3f6d99', eye3:'#78a8d4', coat1:'#294261', coat2:'#1b2d42', coat3:'#101a28', hood:'#7e8896',  brow:'#3a271a', lip:'#a86c64', messyHair:true, age:0 },
-      pavel:  { female: false, skin1:'#dec0a8', skin2:'#bc8e70', skin3:'#855c44', hair1:'#bcc4d0', hair2:'#878f9c', hair3:'#505763', eye1:'#1c2b36', eye2:'#486678', eye3:'#7fa0b3', coat1:'#4a4033', coat2:'#302920', coat3:'#1a1510', scarf:'#29221c', brow:'#949ca8', lip:'#915c54', beard:true, cap:true, age:2 },
-      maxim:  { female: false, skin1:'#e4ebf2', skin2:'#c0cedc', skin3:'#8298ad', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#3f7eae', eye3:'#8fd4f5', coat1:'#2b3f54', coat2:'#1a2838', coat3:'#0e1620', stripe:true,   brow:'#2e2420', lip:'#8a6872', messyHair:true, age:0 },
-      elena:  { female: true,  skin1:'#fae6d8', skin2:'#e6c0aa', skin3:'#b88c75', hair1:'#e6c37a', hair2:'#b88940', hair3:'#73501e', eye1:'#1c4666', eye2:'#3e85b8', eye3:'#8fd4f5', coat1:'#3a6b94', coat2:'#264c6e', coat3:'#152e45', scarf:null,      brow:'#705028', lip:'#c26c72', longHair:true,  age:1 }
+      alice:  { female: true,  skin1:'#ecd2c0', skin2:'#d2ae96', skin3:'#9e745e', hair1:'#dfc488', hair2:'#b58f4c', hair3:'#705124', eye1:'#143456', eye2:'#2b6496', eye3:'#6ca8cf', coat1:'#b07228', coat2:'#824d16', coat3:'#472608', scarf:'#242936', brow:'#6b4d2a', lip:'#a65d60', longHair:true,  age:0, jawSharp:0.45 },
+      katya:  { female: true,  skin1:'#e4c9b7', skin2:'#c8a088', skin3:'#916854', hair1:'#232938', hair2:'#121621', hair3:'#080a10', eye1:'#142b28', eye2:'#335c56', eye3:'#64918a', coat1:'#222c3d', coat2:'#151c29', coat3:'#0b0f17', scarf:'#6e2330', brow:'#151922', lip:'#8f4a4f', bobHair:true,   age:0, jawSharp:0.65 },
+      elena:  { female: true,  skin1:'#e8cdbc', skin2:'#cca38b', skin3:'#966c56', hair1:'#6e4930', hair2:'#472b1a', hair3:'#24140b', eye1:'#173752', eye2:'#346a91', eye3:'#6ea4c4', coat1:'#224263', coat2:'#162e47', coat3:'#0b1929', scarf:'#c8ced8', brow:'#4a2f1e', lip:'#994e54', lowBun:true,    earrings:true, brooch:true, age:1, jawSharp:0.85 },
+      andrey: { female: false, skin1:'#d9b8a1', skin2:'#b88d72', skin3:'#7d5640', hair1:'#363230', hair2:'#1f1c1b', hair3:'#0f0d0d', eye1:'#162534', eye2:'#36546e', eye3:'#60829e', coat1:'#2f3a4a', coat2:'#1e2632', coat3:'#10151d', scarf:'#3b3530', brow:'#221f1e', lip:'#875750', stubble:true,   age:2, jawSharp:1.0  },
+      egor:   { female: false, skin1:'#e0c2ae', skin2:'#c4987d', skin3:'#8f654e', hair1:'#4f3929', hair2:'#302116', hair3:'#180f0a', eye1:'#182d42', eye2:'#365d82', eye3:'#6993ba', coat1:'#243a54', coat2:'#17273a', coat3:'#0d1622', hood:'#6d7785',  brow:'#322217', lip:'#946058', messyHair:true, age:0, jawSharp:0.8  },
+      pavel:  { female: false, skin1:'#d2b39c', skin2:'#ae8165', skin3:'#75503a', hair1:'#adb5c2', hair2:'#7b8390', hair3:'#474e59', eye1:'#17242e', eye2:'#3f5a6b', eye3:'#6f8d9e', coat1:'#42392d', coat2:'#2a241c', coat3:'#16120e', scarf:'#241e19', brow:'#848c98', lip:'#82524a', beard:true, cap:true, age:2, jawSharp:1.0 },
+      maxim:  { female: false, skin1:'#d5dfe8', skin2:'#aebfce', skin3:'#70869c', hair1:'#40342e', hair2:'#241c19', hair3:'#110d0b', eye1:'#10273d', eye2:'#346a94', eye3:'#78b8db', coat1:'#26384a', coat2:'#172433', coat3:'#0c131c', stripe:true,   brow:'#28201c', lip:'#785c66', messyHair:true, age:0, jawSharp:0.7  }
     };
     const c = CFG[charId] || CFG.andrey;
 
-    // Soft atmospheric rim glow behind character
-    const aura = g.createRadialGradient(cx, cy + 32, 18, cx, cy + 32, 205);
-    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.20)'));
+    // Subtle noir atmospheric rim halo
+    const aura = g.createRadialGradient(cx, cy + 28, 16, cx, cy + 28, 200);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.16)'));
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = aura; g.fillRect(0, 0, W, H);
 
     const hairGrad = g.createLinearGradient(cx - 95, cy - 115, cx + 95, cy + 195);
-    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.52, c.hair2); hairGrad.addColorStop(1, c.hair3);
 
-    // 1. BACK HAIR WITH ORGANIC LOCKS
-    if (c.longHair) {
+    // 1. BACK HAIR SILHOUETTE (Elena's Low Bun is instantly distinct from Alice's layered hair!)
+    if (c.lowBun) {
+      // Elena (~38): Refined low chignon bun resting at nape + subtle pinned volume
+      g.fillStyle = c.hair3;
+      g.beginPath(); g.ellipse(cx + 34, cy + 56, 38, 30, 0.22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = hairGrad;
+      g.beginPath(); g.ellipse(cx + 30, cy + 52, 34, 26, 0.18, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(215, 195, 165, 0.42)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx + 12, cy + 36); g.quadraticCurveTo(cx + 36, cy + 44, cx + 52, cy + 62); g.stroke();
+      // Back crown contour
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 80, cy - 28);
-      g.bezierCurveTo(cx - 112, cy + 54, cx - 108, cy + 172, cx - 88, H - 10);
-      g.quadraticCurveTo(cx, H + 10, cx + 88, H - 10);
-      g.bezierCurveTo(cx + 108, cy + 172, cx + 112, cy + 54, cx + 80, cy - 28);
-      g.arc(cx, cy - 26, 82, 0, Math.PI, true);
+      g.arc(cx, cy - 26, 76, Math.PI * 0.96, Math.PI * 2.04);
+      g.quadraticCurveTo(cx + 76, cy + 38, cx + 48, cy + 68);
+      g.lineTo(cx - 52, cy + 62);
+      g.quadraticCurveTo(cx - 76, cy + 30, cx - 76, cy - 26);
       g.closePath(); g.fill();
-      // Back hair strand shadows for depth
-      g.strokeStyle = 'rgba(40, 22, 8, 0.22)'; g.lineWidth = 3;
-      [-76, -58, 58, 76].forEach(ox => {
-        g.beginPath(); g.moveTo(cx + ox, cy + 16); g.quadraticCurveTo(cx + ox * 1.08, cy + 120, cx + ox * 0.92, H - 25); g.stroke();
+    } else if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 26);
+      g.bezierCurveTo(cx - 100, cy + 48, cx - 96, cy + 158, cx - 76, H - 14);
+      g.quadraticCurveTo(cx, H + 6, cx + 76, H - 14);
+      g.bezierCurveTo(cx + 96, cy + 158, cx + 100, cy + 48, cx + 74, cy - 26);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(24, 14, 6, 0.28)'; g.lineWidth = 2.6;
+      [-68, -50, 50, 68].forEach(ox => {
+        g.beginPath(); g.moveTo(cx + ox, cy + 18); g.quadraticCurveTo(cx + ox * 1.06, cy + 118, cx + ox * 0.90, H - 28); g.stroke();
       });
     } else if (c.bobHair) {
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 78, cy - 24);
-      g.bezierCurveTo(cx - 96, cy + 44, cx - 86, cy + 104, cx - 58, cy + 124);
-      g.lineTo(cx + 58, cy + 124);
-      g.bezierCurveTo(cx + 86, cy + 104, cx + 96, cy + 44, cx + 78, cy - 24);
-      g.arc(cx, cy - 26, 80, 0, Math.PI, true);
+      g.moveTo(cx - 74, cy - 24);
+      g.bezierCurveTo(cx - 90, cy + 42, cx - 80, cy + 98, cx - 54, cy + 116);
+      g.lineTo(cx + 54, cy + 116);
+      g.bezierCurveTo(cx + 80, cy + 98, cx + 90, cy + 42, cx + 74, cy - 24);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
       g.closePath(); g.fill();
     }
 
-    // 2. ANATOMICAL SHOULDERS, COAT & COLLAR STRUCTURE
-    const shW = c.female ? 122 : 156;
-    const coatG = g.createLinearGradient(cx - shW, cy + 115, cx + shW, H);
-    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
+    // 2. STRUCTURED SHOULDERS, COAT & COLLAR
+    const shW = c.female ? (charId === 'elena' ? 128 : 118) : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 116, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.54, c.coat2); coatG.addColorStop(1, c.coat3);
     g.fillStyle = coatG;
     g.beginPath();
     g.moveTo(cx - shW - 14, H + 6);
-    g.bezierCurveTo(cx - shW + 2, cy + 158, cx - 68, cy + 125, cx - 34, cy + 116);
+    g.bezierCurveTo(cx - shW + 2, cy + 156, cx - 68, cy + 124, cx - 34, cy + 116);
     g.lineTo(cx + 34, cy + 116);
-    g.bezierCurveTo(cx + 68, cy + 125, cx + shW - 2, cy + 158, cx + shW + 14, H + 6);
+    g.bezierCurveTo(cx + 68, cy + 124, cx + shW - 2, cy + 156, cx + shW + 14, H + 6);
     g.closePath(); g.fill();
 
-    // Subtle fabric fold shadows on shoulders & chest
-    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 3;
+    // Noir shadow on right shoulder & crisp rim-light on left shoulder
+    const coatSh = g.createLinearGradient(cx + 12, cy + 120, cx + shW, cy + 200);
+    coatSh.addColorStop(0, 'rgba(0,0,0,0)'); coatSh.addColorStop(1, 'rgba(2,4,10,0.44)');
+    g.save(); g.clip(); g.fillStyle = coatSh; g.fillRect(cx, cy + 110, shW + 20, H); g.restore();
+
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(cx - shW + 34, cy + 148); g.quadraticCurveTo(cx - shW + 52, cy + 215, cx - shW + 44, H); g.stroke();
     g.beginPath(); g.moveTo(cx + shW - 34, cy + 148); g.quadraticCurveTo(cx + shW - 52, cy + 215, cx + shW - 44, H); g.stroke();
 
-    // Rim-light contour on left shoulder
-    g.strokeStyle = rimCol; g.lineWidth = 3;
+    g.strokeStyle = rimCol; g.lineWidth = 2.8;
     g.beginPath();
     g.moveTo(cx - shW - 4, H - 12);
-    g.bezierCurveTo(cx - shW + 6, cy + 158, cx - 66, cy + 125, cx - 34, cy + 116);
+    g.bezierCurveTo(cx - shW + 6, cy + 156, cx - 66, cy + 124, cx - 34, cy + 116);
     g.stroke();
 
-    // Specific character innerwear & lapels matching 3D models
     if (c.hood) {
       g.fillStyle = c.hood;
       g.beginPath(); g.moveTo(cx - 46, cy + 116); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 116);
       g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
-      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.2; g.lineCap = 'round';
+      g.strokeStyle = '#cfd8e3'; g.lineWidth = 2.8; g.lineCap = 'round';
       g.beginPath(); g.moveTo(cx - 17, cy + 148); g.lineTo(cx - 21, cy + 225); g.moveTo(cx + 17, cy + 148); g.lineTo(cx + 21, cy + 225); g.stroke();
     } else if (c.stripe) {
-      g.fillStyle = '#d4dee8';
+      g.fillStyle = '#c8d2dc';
       g.beginPath(); g.moveTo(cx - 40, cy + 118); g.lineTo(cx + 40, cy + 118); g.lineTo(cx + 30, H); g.lineTo(cx - 30, H); g.closePath(); g.fill();
-      g.fillStyle = '#24374f';
+      g.fillStyle = '#203247';
       for (let sy = cy + 146; sy < H; sy += 22) g.fillRect(cx - 34, sy, 68, 9);
-    } else if (c.female && !c.scarf) {
-      // Alice / Elena knit top + structured cardigan lapels
-      g.fillStyle = charId === 'elena' ? '#e8f1fa' : '#f2e8da';
-      g.beginPath(); g.moveTo(cx - 34, cy + 116); g.lineTo(cx, cy + 206); g.lineTo(cx + 34, cy + 116); g.closePath(); g.fill();
-      g.strokeStyle = c.coat3; g.lineWidth = 3.5;
-      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx, cy + 210); g.lineTo(cx + 36, cy + 116); g.stroke();
+    } else if (charId === 'elena') {
+      // Elena: Tailored high-collar trench coat + ivory silk blouse + antique gold brooch!
+      g.fillStyle = '#dce3eb';
+      g.beginPath(); g.moveTo(cx - 30, cy + 116); g.lineTo(cx, cy + 196); g.lineTo(cx + 30, cy + 116); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.lineTo(cx - 8, cy + 212); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.lineTo(cx + 8, cy + 212); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 225, 248, 0.25)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.stroke();
+      // Gold brooch clasp
+      g.fillStyle = '#e6bc58'; g.beginPath(); g.ellipse(cx, cy + 186, 8, 10, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 1.6; g.stroke();
+    } else if (charId === 'alice') {
+      // Alice: Dark knit turtleneck under structured camel field jacket
+      g.fillStyle = '#1e2430';
+      g.beginPath(); g.moveTo(cx - 32, cy + 114); g.lineTo(cx + 32, cy + 114); g.lineTo(cx + 26, H); g.lineTo(cx - 26, H); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx - 60, cy + 176); g.lineTo(cx - 22, cy + 216); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 116); g.lineTo(cx + 60, cy + 176); g.lineTo(cx + 22, cy + 216); g.closePath(); g.fill();
     } else {
-      // Realistic dark trench/detective coat collar & lapels
-      g.fillStyle = 'rgba(0,0,0,0.38)';
+      // Trench / detective coat lapels
+      g.fillStyle = 'rgba(0,0,0,0.42)';
       g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx, cy + 224); g.lineTo(cx + 44, cy + 116); g.closePath(); g.fill();
       g.fillStyle = c.coat1;
       g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222); g.closePath(); g.fill();
@@ -1663,254 +2125,294 @@
       g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.stroke();
     }
 
-    // 3. NECK & SUBTLE COLLARBONE SHADOW
-    const nW = c.female ? 21 : 28;
+    // 3. NECK WITH DEEP CHIN CAST SHADOW
+    const nW = c.female ? 19 : 27;
     const neckG = g.createLinearGradient(cx, cy + 68, cx, cy + 144);
-    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.42, c.skin2); neckG.addColorStop(1, c.skin1);
+    neckG.addColorStop(0, '#4f3327'); neckG.addColorStop(0.32, c.skin3); neckG.addColorStop(0.70, c.skin2); neckG.addColorStop(1, c.skin1);
     g.fillStyle = neckG;
-    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 14); g.fill();
+    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 12); g.fill();
 
-    // Draped Knitted Scarf (Katya / Andrey / Pavel)
-    if (c.scarf) {
+    if (c.scarf && charId !== 'elena' && charId !== 'alice') {
       const scG = g.createLinearGradient(cx - 56, cy + 106, cx + 56, cy + 150);
-      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#1a1418');
+      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#141014');
       g.fillStyle = scG;
-      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 106, (nW + 22) * 2, 38, 18); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.34)'; g.lineWidth = 2.2;
-      g.beginPath(); g.moveTo(cx - nW - 12, cy + 121); g.quadraticCurveTo(cx, cy + 135, cx + nW + 12, cy + 121); g.stroke();
+      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 108, (nW + 22) * 2, 36, 16); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx - nW - 12, cy + 122); g.quadraticCurveTo(cx, cy + 136, cx + nW + 12, cy + 122); g.stroke();
       if (charId === 'katya') {
-        g.fillStyle = '#6b1e2b';
-        g.beginPath(); g.roundRect(cx + 14, cy + 138, 30, 82, 8); g.fill();
+        g.fillStyle = '#5c1a24';
+        g.beginPath(); g.roundRect(cx + 14, cy + 138, 28, 82, 7); g.fill();
       }
     }
 
-    // 4. SCULPTED REALISTIC FACE & JAWLINE
-    const fW = c.female ? 60 : 66, fH = c.female ? 86 : 92;
-    // Ears
+    // 4. MATURE SCULPTED FACE CONTOUR & NOIR CHIAROSCURO SHADING
+    const fW = c.female ? (charId === 'elena' ? 56 : 55) : 64;
+    const fH = c.female ? (charId === 'elena' ? 88 : 84) : 92;
     g.fillStyle = c.skin2;
     [-1, 1].forEach(s => {
-      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8.5, 16, s * 0.12, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(85,52,40,0.28)'; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 5, 0.5, Math.PI - 0.5); g.stroke();
+      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8, 15.5, s * 0.10, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(72,44,34,0.34)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 4.6, 0.5, Math.PI - 0.5); g.stroke();
+      if (c.earrings) {
+        // Elena's delicate silver drop earrings
+        g.fillStyle = '#dce8f5'; g.beginPath(); g.arc(cx + s * (fW + 1), cy + 25, 3.2, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#9bb6cf'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(cx + s * (fW + 1), cy + 25); g.lineTo(cx + s * (fW + 1), cy + 35); g.stroke();
+        g.fillStyle = '#e8f4ff'; g.beginPath(); g.ellipse(cx + s * (fW + 1), cy + 37, 2.8, 4.2, 0, 0, Math.PI * 2); g.fill();
+      }
     });
-    const skinG = g.createRadialGradient(cx - 18, cy - 20, 10, cx, cy + 8, 108);
-    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.60, c.skin2); skinG.addColorStop(1, c.skin3);
+
+    const skinG = g.createRadialGradient(cx - 22, cy - 22, 8, cx + 6, cy + 10, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.56, c.skin2); skinG.addColorStop(1, c.skin3);
     g.fillStyle = skinG;
     g.beginPath();
     if (c.female) {
-      g.moveTo(cx - fW, cy - 20);
-      g.bezierCurveTo(cx - fW, cy + 38, cx - 32, cy + fH - 14, cx, cy + fH);
-      g.bezierCurveTo(cx + 32, cy + fH - 14, cx + fW, cy + 38, cx + fW, cy - 20);
-      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 20);
+      // Sculpted cheekbones & defined adult chin (no puffy round cheeks!)
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 18, cx - fW + 5, cy + 44, cx - 30, cy + fH - 16);
+      g.quadraticCurveTo(cx, cy + fH + 2, cx + 30, cy + fH - 16);
+      g.bezierCurveTo(cx + fW - 5, cy + 44, cx + fW, cy + 18, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 22);
     } else {
-      // Structured masculine cheekbone + jaw angle
-      g.moveTo(cx - fW, cy - 20);
-      g.bezierCurveTo(cx - fW, cy + 28, cx - fW + 8, cy + 56, cx - 38, cy + fH - 12);
-      g.quadraticCurveTo(cx, cy + fH + 3, cx + 38, cy + fH - 12);
-      g.bezierCurveTo(cx + fW - 8, cy + 56, cx + fW, cy + 28, cx + fW, cy - 20);
-      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 20);
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 26, cx - fW + 6, cy + 56, cx - 36, cy + fH - 11);
+      g.quadraticCurveTo(cx, cy + fH + 3, cx + 36, cy + fH - 11);
+      g.bezierCurveTo(cx + fW - 6, cy + 56, cx + fW, cy + 26, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 22);
     }
     g.closePath(); g.fill();
 
-    // Subtle facial side-shadow for 3D painterly volume
-    const sideSh = g.createLinearGradient(cx + 8, cy, cx + fW + 8, cy);
-    sideSh.addColorStop(0, 'rgba(35,18,14,0)'); sideSh.addColorStop(1, 'rgba(35,18,14,0.22)');
-    g.save(); g.clip(); g.fillStyle = sideSh; g.fillRect(cx, cy - 90, fW + 10, 190);
-    // Cheekbone warmth
-    if (c.female || mood === 'shy') {
-      const blOp = mood === 'shy' ? 0.30 : 0.18;
-      [-33, 33].forEach(bx => {
-        const bl = g.createRadialGradient(cx + bx, cy + 24, 2, cx + bx, cy + 24, 24);
-        bl.addColorStop(0, `rgba(218, 98, 108, ${blOp})`); bl.addColorStop(1, 'rgba(218, 98, 108, 0)');
-        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 24, 24, 0, Math.PI * 2); g.fill();
+    // Dramatic Graphic-Novel Half-Face Shadow & Cheekbone Hollow
+    g.save(); g.clip();
+    const noirSh = g.createLinearGradient(cx - 4, cy - 20, cx + fW + 6, cy + 25);
+    noirSh.addColorStop(0, 'rgba(18, 12, 22, 0)');
+    noirSh.addColorStop(0.45, 'rgba(24, 14, 22, 0.16)');
+    noirSh.addColorStop(1, 'rgba(14, 8, 16, 0.42)');
+    g.fillStyle = noirSh; g.fillRect(cx - 10, cy - 95, fW + 20, 200);
+
+    // Subtle cheekbone sculpt (especially Elena, Andrey, Katya)
+    if (c.jawSharp >= 0.6) {
+      g.fillStyle = 'rgba(72, 42, 34, 0.16)';
+      g.beginPath(); g.ellipse(cx + 38, cy + 36, 14, 24, 0.35, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx - 38, cy + 36, 12, 20, -0.35, 0, Math.PI * 2); g.fill();
+    }
+    // Warm skin undertone (NO cartoon pink blush circles!)
+    if (mood === 'shy') {
+      [-31, 31].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 22, 2, cx + bx, cy + 22, 18);
+        bl.addColorStop(0, 'rgba(195, 92, 92, 0.18)'); bl.addColorStop(1, 'rgba(195, 92, 92, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 22, 18, 0, Math.PI * 2); g.fill();
       });
     }
-    // Subtle realistic fatigue / stubble for Andrey & Pavel (no cartoon circles!)
+    // Age lines / subtle fatigue shadows for Elena (~38), Andrey (~40) & Pavel (~62)
     if (c.age >= 1) {
-      [-26, 26].forEach(ex => {
-        const uEye = g.createRadialGradient(cx + ex, cy + 16, 2, cx + ex, cy + 16, 17);
-        uEye.addColorStop(0, 'rgba(72, 46, 42, 0.20)'); uEye.addColorStop(1, 'rgba(72, 46, 42, 0)');
-        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 16, 17, 0, Math.PI * 2); g.fill();
+      [-25, 25].forEach(ex => {
+        const uEye = g.createRadialGradient(cx + ex, cy + 14, 2, cx + ex, cy + 14, 15);
+        uEye.addColorStop(0, c.age >= 2 ? 'rgba(58, 36, 32, 0.28)' : 'rgba(68, 44, 38, 0.18)');
+        uEye.addColorStop(1, 'rgba(68, 44, 38, 0)');
+        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 14, 15, 0, Math.PI * 2); g.fill();
       });
+      // Subtle nasolabial contour for authentic adult expression
+      g.strokeStyle = c.age >= 2 ? 'rgba(74, 44, 34, 0.28)' : 'rgba(84, 52, 42, 0.16)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(cx - 18, cy + 34); g.quadraticCurveTo(cx - 24, cy + 48, cx - 22, cy + 56); g.stroke();
+      g.beginPath(); g.moveTo(cx + 18, cy + 34); g.quadraticCurveTo(cx + 24, cy + 48, cx + 22, cy + 56); g.stroke();
     }
     if (c.stubble) {
       const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 66, 56);
-      stG.addColorStop(0, 'rgba(30, 26, 30, 0.25)'); stG.addColorStop(0.7, 'rgba(30, 26, 30, 0.12)'); stG.addColorStop(1, 'rgba(30, 26, 30, 0)');
+      stG.addColorStop(0, 'rgba(22, 20, 24, 0.34)'); stG.addColorStop(0.7, 'rgba(22, 20, 24, 0.16)'); stG.addColorStop(1, 'rgba(22, 20, 24, 0)');
       g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 52, 34, 0, 0, Math.PI * 2); g.fill();
     }
+    // Left cheek rim highlight
+    g.strokeStyle = rimCol; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(cx - fW + 2, cy - 12); g.quadraticCurveTo(cx - fW + 5, cy + 42, cx - 28, cy + fH - 16); g.stroke();
     g.restore();
 
-    // 5. REALISTIC GRAPHIC-NOVEL EYES & BROWS
+    // 5. MATURE REALISTIC EYES (Slimmer aperture, hooded lid shadow, single crisp glint!)
     const isAngry = mood === 'angry';
     const isSad = mood === 'sad' || mood === 'worried';
     const isScared = mood === 'scared' || mood === 'nervous';
     const isHappy = mood === 'happy';
-    const eyeY = cy + 3;
-    const eyeH = isScared ? (c.female ? 14.5 : 12) : (isAngry ? (c.female ? 10 : 8.5) : (c.female ? 12.5 : 10));
-    const pupilR = isScared ? 2.9 : (c.female ? 4.4 : 4.0);
+    const eyeY = cy + 2;
+    const baseH = c.female ? (charId === 'elena' ? 8.8 : 9.6) : 8.2;
+    const eyeH = isScared ? baseH + 2.4 : (isAngry ? baseH - 1.8 : baseH);
+    const pupilR = isScared ? 2.5 : 3.4;
 
     const drawEye = (ex, side) => {
-      // Soft eye-socket shading
-      const sock = g.createRadialGradient(ex, eyeY - 2, 4, ex, eyeY, 22);
-      sock.addColorStop(0, 'rgba(78, 48, 38, 0.24)'); sock.addColorStop(1, 'rgba(78, 48, 38, 0)');
-      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY, 22, 0, Math.PI * 2); g.fill();
+      // Deep realistic eye-socket shadow
+      const sock = g.createRadialGradient(ex, eyeY - 3, 3, ex, eyeY - 1, 21);
+      sock.addColorStop(0, 'rgba(64, 38, 30, 0.32)'); sock.addColorStop(1, 'rgba(64, 38, 30, 0)');
+      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY - 1, 21, 0, Math.PI * 2); g.fill();
       g.save();
       g.beginPath();
-      g.moveTo(ex - 18, eyeY + 1);
-      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18, eyeY + 1);
-      g.quadraticCurveTo(ex, eyeY + (c.female ? 9.5 : 7.5), ex - 18, eyeY + 1);
+      g.moveTo(ex - 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 6.8 : 5.6), ex - 16.5, eyeY + 1);
       g.closePath();
-      g.fillStyle = '#eff2f7'; g.fill(); g.clip();
-      const irR = c.female ? 9.8 : 8.5;
+      g.fillStyle = '#dfe4ec'; g.fill(); g.clip();
+      const irR = c.female ? 7.6 : 7.0;
       const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
-      ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.58, c.eye2); ir.addColorStop(1, c.eye3);
       g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 0.5, irR, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
-      // Upper eyelid cast shadow over top of iris (key to realistic eyes!)
-      g.fillStyle = 'rgba(12, 16, 28, 0.32)'; g.fillRect(ex - 20, eyeY - 16, 40, 10);
-      // Crisp specular catchlights
-      g.fillStyle = 'rgba(255,255,255,0.94)'; g.beginPath(); g.arc(ex - 3.2, eyeY - 2.6, 2.3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.62)'; g.beginPath(); g.arc(ex + 3.0, eyeY + 2.6, 1.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#070a10'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
+      // Heavy realistic upper eyelid shadow across top of iris
+      g.fillStyle = 'rgba(10, 12, 20, 0.42)'; g.fillRect(ex - 18, eyeY - 14, 36, 11);
+      // Single restrained crisp specular glint (no anime sparkles!)
+      g.fillStyle = 'rgba(245,250,255,0.88)'; g.beginPath(); g.arc(ex - 2.6, eyeY - 1.8, 1.7, 0, Math.PI * 2); g.fill();
       g.restore();
-      // Refined lash line
-      g.strokeStyle = '#18141a'; g.lineWidth = c.female ? 3.2 : 2.4; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(ex - 18.5, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18.5, eyeY + 1); g.stroke();
-      if (c.female) {
-        g.lineWidth = 2.0;
-        g.beginPath(); g.moveTo(ex + side * 17, eyeY + 0.5); g.lineTo(ex + side * 22, eyeY - 4); g.stroke();
-      }
-      g.strokeStyle = 'rgba(85, 52, 40, 0.40)'; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(ex - 13, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 7, ex + 13, eyeY - eyeH - 2); g.stroke();
-      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
-        g.strokeStyle = 'rgba(135, 225, 255, 0.72)'; g.lineWidth = 2.4; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 10); g.quadraticCurveTo(ex + side * 7, eyeY + 24, ex + side * 4, eyeY + 34); g.stroke();
+      // Sharp upper lash line + subtle lower rim
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 2.6 : 2.1; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 17, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 17, eyeY + 1); g.stroke();
+      g.strokeStyle = 'rgba(65, 38, 30, 0.36)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(ex - 12, eyeY + (c.female ? 6.8 : 5.6)); g.quadraticCurveTo(ex, eyeY + (c.female ? 8.2 : 6.8), ex + 12, eyeY + (c.female ? 6.8 : 5.6)); g.stroke();
+      // Eyelid crease
+      g.strokeStyle = 'rgba(72, 44, 34, 0.46)'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(ex - 12, eyeY - eyeH - 2.5); g.quadraticCurveTo(ex, eyeY - eyeH - 6.5, ex + 12, eyeY - eyeH - 2.5); g.stroke();
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim' || charId === 'elena')) {
+        g.strokeStyle = 'rgba(155, 220, 250, 0.58)'; g.lineWidth = 1.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 8); g.quadraticCurveTo(ex + side * 6.5, eyeY + 20, ex + side * 4, eyeY + 28); g.stroke();
       }
     };
-    drawEye(cx - 26, -1);
-    drawEye(cx + 26,  1);
+    drawEye(cx - 25, -1);
+    drawEye(cx + 25,  1);
 
-    // Sculpted natural eyebrows
-    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.0 : 4.4; g.lineCap = 'round';
-    const bInnerY = isAngry ? eyeY - 12 : (isSad || isScared ? eyeY - 24 : eyeY - 19);
-    const bOuterY = isAngry ? eyeY - 22 : (isSad || isScared ? eyeY - 16 : eyeY - 18);
-    g.beginPath(); g.moveTo(cx - 44, bOuterY); g.quadraticCurveTo(cx - 26, Math.min(bInnerY, bOuterY) - 4, cx - 10, bInnerY); g.stroke();
-    g.beginPath(); g.moveTo(cx + 44, bOuterY); g.quadraticCurveTo(cx + 26, Math.min(bInnerY, bOuterY) - 4, cx + 10, bInnerY); g.stroke();
-
-    // Sculpted Nose Bridge Highlight & Soft Shadow
-    g.fillStyle = 'rgba(255, 238, 224, 0.24)';
-    g.beginPath(); g.ellipse(cx - 1.5, cy + 16, 3.2, 16, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(98, 60, 46, 0.46)'; g.lineWidth = 1.8; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 34, cx - 5, cy + 32); g.stroke();
-
-    // 6. REALISTIC LIPS OR TEXTURED BEARD
-    if (c.beard) {
-      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
-      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#868e9a'); bG.addColorStop(1, '#525a66');
-      g.fillStyle = bG;
-      g.beginPath();
-      g.moveTo(cx - 52, cy + 30);
-      g.bezierCurveTo(cx - 54, cy + 88, cx - 24, cy + 118, cx, cy + 124);
-      g.bezierCurveTo(cx + 24, cy + 118, cx + 54, cy + 88, cx + 52, cy + 30);
-      g.quadraticCurveTo(cx + 32, cy + 54, cx, cy + 50);
-      g.quadraticCurveTo(cx - 32, cy + 54, cx - 52, cy + 30);
-      g.closePath(); g.fill();
-      g.fillStyle = '#c5ccd6';
-      g.beginPath(); g.moveTo(cx - 30, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 30, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 30, cy + 52); g.fill();
-      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.0;
-      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
-    } else {
-      const my = cy + 55;
-      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.4; g.lineCap = 'round';
-      if (isHappy) {
-        g.beginPath(); g.moveTo(cx - 17, my - 1); g.quadraticCurveTo(cx, my + 12, cx + 17, my - 1); g.stroke();
-        g.fillStyle = 'rgba(255, 240, 240, 0.85)';
-        g.beginPath(); g.moveTo(cx - 12, my + 1); g.quadraticCurveTo(cx, my + 8, cx + 12, my + 1); g.closePath(); g.fill();
-      } else if (isScared) {
-        g.fillStyle = '#4c2026';
-        g.beginPath(); g.ellipse(cx, my + 3, 9, 6.8, 0, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = c.lip; g.lineWidth = 2.0; g.stroke();
-      } else if (isAngry) {
-        g.beginPath(); g.moveTo(cx - 16, my + 3); g.quadraticCurveTo(cx, my - 4, cx + 16, my + 3); g.stroke();
-      } else if (isSad) {
-        g.beginPath(); g.moveTo(cx - 14, my + 4); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 4); g.stroke();
-      } else {
-        // Shaded upper & lower lip
-        g.fillStyle = c.lip;
-        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx - 5, my - 5, cx, my - 2); g.quadraticCurveTo(cx + 5, my - 5, cx + 16, my); g.quadraticCurveTo(cx, my + 2, cx - 16, my); g.fill();
-        g.fillStyle = c.female ? 'rgba(225,130,138,0.68)' : 'rgba(175,112,106,0.52)';
-        g.beginPath(); g.moveTo(cx - 14, my + 0.5); g.quadraticCurveTo(cx, my + 9, cx + 14, my + 0.5); g.closePath(); g.fill();
-      }
-      // Subtle lower-lip chin shadow
-      g.fillStyle = 'rgba(82, 48, 38, 0.20)';
-      g.beginPath(); g.ellipse(cx, my + 13, 10, 2.5, 0, 0, Math.PI * 2); g.fill();
+    // Expressive grounded eyebrows + brow-furrow lines for adults/anger
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 2.8 : 4.2; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 10 : (isSad || isScared ? eyeY - 21 : eyeY - 16);
+    const bOuterY = isAngry ? eyeY - 19 : (isSad || isScared ? eyeY - 13 : eyeY - 15);
+    g.beginPath(); g.moveTo(cx - 42, bOuterY); g.quadraticCurveTo(cx - 25, Math.min(bInnerY, bOuterY) - 3.5, cx - 9, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 42, bOuterY); g.quadraticCurveTo(cx + 25, Math.min(bInnerY, bOuterY) - 3.5, cx + 9, bInnerY); g.stroke();
+    if (isAngry || c.age >= 2) {
+      g.strokeStyle = 'rgba(66, 38, 30, 0.42)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(cx - 4, eyeY - 18); g.lineTo(cx - 4, eyeY - 9); g.moveTo(cx + 4, eyeY - 18); g.lineTo(cx + 4, eyeY - 9); g.stroke();
     }
 
-    // 7. LAYERED FRONT HAIR WITH REAL VOLUME, PARTING & LOCKS (Matches 3D Models!)
-    g.fillStyle = hairGrad;
-    if (c.longHair) {
-      // Alice / Elena: natural side-swept waves & wispy strands
+    // Defined Noir Nose Bridge & Cast Side-Shadow
+    g.fillStyle = 'rgba(255, 236, 222, 0.22)';
+    g.beginPath(); g.ellipse(cx - 2, cy + 16, 2.8, 17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(56, 32, 24, 0.24)';
+    g.beginPath(); g.moveTo(cx + 2, cy + 2); g.lineTo(cx + 9, cy + 29); g.lineTo(cx + 1, cy + 32); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(84, 48, 36, 0.56)'; g.lineWidth = 1.7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 33.5, cx - 5, cy + 31.5); g.stroke();
+
+    // 6. REALISTIC LIPS OR WEATHERED BEARD
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
+      bG.addColorStop(0, '#a8b0bc'); bG.addColorStop(0.55, '#78808c'); bG.addColorStop(1, '#48505c');
+      g.fillStyle = bG;
       g.beginPath();
-      g.moveTo(cx - 74, cy + 20);
-      g.bezierCurveTo(cx - 82, cy - 88, cx - 24, cy - 104, cx + 6, cy - 102);
-      g.bezierCurveTo(cx + 58, cy - 98, cx + 82, cy - 52, cx + 74, cy + 20);
-      g.quadraticCurveTo(cx + 58, cy - 48, cx + 22, cy - 66);
-      g.quadraticCurveTo(cx - 2, cy - 34, cx - 28, cy - 58);
-      g.quadraticCurveTo(cx - 56, cy - 36, cx - 74, cy + 20);
+      g.moveTo(cx - 50, cy + 30);
+      g.bezierCurveTo(cx - 52, cy + 86, cx - 24, cy + 116, cx, cy + 122);
+      g.bezierCurveTo(cx + 24, cy + 116, cx + 52, cy + 86, cx + 50, cy + 30);
+      g.quadraticCurveTo(cx + 30, cy + 54, cx, cy + 50);
+      g.quadraticCurveTo(cx - 30, cy + 54, cx - 50, cy + 30);
       g.closePath(); g.fill();
-      // Face-framing side locks
-      g.beginPath(); g.moveTo(cx - 74, cy - 28); g.quadraticCurveTo(cx - 66, cy + 44, cx - 48, cy + 92); g.quadraticCurveTo(cx - 60, cy + 38, cx - 58, cy - 24); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(cx + 74, cy - 28); g.quadraticCurveTo(cx + 66, cy + 44, cx + 48, cy + 92); g.quadraticCurveTo(cx + 60, cy + 38, cx + 58, cy - 24); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(255, 248, 215, 0.52)'; g.lineWidth = 4; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx - 4, cy - 46, 52, Math.PI * 1.15, Math.PI * 1.72); g.stroke();
-    } else if (c.bobHair) {
-      // Katya: sleek center-parted dark bob matching her 3D model!
-      g.beginPath();
-      g.moveTo(cx - 74, cy + 26);
-      g.bezierCurveTo(cx - 80, cy - 88, cx - 22, cy - 102, cx, cy - 100);
-      g.bezierCurveTo(cx + 22, cy - 102, cx + 80, cy - 88, cx + 74, cy + 26);
-      g.quadraticCurveTo(cx + 60, cy - 46, cx + 8, cy - 64);
-      g.quadraticCurveTo(cx, cy - 46, cx - 8, cy - 64);
-      g.quadraticCurveTo(cx - 60, cy - 46, cx - 74, cy + 26);
-      g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(130, 175, 235, 0.32)'; g.lineWidth = 3.5; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx, cy - 45, 52, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
-    } else if (c.messyHair) {
-      // Egor / Maxim: layered tousled hair with organic locks
-      g.beginPath();
-      g.moveTo(cx - 70, cy - 4);
-      g.bezierCurveTo(cx - 82, cy - 92, cx - 18, cy - 108, cx + 8, cy - 104);
-      g.bezierCurveTo(cx + 76, cy - 96, cx + 80, cy - 46, cx + 70, cy - 4);
-      g.lineTo(cx + 54, cy - 46); g.lineTo(cx + 32, cy - 30); g.lineTo(cx + 12, cy - 54);
-      g.lineTo(cx - 10, cy - 28); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 56, cy - 34);
-      g.closePath(); g.fill();
+      g.fillStyle = '#bac2cc';
+      g.beginPath(); g.moveTo(cx - 28, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 28, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 28, cy + 52); g.fill();
+      g.strokeStyle = '#4e322d'; g.lineWidth = 2.0;
+      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
     } else {
-      // Andrey / Pavel: structured masculine swept-back hair with natural side-part & volume!
+      const my = cy + 54;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.1; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 16, my - 1); g.quadraticCurveTo(cx, my + 9, cx + 16, my - 1); g.stroke();
+        g.fillStyle = 'rgba(235, 228, 224, 0.72)';
+        g.beginPath(); g.moveTo(cx - 11, my + 0.5); g.quadraticCurveTo(cx, my + 6, cx + 11, my + 0.5); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#3d191f';
+        g.beginPath(); g.ellipse(cx, my + 2.5, 8, 5.6, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 1.8; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 15, my + 2.5); g.quadraticCurveTo(cx, my - 3, cx + 15, my + 2.5); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 14, my + 3.5); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 3.5); g.stroke();
+      } else {
+        g.fillStyle = c.lip;
+        g.beginPath(); g.moveTo(cx - 15.5, my); g.quadraticCurveTo(cx - 5, my - 4.2, cx, my - 1.8); g.quadraticCurveTo(cx + 5, my - 4.2, cx + 15.5, my); g.quadraticCurveTo(cx, my + 1.8, cx - 15.5, my); g.fill();
+        g.fillStyle = c.female ? 'rgba(185, 102, 108, 0.62)' : 'rgba(150, 96, 90, 0.48)';
+        g.beginPath(); g.moveTo(cx - 13, my + 0.5); g.quadraticCurveTo(cx, my + 7.5, cx + 13, my + 0.5); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(64, 36, 28, 0.26)';
+      g.beginPath(); g.ellipse(cx, my + 12, 9, 2.4, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 7. MATURE FRONT HAIR (Swept-back adult parting for Elena, layered fringe for Alice, sleek bob for Katya)
+    g.fillStyle = hairGrad;
+    if (c.lowBun) {
+      // Elena (~38): Smooth side-parted swept-back hairline exposing forehead + 2 wispy loose tendrils!
+      g.beginPath();
+      g.moveTo(cx - 64, cy + 6);
+      g.bezierCurveTo(cx - 72, cy - 82, cx - 18, cy - 102, cx + 14, cy - 100);
+      g.bezierCurveTo(cx + 62, cy - 96, cx + 74, cy - 46, cx + 64, cy + 6);
+      g.quadraticCurveTo(cx + 54, cy - 52, cx + 18, cy - 72);
+      g.quadraticCurveTo(cx - 16, cy - 66, cx - 50, cy - 42);
+      g.quadraticCurveTo(cx - 60, cy - 22, cx - 64, cy + 6);
+      g.closePath(); g.fill();
+      // Delicate loose strands framing cheekbones
+      g.strokeStyle = c.hair2; g.lineWidth = 4.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 56, cy - 36); g.bezierCurveTo(cx - 64, cy + 8, cx - 54, cy + 44, cx - 44, cy + 66); g.stroke();
+      g.beginPath(); g.moveTo(cx + 54, cy - 38); g.bezierCurveTo(cx + 64, cy + 6, cx + 56, cy + 38, cx + 48, cy + 56); g.stroke();
+      g.strokeStyle = 'rgba(215, 195, 170, 0.24)'; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(cx - 6, cy - 48, 48, Math.PI * 1.18, Math.PI * 1.72); g.stroke();
+    } else if (c.longHair) {
+      // Alice: Natural layered side-swept ash-blonde hair (restrained sheen)
+      g.beginPath();
+      g.moveTo(cx - 68, cy + 16);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 22, cy - 102, cx + 6, cy - 100);
+      g.bezierCurveTo(cx + 56, cy - 96, cx + 76, cy - 50, cx + 68, cy + 16);
+      g.quadraticCurveTo(cx + 54, cy - 48, cx + 20, cy - 66);
+      g.quadraticCurveTo(cx - 4, cy - 38, cx - 28, cy - 60);
+      g.quadraticCurveTo(cx - 54, cy - 38, cx - 68, cy + 16);
+      g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx - 68, cy - 28); g.quadraticCurveTo(cx - 62, cy + 42, cx - 46, cy + 88); g.quadraticCurveTo(cx - 56, cy + 38, cx - 54, cy - 24); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 68, cy - 28); g.quadraticCurveTo(cx + 62, cy + 42, cx + 46, cy + 88); g.quadraticCurveTo(cx + 56, cy + 38, cx + 54, cy - 24); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(245, 232, 198, 0.28)'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 4, cy - 46, 50, Math.PI * 1.15, Math.PI * 1.68); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 70, cy + 24);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 20, cy - 100, cx, cy - 98);
+      g.bezierCurveTo(cx + 20, cy - 100, cx + 76, cy - 86, cx + 70, cy + 24);
+      g.quadraticCurveTo(cx + 56, cy - 46, cx + 8, cy - 64);
+      g.quadraticCurveTo(cx, cy - 48, cx - 8, cy - 64);
+      g.quadraticCurveTo(cx - 56, cy - 46, cx - 70, cy + 24);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 175, 235, 0.22)'; g.lineWidth = 2.8; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 45, 50, Math.PI * 1.18, Math.PI * 1.80); g.stroke();
+    } else if (c.messyHair) {
       g.beginPath();
       g.moveTo(cx - 68, cy - 4);
-      g.bezierCurveTo(cx - 78, cy - 62, cx - 58, cy - 104, cx - 8, cy - 106);
-      g.bezierCurveTo(cx + 46, cy - 108, cx + 78, cy - 72, cx + 68, cy - 4);
-      g.quadraticCurveTo(cx + 58, cy - 52, cx + 26, cy - 62);
-      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
-      g.quadraticCurveTo(cx - 56, cy - 56, cx - 68, cy - 4);
+      g.bezierCurveTo(cx - 80, cy - 90, cx - 18, cy - 106, cx + 8, cy - 102);
+      g.bezierCurveTo(cx + 74, cy - 94, cx + 78, cy - 46, cx + 68, cy - 4);
+      g.lineTo(cx + 52, cy - 46); g.lineTo(cx + 30, cy - 32); g.lineTo(cx + 10, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 54, cy - 34);
       g.closePath(); g.fill();
-      // Subtle hair strand highlights & silvering temples for Andrey
-      g.strokeStyle = 'rgba(205, 215, 230, 0.24)'; g.lineWidth = 2.5; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 34, cy - 86); g.quadraticCurveTo(cx + 6, cy - 96, cx + 42, cy - 78); g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(cx - 66, cy - 4);
+      g.bezierCurveTo(cx - 76, cy - 60, cx - 56, cy - 102, cx - 8, cy - 104);
+      g.bezierCurveTo(cx + 46, cy - 106, cx + 76, cy - 70, cx + 66, cy - 4);
+      g.quadraticCurveTo(cx + 56, cy - 52, cx + 26, cy - 62);
+      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
+      g.quadraticCurveTo(cx - 54, cy - 56, cx - 66, cy - 4);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 215, 230, 0.20)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 32, cy - 86); g.quadraticCurveTo(cx + 6, cy - 94, cx + 40, cy - 78); g.stroke();
       if (charId === 'andrey') {
-        g.fillStyle = 'rgba(195, 205, 220, 0.42)';
-        g.beginPath(); g.ellipse(cx - 65, cy - 24, 6, 15, 0.15, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(cx + 65, cy - 24, 6, 15, -0.15, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(190, 200, 215, 0.48)';
+        g.beginPath(); g.ellipse(cx - 63, cy - 22, 6.5, 16, 0.15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 63, cy - 22, 6.5, 16, -0.15, 0, Math.PI * 2); g.fill();
       }
     }
 
     if (c.cap) {
-      g.fillStyle = '#1e2736';
-      g.beginPath(); g.moveTo(cx - 76, cy - 52); g.quadraticCurveTo(cx, cy - 116, cx + 76, cy - 52); g.closePath(); g.fill();
-      g.fillStyle = '#0e131c';
-      g.beginPath(); g.ellipse(cx, cy - 48, 82, 15, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#e6bc58';
-      g.beginPath(); g.roundRect(cx - 13, cy - 80, 26, 17, 4); g.fill();
-      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 13, cy - 80, 26, 17);
+      g.fillStyle = '#1b2432';
+      g.beginPath(); g.moveTo(cx - 74, cy - 52); g.quadraticCurveTo(cx, cy - 114, cx + 74, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0d121a';
+      g.beginPath(); g.ellipse(cx, cy - 48, 80, 14, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d4aa4c';
+      g.beginPath(); g.roundRect(cx - 12, cy - 80, 24, 16, 4); g.fill();
+      g.strokeStyle = '#634614'; g.lineWidth = 2; g.strokeRect(cx - 12, cy - 80, 24, 16);
     }
 
     if (tone === 'mirror_ice') {
@@ -1938,8 +2440,8 @@
       finished = true;
       clearInterval(cineTypeT);
       audio.stopVoice();
-      elCine.classList.remove('active');
-      document.body.classList.remove('vn-blur-3d');
+      elCine.classList.remove('active', 'flashback-vhs');
+      document.body.classList.remove('vn-blur-3d', 'c3-flashback');
       chBox.classList.remove('show'); chBox.innerHTML = '';
       sL.className = 'vn-slot left'; sR.className = 'vn-slot right';
       if (onDone) onDone();
@@ -1952,6 +2454,9 @@
       const txtStr = typeof s.txt === 'function' ? s.txt() : s.txt;
       s._resolved = txtStr;
       document.getElementById('cineTime').textContent = s.time;
+      const isFb = !!s.isFlashback;
+      elCine.classList.toggle('flashback-vhs', isFb);
+      document.body.classList.toggle('c3-flashback', isFb);
       spkEl.textContent = s.spk;
       const col = s.col || 'cyan';
       spkEl.className = 'vn-nameplate ' + col;
@@ -2033,6 +2538,7 @@
   function openElenaLocketModal() {
     st.locketTaken = true;
     try { localStorage.setItem('svt_ch3_locket', '1'); } catch (_) {}
+    unlockProfileSecret('ch3_locket', 'Серебряный медальон «А + Е • 2016»');
     audio.sfx('resonance'); flashScreen('rgba(255, 224, 150, 0.35)');
     saveCh3(); updateHUD();
     openModal('СЕРЕБРЯНЫЙ МЕДАЛЬОН • «ЕЛЕНА, 2016»', b => {
@@ -2070,27 +2576,39 @@
 
   function trigger1986Flashback() {
     st.flashbackDone = true; advanceClock(6); saveCh3();
+    audio.sfx('memory_whoosh'); flashScreen('rgba(255, 224, 155, 0.65)');
     runCinemaSequence([
       {
-        time: 'ИЮЛЬ 1986 • ПРИЧАЛ-4', spk: 'МАКСИМ (1986)', role: 'alice', voiceId: 'maxim_1986', fx: 'glass', sfx: 'glass_break', col: 'crimson',
-        vnLeft: { id: 'maxim', mood: 'scared', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'worried', tone: 'fire' }, active: 'left',
-        txt: '«Андрей! Фонарь разбился! Я ничего не вижу в тумане... Кто там стоит за зеркалом?! Андрей, не оставляй меня!!»',
+        time: '🎞️ ВОСПОМИНАНИЕ • ИЮЛЬ 1986', spk: 'МАКСИМ (1986)', role: 'alice', voiceId: 'maxim_1986', fx: 'glass', sfx: 'glass_break', col: 'crimson', isFlashback: true,
+        vnLeft: { id: 'maxim', mood: 'scared', tone: 'fire' }, vnRight: { id: 'andrey', mood: 'worried', tone: 'fire' }, active: 'left',
+        txt: '«Андрей! Фонарь разбился! Я ничего не вижу в тумане... Кто там стоит за зеркалом?! Андрей, беги за Павлом, я не могу сдвинуться с места!!»',
         draw: (g, W, H) => {
-          g.fillStyle = '#090b10'; g.fillRect(0,0,W,H);
+          g.fillStyle = '#120d08'; g.fillRect(0,0,W,H);
           const gr = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, 320);
-          gr.addColorStop(0, 'rgba(232,168,56,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          gr.addColorStop(0, 'rgba(232,168,56,0.38)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
           g.fillStyle = gr; g.fillRect(0,0,W,H);
-          g.fillStyle = 'rgba(245,208,138,0.22)'; g.font = '900 84px monospace'; g.textAlign = 'center'; g.fillText('1986', W/2, H*0.42);
+          g.fillStyle = 'rgba(245,208,138,0.26)'; g.font = '900 84px monospace'; g.textAlign = 'center'; g.fillText('1986', W/2, H*0.42);
         }
       },
       {
-        time: 'ИЮЛЬ 1986 • БАШНЯ', spk: 'ПАВЕЛ (1986)', role: 'pavel', voiceId: 'pavel_1986', fx: 'radio', sfx: 'bell', col: '',
-        vnLeft: { id: 'maxim', mood: 'sad', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'serious', tone: 'cold' }, active: 'right',
-        txt: '«Оно запомнило твоё имя, Андрей... Однажды туман вернётся за тем, кто тебе дороже всего на свете!»',
+        time: '🎞️ ВОСПОМИНАНИЕ • ИЮЛЬ 1986', spk: 'АНДРЕЙ (16 ЛЕТ)', role: 'andrey', voiceId: null, fx: 'normal', sfx: 'heartbeat', col: '', isFlashback: true,
+        vnLeft: { id: 'maxim', mood: 'scared', tone: 'cold' }, vnRight: { id: 'andrey', mood: 'scared', tone: 'fire' }, active: 'right',
+        txt: '«Держись, Макс!! Я за две минуты приведу Павла с новым фонарём! Только не смотри в стекло, слышишь?! Не называй имя!!»',
         draw: (g, W, H) => {
-          g.fillStyle = '#040a14'; g.fillRect(0,0,W,H);
-          g.strokeStyle = 'rgba(76,201,240,0.42)'; g.lineWidth = 4; g.strokeRect(W/2 - 90, 45, 180, 270);
-          g.fillStyle = 'rgba(155,238,255,0.28)'; g.font = '900 62px monospace'; g.textAlign = 'center'; g.fillText('03:17', W/2, H*0.44);
+          g.fillStyle = '#0d0c12'; g.fillRect(0,0,W,H);
+          const gr = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, 300);
+          gr.addColorStop(0, 'rgba(230,57,70,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(0,0,W,H);
+        }
+      },
+      {
+        time: '🎞️ ВОСПОМИНАНИЕ • 03:17', spk: 'ПАВЕЛ (1986)', role: 'pavel', voiceId: 'pavel_1986', fx: 'radio', sfx: 'bell', col: '', isFlashback: true,
+        vnLeft: { id: 'maxim', mood: 'sad', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'serious', tone: 'fire' }, active: 'right',
+        txt: '«Мы опоздали на одну минуту... Оно запомнило твоё имя, Андрей. Однажды туман вернётся за тем, кто тебе дороже всего на свете!»',
+        draw: (g, W, H) => {
+          g.fillStyle = '#0a090d'; g.fillRect(0,0,W,H);
+          g.strokeStyle = 'rgba(232,168,56,0.48)'; g.lineWidth = 4; g.strokeRect(W/2 - 90, 45, 180, 270);
+          g.fillStyle = 'rgba(245,212,145,0.34)'; g.font = '900 62px monospace'; g.textAlign = 'center'; g.fillText('03:17', W/2, H*0.44);
         }
       }
     ], () => {
@@ -2169,6 +2687,145 @@
   }
 
   let scopeAnimTimer = null;
+  function openBottleMessageModal() {
+    st.bottleRead = true; unlockProfileSecret('ch3_bottle', 'Бутылка с запиской Максима'); saveCh3(); updateHUD();
+    audio.sfx('click');
+    openModal('БУТЫЛКА У ПРИЧАЛА • ЗАПИСКА 1986 ГОДА', b => {
+      b.innerHTML = `
+        <div class="paper-note">
+          <h4>СЫРОЙ ЛИСТОК В СТЕКЛЯННОЙ БУТЫЛКЕ</h4>
+          <p>«Если кто найдёт — это Максим. Я слышу, как Андрей бежит обратно с Павлом, но время тут остановилось на <strong>03:17</strong>.<br><br>
+          В башне не работает маятник — чтобы зеркало отпустило, нужно сначала выровнять <strong>три латунных противовеса</strong> на стене башни!»</p>
+        </div>
+        <button class="btn-main" id="btOk">Сохранить подсказку</button>
+      `;
+      b.querySelector('#btOk').onclick = () => { audio.sfx('click'); closeModal(); };
+    });
+    setDialogue('АНДРЕЙ', 'Записка от Максима... Значит, внутри Часовой Башни нужно будет запустить латунные противовесы, чтобы растопить лёд!', 'andrey', 'cyan');
+  }
+
+  function openSubstationValvesPuzzle() {
+    openModal('НАСОСНАЯ СТАНЦИИ 104.7 • БАЛАНС ДАВЛЕНИЯ', body => {
+      if (st.substationValvesSolved) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">✅ Давление подстанции 100 Бар! Питание подано на Маяк 104.7.</div>';
+        return;
+      }
+      const vals = [35, 40, 25, 15];
+      const on = [false, false, false, false];
+      const render = () => {
+        const sum = vals.reduce((a, v, idx) => a + (on[idx] ? v : 0), 0);
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
+            Восстанови питание кабеля к Маяку! Выстави суммарное давление в магистрали ровно <strong style="color:var(--cyan)">100 Бар</strong>:
+          </div>
+          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 100 ? 'var(--green)' : (sum > 100 ? 'var(--crimson)' : 'var(--amber)')}">${sum} / 100 Бар</div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
+            ${vals.map((v, i) => `<button class="sw-btn ${on[i] ? 'on' : ''}" data-v="${i}">⚙️ Клапан ${i+1}<br><strong>+${v} Бар</strong></button>`).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-v]').forEach(btn => {
+          btn.onclick = () => {
+            const i = parseInt(btn.dataset.v, 10);
+            on[i] = !on[i]; audio.sfx('click');
+            const total = vals.reduce((a, v, j) => a + (on[j] ? v : 0), 0);
+            if (total === 100) {
+              st.substationValvesSolved = true;
+              valveLedMat.color.setHex(0x2ec4b6);
+              subBeaconMat.color.setHex(0x2ec4b6);
+              subBeaconLight.color.setHex(0x2ec4b6);
+              audio.sfx('unlock'); audio.vibrate(65); advanceClock(4); saveCh3(); closeModal(); updateHUD();
+              showToast('⚡ 100 Бар! Насосная запущена — забери конденсатор маяка и кассету на столе!');
+              setDialogue('АНДРЕЙ', 'Кабель загудел — ток пошёл к башне маяка! Теперь заберу конденсатор со стола и проверю старый кассетник рядом.', 'andrey', 'cyan');
+            } else {
+              render();
+            }
+          };
+        });
+      };
+      render();
+    });
+  }
+
+  function playElenaCassetteVN() {
+    st.elenaCassetteHeard = true; unlockProfileSecret('ch3_cassette', 'Кассета Елены (Осень 2016)'); saveCh3();
+    audio.sfx('memory_whoosh');
+    runCinemaSequence([
+      {
+        time: '📼 ВОСПОМИНАНИЕ • ОСЕНЬ 2016', spk: 'ЕЛЕНА (ЗАПИСЬ 2016)', role: 'katya', voiceId: null, fx: 'radio', sfx: 'click', col: '', isFlashback: true,
+        vnLeft: { id: 'andrey', mood: 'sad', tone: 'warm' }, vnRight: { id: 'elena', mood: 'worried', tone: 'warm' }, active: 'right',
+        txt: '«Андрей... Если ты когда-нибудь найдёшь эту кассету — значит, зеркало снова проснулось. Сегодня в тумане оно позвало маленькую Алису по имени...»',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 12, W/2, H/2, 340);
+          bg.addColorStop(0, '#3a2b1c'); bg.addColorStop(1, '#06080f');
+          g.fillStyle = bg; g.fillRect(0,0,W,H);
+          g.fillStyle = 'rgba(255,215,130,0.22)'; g.font = '900 72px monospace'; g.textAlign = 'center'; g.fillText('2016', W/2, H*0.42);
+        }
+      },
+      {
+        time: '📼 ВОСПОМИНАНИЕ • КЛЯТВА МАТЕРИ', spk: 'ЕЛЕНА (ЗАПИСЬ 2016)', role: 'katya', voiceId: null, fx: 'radio', sfx: 'resonance', col: '', isFlashback: true,
+        vnLeft: { id: 'andrey', mood: 'sad', tone: 'warm' }, vnRight: { id: 'elena', mood: 'happy', tone: 'warm' }, active: 'right',
+        txt: '«Я иду в Часовую Башню вместо неё. Павел сказал, что завтра ты забудешь меня — и пусть. Главное, чтобы наша дочка выросла под тёплым солнцем. Люблю тебя, мой родной...»',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 12, W/2, H/2, 340);
+          bg.addColorStop(0, '#1e4260'); bg.addColorStop(1, '#040812');
+          g.fillStyle = bg; g.fillRect(0,0,W,H);
+        }
+      }
+    ], () => {
+      updateHUD();
+      showToast('📼 Запись Елены 2016 года прослушана — её история теперь полностью ясна!');
+    });
+  }
+
+  function openClockworkSyncPuzzle() {
+    openModal('ЧАСОВОЙ МЕХАНИЗМ БАШНИ • СИНХРОНИЗАЦИЯ', body => {
+      if (st.towerClockSynced) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:14px">⚙️ Механизм башни синхронизирован на 03:17!</div>';
+        return;
+      }
+      const w = [1, 4, 2]; // Target: [3, 1, 7]
+      const names = ['ЧАСЫ', 'ДЕСЯТКИ', 'МИНУТЫ'];
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
+            Шестерни башни скованы льдом на 03:10! Выставь 3 латунных противовеса на резонансное время (<strong style="color:var(--cyan)">3 • 1 • 7</strong>), чтобы разогнать маятник:
+          </div>
+          <div class="gear-row">
+            ${w.map((v, i) => `
+              <div class="gear-box">
+                <div style="font-size:9.5px;color:var(--muted);font-weight:800">${names[i]}</div>
+                <div class="gear-num">${v}</div>
+                <button class="btn-sec" data-cw="${i}" style="width:100%;padding:6px">⚙️ +1</button>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn-main" id="cwTest">🔔 Проверить ход маятника</button>
+        `;
+        body.querySelectorAll('[data-cw]').forEach(btn => {
+          btn.onclick = () => {
+            const i = parseInt(btn.dataset.cw, 10);
+            w[i] = (w[i] + 1) % 10; audio.sfx('click'); render();
+          };
+        });
+        body.querySelector('#cwTest').onclick = () => {
+          if (w[0] === 3 && w[1] === 1 && w[2] === 7) {
+            st.towerClockSynced = true;
+            cwLedMat.color.setHex(0x2ec4b6);
+            audio.sfx('bell'); audio.sfx('resonance');
+            flashScreen('rgba(255, 224, 150, 0.55)');
+            advanceClock(2); saveCh3(); closeModal(); updateHUD();
+            showToast('⚙️ Маятник ожил! Шестерни башни закрутились — иди к ледяному зеркалу!');
+            setDialogue('АНДРЕЙ', 'Механизм пошёл! Лёд вокруг зеркала начал трескаться — бегу к стеклу с браслетом Алисы!', 'andrey', 'cyan');
+          } else {
+            audio.sfx('error');
+            showToast('❌ Маятник заклинило! Выставь ровно 3 • 1 • 7 (03:17).');
+          }
+        };
+      };
+      render();
+    });
+  }
+
   function openBeaconPuzzle() {
     clearInterval(scopeAnimTimer);
     openModal('МАЯК ПРИЧАЛА-4 • ОСЦИЛЛОГРАФ 104.7 МГц', body => {
@@ -2404,6 +3061,7 @@
   }
 
   function startMirrorResonance() {
+    if (st.locketTaken) showButterfly('Медальон Елены из лодочной усилил тепло резонанса!');
     const bonusTxt = st.locketTaken
       ? '💫 ПРИЛОЖИТЬ БРАСЛЕТ АЛИСЫ И МЕДАЛЬОН ЕЛЕНЫ!'
       : '💫 ПРИЛОЖИТЬ БРАСЛЕТ АЛИСЫ К ЛЬДУ!';
@@ -2563,6 +3221,7 @@
           act: () => {
             st.uvBoathouseFound = true;
             try { localStorage.setItem('svt_ch3_uv_elena', '1'); } catch (_) {}
+            unlockProfileSecret('ch3_uv_elena', 'УФ-письмо Елены на стене лодочной');
             audio.sfx('resonance'); flashScreen('rgba(168,85,247,0.35)');
             saveCh3();
             showToast('🟣 Раскрыта тайна 2016 года: Елена отдала своё имя ради маленькой Алисы!');
@@ -2579,10 +3238,49 @@
       }
     }
     list.push({
+      id: 'bottle_note', label: st.bottleRead ? 'Бутылка с запиской Максима (прочитано)' : '🍾 Стеклянная бутылка у лодки — Вытянуть записку',
+      btnText: '🍾 Записка', x: 1.92, y: 0.35, z: 6.2, r: 1.25,
+      act: () => openBottleMessageModal()
+    });
+    list.push({
+      id: 'substation_valves', label: st.substationValvesSolved ? 'Клапаны насосной 104.7 (100 Бар)' : '⚙️ Клапаны насосной 104.7 — Восстановить давление',
+      btnText: '⚙️ Клапаны', x: 7.30, y: 1.32, z: -2.35, r: 1.35,
+      act: () => openSubstationValvesPuzzle()
+    });
+    list.push({
+      id: 'elena_cassette', label: st.elenaCassetteHeard ? 'Кассетник 2016 (прослушано)' : '📼 Кассета Елены (2016) на верстаке — Включить',
+      btnText: '📼 Кассета 2016', x: 5.70, y: 1.05, z: -0.35, r: 1.25,
+      act: () => playElenaCassetteVN()
+    });
+    if (!st.capacitorTaken) {
+      list.push({
+        id: 'beacon_capacitor', label: st.substationValvesSolved ? '🔋 Конденсатор маяка + Запасная ракета — Взять' : '🔋 Конденсатор маяка (сначала включи клапаны 100 Бар!)',
+        btnText: '🔋 Забрать', x: 6.60, y: 1.05, z: -0.35, r: 1.25,
+        act: () => {
+          if (!st.substationValvesSolved) {
+            audio.sfx('error');
+            showToast('⚙️ Сначала восстанови давление на клапанах насосной (100 Бар), чтобы разблокировать зажим!');
+            return;
+          }
+          st.capacitorTaken = true; st.flaresLeft = Math.min(3, st.flaresLeft + 1);
+          capItemGrp.visible = false;
+          audio.sfx('unlock'); audio.vibrate(55); saveCh3(); updateHUD();
+          showToast(`🔋 Взят конденсатор маяка и +1 заряд ракетницы (теперь ${st.flaresLeft})! Иди к маяку 104.7!`);
+          setDialogue('АНДРЕЙ', 'Конденсатор и ещё один сигнальный заряд у меня! Теперь можно бежать по пирсу к башне маяка 104.7!', 'andrey', 'cyan');
+        }
+      });
+    }
+    list.push({
       id: 'beacon_panel', label: st.beaconLit ? 'Маяк 104.7 МГц (работает)' : 'Щиток маяка 104.7 МГц — Настроить',
       btnText: '📡 Маяк 104.7', x: 1.75, y: 1.35, z: -13.5, r: 1.25,
       act: () => {
         if (!st.flashbackDone) { audio.sfx('error'); showToast('Сначала подними решётку и осмотри лодочную слева!'); return; }
+        if (!st.capacitorTaken) {
+          audio.sfx('error');
+          showToast('🔋 Маяк обесточен! Зайди в Насосную на Восточном доке (справа на пирсе), включи клапаны и забери конденсатор!');
+          setDialogue('АНДРЕЙ', 'Щиток мёртвый — сгорел конденсатор! Нужно зайти в Насосную на Восточном доке справа, поднять давление и взять запасной конденсатор.', 'andrey');
+          return;
+        }
         openBeaconPuzzle();
       }
     });
@@ -2608,11 +3306,25 @@
         });
       }
       list.push({
+        id: 'tower_clockwork',
+        label: st.towerClockSynced ? 'Часовой механизм башни (03:17 • работает)' : '⚙️ Часовой механизм башни — Синхронизировать (03:17)',
+        btnText: '⚙️ Механизм',
+        x: -2.45, y: 1.05, z: -26.5, r: 1.35,
+        act: () => openClockworkSyncPuzzle()
+      });
+      list.push({
         id: 'frozen_mirror',
-        label: st.mirrorResonated ? 'Треснувшее зеркало (03:17) — Поговорить с Алисой' : 'Ледяное зеркало (03:17) — Приложить браслет Алисы',
-        btnText: st.mirrorResonated ? '🪞 К Алисе' : '💫 Приложить браслет',
+        label: st.mirrorResonated ? 'Треснувшее зеркало (03:17) — Поговорить с Алисой' : (st.towerClockSynced ? 'Ледяное зеркало (03:17) — Приложить браслет Алисы' : 'Ледяное зеркало (заморожено — запусти механизм слева!)'),
+        btnText: st.mirrorResonated ? '🪞 К Алисе' : (st.towerClockSynced ? '💫 Приложить браслет' : '❄️ Заморожено'),
         x: 0, y: 1.55, z: -29.2, r: 1.75,
-        act: () => st.mirrorResonated ? triggerAliceMirrorFinale() : startMirrorResonance()
+        act: () => {
+          if (!st.towerClockSynced) {
+            audio.sfx('error');
+            showToast('⚙️ Слишком толстый лёд! Сначала синхронизируй часовой механизм на левой стене башни!');
+            return;
+          }
+          st.mirrorResonated ? triggerAliceMirrorFinale() : startMirrorResonance();
+        }
       });
     }
     return list;
@@ -2634,8 +3346,17 @@
       if (Math.abs(nx) > 2.72) return true;
       return false;
     }
-    // Right pier railing
-    if (nx > 1.44) return true;
+    // Seamless entrance onto East Dock & Radio Pump House (open right gap z: -3.1 .. -0.9 -> dock x: 1.44..7.30, z: -3.95..-0.10)!
+    if (nx > 1.44) {
+      // Pier edge jambs at x = 1.44..2.05
+      if (nx < 2.10 && (nz > -0.85 || nz < -3.15)) return true;
+      // Pump house doorway wall at x = 4.60 (open doorway between z = -2.75 and -1.25)
+      if (nx > 4.30 && nx < 4.88 && (nz > -1.22 || nz < -2.78)) return true;
+      // Workbench along South wall inside Pump House (x > 5.0, z > -0.82)
+      if (nx > 5.0 && nz > -0.82) return true;
+      if (nz > -0.10 || nz < -3.90 || nx > 7.22) return true;
+      return false;
+    }
     return false;
   }
 
@@ -2687,6 +3408,8 @@
     coneMat.color.setHex(uv ? 0x9a6bff : 0xffefc2);
     fLensMat.color.setHex(st.flashlightOn ? (uv ? 0xb78cff : 0xfff3cc) : 0x242830);
     flashCone.visible = st.flashlightOn;
+    beamDust.visible = st.flashlightOn && settings.graphics !== 'low';
+    bDustMat.color.setHex(uv ? 0xc084fc : 0xffefc2);
   }
   document.getElementById('btnFlash').onclick = () => { audio.sfx('flash'); if (st.flashlightOn && st.uvMode) st.uvMode = false; else { st.flashlightOn = !st.flashlightOn; if (!st.flashlightOn) st.uvMode = false; } syncFlashUI(); saveCh3(); };
   document.getElementById('btnUV').onclick = () => { audio.sfx('flash'); if (!st.flashlightOn) { st.flashlightOn = true; st.uvMode = true; } else st.uvMode = !st.uvMode; syncFlashUI(); saveCh3(); };
@@ -2708,6 +3431,9 @@
       if (st.braceletTaken) items.push('💫 Браслет Алисы (светится теплом)');
       if (st.locketTaken) items.push('💍 Серебряный медальон Елены («А + Е • 2016»)');
       if (st.uvBoathouseFound) items.push('🟣 УФ-послание Елены из лодочной');
+      if (st.bottleRead) items.push('🍾 Записка Максима из бутылки (противовесы 3-1-7)');
+      if (st.capacitorTaken) items.push('🔋 Латунный конденсатор маяка 104.7');
+      if (st.elenaCassetteHeard) items.push('📼 Кассета Елены (осень 2016)');
       b.innerHTML = items.map(x => `<div class="log-item">${x}</div>`).join('');
     });
   };
@@ -2717,19 +3443,56 @@
   };
   document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
   document.getElementById('btnSaveQuick').onclick = () => { audio.init(); saveCh3(true); };
+  function saveCh3Settings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+    try {
+      const vp = JSON.parse(localStorage.getItem('svt_voice_prefs_v2') || '{}');
+      vp.voiceEnabled = audio.voiceOn;
+      localStorage.setItem('svt_voice_prefs_v2', JSON.stringify(vp));
+    } catch (_) {}
+    if (audio.ctx && audio.ambGain) {
+      audio.ambGain.gain.setTargetAtTime((audio.musicOn ? 0.048 : 0) * settings.musicVolume, audio.ctx.currentTime, 0.15);
+    }
+  }
   document.getElementById('btnMenu').onclick = () => {
     audio.sfx('click');
-    openModal('МЕНЮ ГЛАВЫ III', b => {
-      b.innerHTML = `
-        <button class="btn-main" id="mC">▶ Продолжить</button>
-        <button class="btn-main" id="mSave" style="border-color:var(--green);background:linear-gradient(135deg,rgba(46,196,182,0.34),rgba(46,196,182,0.14))">💾 Сохранить игру</button>
-        <button class="btn-sec" id="mR">↺ Начать Главу III заново</button>
-        <button class="btn-sec" id="mH">🏠 Сохранить и выйти в главное меню</button>
-      `;
-      b.querySelector('#mC').onclick = () => closeModal();
-      b.querySelector('#mSave').onclick = () => { saveCh3(true); closeModal(); };
-      b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {} location.reload(); };
-      b.querySelector('#mH').onclick = () => { saveCh3(false); window.location.href = 'index.html'; };
+    openModal('МЕНЮ И НАСТРОЙКИ • ГЛАВА III', b => {
+      const render = () => {
+        b.innerHTML = `
+          <div style="display:flex;gap:8px">
+            <button class="btn-main" id="mC" style="flex:1">▶ Продолжить</button>
+            <button class="btn-main" id="mSave" style="flex:1;border-color:var(--green);background:linear-gradient(135deg,rgba(46,196,182,0.34),rgba(46,196,182,0.14))">💾 Сохранить</button>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700"><span>🎯 Чувствительность камеры</span><span id="c3sV" style="color:var(--cyan)">${settings.sensitivity.toFixed(1)}x</span></div>
+            <input type="range" id="c3sSl" min="0.3" max="2.5" step="0.1" value="${settings.sensitivity}" style="width:100%;accent-color:var(--cyan)">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700"><span>🔊 Громкость звука и ветра</span><span id="c3vV" style="color:var(--cyan)">${Math.round(settings.musicVolume * 100)}%</span></div>
+            <input type="range" id="c3vSl" min="0" max="1" step="0.05" value="${settings.musicVolume}" style="width:100%;accent-color:var(--cyan)">
+            <div style="display:flex;gap:6px">
+              <button class="btn-sec" id="c3Inv" style="flex:1;${settings.invertY?'border-color:var(--cyan);color:#fff':''}">↕️ Инверсия Y: ${settings.invertY?'ВКЛ':'ВЫКЛ'}</button>
+              <button class="btn-sec" id="c3Voc" style="flex:1;${audio.voiceOn?'border-color:var(--cyan);color:#fff':''}">🗣️ Озвучка: ${audio.voiceOn?'ВКЛ':'ВЫКЛ'}</button>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted)">✨ Качество графики:</div>
+            <div style="display:flex;gap:6px">
+              <button class="btn-sec" data-g="low" style="flex:1;${settings.graphics==='low'?'border-color:var(--cyan);color:#fff':''}">Низкая</button>
+              <button class="btn-sec" data-g="medium" style="flex:1;${settings.graphics==='medium'?'border-color:var(--cyan);color:#fff':''}">Средняя</button>
+              <button class="btn-sec" data-g="high" style="flex:1;${settings.graphics==='high'?'border-color:var(--cyan);color:#fff':''}">Высокая</button>
+            </div>
+          </div>
+          <button class="btn-sec" id="mR">↺ Начать Главу III заново</button>
+          <button class="btn-sec" id="mH">🏠 Сохранить и выйти в главное меню</button>
+        `;
+        b.querySelector('#mC').onclick = () => closeModal();
+        b.querySelector('#mSave').onclick = () => { saveCh3(true); closeModal(); };
+        b.querySelector('#c3sSl').oninput = e => { settings.sensitivity = parseFloat(e.target.value); b.querySelector('#c3sV').textContent = settings.sensitivity.toFixed(1)+'x'; saveCh3Settings(); };
+        b.querySelector('#c3vSl').oninput = e => { settings.musicVolume = parseFloat(e.target.value); b.querySelector('#c3vV').textContent = Math.round(settings.musicVolume*100)+'%'; saveCh3Settings(); };
+        b.querySelector('#c3Inv').onclick = () => { audio.sfx('click'); settings.invertY = !settings.invertY; saveCh3Settings(); render(); };
+        b.querySelector('#c3Voc').onclick = () => { audio.sfx('click'); audio.voiceOn = !audio.voiceOn; if (!audio.voiceOn) audio.stopVoice(); saveCh3Settings(); render(); };
+        b.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => { audio.sfx('click'); settings.graphics = gb.dataset.g; applyGraphics(); saveCh3Settings(); showToast('✨ Графика обновлена'); render(); });
+        b.querySelector('#mR').onclick = () => { try { localStorage.removeItem(CH3_SAVE_KEY); } catch (_) {} location.reload(); };
+        b.querySelector('#mH').onclick = () => { saveCh3(false); window.location.href = 'index.html'; };
+      };
+      render();
     });
   };
   document.getElementById('btnEndMenu').onclick = () => { window.location.href = 'index.html'; };
@@ -2772,6 +3535,9 @@
     crankItemGroup.visible = !st.crankTaken;
     braceletMesh.visible = !st.braceletTaken;
     locketBox.visible = !st.locketTaken;
+    capItemGrp.visible = !st.capacitorTaken;
+    if (st.substationValvesSolved) { valveLedMat.color.setHex(0x2ec4b6); subBeaconMat.color.setHex(0x2ec4b6); subBeaconLight.color.setHex(0x2ec4b6); }
+    if (st.towerClockSynced) cwLedMat.color.setHex(0x2ec4b6);
     if (st.boathouseOpen) winchLedMat.color.setHex(0x2ec4b6);
     if (st.beaconLit) { beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; beaconSweep.visible = true; }
     if (st.towerBoltBroken) { towerBoltMesh.visible = false; towerBoltLight.intensity = 0; }
@@ -2805,11 +3571,61 @@
     }, 1050);
   }
 
+
+  let qcTimerIv = null;
+  function showQuickChoices(options, durSec = 9.0) {
+    const bar = document.getElementById('quickChoiceBar'), row = document.getElementById('qcRow'), fill = document.getElementById('qcFill');
+    if (!bar || !row) return;
+    clearInterval(qcTimerIv); row.innerHTML = '';
+    options.forEach(opt => {
+      const b = document.createElement('button'); b.className = 'qc-btn'; b.textContent = opt.label;
+      b.onclick = () => { audio.sfx('click'); clearInterval(qcTimerIv); bar.classList.remove('show'); if (opt.onPick) opt.onPick(); };
+      row.appendChild(b);
+    });
+    fill.style.width = '100%'; bar.classList.add('show');
+    let left = durSec;
+    qcTimerIv = setInterval(() => {
+      left -= 0.1; fill.style.width = `${Math.max(0, (left / durSec) * 100).toFixed(1)}%`;
+      if (left <= 0) { clearInterval(qcTimerIv); bar.classList.remove('show'); }
+    }, 100);
+  }
+  let compassOn = true;
+  const elCompassBtn = document.getElementById('btnCompass'), elCompassPill = document.getElementById('compassPill');
+  elCompassBtn.onclick = () => {
+    audio.sfx('click'); compassOn = !compassOn;
+    elCompassBtn.classList.toggle('active', compassOn); elCompassBtn.classList.toggle('off', !compassOn);
+    elCompassPill.classList.toggle('show', compassOn);
+  };
+  function updateCh3Compass() {
+    if (!compassOn) { elCompassPill.classList.remove('show'); return; }
+    let tx = 0, tz = -2.0, name = 'Причал-4';
+    if (!st.boathouseOpen && !st.crankTaken) { tx = 1.18; tz = 4.2; name = 'Вороток на ящике'; }
+    else if (!st.boathouseOpen) { tx = -1.72; tz = -1.4; name = 'Лебёдка лодочной'; }
+    else if (!st.braceletTaken) { tx = -4.25; tz = -2.15; name = 'Браслет в лодке'; }
+    else if (!st.flashbackDone) { tx = -5.6; tz = -3.8; name = 'Фонарь 1986 года'; }
+    else if (!st.substationValvesSolved) { tx = 7.30; tz = -2.35; name = 'Клапаны Насосной 104.7'; }
+    else if (!st.capacitorTaken) { tx = 6.60; tz = -0.35; name = 'Конденсатор на столе'; }
+    else if (!st.beaconLit) { tx = 1.75; tz = -13.5; name = 'Щиток Маяка 104.7'; }
+    else if (!st.towerBoltBroken) { tx = 0; tz = -23.3; name = 'Засов Часовой Башни'; }
+    else if (!st.towerClockSynced) { tx = -2.45; tz = -26.5; name = 'Механизм башни (03:17)'; }
+    else { tx = 0; tz = -29.2; name = 'Ледяное зеркало'; }
+    const dx = tx - st.cam.x, dz = tz - st.cam.z;
+    const dist = Math.round(Math.hypot(dx, dz));
+    const targetYaw = Math.atan2(dx, -dz);
+    let diff = targetYaw - st.cam.yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    const dirs = ['⬆️', '↗️', '➡️', '↘️', '⬇️', '↙️', '⬅️', '↖️'];
+    const idx = ((Math.round(diff / (Math.PI / 4)) % 8) + 8) % 8;
+    elCompassPill.textContent = `🧭 ${dirs[idx]} ${dist}м • ${name}`;
+    elCompassPill.classList.add('show');
+  }
+
   const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   const uvCamPos = new THREE.Vector3(), uvCamDir = new THREE.Vector3(), uvToObj = new THREE.Vector3();
   let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), grateLiftY = st.boathouseOpen ? 2.15 : 0, twAng = st.towerDoorOpen ? -1.55 : 0;
-  let camRoll = 0, curStrafe = 0;
+  let camRoll = 0, curStrafe = 0, lastTickMs = 0;
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
@@ -2836,9 +3652,42 @@
       elFlarePad.textContent = st.flaresLeft > 0 ? `🔥 РАКЕТНИЦА (${st.flaresLeft})` : '🔥 ПУСТО';
     }
 
-    // Periodic dramatic lake storm lightning!
+    // Update #2.5: Dynamic Lake Wind Swell + P.T. Lightning Archway Sign Swap + Binaural Bell Echo & Boathouse Drips!
+    const windGust = audio.updateWind(sec, (st.cam.x < -1.85 || st.cam.x > 4.65 || st.cam.z < -23.4) ? 0.20 : 1.10) || 0.45;
     if (!cineOpen && !endOpen && Math.random() < 0.0032 && stormLightning <= 0) {
       stormLightning = 1.0; audio.sfx('thunder'); camShake = Math.max(camShake, 0.20);
+      window._ch3SignSpookT = 0.88;
+    }
+    if (window._ch3SignSpookT > 0) {
+      window._ch3SignSpookT -= dt;
+      const wantS = window._ch3SignSpookT > 0;
+      const tMap = wantS ? pierSignSpookTex : pierSignTex;
+      if (signMat.map !== tMap) { signMat.map = tMap; signMat.needsUpdate = true; }
+    }
+    if (!cineOpen && !endOpen && !modalOpen) {
+      window._ch3Sens = window._ch3Sens || { spT: 6.5, brT: 0, clkT: 0, clkOld: '', humT: 0, sprS: 0, idlS: 0, qDone: false };
+      const sn = window._ch3Sens;
+      sn.spT -= dt;
+      if (sn.spT <= 0) {
+        const inWet = (st.cam.x < -1.85 || st.cam.x > 4.65);
+        sn.spT = inWet ? (4.5 + Math.random() * 5.0) : (9.5 + Math.random() * 9.0);
+        const pan = (Math.random() - 0.5) * 1.7;
+        audio.playSpatial(inWet ? 'drip_echo' : (Math.random() < 0.55 ? 'distant_bell_echo' : 'whisper_pan'), pan);
+      }
+      sn.brT += dt;
+      if (sn.brT > 4.4) {
+        sn.brT = 0;
+        const cb = document.getElementById('coldBreath');
+        if (cb) { cb.classList.add('puff'); setTimeout(() => cb.classList.remove('puff'), 1350); }
+      }
+      const cpEl = document.getElementById('clockPill');
+      if (sn.clkT > 0) {
+        sn.clkT -= dt;
+        if (sn.clkT <= 0 && cpEl) { cpEl.textContent = sn.clkOld || cpEl.textContent; cpEl.classList.remove('anom'); }
+      } else if (st.cam.z < -23.4 && Math.random() < 0.0045 && cpEl) {
+        sn.clkOld = cpEl.textContent; cpEl.textContent = Math.random() < 0.5 ? '71:30' : '03:17';
+        cpEl.classList.add('anom'); sn.clkT = 0.50; audio.sfx('clock_tick');
+      }
     }
     if (stormLightning > 0) stormLightning = Math.max(0, stormLightning - dt * 2.5);
     scene.background.setRGB(0.015 + stormLightning*0.24, 0.036 + stormLightning*0.28, 0.078 + stormLightning*0.36);
@@ -2853,7 +3702,7 @@
     braceletMesh.rotation.z = sec * 1.8;
     crankItemGroup.rotation.y = sec * 0.9;
     locketBox.visible = !st.locketTaken;
-    archLanPivot.rotation.z = Math.sin(sec * 1.5) * 0.08;
+    archLanPivot.rotation.z = Math.sin(sec * 1.5) * (0.08 + windGust * 0.14);
     outerBoat.rotation.z = Math.sin(sec * 1.35) * 0.065;
     outerBoat.position.y = -0.22 + Math.sin(sec * 1.9) * 0.04;
     if (beaconSweep.visible) beaconSweep.rotation.y = sec * 0.85;
@@ -2864,7 +3713,7 @@
     }
     // Clock Tower Clockwork Gears & Swinging Pendulum!
     for (let gi = 0; gi < towerGears.length; gi++) {
-      towerGears[gi].rotation.z = sec * (gi % 2 === 0 ? 0.35 : -0.52);
+      towerGears[gi].rotation.z = sec * (st.towerClockSynced ? (gi % 2 === 0 ? 1.35 : -1.85) : (gi % 2 === 0 ? 0.25 : -0.35));
     }
     pendulumPivot.rotation.z = Math.sin(sec * 1.85) * 0.22;
     for (let ci = 0; ci < candleLights.length; ci++) {
@@ -2879,10 +3728,41 @@
 
     // Location badge + Inside/Outside rain lens check
     const inBoathouse = st.cam.x < -1.85;
+    const inEastDock = st.cam.x > 1.85;
+    const inPumpHouse = st.cam.x > 4.65;
     const inTower = st.cam.z < -23.4;
-    document.getElementById('locName').textContent = inTower ? 'Часовая Башня (03:17)' : (inBoathouse ? 'Затопленная лодочная' : 'Старый Причал-4');
-    lensRainCvs.classList.toggle('inside', inBoathouse || inTower);
-    if (!inBoathouse && !inTower && !cineOpen && !endOpen) {
+    const isSheltered = inBoathouse || inPumpHouse || inTower;
+    document.getElementById('locName').textContent = inTower ? 'Часовая Башня (03:17)' : (inBoathouse ? 'Затопленная лодочная' : (inPumpHouse ? 'Насосная станция 104.7' : (inEastDock ? 'Восточный док' : 'Старый Причал-4')));
+    // Animate Moonlit Lake Water Shimmer, Floating Bottle & Substation Beacon!
+    lakeShimmer.position.z = -8.0 + Math.sin(sec * 0.6) * 0.9;
+    lakeShimmer.material.opacity = 0.34 + Math.sin(sec * 1.4) * 0.10;
+    bottleGrp.position.y = 0.08 + Math.sin(sec * 2.2) * 0.05;
+    capItemGrp.rotation.y = sec * 1.6;
+    const sbPulse = st.substationValvesSolved ? 1.6 : (Math.sin(sec * 7.0) > 0 ? 2.4 : 0.35);
+    subBeaconLight.intensity = sbPulse;
+    subBeaconHalo.scale.setScalar(1.4 + sbPulse * 0.35);
+    // Atmospheric Lake Foghorn & Clock Tower Pendulum Ticking!
+    if (!isSheltered && !cineOpen && !endOpen && Math.random() < 0.00075) audio.sfx('foghorn');
+    if (inTower && !cineOpen && !endOpen && nowMs - lastTickMs > (st.towerClockSynced ? 620 : 1280)) {
+      lastTickMs = nowMs; audio.sfx('clock_tick');
+    }
+    // Live Atmospheric Radio Call right before Lighthouse!
+    if (st.capacitorTaken && !st.pierCallHeard && st.cam.z < -10.8 && st.cam.x > -1.5 && st.cam.x < 1.5) {
+      st.pierCallHeard = true; saveCh3();
+      audio.sfx('bell');
+      showToast(withKatya ? '📡 Рация (Катя): «Андрей Сергеевич, туман на озере закрутился воронкой!»' : '📡 Рация (Павел): «Держись, Андрей! Туман у башни сгущается!»');
+      setDialogue(withKatya ? 'КАТЯ (ПО РАЦИИ)' : 'ПАВЕЛ (ПО РАЦИИ)', withKatya
+        ? 'Андрей Сергеевич!! Отсюда видно, как над башней вспыхнул синий свет — включайте маяк 104.7 и будьте готовы к Теням!'
+        : 'Андрей, слышишь меня?! Башня загудела — ставь конденсатор в маяк 104.7 и держи ракетницу наготове!', withKatya ? 'katya' : 'pavel', 'cyan');
+      showButterfly(withKatya ? 'На связи Катя у берега (выбор из Главы I)' : 'На связи смотритель Павел (выбор из Главы I)');
+      showQuickChoices([
+        { label: '📡 «Запускаю маяк, прикрой берег!»', onPick: () => setDialogue(withKatya ? 'КАТЯ (ПО РАЦИИ)' : 'ПАВЕЛ (ПО РАЦИИ)', withKatya ? 'Держусь, Андрей Сергеевич! Мой оберег светится — жгите их ракетницей!' : 'Сделаю всё, Андрей! Как вспыхнет маяк — рви прямо в башню!', withKatya ? 'katya' : 'pavel', 'cyan') },
+        { label: '⚠️ «Отойди от воды, я сам пробьюсь!»', onPick: () => setDialogue(withKatya ? 'КАТЯ (ПО РАЦИИ)' : 'ПАВЕЛ (ПО РАЦИИ)', withKatya ? 'Я не брошу вас и Алису! Буду ждать у арки с сигналом!' : 'Упрямый ты, как в восемьдесят шестом... Удачи тебе, брат!', withKatya ? 'katya' : 'pavel', 'cyan') }
+      ]);
+    }
+    rainLines.visible = !isSheltered;
+    lensRainCvs.classList.toggle('inside', isSheltered);
+    if (!isSheltered && !cineOpen && !endOpen) {
       lrCtx.clearRect(0, 0, lensRainCvs.width, lensRainCvs.height);
       lrCtx.fillStyle = 'rgba(185, 228, 255, 0.35)';
       for (let i = 0; i < lensDrops.length; i++) {
@@ -2944,6 +3824,13 @@
       }
     }
 
+    updateCh3Compass();
+    if (ambushActive && watcherStun <= 0 && !modalOpen && !cineOpen) {
+      const shDist = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+      audio.setStaticLevel(shDist < 15.0 ? Math.pow(1 - shDist / 15.0, 1.35) : 0);
+    } else {
+      audio.setStaticLevel(0);
+    }
     // ACTION SETPIECE #2 & #3: LIVE MULTI-STAGE PIER AMBUSH + TOWER BOLT BREAKOUT!
     if (ambushActive && !modalOpen && !cineOpen) {
       towerBoltLight.intensity = 2.8 + Math.sin(sec * 12) * 0.9;
@@ -3012,10 +3899,41 @@
           lastStep = nowMs;
           audio.sfx(inBoathouse ? 'step_water' : 'step_wood');
         }
-      } else { bobAmp *= Math.exp(-12*dt); }
+        if (window._ch3Sens) {
+          if (isSprinting) window._ch3Sens.sprS += dt;
+          else window._ch3Sens.sprS = Math.max(0, window._ch3Sens.sprS - dt * 1.5);
+          window._ch3Sens.idlS = 0;
+        }
+      } else {
+        bobAmp *= Math.exp(-12*dt);
+        if (window._ch3Sens) {
+          if (window._ch3Sens.sprS > 3.8) { audio.playSpatial('sprint_breath', 0); window._ch3Sens.sprS = 0; }
+          else window._ch3Sens.sprS = Math.max(0, window._ch3Sens.sprS - dt * 2.0);
+          window._ch3Sens.idlS += dt;
+          if (window._ch3Sens.idlS > 7.2 && !window._ch3Sens.qDone && !ambushActive && !actionQte) {
+            window._ch3Sens.qDone = true;
+            setDialogue('АНДРЕЙ', 'Чёрная вода кажется бездонной... В 86-м мы с Максимом пускали здесь блинчики по воде и смеялись. Держитесь, родные.', 'andrey', 'cyan');
+          }
+        }
+      }
 
       st.cam.y += ((isCrouching ? 1.05 : 1.62) - st.cam.y) * (1 - Math.exp(-10*dt));
-      flashLight.intensity = uvPulseVis > 0 ? 11.5 : (st.flashlightOn ? 2.85 : 0.0);
+      let flSens = 1.0;
+      if (st.flashlightOn && !modalOpen && !cineOpen && window._ch3Sens) {
+        const pts = [];
+        if (!st.locketTaken) pts.push([-5.82, -0.55]);
+        if (!st.uvBoathouseFound) pts.push([-4.1, -4.85]);
+        if (!st.bottleRead) pts.push([1.92, 6.2]);
+        if (!st.uvTowerRunesFound) pts.push([0.0, -27.3]);
+        let md = 99;
+        for (let hi = 0; hi < pts.length; hi++) { const dd = Math.hypot(st.cam.x - pts[hi][0], st.cam.z - pts[hi][1]); if (dd < md) md = dd; }
+        if (md < 4.4) {
+          flSens = 0.85 + Math.sin(sec * 34) * 0.15;
+          window._ch3Sens.humT -= dt;
+          if (window._ch3Sens.humT <= 0) { window._ch3Sens.humT = 4.6; audio.playSpatial('hum_anomaly', 0.25); }
+        }
+      }
+      flashLight.intensity = uvPulseVis > 0 ? 11.5 : (st.flashlightOn ? 2.85 * flSens : 0.0);
 
       currentTarget = findTarget();
       // Update 3D Proximity Markers
@@ -3054,6 +3972,8 @@
 
     // Handheld Rig Motion & Recoil
     flashRig.position.y = -0.23 + Math.cos(walkBob) * 0.009 * bobAmp;
+    beamDust.visible = st.flashlightOn && settings.graphics !== 'low';
+    if (beamDust.visible) beamDust.rotation.z = sec * 0.22;
     flareRig.position.y = -0.24 + Math.cos(walkBob + 1.2) * 0.008 * bobAmp;
     flareRig.position.z = -0.44 + flareRecoil * 0.08;
     flareRig.rotation.x = 0.06 + flareRecoil * 0.38;

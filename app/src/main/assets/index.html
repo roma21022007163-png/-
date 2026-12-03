@@ -474,6 +474,38 @@
     text-align: center; max-width: 90vw;
   }
   .toast.show { opacity: 1; }
+  /* Update #2.5: Tactile Cold Breath Mist & Anomalous HUD Clock */
+  #coldBreath {
+    position: fixed; left: 50%; bottom: -20px; width: 64vw; height: 34vh;
+    transform: translateX(-50%) scale(0.85); pointer-events: none; z-index: 11;
+    background: radial-gradient(ellipse at 50% 88%, rgba(195, 232, 255, 0.24) 0%, rgba(140, 200, 240, 0.08) 48%, rgba(120, 180, 225, 0) 76%);
+    opacity: 0; transition: opacity 1.1s ease, transform 1.6s ease;
+  }
+  #coldBreath.puff { opacity: 0.95; transform: translateX(-50%) translateY(-18px) scale(1.16); }
+  .clock-pill.anom {
+    color: #9beeff !important; border-color: #4cc9f0 !important;
+    box-shadow: 0 0 14px rgba(76,201,240,0.68);
+  }
+
+
+  /* Update #2: Butterfly Effect Banner (Detroit / Until Dawn) */
+  #butterflyBanner {
+    position: fixed; top: max(92px, calc(env(safe-area-inset-top) + 88px)); left: 12px;
+    z-index: 62; max-width: min(330px, 86vw); pointer-events: none;
+    background: linear-gradient(135deg, rgba(10, 18, 34, 0.95), rgba(22, 16, 36, 0.94));
+    border: 1.5px solid rgba(240, 177, 75, 0.72); border-left: 4px solid #58d4ff;
+    border-radius: 12px; padding: 8px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 22px rgba(88, 212, 255, 0.28);
+    display: flex; align-items: center; gap: 9px;
+    opacity: 0; transform: translateX(-18px);
+    transition: opacity 0.42s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #butterflyBanner.show { opacity: 1; transform: translateX(0); }
+  .bf-ico { font-size: 20px; flex-shrink: 0; filter: drop-shadow(0 0 8px rgba(88,212,255,0.7)); animation: bfFlap 1.2s ease-in-out infinite; }
+  @keyframes bfFlap { 0%, 100% { transform: scale(1) rotate(-4deg); } 50% { transform: scale(1.14) rotate(5deg); } }
+  .bf-tag { font-size: 9px; font-weight: 900; letter-spacing: 1.2px; color: #ffd17a; text-transform: uppercase; }
+  .bf-txt { font-size: 11.4px; color: #eef5ff; line-height: 1.32; font-weight: 600; margin-top: 1px; }
+
 
   /* ===================================================================== */
   /* HYBRID CINEMATIC INTRO OVERLAY (Slides / Custom MP4 + 3D Flythrough)  */
@@ -960,6 +992,7 @@
 <div id="app">
   <canvas id="glCanvas"></canvas>
   <div id="vignette"></div>
+  <div id="coldBreath"></div>
   <div id="filmGrain"></div>
   <canvas id="lensRain"></canvas>
   <div id="intuitionVignette"></div>
@@ -968,6 +1001,7 @@
   <div id="glitchOverlay"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
+  <div id="butterflyBanner"><span class="bf-ico">🦋</span><div><div class="bf-tag">Эффект бабочки</div><div class="bf-txt" id="bfText"></div></div></div>
   <div id="saveBadge">💾 СОХРАНЕНО</div>
 
   
@@ -1015,6 +1049,7 @@
           <button class="btn-main" id="btnNewGame">▶ НАЧАТЬ ИГРУ</button>
           <div class="title-btn-row">
             <button class="btn-sec" id="btnTitleChapters">📚 Главы</button>
+            <button class="btn-sec" id="btnTitleSecrets">🏆 Секреты</button>
             <button class="btn-sec" id="btnTitleSettings">⚙️ Настройки</button>
           </div>
         </div>
@@ -1154,6 +1189,40 @@
 
   const SETTINGS_KEY = 'svt_settings_v2';
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+
+  // Update #2: Permanent Account Profile (Trophies, Secrets & Unlocked Endings survive restarts!)
+  const PROFILE_KEY = 'svt_profile_v1';
+  function getProfile() {
+    try {
+      const r = localStorage.getItem(PROFILE_KEY);
+      if (r) { const p = JSON.parse(r); return { secrets: p.secrets || {}, endings: p.endings || {} }; }
+    } catch (_) {}
+    return { secrets: {}, endings: {} };
+  }
+  function unlockProfileSecret(key, title) {
+    try {
+      const p = getProfile();
+      const isNew = !p.secrets[key];
+      p.secrets[key] = true;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      if (isNew && title && typeof showToast === 'function') {
+        setTimeout(() => showToast('🏆 Трофей открыт: ' + title), 900);
+      }
+    } catch (_) {}
+  }
+
+  let bfTimer = null;
+  function showButterfly(msg) {
+    const el = document.getElementById('butterflyBanner');
+    const tx = document.getElementById('bfText');
+    if (!el || !tx) return;
+    tx.textContent = msg;
+    el.classList.add('show');
+    try { if (audio && audio.sfx) audio.sfx('butterfly'); } catch (_) {}
+    clearTimeout(bfTimer);
+    bfTimer = setTimeout(() => el.classList.remove('show'), 5200);
+  }
+
   const DEFAULT_SETTINGS = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
 
   let settings = { ...DEFAULT_SETTINGS };
@@ -1311,7 +1380,20 @@
       else if (kind === 'step_stone') { tone(95 + Math.random() * 18, 42, 0.09, 'triangle', 0.068); setTimeout(() => tone(190, 88, 0.08, 'sine', 0.022), 55); }
       else if (kind === 'step_grass') tone(260 + Math.random() * 60, 90, 0.06, 'sawtooth', 0.025);
       else if (kind === 'ceiling_steps') {
-        for (let k = 0; k < 4; k++) setTimeout(() => { tone(88 - k * 4, 34, 0.16, 'triangle', 0.15); }, k * 460);
+        const pans = [-0.85, -0.30, 0.30, 0.85];
+        for (let k = 0; k < 4; k++) setTimeout(() => {
+          if (!this.ctx) return;
+          const t0 = this.ctx.currentTime;
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = 'triangle'; o.frequency.setValueAtTime(88 - k * 4, t0); o.frequency.exponentialRampToValueAtTime(34, t0 + 0.17);
+          g.gain.setValueAtTime(0.16, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+          o.connect(g);
+          if (this.ctx.createStereoPanner) {
+            const pn = this.ctx.createStereoPanner(); pn.pan.setValueAtTime(pans[k], t0);
+            g.connect(pn); pn.connect(this.ctx.destination);
+          } else g.connect(this.ctx.destination);
+          o.start(t0); o.stop(t0 + 0.20);
+        }, k * 460);
         setTimeout(() => { tone(205, 130, 0.65, 'sawtooth', 0.055); }, 1950);
       }
       else if (kind === 'drawer') { tone(145, 95, 0.28, 'sawtooth', 0.045); setTimeout(() => tone(92, 68, 0.14, 'triangle', 0.06), 170); }
@@ -1402,6 +1484,9 @@
       } else if (kind === 'radio_burst') {
         tone(1550, 740, 0.28, 'sawtooth', 0.065);
         setTimeout(() => tone(420, 980, 0.35, 'sine', 0.045), 180);
+      } else if (kind === 'butterfly') {
+        tone(587.33, 659.25, 0.24, 'sine', 0.055);
+        setTimeout(() => tone(880, 1046.5, 0.45, 'triangle', 0.045), 110);
       } else if (kind === 'heartbeat') {
         tone(64, 34, 0.15, 'sine', 0.19);
         setTimeout(() => tone(54, 30, 0.17, 'sine', 0.14), 220);
@@ -1424,6 +1509,124 @@
       if (this.radioGain) this.radioGain.gain.setTargetAtTime(Math.max(0.008, (1 - clarity) * 0.07), this.ctx.currentTime, 0.06);
     }
     stopRadioStatic() { if (this.radioNoise) { try { this.radioNoise.stop(); } catch (_) {} this.radioNoise = null; this.radioGain = null; } }
+    // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
+    _initAtmosphereBus() {
+      if (!this.ctx || this._atmReady) return;
+      this._atmReady = true;
+      // Stereo echo bus for distant bells, drips & forest sounds
+      this.echoIn = this.ctx.createGain();
+      this.echoDelay = this.ctx.createDelay(1.2); this.echoDelay.delayTime.value = 0.34;
+      this.echoFb = this.ctx.createGain(); this.echoFb.gain.value = 0.42;
+      const echoFlt = this.ctx.createBiquadFilter(); echoFlt.type = 'lowpass'; echoFlt.frequency.value = 1400;
+      this.echoOut = this.ctx.createGain(); this.echoOut.gain.value = 0.65;
+      this.echoIn.connect(this.echoDelay);
+      this.echoDelay.connect(echoFlt); echoFlt.connect(this.echoFb); this.echoFb.connect(this.echoDelay);
+      echoFlt.connect(this.echoOut); this.echoOut.connect(this.ctx.destination);
+
+      // Dynamic Storm Wind Howl Layer (modulated smoothly in updateWind)
+      const wBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const wd = wBuf.getChannelData(0);
+      for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+      const wSrc = this.ctx.createBufferSource(); wSrc.buffer = wBuf; wSrc.loop = true;
+      this.windFlt = this.ctx.createBiquadFilter(); this.windFlt.type = 'bandpass'; this.windFlt.frequency.value = 340; this.windFlt.Q.value = 2.8;
+      this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.0;
+      wSrc.connect(this.windFlt); this.windFlt.connect(this.windGain); this.windGain.connect(this.ctx.destination);
+      wSrc.start();
+    }
+    updateWind(sec, intensity = 0.0) {
+      if (!this.ctx) return;
+      this._initAtmosphereBus();
+      const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
+      const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
+      const targetF = 210 + gust * 390;
+      this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
+      this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
+      return gust;
+    }
+    playSpatial(kind, pan = 0) {
+      this.init();
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      this._initAtmosphereBus();
+      const now = this.ctx.currentTime;
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+      const panned = (node, withEcho = false) => {
+        if (this.ctx.createStereoPanner) {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+          node.connect(pn); pn.connect(this.ctx.destination);
+          if (withEcho && this.echoIn) pn.connect(this.echoIn);
+        } else {
+          node.connect(this.ctx.destination);
+          if (withEcho && this.echoIn) node.connect(this.echoIn);
+        }
+      };
+      if (kind === 'twig_snap') {
+        // Sharp dry branch crack in left/right ear behind the player!
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.12), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.22));
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1450 + Math.random() * 550; f.Q.value = 1.4;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.16 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        s.connect(f); f.connect(g); panned(g, true); s.start(now);
+      } else if (kind === 'drip_echo') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine';
+        const baseF = 820 + Math.random() * 340;
+        o.frequency.setValueAtTime(baseF, now); o.frequency.exponentialRampToValueAtTime(baseF * 1.42, now + 0.075);
+        g.gain.setValueAtTime(0.065 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 0.10);
+      } else if (kind === 'distant_bell_echo') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(218, now); o.frequency.exponentialRampToValueAtTime(212, now + 2.2);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.085 * vol, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 2.35);
+      } else if (kind === 'whisper_pan') {
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.9), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+          const env = Math.sin((i / d.length) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * env * 0.6;
+        }
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1600, now); f.frequency.linearRampToValueAtTime(2600, now + 0.85); f.Q.value = 4.5;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.062 * vol, now);
+        s.connect(f); f.connect(g);
+        if (this.ctx.createStereoPanner) {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(pan < 0 ? -0.9 : 0.9, now);
+          pn.pan.linearRampToValueAtTime(pan < 0 ? 0.9 : -0.9, now + 0.85);
+          g.connect(pn); pn.connect(this.ctx.destination);
+          if (this.echoIn) pn.connect(this.echoIn);
+        } else { g.connect(this.ctx.destination); }
+        s.start(now);
+      } else if (kind === 'sprint_breath') {
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.42), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 720; f.Q.value = 1.8;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.055 * vol, now);
+        s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(now);
+      } else if (kind === 'hum_anomaly') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(112, now); o.frequency.linearRampToValueAtTime(148, now + 0.22);
+        g.gain.setValueAtTime(0.032 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        o.connect(g); panned(g, false); o.start(now); o.stop(now + 0.30);
+      } else if (kind === 'glass_chime_echo') {
+        const freqs = [880, 1046.5, 1318.5, 1567.98];
+        const fr = freqs[Math.floor(Math.random() * freqs.length)];
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(fr, now);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.045 * vol, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 1.0);
+      }
+    }
+
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     speak(text, character = 'andrey') {
       if (!this.voiceEnabled || !text) return;
@@ -1463,7 +1666,22 @@
     hasNativeSpeakCheck() {
       return !!(window.AndroidNative && window.AndroidNative.isSpeaking);
     }
+    playVoice(fileId, fallbackText, character = 'andrey', onEnded = null) {
+      this.stopSpeak();
+      if (!this.voiceEnabled) return;
+      if (!fileId) { this.speak(fallbackText, character); return; }
+      const el = new Audio(`voices/${fileId}.mp3`);
+      el.preload = 'auto';
+      this.currentVoiceAudio = el;
+      let fb = false;
+      const goFb = () => { if (!fb && this.currentVoiceAudio === el) { fb = true; this.speak(fallbackText, character); } };
+      el.onerror = goFb;
+      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
+      const pr = el.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(goFb);
+    }
     stopSpeak() {
+      if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
       try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     }
@@ -1542,6 +1760,7 @@
       hitStage: 'Катя срывается на слёзы и закатывает рукав — на коже горят три чёрных полумесяца.',
       hitReaction: () => {
         const mem = getPrologueMemory();
+        showButterfly(mem.promise === 'evade' ? 'Катя припомнила уход от ответа на диване (Пролог)' : 'Катя припомнила ложь Алисы ради дружбы (Пролог)');
         const promText = mem.promise === 'evade'
           ? 'Вчера она ушла от ответа, когда я доверила ей секрет про Егора...'
           : 'Вчера она клялась мне в глаза, что ей никто не нравится, а сегодня я увидела их с Егором...';
@@ -1571,7 +1790,7 @@
     drawers: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     drawerTarget: { desk_top: 0, desk_mid: 0, desk_bot: 0, night_top: 0, night_bot: 0, radio_cab: 0 },
     doorAngle: 0, doorTarget: 0,
-    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, uvFootprintsFound: false, uvWallFound: false, suspenseDoorDone: false, suspenseMirrorDone: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false, fuseTaken: false, powerRestored: false, paintingMoved: false, keyTaken: false, rugMoved: false, hatchUnlocked: false, safeOpened: false, tapePlayed: false, basementNoteRead: false, mailboxChecked: false, mapPuzzleSolved: false, yardCallDone: false, mirrorGrabDone: false, elenaRadioDone: false, momRingTaken: false, clockChimeDone: false, basementTrapEscaped: false },
+    solved: { switchChecked: false, clockChecked: false, backpackChecked: false, uvFootprintsFound: false, uvWallFound: false, suspenseDoorDone: false, suspenseMirrorDone: false, chairAnomalyDone: false, diaryTaken: false, deskSolved: false, photoTaken: false, phoneTaken: false, phoneUnlocked: false, mirrorSolved: false, radioSolved: false, katyaArrived: false, katyaGreeted: false, interrogationDone: false, fuseTaken: false, powerRestored: false, paintingMoved: false, keyTaken: false, rugMoved: false, hatchUnlocked: false, safeOpened: false, tapePlayed: false, basementNoteRead: false, mailboxChecked: false, mapPuzzleSolved: false, yardCallDone: false, mirrorGrabDone: false, elenaRadioDone: false, momRingTaken: false, clockChimeDone: false, basementTrapEscaped: false },
     interrogationIdx: 0, trust: 3, finalChoice: null
   };
 
@@ -1762,9 +1981,10 @@
         const tabs = document.createElement('div');
         tabs.className = 'modal-tabs';
         tabs.innerHTML = `
-          <button class="modal-tab ${activeTab === 'controls' ? 'active' : ''}" data-t="controls">🎛️ Графика и обзор</button>
-          <button class="modal-tab ${activeTab === 'voice' ? 'active' : ''}" data-t="voice">🎙️ Голос и звук</button>
+          <button class="modal-tab ${activeTab === 'controls' ? 'active' : ''}" data-t="controls">🎛️ Графика</button>
+          <button class="modal-tab ${activeTab === 'voice' ? 'active' : ''}" data-t="voice">🎙️ Звук</button>
           <button class="modal-tab ${activeTab === 'chapters' ? 'active' : ''}" data-t="chapters">📚 Главы</button>
+          <button class="modal-tab ${activeTab === 'secrets' ? 'active' : ''}" data-t="secrets">🏆 Секреты</button>
         `;
         tabs.querySelectorAll('.modal-tab').forEach(b => b.onclick = () => { audio.sfx('click'); activeTab = b.dataset.t; render(); });
         body.appendChild(tabs);
@@ -1949,6 +2169,96 @@
               <div class="ch-meta">${fc.meta}</div>
             `;
             body.appendChild(card);
+          });
+        } else if (activeTab === 'secrets') {
+          const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+          const prof = getProfile();
+          let ch3S = {}, ch4S = {};
+          try { ch3S = JSON.parse(ls('svt_ch3_save_v3') || '{}'); } catch (_) {}
+          try { ch4S = JSON.parse(ls('svt_ch4_save_v3') || '{}'); } catch (_) {}
+          const hasS = (profKey, fallbackBool) => !!(prof.secrets[profKey] || fallbackBool);
+          const secretsList = [
+            { ok: hasS('prologue_school_photo', ls('svt_prologue_school_photo') === '1'), ico: '📷', title: 'Тень у школьного забора', ch: 'Пролог • Школа №4' },
+            { ok: hasS('prologue_mom_hint',     ls('svt_prologue_mom_hint') === '1'),     ico: '🖼️', title: 'Пустая рамка «...лена, 2016»', ch: 'Пролог • Комната Алисы' },
+            { ok: hasS('has_pier_map',          ls('svt_has_pier_map') === '1'),          ico: '🗺️', title: 'Схема Причала-4 из подвала', ch: 'Глава I • Подвал' },
+            { ok: hasS('found_mom_ring',        ls('svt_found_mom_ring') === '1'),        ico: '💍', title: 'Обручальное кольцо «А + Е»', ch: 'Глава I • Дом' },
+            { ok: hasS('ch2_uv_bus',            ls('svt_ch2_uv_bus') === '1'),            ico: '🟣', title: 'УФ-послание Максима в автобусе ПАЗ', ch: 'Глава II • Поляна' },
+            { ok: hasS('found_locket',          ls('svt_found_locket') === '1'),          ico: '📿', title: 'Загадочный медальон «Е.»', ch: 'Глава II • Автобус ПАЗ' },
+            { ok: hasS('ch3_uv_elena',          ls('svt_ch3_uv_elena') === '1'),          ico: '🟣', title: 'УФ-письмо Елены на стене лодочной', ch: 'Глава III • Лодочная' },
+            { ok: hasS('ch3_locket',            ls('svt_ch3_locket') === '1'),            ico: '💍', title: 'Серебряный медальон «А + Е • 2016»', ch: 'Глава III • Лодочная' },
+            { ok: hasS('ch3_bottle',            !!ch3S.bottleRead || !!chaptersMeta.ch3Completed), ico: '🍾', title: 'Бутылка с запиской Максима', ch: 'Глава III • Причал-4' },
+            { ok: hasS('ch3_cassette',          !!ch3S.elenaCassetteHeard || !!chaptersMeta.ch3Completed), ico: '📼', title: 'Кассета Елены (Осень 2016)', ch: 'Глава III • Насосная 104.7' },
+            { ok: hasS('ch4_anchors',           !!chaptersMeta.ch4Completed || (ch4S.anchor1 && ch4S.anchor2 && ch4S.anchor3)), ico: '🪞', title: 'Все 3 Якоря Истины Зазеркалья', ch: 'Глава IV • Зазеркалье' }
+          ];
+          const foundCnt = secretsList.filter(x => x.ok).length;
+          const pct = Math.round((foundCnt / secretsList.length) * 100);
+          const hdr = document.createElement('div');
+          hdr.className = 'setting-group';
+          hdr.innerHTML = `
+            <div class="setting-row"><span>🏆 Профиль • Трофеи и улики</span><span class="setting-val">${foundCnt} / ${secretsList.length} (${pct}%)</span></div>
+            <div style="width:100%;height:7px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden">
+              <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--amber),var(--cyan))"></div>
+            </div>
+            <div style="font-size:10.5px;color:var(--muted)">Прогресс трофеев и концовок сохраняется навсегда, даже при перепрохождении глав.</div>
+          `;
+          body.appendChild(hdr);
+
+          const endingsDef = [
+            { id: 'dawn',       ico: '🌅', title: 'Рассвет на Причале-4 (Истинная)', hint: 'Путь памяти + улики о Елене + союзники у башни' },
+            { id: 'price',      ico: '🕯️', title: 'Цена памяти',                     hint: 'Путь памяти без всех улик или союзников' },
+            { id: 'shards',     ico: '🔥', title: 'Осколки тишины',                  hint: 'Путь ярости и штурма зеркала силой' },
+            { id: 'reflection', ico: '🪞', title: '03:17 — Новое отражение',         hint: 'Поражение у маяка или жертва отца' }
+          ];
+          const endUnlocked = endingsDef.filter(e => prof.endings[e.id]).length;
+          const endBox = document.createElement('div');
+          endBox.className = 'setting-group';
+          endBox.innerHTML = `<div class="setting-row"><span>🎬 Открытые концовки (Глава V)</span><span class="setting-val">${endUnlocked} / 4</span></div>` +
+            endingsDef.map(e => {
+              const ok = !!prof.endings[e.id];
+              return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,${ok ? '0.08' : '0.03'});border:1px solid ${ok ? 'var(--green)' : 'var(--border)'}">
+                <div style="font-size:11.5px"><strong>${ok ? e.ico : '🔒'} ${ok ? e.title : 'Скрытая концовка'}</strong><div style="font-size:10px;color:var(--muted)">${e.hint}</div></div>
+                <span class="ch-status ${ok ? 'ok' : 'lock'}">${ok ? 'ОТКРЫТА' : 'ГЛ. V'}</span>
+              </div>`;
+            }).join('');
+          body.appendChild(endBox);
+
+          const pProm = ls('svt_prologue_promise');
+          const c2Tr = ls('svt_ch2_pavel_trust');
+          const c3Ch = ls('svt_ch3_choice');
+          const c4Ch = ls('svt_ch4_choice');
+          const elenaClues = (secretsList[3].ok ? 1 : 0) + (secretsList[7].ok ? 1 : 0) + (secretsList[9].ok ? 1 : 0);
+          const alliesCnt = (chaptersMeta.ch1Choice === 'with_katya' ? 1 : 0) + (c2Tr === 'forgive' ? 1 : 0) + (c4Ch === 'redemption' ? 1 : 0);
+          const forecast = (c3Ch === 'shatter_now' && c4Ch === 'fury')
+            ? '🔥 Склонность к концовке «Осколки тишины» (Путь ярости)'
+            : ((elenaClues >= 2 && alliesCnt >= 2)
+              ? '🌅 Готов к Истинной концовке «Рассвет на Причале-4»!'
+              : '🕯️ Пока ведёт к «Цене памяти» — найди больше улик о Елене и союзников!');
+          const chSum = document.createElement('div');
+          chSum.className = 'setting-group';
+          chSum.innerHTML = `
+            <div style="font-size:11px;font-weight:800;color:var(--amber);letter-spacing:0.6px">🧭 ТВОИ ВЫБОРЫ И ПРОГНОЗ К 03:17</div>
+            <div style="font-size:11.5px;color:var(--muted);line-height:1.5">
+              • <strong>Пролог (Катя):</strong> ${pProm === 'lie' ? '💛 Соврала ради дружбы' : (pProm === 'evade' ? '🤔 Ушла от ответа' : '— ещё не выбран')}<br>
+              • <strong>Глава I (Спутник):</strong> ${chaptersMeta.ch1Choice === 'with_katya' ? '🤝 Взял Катю с оберегом' : (chaptersMeta.ch1Choice === 'alone_radio' ? '📻 Пошёл один с радио' : '— ещё не выбран')}<br>
+              • <strong>Глава II (Павел):</strong> ${c2Tr === 'forgive' ? '🤝 Примирение со смотрителем' : (c2Tr === 'angry' ? '🔥 Жёсткий разговор о 2016' : '— ещё не выбран')}<br>
+              • <strong>Глава III (Зеркало):</strong> ${c3Ch === 'save_both' ? '💛 Спасти и Алису, и Елену' : (c3Ch === 'shatter_now' ? '🔥 Штурм Зазеркалья' : '— ещё не выбран')}<br>
+              • <strong>Глава IV (1986):</strong> ${c4Ch === 'redemption' ? '💛 Путь искупления (союз с Максимом)' : (c4Ch === 'fury' ? '🔥 Путь ярости' : '— ещё не выбран')}
+            </div>
+            <div style="padding:7px 9px;border-radius:8px;background:rgba(76,201,240,0.12);border:1px solid rgba(76,201,240,0.42);font-size:11.3px;color:#ccf4ff;font-weight:700">${forecast}</div>
+          `;
+          body.appendChild(chSum);
+
+          secretsList.forEach(s => {
+            const row = document.createElement('div');
+            row.className = 'chapter-card' + (s.ok ? ' done' : '');
+            row.style.padding = '8px 10px';
+            row.innerHTML = `
+              <div class="ch-head">
+                <span class="ch-title" style="font-size:12px">${s.ok ? s.ico : '🔒'} ${s.ok ? s.title : 'Секретная находка'}</span>
+                <span class="ch-status ${s.ok ? 'ok' : 'lock'}">${s.ok ? 'НАЙДЕНО' : s.ch}</span>
+              </div>
+            `;
+            body.appendChild(row);
           });
         }
       };
@@ -2471,6 +2781,20 @@
   flashCone.rotation.x = Math.PI / 2;
   flashCone.position.z = -1.78;
   flashRig.add(flashCone);
+  // Volumetric Floating Dust/Rain Motes inside Flashlight Beam (Medium/High Graphics!)
+  const bDustPos = new Float32Array(38 * 3);
+  for (let i = 0; i < 38; i++) {
+    const t = 0.35 + Math.random() * 2.6;
+    const rad = t * 0.21 * Math.random();
+    const ang = Math.random() * Math.PI * 2;
+    bDustPos[i*3] = Math.cos(ang) * rad;
+    bDustPos[i*3+1] = Math.sin(ang) * rad;
+    bDustPos[i*3+2] = -t;
+  }
+  const bDustGeo = new THREE.BufferGeometry(); bDustGeo.setAttribute('position', new THREE.BufferAttribute(bDustPos, 3));
+  const bDustMat = new THREE.PointsMaterial({ color: 0xffefc2, size: 0.025, transparent: true, opacity: 0.56, depthWrite: false, blending: THREE.AdditiveBlending });
+  const beamDust = new THREE.Points(bDustGeo, bDustMat);
+  flashRig.add(beamDust);
   camera.add(flashRig);
   let flashRecoil = 0;
 
@@ -3374,13 +3698,23 @@
   for (let bz = -2.4; bz <= 2.4; bz += 1.6) {
     addBox(8.0, 0.18, 0.20, MAT.woodDark, 0, 2.82, bz, basementGroup, false);
   }
-  // Wooden Staircase at Z = +2.8 leading back up to Alice's Room trapdoor!
-  for (let st = 0; st < 6; st++) {
-    addBox(1.35, 0.12, 0.34, MAT.wood, 0, 0.22 + st * 0.36, 1.65 + st * 0.32, basementGroup, false);
+  // Full 8-Step Wooden Staircase with Diagonal Stringers & Handrails reaching all the way to the Trapdoor!
+  for (let st = 0; st < 8; st++) {
+    const sy = 0.20 + st * 0.35;
+    const sz = 1.28 + st * 0.26;
+    addBox(1.36, 0.10, 0.30, MAT.wood, 0, sy, sz, basementGroup, false);
+    addBox(1.34, 0.26, 0.05, MAT.woodDark, 0, sy - 0.14, sz + 0.13, basementGroup, false);
   }
-  addBox(0.08, 2.5, 0.08, MAT.woodDark, -0.72, 1.25, 2.55, basementGroup, false);
-  addBox(0.08, 2.5, 0.08, MAT.woodDark,  0.72, 1.25, 2.55, basementGroup, false);
-  addBox(1.42, 0.08, 1.32, MAT.wood, 0, 2.88, 2.88, basementGroup, false);
+  // Diagonal side stringer beams & sloped handrails reaching cleanly up to ceiling trapdoor (y=2.88)!
+  [-0.72, 0.72].forEach(sx => {
+    const strg = addBox(0.10, 0.24, 3.35, MAT.woodDark, sx, 1.44, 2.24, basementGroup, false);
+    strg.rotation.x = -0.92;
+    const rail = addBox(0.07, 0.07, 3.15, MAT.wood, sx, 2.15, 2.18, basementGroup, false);
+    rail.rotation.x = -0.92;
+    addBox(0.08, 1.05, 0.08, MAT.woodDark, sx, 0.52, 1.22, basementGroup, false);
+    addBox(0.08, 2.95, 0.08, MAT.woodDark, sx, 1.48, 3.24, basementGroup, false);
+  });
+  addBox(1.46, 0.10, 1.22, MAT.woodDark, 0, 2.88, 3.02, basementGroup, false);
 
   // Hanging Industrial Basement Bulb (lights up warmly when Breaker Panel power is restored!)
   const bCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8), new THREE.MeshStandardMaterial({ color: 0x16181f }));
@@ -3452,7 +3786,7 @@
 
   // Torn Pier-4 Map Poster pinned to Back Wall between Workbench and Safe (Interactive Puzzle!)
   const tornMapTex = makeTex(256, (g, s) => {
-    g.fillStyle = '#d9ccb2'; g.fillRect(0, 0, s, s);
+    g.fillStyle = '#8f8168'; g.fillRect(0, 0, s, s);
     g.strokeStyle = '#3a4a5e'; g.lineWidth = 3; g.strokeRect(10, 10, s - 20, s - 20);
     g.fillStyle = '#244b6e'; g.beginPath(); g.ellipse(195, 68, 52, 36, -0.2, 0, Math.PI * 2); g.fill();
     g.strokeStyle = '#b02a37'; g.lineWidth = 4; g.setLineDash([8, 6]);
@@ -3462,14 +3796,14 @@
     g.strokeStyle = '#141820'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(s/2, 0); g.lineTo(s/2, s); g.moveTo(0, s/2); g.lineTo(s, s/2); g.stroke();
   });
-  addBox(0.86, 0.72, 0.03, new THREE.MeshStandardMaterial({ map: tornMapTex, roughness: 0.82 }), 1.10, 1.62, -3.48, basementGroup, false);
+  addBox(0.86, 0.72, 0.03, new THREE.MeshStandardMaterial({ map: tornMapTex, roughness: 0.94, metalness: 0.0 }), 1.10, 1.62, -3.48, basementGroup, false);
 
   // Stacked Wooden Crates, Old Barrel & Damp Water Puddle on Basement Stone Floor
   addBox(0.68, 0.56, 0.62, MAT.wood, -3.42, 0.28, 1.45, basementGroup, false);
   addBox(0.54, 0.44, 0.52, MAT.woodDark, -3.42, 0.78, 1.45, basementGroup, false);
   const baseBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.84, 14), MAT.wood);
   baseBarrel.position.set(-3.35, 0.42, 0.35); basementGroup.add(baseBarrel);
-  const basePud = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.45), MAT.puddle);
+  const basePud = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.15), new THREE.MeshStandardMaterial({ map: MAT.puddle.map, roughness: 0.22, metalness: 0.25, transparent: true, opacity: 0.48, depthWrite: false }));
   basePud.rotation.x = -Math.PI / 2; basePud.position.set(-1.35, 0.012, 0.45); basementGroup.add(basePud);
 
   // Warm Volumetric Light Cone under Basement Hanging Bulb
@@ -3520,7 +3854,7 @@
 
   // Basement Emergency Hatch Override Lever right next to the staircase (for Basement Trap Escape!)
   const basementLeverGrp = new THREE.Group();
-  basementLeverGrp.position.set(0.86, 1.32, 2.35);
+  basementLeverGrp.position.set(1.18, 1.32, 1.95);
   addBox(0.18, 0.34, 0.12, new THREE.MeshStandardMaterial({ color: 0x262e3a, roughness: 0.5, metalness: 0.65 }), 0, 0, 0, basementLeverGrp, false);
   const bLeverArm = addBox(0.05, 0.26, 0.05, new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0x991220, emissiveIntensity: 0.65 }), -0.04, 0.06, -0.08, basementLeverGrp, false);
   bLeverArm.rotation.x = -0.55;
@@ -4116,7 +4450,7 @@
         },
         ...(basementTrapActive ? [{
           id: 'basement_emer_lever', label: '🔴 АВАРИЙНЫЙ РЫЧАГ ЛЮКА — Сорвать задвижку!', btnText: '⚡ СОРВАТЬ РЫЧАГ!',
-          mystic: true, priority: 3, x: 40.86, y: 1.32, z: 2.35, r: 1.20,
+          mystic: true, priority: 3, x: 41.18, y: 1.32, z: 1.95, r: 1.20,
           act: () => startCh1QTE('basement_lever', '⚡ ТЕНЬ В ПОДВАЛЕ! СОРВИ ЗАДВИЖКУ ЛЮКА!', '🔧 СОРВАТЬ ЗАДВИЖКУ', 4, 6.5, 'amber')
         }] : []),
         {
@@ -4341,6 +4675,7 @@
           ? 'Утром сказала мне: «Пап, я уже не маленькая»... Господи, Алиса, только держись — я уже иду за тобой.'
           : 'Утром за завтраком она обещала вернуться до грозы... Я не могу потерять и тебя, солнышко.';
         setDialogue('АНДРЕЙ', line, 'andrey');
+        showButterfly(mem.dadReply === 'rebel' ? 'Андрей вспомнил дерзкий ответ Алисы за завтраком (Пролог)' : 'Андрей вспомнил утреннее обещание Алисы (Пролог)');
       }
     });
     list.push({
@@ -4668,6 +5003,7 @@
             if (rots.every(r => r === 0)) {
               state.solved.mapPuzzleSolved = true;
               try { localStorage.setItem('svt_has_pier_map', '1'); } catch (_) {}
+              unlockProfileSecret('has_pier_map', 'Схема Причала-4 из подвала');
               audio.sfx('unlock'); audio.vibrate(55);
               addClue('pier_map_1986');
               closeModal();
@@ -5012,6 +5348,8 @@
   function openMomRingFlashback() {
     state.solved.momRingTaken = true;
     try { localStorage.setItem('svt_found_mom_ring', '1'); } catch (_) {}
+    unlockProfileSecret('found_mom_ring', 'Обручальное кольцо «А + Е»');
+    if (getPrologueMemory().momHint) showButterfly('Пустая рамка из Пролога совпала с кольцом «А + Е»!');
     addClue('mom_ring');
     audio.sfx('mystic'); triggerGlitch(0.45); camShake = 0.32;
     flashScreen('rgba(232,168,56,0.30)');
@@ -5677,103 +6015,134 @@
 
     g.clearRect(0, 0, W, H);
     const cx = W * 0.5;
-    const cy = H * 0.34;
+    const cy = H * 0.345;
 
-    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.52)'
-      : (tone === 'fire' ? 'rgba(255, 175, 88, 0.50)'
-      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.44)' : 'rgba(255, 218, 145, 0.48)'));
+    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.56)'
+      : (tone === 'fire' ? 'rgba(255, 175, 92, 0.52)'
+      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.48)' : 'rgba(255, 214, 148, 0.46)'));
 
+    // Update #2.5: Mature Graphic-Novel Noir Palette & Distinct Age Silhouettes!
     const CFG = {
-      alice:  { female: true,  skin1:'#f9e2d2', skin2:'#e5bda5', skin3:'#b88972', hair1:'#f5dc96', hair2:'#cf9e4c', hair3:'#855c22', eye1:'#143c6b', eye2:'#2d7ec2', eye3:'#78c8f5', coat1:'#c9812e', coat2:'#9a5a18', coat3:'#5c320a', scarf:null,      brow:'#7c562c', lip:'#c2686e', longHair:true,  age:0 },
-      katya:  { female: true,  skin1:'#f0d5c4', skin2:'#d9b098', skin3:'#a67963', hair1:'#262d3f', hair2:'#141824', hair3:'#090b12', eye1:'#17332f', eye2:'#3c6e66', eye3:'#78b0a5', coat1:'#263042', coat2:'#181f2c', coat3:'#0d111a', scarf:'#822b38', brow:'#181c26', lip:'#a6565c', bobHair:true,   age:0 },
-      andrey: { female: false, skin1:'#e4c5b0', skin2:'#c79b80', skin3:'#8f654e', hair1:'#3a3533', hair2:'#221f1e', hair3:'#110f0f', eye1:'#192a3b', eye2:'#3f6280', eye3:'#7096b5', coat1:'#364252', coat2:'#222b36', coat3:'#121820', scarf:'#453f3a', brow:'#262220', lip:'#99635b', stubble:true,   age:1 },
-      egor:   { female: false, skin1:'#edd0bc', skin2:'#d4a88c', skin3:'#a3765c', hair1:'#5e4330', hair2:'#3a281b', hair3:'#1f140d', eye1:'#1c344d', eye2:'#3f6d99', eye3:'#78a8d4', coat1:'#294261', coat2:'#1b2d42', coat3:'#101a28', hood:'#7e8896',  brow:'#3a271a', lip:'#a86c64', messyHair:true, age:0 },
-      pavel:  { female: false, skin1:'#dec0a8', skin2:'#bc8e70', skin3:'#855c44', hair1:'#bcc4d0', hair2:'#878f9c', hair3:'#505763', eye1:'#1c2b36', eye2:'#486678', eye3:'#7fa0b3', coat1:'#4a4033', coat2:'#302920', coat3:'#1a1510', scarf:'#29221c', brow:'#949ca8', lip:'#915c54', beard:true, cap:true, age:2 },
-      maxim:  { female: false, skin1:'#e4ebf2', skin2:'#c0cedc', skin3:'#8298ad', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#3f7eae', eye3:'#8fd4f5', coat1:'#2b3f54', coat2:'#1a2838', coat3:'#0e1620', stripe:true,   brow:'#2e2420', lip:'#8a6872', messyHair:true, age:0 },
-      elena:  { female: true,  skin1:'#fae6d8', skin2:'#e6c0aa', skin3:'#b88c75', hair1:'#e6c37a', hair2:'#b88940', hair3:'#73501e', eye1:'#1c4666', eye2:'#3e85b8', eye3:'#8fd4f5', coat1:'#3a6b94', coat2:'#264c6e', coat3:'#152e45', scarf:null,      brow:'#705028', lip:'#c26c72', longHair:true,  age:1 }
+      alice:  { female: true,  skin1:'#ecd2c0', skin2:'#d2ae96', skin3:'#9e745e', hair1:'#dfc488', hair2:'#b58f4c', hair3:'#705124', eye1:'#143456', eye2:'#2b6496', eye3:'#6ca8cf', coat1:'#b07228', coat2:'#824d16', coat3:'#472608', scarf:'#242936', brow:'#6b4d2a', lip:'#a65d60', longHair:true,  age:0, jawSharp:0.45 },
+      katya:  { female: true,  skin1:'#e4c9b7', skin2:'#c8a088', skin3:'#916854', hair1:'#232938', hair2:'#121621', hair3:'#080a10', eye1:'#142b28', eye2:'#335c56', eye3:'#64918a', coat1:'#222c3d', coat2:'#151c29', coat3:'#0b0f17', scarf:'#6e2330', brow:'#151922', lip:'#8f4a4f', bobHair:true,   age:0, jawSharp:0.65 },
+      elena:  { female: true,  skin1:'#e8cdbc', skin2:'#cca38b', skin3:'#966c56', hair1:'#6e4930', hair2:'#472b1a', hair3:'#24140b', eye1:'#173752', eye2:'#346a91', eye3:'#6ea4c4', coat1:'#224263', coat2:'#162e47', coat3:'#0b1929', scarf:'#c8ced8', brow:'#4a2f1e', lip:'#994e54', lowBun:true,    earrings:true, brooch:true, age:1, jawSharp:0.85 },
+      andrey: { female: false, skin1:'#d9b8a1', skin2:'#b88d72', skin3:'#7d5640', hair1:'#363230', hair2:'#1f1c1b', hair3:'#0f0d0d', eye1:'#162534', eye2:'#36546e', eye3:'#60829e', coat1:'#2f3a4a', coat2:'#1e2632', coat3:'#10151d', scarf:'#3b3530', brow:'#221f1e', lip:'#875750', stubble:true,   age:2, jawSharp:1.0  },
+      egor:   { female: false, skin1:'#e0c2ae', skin2:'#c4987d', skin3:'#8f654e', hair1:'#4f3929', hair2:'#302116', hair3:'#180f0a', eye1:'#182d42', eye2:'#365d82', eye3:'#6993ba', coat1:'#243a54', coat2:'#17273a', coat3:'#0d1622', hood:'#6d7785',  brow:'#322217', lip:'#946058', messyHair:true, age:0, jawSharp:0.8  },
+      pavel:  { female: false, skin1:'#d2b39c', skin2:'#ae8165', skin3:'#75503a', hair1:'#adb5c2', hair2:'#7b8390', hair3:'#474e59', eye1:'#17242e', eye2:'#3f5a6b', eye3:'#6f8d9e', coat1:'#42392d', coat2:'#2a241c', coat3:'#16120e', scarf:'#241e19', brow:'#848c98', lip:'#82524a', beard:true, cap:true, age:2, jawSharp:1.0 },
+      maxim:  { female: false, skin1:'#d5dfe8', skin2:'#aebfce', skin3:'#70869c', hair1:'#40342e', hair2:'#241c19', hair3:'#110d0b', eye1:'#10273d', eye2:'#346a94', eye3:'#78b8db', coat1:'#26384a', coat2:'#172433', coat3:'#0c131c', stripe:true,   brow:'#28201c', lip:'#785c66', messyHair:true, age:0, jawSharp:0.7  }
     };
     const c = CFG[charId] || CFG.andrey;
 
-    // Soft atmospheric rim glow behind character
-    const aura = g.createRadialGradient(cx, cy + 32, 18, cx, cy + 32, 205);
-    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.20)'));
+    // Subtle noir atmospheric rim halo
+    const aura = g.createRadialGradient(cx, cy + 28, 16, cx, cy + 28, 200);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.16)'));
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = aura; g.fillRect(0, 0, W, H);
 
     const hairGrad = g.createLinearGradient(cx - 95, cy - 115, cx + 95, cy + 195);
-    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.52, c.hair2); hairGrad.addColorStop(1, c.hair3);
 
-    // 1. BACK HAIR WITH ORGANIC LOCKS
-    if (c.longHair) {
+    // 1. BACK HAIR SILHOUETTE (Elena's Low Bun is instantly distinct from Alice's layered hair!)
+    if (c.lowBun) {
+      // Elena (~38): Refined low chignon bun resting at nape + subtle pinned volume
+      g.fillStyle = c.hair3;
+      g.beginPath(); g.ellipse(cx + 34, cy + 56, 38, 30, 0.22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = hairGrad;
+      g.beginPath(); g.ellipse(cx + 30, cy + 52, 34, 26, 0.18, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(215, 195, 165, 0.42)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx + 12, cy + 36); g.quadraticCurveTo(cx + 36, cy + 44, cx + 52, cy + 62); g.stroke();
+      // Back crown contour
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 80, cy - 28);
-      g.bezierCurveTo(cx - 112, cy + 54, cx - 108, cy + 172, cx - 88, H - 10);
-      g.quadraticCurveTo(cx, H + 10, cx + 88, H - 10);
-      g.bezierCurveTo(cx + 108, cy + 172, cx + 112, cy + 54, cx + 80, cy - 28);
-      g.arc(cx, cy - 26, 82, 0, Math.PI, true);
+      g.arc(cx, cy - 26, 76, Math.PI * 0.96, Math.PI * 2.04);
+      g.quadraticCurveTo(cx + 76, cy + 38, cx + 48, cy + 68);
+      g.lineTo(cx - 52, cy + 62);
+      g.quadraticCurveTo(cx - 76, cy + 30, cx - 76, cy - 26);
       g.closePath(); g.fill();
-      // Back hair strand shadows for depth
-      g.strokeStyle = 'rgba(40, 22, 8, 0.22)'; g.lineWidth = 3;
-      [-76, -58, 58, 76].forEach(ox => {
-        g.beginPath(); g.moveTo(cx + ox, cy + 16); g.quadraticCurveTo(cx + ox * 1.08, cy + 120, cx + ox * 0.92, H - 25); g.stroke();
+    } else if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 26);
+      g.bezierCurveTo(cx - 100, cy + 48, cx - 96, cy + 158, cx - 76, H - 14);
+      g.quadraticCurveTo(cx, H + 6, cx + 76, H - 14);
+      g.bezierCurveTo(cx + 96, cy + 158, cx + 100, cy + 48, cx + 74, cy - 26);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(24, 14, 6, 0.28)'; g.lineWidth = 2.6;
+      [-68, -50, 50, 68].forEach(ox => {
+        g.beginPath(); g.moveTo(cx + ox, cy + 18); g.quadraticCurveTo(cx + ox * 1.06, cy + 118, cx + ox * 0.90, H - 28); g.stroke();
       });
     } else if (c.bobHair) {
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 78, cy - 24);
-      g.bezierCurveTo(cx - 96, cy + 44, cx - 86, cy + 104, cx - 58, cy + 124);
-      g.lineTo(cx + 58, cy + 124);
-      g.bezierCurveTo(cx + 86, cy + 104, cx + 96, cy + 44, cx + 78, cy - 24);
-      g.arc(cx, cy - 26, 80, 0, Math.PI, true);
+      g.moveTo(cx - 74, cy - 24);
+      g.bezierCurveTo(cx - 90, cy + 42, cx - 80, cy + 98, cx - 54, cy + 116);
+      g.lineTo(cx + 54, cy + 116);
+      g.bezierCurveTo(cx + 80, cy + 98, cx + 90, cy + 42, cx + 74, cy - 24);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
       g.closePath(); g.fill();
     }
 
-    // 2. ANATOMICAL SHOULDERS, COAT & COLLAR STRUCTURE
-    const shW = c.female ? 122 : 156;
-    const coatG = g.createLinearGradient(cx - shW, cy + 115, cx + shW, H);
-    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
+    // 2. STRUCTURED SHOULDERS, COAT & COLLAR
+    const shW = c.female ? (charId === 'elena' ? 128 : 118) : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 116, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.54, c.coat2); coatG.addColorStop(1, c.coat3);
     g.fillStyle = coatG;
     g.beginPath();
     g.moveTo(cx - shW - 14, H + 6);
-    g.bezierCurveTo(cx - shW + 2, cy + 158, cx - 68, cy + 125, cx - 34, cy + 116);
+    g.bezierCurveTo(cx - shW + 2, cy + 156, cx - 68, cy + 124, cx - 34, cy + 116);
     g.lineTo(cx + 34, cy + 116);
-    g.bezierCurveTo(cx + 68, cy + 125, cx + shW - 2, cy + 158, cx + shW + 14, H + 6);
+    g.bezierCurveTo(cx + 68, cy + 124, cx + shW - 2, cy + 156, cx + shW + 14, H + 6);
     g.closePath(); g.fill();
 
-    // Subtle fabric fold shadows on shoulders & chest
-    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 3;
+    // Noir shadow on right shoulder & crisp rim-light on left shoulder
+    const coatSh = g.createLinearGradient(cx + 12, cy + 120, cx + shW, cy + 200);
+    coatSh.addColorStop(0, 'rgba(0,0,0,0)'); coatSh.addColorStop(1, 'rgba(2,4,10,0.44)');
+    g.save(); g.clip(); g.fillStyle = coatSh; g.fillRect(cx, cy + 110, shW + 20, H); g.restore();
+
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(cx - shW + 34, cy + 148); g.quadraticCurveTo(cx - shW + 52, cy + 215, cx - shW + 44, H); g.stroke();
     g.beginPath(); g.moveTo(cx + shW - 34, cy + 148); g.quadraticCurveTo(cx + shW - 52, cy + 215, cx + shW - 44, H); g.stroke();
 
-    // Rim-light contour on left shoulder
-    g.strokeStyle = rimCol; g.lineWidth = 3;
+    g.strokeStyle = rimCol; g.lineWidth = 2.8;
     g.beginPath();
     g.moveTo(cx - shW - 4, H - 12);
-    g.bezierCurveTo(cx - shW + 6, cy + 158, cx - 66, cy + 125, cx - 34, cy + 116);
+    g.bezierCurveTo(cx - shW + 6, cy + 156, cx - 66, cy + 124, cx - 34, cy + 116);
     g.stroke();
 
-    // Specific character innerwear & lapels matching 3D models
     if (c.hood) {
       g.fillStyle = c.hood;
       g.beginPath(); g.moveTo(cx - 46, cy + 116); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 116);
       g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
-      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.2; g.lineCap = 'round';
+      g.strokeStyle = '#cfd8e3'; g.lineWidth = 2.8; g.lineCap = 'round';
       g.beginPath(); g.moveTo(cx - 17, cy + 148); g.lineTo(cx - 21, cy + 225); g.moveTo(cx + 17, cy + 148); g.lineTo(cx + 21, cy + 225); g.stroke();
     } else if (c.stripe) {
-      g.fillStyle = '#d4dee8';
+      g.fillStyle = '#c8d2dc';
       g.beginPath(); g.moveTo(cx - 40, cy + 118); g.lineTo(cx + 40, cy + 118); g.lineTo(cx + 30, H); g.lineTo(cx - 30, H); g.closePath(); g.fill();
-      g.fillStyle = '#24374f';
+      g.fillStyle = '#203247';
       for (let sy = cy + 146; sy < H; sy += 22) g.fillRect(cx - 34, sy, 68, 9);
-    } else if (c.female && !c.scarf) {
-      // Alice / Elena knit top + structured cardigan lapels
-      g.fillStyle = charId === 'elena' ? '#e8f1fa' : '#f2e8da';
-      g.beginPath(); g.moveTo(cx - 34, cy + 116); g.lineTo(cx, cy + 206); g.lineTo(cx + 34, cy + 116); g.closePath(); g.fill();
-      g.strokeStyle = c.coat3; g.lineWidth = 3.5;
-      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx, cy + 210); g.lineTo(cx + 36, cy + 116); g.stroke();
+    } else if (charId === 'elena') {
+      // Elena: Tailored high-collar trench coat + ivory silk blouse + antique gold brooch!
+      g.fillStyle = '#dce3eb';
+      g.beginPath(); g.moveTo(cx - 30, cy + 116); g.lineTo(cx, cy + 196); g.lineTo(cx + 30, cy + 116); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.lineTo(cx - 8, cy + 212); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.lineTo(cx + 8, cy + 212); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 225, 248, 0.25)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.stroke();
+      // Gold brooch clasp
+      g.fillStyle = '#e6bc58'; g.beginPath(); g.ellipse(cx, cy + 186, 8, 10, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 1.6; g.stroke();
+    } else if (charId === 'alice') {
+      // Alice: Dark knit turtleneck under structured camel field jacket
+      g.fillStyle = '#1e2430';
+      g.beginPath(); g.moveTo(cx - 32, cy + 114); g.lineTo(cx + 32, cy + 114); g.lineTo(cx + 26, H); g.lineTo(cx - 26, H); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx - 60, cy + 176); g.lineTo(cx - 22, cy + 216); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 116); g.lineTo(cx + 60, cy + 176); g.lineTo(cx + 22, cy + 216); g.closePath(); g.fill();
     } else {
-      // Realistic dark trench/detective coat collar & lapels
-      g.fillStyle = 'rgba(0,0,0,0.38)';
+      // Trench / detective coat lapels
+      g.fillStyle = 'rgba(0,0,0,0.42)';
       g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx, cy + 224); g.lineTo(cx + 44, cy + 116); g.closePath(); g.fill();
       g.fillStyle = c.coat1;
       g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222); g.closePath(); g.fill();
@@ -5783,254 +6152,294 @@
       g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.stroke();
     }
 
-    // 3. NECK & SUBTLE COLLARBONE SHADOW
-    const nW = c.female ? 21 : 28;
+    // 3. NECK WITH DEEP CHIN CAST SHADOW
+    const nW = c.female ? 19 : 27;
     const neckG = g.createLinearGradient(cx, cy + 68, cx, cy + 144);
-    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.42, c.skin2); neckG.addColorStop(1, c.skin1);
+    neckG.addColorStop(0, '#4f3327'); neckG.addColorStop(0.32, c.skin3); neckG.addColorStop(0.70, c.skin2); neckG.addColorStop(1, c.skin1);
     g.fillStyle = neckG;
-    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 14); g.fill();
+    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 12); g.fill();
 
-    // Draped Knitted Scarf (Katya / Andrey / Pavel)
-    if (c.scarf) {
+    if (c.scarf && charId !== 'elena' && charId !== 'alice') {
       const scG = g.createLinearGradient(cx - 56, cy + 106, cx + 56, cy + 150);
-      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#1a1418');
+      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#141014');
       g.fillStyle = scG;
-      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 106, (nW + 22) * 2, 38, 18); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.34)'; g.lineWidth = 2.2;
-      g.beginPath(); g.moveTo(cx - nW - 12, cy + 121); g.quadraticCurveTo(cx, cy + 135, cx + nW + 12, cy + 121); g.stroke();
+      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 108, (nW + 22) * 2, 36, 16); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx - nW - 12, cy + 122); g.quadraticCurveTo(cx, cy + 136, cx + nW + 12, cy + 122); g.stroke();
       if (charId === 'katya') {
-        g.fillStyle = '#6b1e2b';
-        g.beginPath(); g.roundRect(cx + 14, cy + 138, 30, 82, 8); g.fill();
+        g.fillStyle = '#5c1a24';
+        g.beginPath(); g.roundRect(cx + 14, cy + 138, 28, 82, 7); g.fill();
       }
     }
 
-    // 4. SCULPTED REALISTIC FACE & JAWLINE
-    const fW = c.female ? 60 : 66, fH = c.female ? 86 : 92;
-    // Ears
+    // 4. MATURE SCULPTED FACE CONTOUR & NOIR CHIAROSCURO SHADING
+    const fW = c.female ? (charId === 'elena' ? 56 : 55) : 64;
+    const fH = c.female ? (charId === 'elena' ? 88 : 84) : 92;
     g.fillStyle = c.skin2;
     [-1, 1].forEach(s => {
-      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8.5, 16, s * 0.12, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(85,52,40,0.28)'; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 5, 0.5, Math.PI - 0.5); g.stroke();
+      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8, 15.5, s * 0.10, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(72,44,34,0.34)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 4.6, 0.5, Math.PI - 0.5); g.stroke();
+      if (c.earrings) {
+        // Elena's delicate silver drop earrings
+        g.fillStyle = '#dce8f5'; g.beginPath(); g.arc(cx + s * (fW + 1), cy + 25, 3.2, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#9bb6cf'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(cx + s * (fW + 1), cy + 25); g.lineTo(cx + s * (fW + 1), cy + 35); g.stroke();
+        g.fillStyle = '#e8f4ff'; g.beginPath(); g.ellipse(cx + s * (fW + 1), cy + 37, 2.8, 4.2, 0, 0, Math.PI * 2); g.fill();
+      }
     });
-    const skinG = g.createRadialGradient(cx - 18, cy - 20, 10, cx, cy + 8, 108);
-    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.60, c.skin2); skinG.addColorStop(1, c.skin3);
+
+    const skinG = g.createRadialGradient(cx - 22, cy - 22, 8, cx + 6, cy + 10, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.56, c.skin2); skinG.addColorStop(1, c.skin3);
     g.fillStyle = skinG;
     g.beginPath();
     if (c.female) {
-      g.moveTo(cx - fW, cy - 20);
-      g.bezierCurveTo(cx - fW, cy + 38, cx - 32, cy + fH - 14, cx, cy + fH);
-      g.bezierCurveTo(cx + 32, cy + fH - 14, cx + fW, cy + 38, cx + fW, cy - 20);
-      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 20);
+      // Sculpted cheekbones & defined adult chin (no puffy round cheeks!)
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 18, cx - fW + 5, cy + 44, cx - 30, cy + fH - 16);
+      g.quadraticCurveTo(cx, cy + fH + 2, cx + 30, cy + fH - 16);
+      g.bezierCurveTo(cx + fW - 5, cy + 44, cx + fW, cy + 18, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 22);
     } else {
-      // Structured masculine cheekbone + jaw angle
-      g.moveTo(cx - fW, cy - 20);
-      g.bezierCurveTo(cx - fW, cy + 28, cx - fW + 8, cy + 56, cx - 38, cy + fH - 12);
-      g.quadraticCurveTo(cx, cy + fH + 3, cx + 38, cy + fH - 12);
-      g.bezierCurveTo(cx + fW - 8, cy + 56, cx + fW, cy + 28, cx + fW, cy - 20);
-      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 20);
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 26, cx - fW + 6, cy + 56, cx - 36, cy + fH - 11);
+      g.quadraticCurveTo(cx, cy + fH + 3, cx + 36, cy + fH - 11);
+      g.bezierCurveTo(cx + fW - 6, cy + 56, cx + fW, cy + 26, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 22);
     }
     g.closePath(); g.fill();
 
-    // Subtle facial side-shadow for 3D painterly volume
-    const sideSh = g.createLinearGradient(cx + 8, cy, cx + fW + 8, cy);
-    sideSh.addColorStop(0, 'rgba(35,18,14,0)'); sideSh.addColorStop(1, 'rgba(35,18,14,0.22)');
-    g.save(); g.clip(); g.fillStyle = sideSh; g.fillRect(cx, cy - 90, fW + 10, 190);
-    // Cheekbone warmth
-    if (c.female || mood === 'shy') {
-      const blOp = mood === 'shy' ? 0.30 : 0.18;
-      [-33, 33].forEach(bx => {
-        const bl = g.createRadialGradient(cx + bx, cy + 24, 2, cx + bx, cy + 24, 24);
-        bl.addColorStop(0, `rgba(218, 98, 108, ${blOp})`); bl.addColorStop(1, 'rgba(218, 98, 108, 0)');
-        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 24, 24, 0, Math.PI * 2); g.fill();
+    // Dramatic Graphic-Novel Half-Face Shadow & Cheekbone Hollow
+    g.save(); g.clip();
+    const noirSh = g.createLinearGradient(cx - 4, cy - 20, cx + fW + 6, cy + 25);
+    noirSh.addColorStop(0, 'rgba(18, 12, 22, 0)');
+    noirSh.addColorStop(0.45, 'rgba(24, 14, 22, 0.16)');
+    noirSh.addColorStop(1, 'rgba(14, 8, 16, 0.42)');
+    g.fillStyle = noirSh; g.fillRect(cx - 10, cy - 95, fW + 20, 200);
+
+    // Subtle cheekbone sculpt (especially Elena, Andrey, Katya)
+    if (c.jawSharp >= 0.6) {
+      g.fillStyle = 'rgba(72, 42, 34, 0.16)';
+      g.beginPath(); g.ellipse(cx + 38, cy + 36, 14, 24, 0.35, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx - 38, cy + 36, 12, 20, -0.35, 0, Math.PI * 2); g.fill();
+    }
+    // Warm skin undertone (NO cartoon pink blush circles!)
+    if (mood === 'shy') {
+      [-31, 31].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 22, 2, cx + bx, cy + 22, 18);
+        bl.addColorStop(0, 'rgba(195, 92, 92, 0.18)'); bl.addColorStop(1, 'rgba(195, 92, 92, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 22, 18, 0, Math.PI * 2); g.fill();
       });
     }
-    // Subtle realistic fatigue / stubble for Andrey & Pavel (no cartoon circles!)
+    // Age lines / subtle fatigue shadows for Elena (~38), Andrey (~40) & Pavel (~62)
     if (c.age >= 1) {
-      [-26, 26].forEach(ex => {
-        const uEye = g.createRadialGradient(cx + ex, cy + 16, 2, cx + ex, cy + 16, 17);
-        uEye.addColorStop(0, 'rgba(72, 46, 42, 0.20)'); uEye.addColorStop(1, 'rgba(72, 46, 42, 0)');
-        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 16, 17, 0, Math.PI * 2); g.fill();
+      [-25, 25].forEach(ex => {
+        const uEye = g.createRadialGradient(cx + ex, cy + 14, 2, cx + ex, cy + 14, 15);
+        uEye.addColorStop(0, c.age >= 2 ? 'rgba(58, 36, 32, 0.28)' : 'rgba(68, 44, 38, 0.18)');
+        uEye.addColorStop(1, 'rgba(68, 44, 38, 0)');
+        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 14, 15, 0, Math.PI * 2); g.fill();
       });
+      // Subtle nasolabial contour for authentic adult expression
+      g.strokeStyle = c.age >= 2 ? 'rgba(74, 44, 34, 0.28)' : 'rgba(84, 52, 42, 0.16)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(cx - 18, cy + 34); g.quadraticCurveTo(cx - 24, cy + 48, cx - 22, cy + 56); g.stroke();
+      g.beginPath(); g.moveTo(cx + 18, cy + 34); g.quadraticCurveTo(cx + 24, cy + 48, cx + 22, cy + 56); g.stroke();
     }
     if (c.stubble) {
       const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 66, 56);
-      stG.addColorStop(0, 'rgba(30, 26, 30, 0.25)'); stG.addColorStop(0.7, 'rgba(30, 26, 30, 0.12)'); stG.addColorStop(1, 'rgba(30, 26, 30, 0)');
+      stG.addColorStop(0, 'rgba(22, 20, 24, 0.34)'); stG.addColorStop(0.7, 'rgba(22, 20, 24, 0.16)'); stG.addColorStop(1, 'rgba(22, 20, 24, 0)');
       g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 52, 34, 0, 0, Math.PI * 2); g.fill();
     }
+    // Left cheek rim highlight
+    g.strokeStyle = rimCol; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(cx - fW + 2, cy - 12); g.quadraticCurveTo(cx - fW + 5, cy + 42, cx - 28, cy + fH - 16); g.stroke();
     g.restore();
 
-    // 5. REALISTIC GRAPHIC-NOVEL EYES & BROWS
+    // 5. MATURE REALISTIC EYES (Slimmer aperture, hooded lid shadow, single crisp glint!)
     const isAngry = mood === 'angry';
     const isSad = mood === 'sad' || mood === 'worried';
     const isScared = mood === 'scared' || mood === 'nervous';
     const isHappy = mood === 'happy';
-    const eyeY = cy + 3;
-    const eyeH = isScared ? (c.female ? 14.5 : 12) : (isAngry ? (c.female ? 10 : 8.5) : (c.female ? 12.5 : 10));
-    const pupilR = isScared ? 2.9 : (c.female ? 4.4 : 4.0);
+    const eyeY = cy + 2;
+    const baseH = c.female ? (charId === 'elena' ? 8.8 : 9.6) : 8.2;
+    const eyeH = isScared ? baseH + 2.4 : (isAngry ? baseH - 1.8 : baseH);
+    const pupilR = isScared ? 2.5 : 3.4;
 
     const drawEye = (ex, side) => {
-      // Soft eye-socket shading
-      const sock = g.createRadialGradient(ex, eyeY - 2, 4, ex, eyeY, 22);
-      sock.addColorStop(0, 'rgba(78, 48, 38, 0.24)'); sock.addColorStop(1, 'rgba(78, 48, 38, 0)');
-      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY, 22, 0, Math.PI * 2); g.fill();
+      // Deep realistic eye-socket shadow
+      const sock = g.createRadialGradient(ex, eyeY - 3, 3, ex, eyeY - 1, 21);
+      sock.addColorStop(0, 'rgba(64, 38, 30, 0.32)'); sock.addColorStop(1, 'rgba(64, 38, 30, 0)');
+      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY - 1, 21, 0, Math.PI * 2); g.fill();
       g.save();
       g.beginPath();
-      g.moveTo(ex - 18, eyeY + 1);
-      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18, eyeY + 1);
-      g.quadraticCurveTo(ex, eyeY + (c.female ? 9.5 : 7.5), ex - 18, eyeY + 1);
+      g.moveTo(ex - 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 6.8 : 5.6), ex - 16.5, eyeY + 1);
       g.closePath();
-      g.fillStyle = '#eff2f7'; g.fill(); g.clip();
-      const irR = c.female ? 9.8 : 8.5;
+      g.fillStyle = '#dfe4ec'; g.fill(); g.clip();
+      const irR = c.female ? 7.6 : 7.0;
       const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
-      ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.58, c.eye2); ir.addColorStop(1, c.eye3);
       g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 0.5, irR, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
-      // Upper eyelid cast shadow over top of iris (key to realistic eyes!)
-      g.fillStyle = 'rgba(12, 16, 28, 0.32)'; g.fillRect(ex - 20, eyeY - 16, 40, 10);
-      // Crisp specular catchlights
-      g.fillStyle = 'rgba(255,255,255,0.94)'; g.beginPath(); g.arc(ex - 3.2, eyeY - 2.6, 2.3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.62)'; g.beginPath(); g.arc(ex + 3.0, eyeY + 2.6, 1.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#070a10'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
+      // Heavy realistic upper eyelid shadow across top of iris
+      g.fillStyle = 'rgba(10, 12, 20, 0.42)'; g.fillRect(ex - 18, eyeY - 14, 36, 11);
+      // Single restrained crisp specular glint (no anime sparkles!)
+      g.fillStyle = 'rgba(245,250,255,0.88)'; g.beginPath(); g.arc(ex - 2.6, eyeY - 1.8, 1.7, 0, Math.PI * 2); g.fill();
       g.restore();
-      // Refined lash line
-      g.strokeStyle = '#18141a'; g.lineWidth = c.female ? 3.2 : 2.4; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(ex - 18.5, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18.5, eyeY + 1); g.stroke();
-      if (c.female) {
-        g.lineWidth = 2.0;
-        g.beginPath(); g.moveTo(ex + side * 17, eyeY + 0.5); g.lineTo(ex + side * 22, eyeY - 4); g.stroke();
-      }
-      g.strokeStyle = 'rgba(85, 52, 40, 0.40)'; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(ex - 13, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 7, ex + 13, eyeY - eyeH - 2); g.stroke();
-      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
-        g.strokeStyle = 'rgba(135, 225, 255, 0.72)'; g.lineWidth = 2.4; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 10); g.quadraticCurveTo(ex + side * 7, eyeY + 24, ex + side * 4, eyeY + 34); g.stroke();
+      // Sharp upper lash line + subtle lower rim
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 2.6 : 2.1; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 17, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 17, eyeY + 1); g.stroke();
+      g.strokeStyle = 'rgba(65, 38, 30, 0.36)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(ex - 12, eyeY + (c.female ? 6.8 : 5.6)); g.quadraticCurveTo(ex, eyeY + (c.female ? 8.2 : 6.8), ex + 12, eyeY + (c.female ? 6.8 : 5.6)); g.stroke();
+      // Eyelid crease
+      g.strokeStyle = 'rgba(72, 44, 34, 0.46)'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(ex - 12, eyeY - eyeH - 2.5); g.quadraticCurveTo(ex, eyeY - eyeH - 6.5, ex + 12, eyeY - eyeH - 2.5); g.stroke();
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim' || charId === 'elena')) {
+        g.strokeStyle = 'rgba(155, 220, 250, 0.58)'; g.lineWidth = 1.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 8); g.quadraticCurveTo(ex + side * 6.5, eyeY + 20, ex + side * 4, eyeY + 28); g.stroke();
       }
     };
-    drawEye(cx - 26, -1);
-    drawEye(cx + 26,  1);
+    drawEye(cx - 25, -1);
+    drawEye(cx + 25,  1);
 
-    // Sculpted natural eyebrows
-    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.0 : 4.4; g.lineCap = 'round';
-    const bInnerY = isAngry ? eyeY - 12 : (isSad || isScared ? eyeY - 24 : eyeY - 19);
-    const bOuterY = isAngry ? eyeY - 22 : (isSad || isScared ? eyeY - 16 : eyeY - 18);
-    g.beginPath(); g.moveTo(cx - 44, bOuterY); g.quadraticCurveTo(cx - 26, Math.min(bInnerY, bOuterY) - 4, cx - 10, bInnerY); g.stroke();
-    g.beginPath(); g.moveTo(cx + 44, bOuterY); g.quadraticCurveTo(cx + 26, Math.min(bInnerY, bOuterY) - 4, cx + 10, bInnerY); g.stroke();
-
-    // Sculpted Nose Bridge Highlight & Soft Shadow
-    g.fillStyle = 'rgba(255, 238, 224, 0.24)';
-    g.beginPath(); g.ellipse(cx - 1.5, cy + 16, 3.2, 16, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(98, 60, 46, 0.46)'; g.lineWidth = 1.8; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 34, cx - 5, cy + 32); g.stroke();
-
-    // 6. REALISTIC LIPS OR TEXTURED BEARD
-    if (c.beard) {
-      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
-      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#868e9a'); bG.addColorStop(1, '#525a66');
-      g.fillStyle = bG;
-      g.beginPath();
-      g.moveTo(cx - 52, cy + 30);
-      g.bezierCurveTo(cx - 54, cy + 88, cx - 24, cy + 118, cx, cy + 124);
-      g.bezierCurveTo(cx + 24, cy + 118, cx + 54, cy + 88, cx + 52, cy + 30);
-      g.quadraticCurveTo(cx + 32, cy + 54, cx, cy + 50);
-      g.quadraticCurveTo(cx - 32, cy + 54, cx - 52, cy + 30);
-      g.closePath(); g.fill();
-      g.fillStyle = '#c5ccd6';
-      g.beginPath(); g.moveTo(cx - 30, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 30, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 30, cy + 52); g.fill();
-      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.0;
-      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
-    } else {
-      const my = cy + 55;
-      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.4; g.lineCap = 'round';
-      if (isHappy) {
-        g.beginPath(); g.moveTo(cx - 17, my - 1); g.quadraticCurveTo(cx, my + 12, cx + 17, my - 1); g.stroke();
-        g.fillStyle = 'rgba(255, 240, 240, 0.85)';
-        g.beginPath(); g.moveTo(cx - 12, my + 1); g.quadraticCurveTo(cx, my + 8, cx + 12, my + 1); g.closePath(); g.fill();
-      } else if (isScared) {
-        g.fillStyle = '#4c2026';
-        g.beginPath(); g.ellipse(cx, my + 3, 9, 6.8, 0, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = c.lip; g.lineWidth = 2.0; g.stroke();
-      } else if (isAngry) {
-        g.beginPath(); g.moveTo(cx - 16, my + 3); g.quadraticCurveTo(cx, my - 4, cx + 16, my + 3); g.stroke();
-      } else if (isSad) {
-        g.beginPath(); g.moveTo(cx - 14, my + 4); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 4); g.stroke();
-      } else {
-        // Shaded upper & lower lip
-        g.fillStyle = c.lip;
-        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx - 5, my - 5, cx, my - 2); g.quadraticCurveTo(cx + 5, my - 5, cx + 16, my); g.quadraticCurveTo(cx, my + 2, cx - 16, my); g.fill();
-        g.fillStyle = c.female ? 'rgba(225,130,138,0.68)' : 'rgba(175,112,106,0.52)';
-        g.beginPath(); g.moveTo(cx - 14, my + 0.5); g.quadraticCurveTo(cx, my + 9, cx + 14, my + 0.5); g.closePath(); g.fill();
-      }
-      // Subtle lower-lip chin shadow
-      g.fillStyle = 'rgba(82, 48, 38, 0.20)';
-      g.beginPath(); g.ellipse(cx, my + 13, 10, 2.5, 0, 0, Math.PI * 2); g.fill();
+    // Expressive grounded eyebrows + brow-furrow lines for adults/anger
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 2.8 : 4.2; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 10 : (isSad || isScared ? eyeY - 21 : eyeY - 16);
+    const bOuterY = isAngry ? eyeY - 19 : (isSad || isScared ? eyeY - 13 : eyeY - 15);
+    g.beginPath(); g.moveTo(cx - 42, bOuterY); g.quadraticCurveTo(cx - 25, Math.min(bInnerY, bOuterY) - 3.5, cx - 9, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 42, bOuterY); g.quadraticCurveTo(cx + 25, Math.min(bInnerY, bOuterY) - 3.5, cx + 9, bInnerY); g.stroke();
+    if (isAngry || c.age >= 2) {
+      g.strokeStyle = 'rgba(66, 38, 30, 0.42)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(cx - 4, eyeY - 18); g.lineTo(cx - 4, eyeY - 9); g.moveTo(cx + 4, eyeY - 18); g.lineTo(cx + 4, eyeY - 9); g.stroke();
     }
 
-    // 7. LAYERED FRONT HAIR WITH REAL VOLUME, PARTING & LOCKS (Matches 3D Models!)
-    g.fillStyle = hairGrad;
-    if (c.longHair) {
-      // Alice / Elena: natural side-swept waves & wispy strands
+    // Defined Noir Nose Bridge & Cast Side-Shadow
+    g.fillStyle = 'rgba(255, 236, 222, 0.22)';
+    g.beginPath(); g.ellipse(cx - 2, cy + 16, 2.8, 17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(56, 32, 24, 0.24)';
+    g.beginPath(); g.moveTo(cx + 2, cy + 2); g.lineTo(cx + 9, cy + 29); g.lineTo(cx + 1, cy + 32); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(84, 48, 36, 0.56)'; g.lineWidth = 1.7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 33.5, cx - 5, cy + 31.5); g.stroke();
+
+    // 6. REALISTIC LIPS OR WEATHERED BEARD
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
+      bG.addColorStop(0, '#a8b0bc'); bG.addColorStop(0.55, '#78808c'); bG.addColorStop(1, '#48505c');
+      g.fillStyle = bG;
       g.beginPath();
-      g.moveTo(cx - 74, cy + 20);
-      g.bezierCurveTo(cx - 82, cy - 88, cx - 24, cy - 104, cx + 6, cy - 102);
-      g.bezierCurveTo(cx + 58, cy - 98, cx + 82, cy - 52, cx + 74, cy + 20);
-      g.quadraticCurveTo(cx + 58, cy - 48, cx + 22, cy - 66);
-      g.quadraticCurveTo(cx - 2, cy - 34, cx - 28, cy - 58);
-      g.quadraticCurveTo(cx - 56, cy - 36, cx - 74, cy + 20);
+      g.moveTo(cx - 50, cy + 30);
+      g.bezierCurveTo(cx - 52, cy + 86, cx - 24, cy + 116, cx, cy + 122);
+      g.bezierCurveTo(cx + 24, cy + 116, cx + 52, cy + 86, cx + 50, cy + 30);
+      g.quadraticCurveTo(cx + 30, cy + 54, cx, cy + 50);
+      g.quadraticCurveTo(cx - 30, cy + 54, cx - 50, cy + 30);
       g.closePath(); g.fill();
-      // Face-framing side locks
-      g.beginPath(); g.moveTo(cx - 74, cy - 28); g.quadraticCurveTo(cx - 66, cy + 44, cx - 48, cy + 92); g.quadraticCurveTo(cx - 60, cy + 38, cx - 58, cy - 24); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(cx + 74, cy - 28); g.quadraticCurveTo(cx + 66, cy + 44, cx + 48, cy + 92); g.quadraticCurveTo(cx + 60, cy + 38, cx + 58, cy - 24); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(255, 248, 215, 0.52)'; g.lineWidth = 4; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx - 4, cy - 46, 52, Math.PI * 1.15, Math.PI * 1.72); g.stroke();
-    } else if (c.bobHair) {
-      // Katya: sleek center-parted dark bob matching her 3D model!
-      g.beginPath();
-      g.moveTo(cx - 74, cy + 26);
-      g.bezierCurveTo(cx - 80, cy - 88, cx - 22, cy - 102, cx, cy - 100);
-      g.bezierCurveTo(cx + 22, cy - 102, cx + 80, cy - 88, cx + 74, cy + 26);
-      g.quadraticCurveTo(cx + 60, cy - 46, cx + 8, cy - 64);
-      g.quadraticCurveTo(cx, cy - 46, cx - 8, cy - 64);
-      g.quadraticCurveTo(cx - 60, cy - 46, cx - 74, cy + 26);
-      g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(130, 175, 235, 0.32)'; g.lineWidth = 3.5; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx, cy - 45, 52, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
-    } else if (c.messyHair) {
-      // Egor / Maxim: layered tousled hair with organic locks
-      g.beginPath();
-      g.moveTo(cx - 70, cy - 4);
-      g.bezierCurveTo(cx - 82, cy - 92, cx - 18, cy - 108, cx + 8, cy - 104);
-      g.bezierCurveTo(cx + 76, cy - 96, cx + 80, cy - 46, cx + 70, cy - 4);
-      g.lineTo(cx + 54, cy - 46); g.lineTo(cx + 32, cy - 30); g.lineTo(cx + 12, cy - 54);
-      g.lineTo(cx - 10, cy - 28); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 56, cy - 34);
-      g.closePath(); g.fill();
+      g.fillStyle = '#bac2cc';
+      g.beginPath(); g.moveTo(cx - 28, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 28, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 28, cy + 52); g.fill();
+      g.strokeStyle = '#4e322d'; g.lineWidth = 2.0;
+      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
     } else {
-      // Andrey / Pavel: structured masculine swept-back hair with natural side-part & volume!
+      const my = cy + 54;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.1; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 16, my - 1); g.quadraticCurveTo(cx, my + 9, cx + 16, my - 1); g.stroke();
+        g.fillStyle = 'rgba(235, 228, 224, 0.72)';
+        g.beginPath(); g.moveTo(cx - 11, my + 0.5); g.quadraticCurveTo(cx, my + 6, cx + 11, my + 0.5); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#3d191f';
+        g.beginPath(); g.ellipse(cx, my + 2.5, 8, 5.6, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 1.8; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 15, my + 2.5); g.quadraticCurveTo(cx, my - 3, cx + 15, my + 2.5); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 14, my + 3.5); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 3.5); g.stroke();
+      } else {
+        g.fillStyle = c.lip;
+        g.beginPath(); g.moveTo(cx - 15.5, my); g.quadraticCurveTo(cx - 5, my - 4.2, cx, my - 1.8); g.quadraticCurveTo(cx + 5, my - 4.2, cx + 15.5, my); g.quadraticCurveTo(cx, my + 1.8, cx - 15.5, my); g.fill();
+        g.fillStyle = c.female ? 'rgba(185, 102, 108, 0.62)' : 'rgba(150, 96, 90, 0.48)';
+        g.beginPath(); g.moveTo(cx - 13, my + 0.5); g.quadraticCurveTo(cx, my + 7.5, cx + 13, my + 0.5); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(64, 36, 28, 0.26)';
+      g.beginPath(); g.ellipse(cx, my + 12, 9, 2.4, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 7. MATURE FRONT HAIR (Swept-back adult parting for Elena, layered fringe for Alice, sleek bob for Katya)
+    g.fillStyle = hairGrad;
+    if (c.lowBun) {
+      // Elena (~38): Smooth side-parted swept-back hairline exposing forehead + 2 wispy loose tendrils!
+      g.beginPath();
+      g.moveTo(cx - 64, cy + 6);
+      g.bezierCurveTo(cx - 72, cy - 82, cx - 18, cy - 102, cx + 14, cy - 100);
+      g.bezierCurveTo(cx + 62, cy - 96, cx + 74, cy - 46, cx + 64, cy + 6);
+      g.quadraticCurveTo(cx + 54, cy - 52, cx + 18, cy - 72);
+      g.quadraticCurveTo(cx - 16, cy - 66, cx - 50, cy - 42);
+      g.quadraticCurveTo(cx - 60, cy - 22, cx - 64, cy + 6);
+      g.closePath(); g.fill();
+      // Delicate loose strands framing cheekbones
+      g.strokeStyle = c.hair2; g.lineWidth = 4.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 56, cy - 36); g.bezierCurveTo(cx - 64, cy + 8, cx - 54, cy + 44, cx - 44, cy + 66); g.stroke();
+      g.beginPath(); g.moveTo(cx + 54, cy - 38); g.bezierCurveTo(cx + 64, cy + 6, cx + 56, cy + 38, cx + 48, cy + 56); g.stroke();
+      g.strokeStyle = 'rgba(215, 195, 170, 0.24)'; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(cx - 6, cy - 48, 48, Math.PI * 1.18, Math.PI * 1.72); g.stroke();
+    } else if (c.longHair) {
+      // Alice: Natural layered side-swept ash-blonde hair (restrained sheen)
+      g.beginPath();
+      g.moveTo(cx - 68, cy + 16);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 22, cy - 102, cx + 6, cy - 100);
+      g.bezierCurveTo(cx + 56, cy - 96, cx + 76, cy - 50, cx + 68, cy + 16);
+      g.quadraticCurveTo(cx + 54, cy - 48, cx + 20, cy - 66);
+      g.quadraticCurveTo(cx - 4, cy - 38, cx - 28, cy - 60);
+      g.quadraticCurveTo(cx - 54, cy - 38, cx - 68, cy + 16);
+      g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx - 68, cy - 28); g.quadraticCurveTo(cx - 62, cy + 42, cx - 46, cy + 88); g.quadraticCurveTo(cx - 56, cy + 38, cx - 54, cy - 24); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 68, cy - 28); g.quadraticCurveTo(cx + 62, cy + 42, cx + 46, cy + 88); g.quadraticCurveTo(cx + 56, cy + 38, cx + 54, cy - 24); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(245, 232, 198, 0.28)'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 4, cy - 46, 50, Math.PI * 1.15, Math.PI * 1.68); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 70, cy + 24);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 20, cy - 100, cx, cy - 98);
+      g.bezierCurveTo(cx + 20, cy - 100, cx + 76, cy - 86, cx + 70, cy + 24);
+      g.quadraticCurveTo(cx + 56, cy - 46, cx + 8, cy - 64);
+      g.quadraticCurveTo(cx, cy - 48, cx - 8, cy - 64);
+      g.quadraticCurveTo(cx - 56, cy - 46, cx - 70, cy + 24);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 175, 235, 0.22)'; g.lineWidth = 2.8; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 45, 50, Math.PI * 1.18, Math.PI * 1.80); g.stroke();
+    } else if (c.messyHair) {
       g.beginPath();
       g.moveTo(cx - 68, cy - 4);
-      g.bezierCurveTo(cx - 78, cy - 62, cx - 58, cy - 104, cx - 8, cy - 106);
-      g.bezierCurveTo(cx + 46, cy - 108, cx + 78, cy - 72, cx + 68, cy - 4);
-      g.quadraticCurveTo(cx + 58, cy - 52, cx + 26, cy - 62);
-      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
-      g.quadraticCurveTo(cx - 56, cy - 56, cx - 68, cy - 4);
+      g.bezierCurveTo(cx - 80, cy - 90, cx - 18, cy - 106, cx + 8, cy - 102);
+      g.bezierCurveTo(cx + 74, cy - 94, cx + 78, cy - 46, cx + 68, cy - 4);
+      g.lineTo(cx + 52, cy - 46); g.lineTo(cx + 30, cy - 32); g.lineTo(cx + 10, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 54, cy - 34);
       g.closePath(); g.fill();
-      // Subtle hair strand highlights & silvering temples for Andrey
-      g.strokeStyle = 'rgba(205, 215, 230, 0.24)'; g.lineWidth = 2.5; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 34, cy - 86); g.quadraticCurveTo(cx + 6, cy - 96, cx + 42, cy - 78); g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(cx - 66, cy - 4);
+      g.bezierCurveTo(cx - 76, cy - 60, cx - 56, cy - 102, cx - 8, cy - 104);
+      g.bezierCurveTo(cx + 46, cy - 106, cx + 76, cy - 70, cx + 66, cy - 4);
+      g.quadraticCurveTo(cx + 56, cy - 52, cx + 26, cy - 62);
+      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
+      g.quadraticCurveTo(cx - 54, cy - 56, cx - 66, cy - 4);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 215, 230, 0.20)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 32, cy - 86); g.quadraticCurveTo(cx + 6, cy - 94, cx + 40, cy - 78); g.stroke();
       if (charId === 'andrey') {
-        g.fillStyle = 'rgba(195, 205, 220, 0.42)';
-        g.beginPath(); g.ellipse(cx - 65, cy - 24, 6, 15, 0.15, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(cx + 65, cy - 24, 6, 15, -0.15, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(190, 200, 215, 0.48)';
+        g.beginPath(); g.ellipse(cx - 63, cy - 22, 6.5, 16, 0.15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 63, cy - 22, 6.5, 16, -0.15, 0, Math.PI * 2); g.fill();
       }
     }
 
     if (c.cap) {
-      g.fillStyle = '#1e2736';
-      g.beginPath(); g.moveTo(cx - 76, cy - 52); g.quadraticCurveTo(cx, cy - 116, cx + 76, cy - 52); g.closePath(); g.fill();
-      g.fillStyle = '#0e131c';
-      g.beginPath(); g.ellipse(cx, cy - 48, 82, 15, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#e6bc58';
-      g.beginPath(); g.roundRect(cx - 13, cy - 80, 26, 17, 4); g.fill();
-      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 13, cy - 80, 26, 17);
+      g.fillStyle = '#1b2432';
+      g.beginPath(); g.moveTo(cx - 74, cy - 52); g.quadraticCurveTo(cx, cy - 114, cx + 74, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0d121a';
+      g.beginPath(); g.ellipse(cx, cy - 48, 80, 14, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d4aa4c';
+      g.beginPath(); g.roundRect(cx - 12, cy - 80, 24, 16, 4); g.fill();
+      g.strokeStyle = '#634614'; g.lineWidth = 2; g.strokeRect(cx - 12, cy - 80, 24, 16);
     }
 
     if (tone === 'mirror_ice') {
@@ -6851,6 +7260,7 @@
   document.getElementById('btnPauseMenu').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('controls', true); };
   document.getElementById('btnTitleSettings').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('controls', false); };
   document.getElementById('btnTitleChapters').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('chapters', false); };
+  document.getElementById('btnTitleSecrets').onclick = () => { audio.init(); audio.sfx('click'); openSettingsModal('secrets', false); };
 
   let isCrouching = false, isSprinting = false;
   btnCrouch.onclick = () => {
@@ -7180,9 +7590,44 @@
     }
     rainLines.visible = !state.inBasement;
 
-    // Subtle forest sway
+    // Update #2.5: Dynamic Breathing Storm Wind + Binaural Attic Steps & Basement Drips!
+    const windGust = audio.updateWind(sec, state.inBasement ? 0.08 : (wasOutside ? 0.92 : 0.26)) || 0.4;
     for (let i = 0; i < treeMeshes.length; i++) {
-      treeMeshes[i].grp.rotation.z = Math.sin(sec * 1.3 + treeMeshes[i].phase) * 0.014;
+      treeMeshes[i].grp.rotation.z = Math.sin(sec * 1.3 + treeMeshes[i].phase) * (0.014 + windGust * 0.022);
+    }
+    if (state.started && !onTitle && !modalOpen && !intro.active) {
+      window._ch1Sens = window._ch1Sens || { dripT: 5.5, atticDone: false, breathT: 0, clockT: 0, clockOld: '', humT: 0, sprintS: 0, idleS: 0, quietDone: false };
+      const sn = window._ch1Sens;
+      if (state.inBasement) {
+        sn.dripT -= dt;
+        if (sn.dripT <= 0) { sn.dripT = 5.5 + Math.random() * 6.5; audio.playSpatial('drip_echo', (Math.random() - 0.5) * 1.6); }
+      } else if (!wasOutside && !sn.atticDone && state.solved.deskSolved && Math.hypot(state.cam.x - 2.2, state.cam.z - (-2.0)) < 3.4) {
+        sn.atticDone = true;
+        audio.sfx('ceiling_steps');
+        setTimeout(() => {
+          if (!elModal.classList.contains('open') && !state.inBasement) {
+            setDialogue('АНДРЕЙ', 'Стой... На чердаке над головой кто-то прошёл от окна к зеркалу! В доме же никого нет...', 'andrey', 'cyan');
+          }
+        }, 1600);
+      }
+      const nearIceMirror = !state.inBasement && Math.hypot(state.cam.x - 4.7, state.cam.z - (-2.1)) < 2.5;
+      if (wasOutside || nearIceMirror) {
+        sn.breathT += dt;
+        if (sn.breathT > 4.6) {
+          sn.breathT = 0;
+          const cb = document.getElementById('coldBreath');
+          if (cb) { cb.classList.add('puff'); setTimeout(() => cb.classList.remove('puff'), 1350); }
+        }
+      }
+      const cpEl = document.getElementById('clockPill');
+      if (sn.clockT > 0) {
+        sn.clockT -= dt;
+        if (sn.clockT <= 0 && cpEl) { cpEl.textContent = sn.clockOld || cpEl.textContent; cpEl.classList.remove('anom'); }
+      } else if (nearIceMirror && Math.random() < 0.004 && cpEl) {
+        sn.clockOld = cpEl.textContent;
+        cpEl.textContent = Math.random() < 0.5 ? '71:30' : '03:17';
+        cpEl.classList.add('anom'); sn.clockT = 0.52; audio.sfx('click');
+      }
     }
 
     // Katya presence, shiver, smooth look-at & natural 3D greeting bridge to interrogation!
@@ -7311,6 +7756,11 @@
     flashRig.rotation.x = 0.05 - flashRecoil * 0.12;
     flashCone.visible = state.flashlightOn;
     const uvActive = state.flashlightOn && state.uvMode;
+    beamDust.visible = state.flashlightOn && settings.graphics !== 'low';
+    if (beamDust.visible) {
+      bDustMat.color.setHex(uvActive ? 0xc084fc : 0xffefc2);
+      beamDust.rotation.z = sec * 0.22;
+    }
     fLensMat.color.setHex(state.flashlightOn ? (uvActive ? 0xb78cff : 0xfff3cc) : 0x242830);
 
     // Dynamic UV Reveal: hidden footprints, 1986 wall writing & handprints glow when UV flashlight beam hits them!
@@ -7343,6 +7793,24 @@
     }
 
     // Smart Suspense Event 1: Front door creaks slightly open on its own when Andrey isn't looking!
+    // Silent Hill "Behind Your Back" Anomaly: Desk chair silently rotates to face the Frozen Mirror when player looks away!
+    if (state.started && !state.inBasement && !modalOpen && !intro.active && !state.solved.chairAnomalyDone) {
+      const hasMidProg = state.solved.deskSolved && state.solved.mirrorSolved;
+      const inRoom = state.cam.z < 1.2 && state.cam.z > -4.8;
+      const facingMirrorRight = Math.sin(state.cam.yaw) > 0.55;
+      if (hasMidProg && inRoom && facingMirrorRight) {
+        state.solved.chairAnomalyDone = true;
+        chairGrp.rotation.y = 1.62;
+        chairGrp.position.x = -2.95;
+        audio.sfx('creak_slow');
+        saveState();
+        setTimeout(() => {
+          if (!elModal.classList.contains('open') && !state.inBasement) {
+            setDialogue('АНДРЕЙ', 'Мне показалось... или стул за моей спиной только что сам повернулся к зеркалу?!', 'andrey', 'cyan');
+          }
+        }, 1200);
+      }
+    }
     if (state.started && !modalOpen && !intro.active && !state.solved.suspenseDoorDone && !state.solved.katyaArrived) {
       const hasProgress = state.solved.deskSolved || state.solved.mirrorSolved;
       const insideClosed = state.cam.z < -0.6 && state.doorTarget < 0.1 && state.doorAngle < 0.12;
@@ -7441,7 +7909,28 @@
     const anomFlick = lampAnomalyTimer > 0 ? (Math.sin(sec * 52) > 0 ? 1.0 : 0.15) : 1.0;
     deskLight.intensity = (1.85 + Math.sin(sec * 7.5) * 0.07) * anomFlick;
     mirrorLight.intensity = 1.15 + Math.sin(sec * 2.4) * 0.28;
-    flashLight.intensity = uvPulseVis > 0 ? 11.0 : ((state.flashlightOn && !onTitle) ? 2.6 : 0.0);
+    let flSens = 1.0;
+    if (state.started && state.flashlightOn && !onTitle && !modalOpen && window._ch1Sens) {
+      const hiddenPts = [];
+      if (!state.inBasement) {
+        if (!state.solved.uvFootprintsFound) hiddenPts.push([3.15, -1.78]);
+        if (!state.solved.uvWallFound) hiddenPts.push([1.96, -5.25]);
+        if (!state.solved.momRingTaken) hiddenPts.push([-2.63, -4.18]);
+      } else if (!state.solved.safeOpened) {
+        hiddenPts.push([42.25, -2.42]);
+      }
+      let minD = 99;
+      for (let hi = 0; hi < hiddenPts.length; hi++) {
+        const dd = Math.hypot(state.cam.x - hiddenPts[hi][0], state.cam.z - hiddenPts[hi][1]);
+        if (dd < minD) minD = dd;
+      }
+      if (minD < 3.6) {
+        flSens = 0.86 + Math.sin(sec * 34) * 0.14;
+        window._ch1Sens.humT -= dt;
+        if (window._ch1Sens.humT <= 0) { window._ch1Sens.humT = 4.5; audio.playSpatial('hum_anomaly', 0.25); }
+      }
+    }
+    flashLight.intensity = uvPulseVis > 0 ? 11.0 : ((state.flashlightOn && !onTitle) ? 2.6 * flSens : 0.0);
 
     // Player movement & camera
     if (state.started && !modalOpen && !intro.active && !onTitle && !porchSiegeActive && !(ch1Qte && ch1Qte.kind === 'mirror_grab')) {
@@ -7474,9 +7963,23 @@
           lastStepAt = nowMs;
           audio.sfx(state.inBasement ? 'step_stone' : (state.cam.z > 3.6 ? 'step_grass' : 'step_wood'));
         }
+        if (window._ch1Sens) {
+          if (isSprinting) window._ch1Sens.sprintS += dt;
+          else window._ch1Sens.sprintS = Math.max(0, window._ch1Sens.sprintS - dt * 1.5);
+          window._ch1Sens.idleS = 0;
+        }
       } else {
         bobAmp *= Math.exp(-12.0 * dt);
         if (bobAmp < 0.002) bobAmp = 0;
+        if (window._ch1Sens) {
+          if (window._ch1Sens.sprintS > 3.8) { audio.playSpatial('sprint_breath', 0); window._ch1Sens.sprintS = 0; }
+          else window._ch1Sens.sprintS = Math.max(0, window._ch1Sens.sprintS - dt * 2.0);
+          window._ch1Sens.idleS += dt;
+          if (window._ch1Sens.idleS > 7.0 && !window._ch1Sens.quietDone && !wasOutside && !state.inBasement && !basementTrapActive && !porchSiegeActive) {
+            window._ch1Sens.quietDone = true;
+            setDialogue('АНДРЕЙ', 'В комнате ещё пахнет её чаем и старыми акварельными красками... Я не позволю этому дому замолчать навсегда.', 'andrey');
+          }
+        }
       }
 
       const standEyeY = state.inBasement ? 1.58 : ((state.cam.z < 3.85 && Math.abs(state.cam.x) < 5.0) ? 1.72 : 1.60);

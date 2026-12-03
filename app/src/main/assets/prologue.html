@@ -314,6 +314,48 @@
     filter: blur(4px) brightness(0.72) contrast(1.08);
     transform: scale(1.03);
   }
+  body.flashback-mode #glCanvas {
+    filter: blur(5px) sepia(0.46) contrast(1.08) brightness(0.68) saturate(0.82);
+    transform: scale(1.05);
+  }
+  #cutOverlay.flashback-active {
+    background: radial-gradient(circle at 50% 45%, rgba(255, 205, 130, 0.08) 0%, rgba(18, 11, 5, 0.72) 100%) !important;
+  }
+  .fb-bar-top, .fb-bar-bot {
+    position: fixed; left: 0; right: 0; height: 0; background: #040302;
+    z-index: 64; pointer-events: none; transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .fb-bar-top { top: 0; border-bottom: 1px solid rgba(240, 177, 75, 0.22); }
+  .fb-bar-bot { bottom: 0; border-top: 1px solid rgba(240, 177, 75, 0.22); }
+  body.flashback-mode .fb-bar-top, body.flashback-mode .fb-bar-bot { height: clamp(18px, 4.5vh, 34px); }
+  #fbGrain {
+    position: absolute; inset: 0; z-index: 4; pointer-events: none; opacity: 0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(255,220,160,0.03) 0px, rgba(255,220,160,0.03) 2px, transparent 2px, transparent 5px),
+      radial-gradient(circle at 50% 50%, transparent 52%, rgba(30, 18, 8, 0.58) 100%);
+    transition: opacity 0.45s ease;
+  }
+  #cutOverlay.flashback-active #fbGrain { opacity: 1; }
+  .cut-pill.memory {
+    background: linear-gradient(135deg, rgba(240,177,75,0.34), rgba(168,108,34,0.28));
+    border-color: #ffd17a; color: #fff1cc;
+    box-shadow: 0 0 14px rgba(240,177,75,0.42);
+  }
+  #cutOverlay.flashback-active .cut-card {
+    background: rgba(20, 15, 12, 0.91);
+    border-color: rgba(240, 190, 115, 0.45);
+    border-left-color: #ffd17a;
+  }
+  #fbTitleCard {
+    position: fixed; inset: 0; z-index: 96; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(42, 28, 16, 0.88) 0%, rgba(8, 6, 5, 0.96) 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    opacity: 0; transition: opacity 0.55s ease; text-align: center; padding: 20px;
+  }
+  #fbTitleCard.show { opacity: 1; }
+  .fb-tc-tag { font-family: monospace; font-size: 12px; font-weight: 900; letter-spacing: 3px; color: #ffd17a; text-transform: uppercase; }
+  .fb-tc-main { font-size: clamp(20px, 5vw, 30px); font-weight: 900; letter-spacing: 2px; color: #fff7e6; text-shadow: 0 0 24px rgba(240,177,75,0.5); }
+  .fb-tc-sub { font-size: 12.5px; color: #d4c0a1; font-style: italic; max-width: 360px; }
   #cutOverlay {
     position: fixed; inset: 0; z-index: 60;
     display: none; pointer-events: auto;
@@ -519,6 +561,20 @@
     text-align: center; max-width: 90vw;
   }
   .toast.show { opacity: 1; }
+
+  /* Update #2.5: Tactile Cold Breath Mist & Anomalous HUD Clock */
+  #coldBreath {
+    position: fixed; left: 50%; bottom: -20px; width: 64vw; height: 34vh;
+    transform: translateX(-50%) scale(0.85); pointer-events: none; z-index: 11;
+    background: radial-gradient(ellipse at 50% 88%, rgba(195, 232, 255, 0.24) 0%, rgba(140, 200, 240, 0.08) 48%, rgba(120, 180, 225, 0) 76%);
+    opacity: 0; transition: opacity 1.1s ease, transform 1.6s ease;
+  }
+  #coldBreath.puff { opacity: 0.95; transform: translateX(-50%) translateY(-18px) scale(1.16); }
+  .clock-pill.anom {
+    color: #9beeff !important; border-color: #4cc9f0 !important;
+    box-shadow: 0 0 14px rgba(76,201,240,0.68);
+  }
+
   #saveBadge {
     position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); right: 12px;
     z-index: 25; pointer-events: none;
@@ -536,6 +592,7 @@
 <div id="app">
   <canvas id="glCanvas"></canvas>
   <div id="vignette"></div>
+  <div id="coldBreath"></div>
   <div id="filmGrain"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
@@ -549,10 +606,20 @@
     <div class="fade-actions" id="fadeActions"></div>
   </div>
 
+  <!-- Cinematic Flashback Letterbox Bars & Memory Title Card -->
+  <div class="fb-bar-top"></div>
+  <div class="fb-bar-bot"></div>
+  <div id="fbTitleCard">
+    <div class="fb-tc-tag" id="fbTcTag">🎞️ ВОСПОМИНАНИЕ • ВЧЕРА, 19:20</div>
+    <div class="fb-tc-main" id="fbTcMain">СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ</div>
+    <div class="fb-tc-sub" id="fbTcSub">Тёплый вечер на диване за день до грозы...</div>
+  </div>
+
   <!-- VN-Stage v3.0 Cutscene & Dialogue Layer -->
   <div id="cutOverlay">
     <canvas id="cutCanvas"></canvas>
     <div id="cutFadeLayer"></div>
+    <div id="fbGrain"></div>
     <div class="vn-stage" id="vnStage">
       <div class="vn-slot left" id="vnSlotL"><canvas id="vnCvsL" width="420" height="520"></canvas></div>
       <div class="vn-slot right" id="vnSlotR"><canvas id="vnCvsR" width="420" height="520"></canvas></div>
@@ -655,6 +722,28 @@
   // =========================================================================
   const SETTINGS_KEY = 'svt_settings_v2';
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+
+  // Update #2: Permanent Account Profile (Trophies, Secrets & Unlocked Endings survive restarts!)
+  const PROFILE_KEY = 'svt_profile_v1';
+  function getProfile() {
+    try {
+      const r = localStorage.getItem(PROFILE_KEY);
+      if (r) { const p = JSON.parse(r); return { secrets: p.secrets || {}, endings: p.endings || {} }; }
+    } catch (_) {}
+    return { secrets: {}, endings: {} };
+  }
+  function unlockProfileSecret(key, title) {
+    try {
+      const p = getProfile();
+      const isNew = !p.secrets[key];
+      p.secrets[key] = true;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      if (isNew && title && typeof showToast === 'function') {
+        setTimeout(() => showToast('🏆 Трофей открыт: ' + title), 900);
+      }
+    } catch (_) {}
+  }
+
   let settings = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
   try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
 
@@ -790,7 +879,133 @@
         setTimeout(() => t(210, 74, 0.10, 'triangle', 0.11), 85);
         this.vibrate(55);
       }
+      else if (kind === 'memory_whoosh') {
+        // Soft cinematic memory transition shimmer + warm chord
+        t(240, 680, 0.55, 'sine', 0.065);
+        setTimeout(() => t(523.25, 493.88, 0.95, 'triangle', 0.055), 140);
+        setTimeout(() => t(329.63, 392.0, 1.05, 'sine', 0.045), 220);
+        this.vibrate(35);
+      }
     }
+
+    // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
+    _initAtmosphereBus() {
+      if (!this.ctx || this._atmReady) return;
+      this._atmReady = true;
+      // Stereo echo bus for distant bells, drips & forest sounds
+      this.echoIn = this.ctx.createGain();
+      this.echoDelay = this.ctx.createDelay(1.2); this.echoDelay.delayTime.value = 0.34;
+      this.echoFb = this.ctx.createGain(); this.echoFb.gain.value = 0.42;
+      const echoFlt = this.ctx.createBiquadFilter(); echoFlt.type = 'lowpass'; echoFlt.frequency.value = 1400;
+      this.echoOut = this.ctx.createGain(); this.echoOut.gain.value = 0.65;
+      this.echoIn.connect(this.echoDelay);
+      this.echoDelay.connect(echoFlt); echoFlt.connect(this.echoFb); this.echoFb.connect(this.echoDelay);
+      echoFlt.connect(this.echoOut); this.echoOut.connect(this.ctx.destination);
+
+      // Dynamic Storm Wind Howl Layer (modulated smoothly in updateWind)
+      const wBuf = this.ctx.createBuffer(1, this.ctx.sampleRate * 2, this.ctx.sampleRate);
+      const wd = wBuf.getChannelData(0);
+      for (let i = 0; i < wd.length; i++) wd[i] = Math.random() * 2 - 1;
+      const wSrc = this.ctx.createBufferSource(); wSrc.buffer = wBuf; wSrc.loop = true;
+      this.windFlt = this.ctx.createBiquadFilter(); this.windFlt.type = 'bandpass'; this.windFlt.frequency.value = 340; this.windFlt.Q.value = 2.8;
+      this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.0;
+      wSrc.connect(this.windFlt); this.windFlt.connect(this.windGain); this.windGain.connect(this.ctx.destination);
+      wSrc.start();
+    }
+    updateWind(sec, intensity = 0.0) {
+      if (!this.ctx) return;
+      this._initAtmosphereBus();
+      const on = (typeof this.musicEnabled === 'boolean' ? this.musicEnabled : this.musicOn);
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.42 + Math.sin(sec * 0.17) * 1.6), 1.6);
+      const targetG = on ? intensity * gust * 0.052 * vol : 0.0;
+      const targetF = 210 + gust * 390;
+      this.windGain.gain.setTargetAtTime(targetG, this.ctx.currentTime, 0.25);
+      this.windFlt.frequency.setTargetAtTime(targetF, this.ctx.currentTime, 0.25);
+      return gust;
+    }
+    playSpatial(kind, pan = 0) {
+      this.init();
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      this._initAtmosphereBus();
+      const now = this.ctx.currentTime;
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+      const panned = (node, withEcho = false) => {
+        if (this.ctx.createStereoPanner) {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), now);
+          node.connect(pn); pn.connect(this.ctx.destination);
+          if (withEcho && this.echoIn) pn.connect(this.echoIn);
+        } else {
+          node.connect(this.ctx.destination);
+          if (withEcho && this.echoIn) node.connect(this.echoIn);
+        }
+      };
+      if (kind === 'twig_snap') {
+        // Sharp dry branch crack in left/right ear behind the player!
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.12), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (d.length * 0.22));
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1450 + Math.random() * 550; f.Q.value = 1.4;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.16 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.12);
+        s.connect(f); f.connect(g); panned(g, true); s.start(now);
+      } else if (kind === 'drip_echo') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine';
+        const baseF = 820 + Math.random() * 340;
+        o.frequency.setValueAtTime(baseF, now); o.frequency.exponentialRampToValueAtTime(baseF * 1.42, now + 0.075);
+        g.gain.setValueAtTime(0.065 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 0.10);
+      } else if (kind === 'distant_bell_echo') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(218, now); o.frequency.exponentialRampToValueAtTime(212, now + 2.2);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.085 * vol, now + 0.04);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 2.3);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 2.35);
+      } else if (kind === 'whisper_pan') {
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.9), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) {
+          const env = Math.sin((i / d.length) * Math.PI);
+          d[i] = (Math.random() * 2 - 1) * env * 0.6;
+        }
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(1600, now); f.frequency.linearRampToValueAtTime(2600, now + 0.85); f.Q.value = 4.5;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.062 * vol, now);
+        s.connect(f); f.connect(g);
+        if (this.ctx.createStereoPanner) {
+          const pn = this.ctx.createStereoPanner();
+          pn.pan.setValueAtTime(pan < 0 ? -0.9 : 0.9, now);
+          pn.pan.linearRampToValueAtTime(pan < 0 ? 0.9 : -0.9, now + 0.85);
+          g.connect(pn); pn.connect(this.ctx.destination);
+          if (this.echoIn) pn.connect(this.echoIn);
+        } else { g.connect(this.ctx.destination); }
+        s.start(now);
+      } else if (kind === 'sprint_breath') {
+        const b = this.ctx.createBuffer(1, Math.floor(this.ctx.sampleRate * 0.42), this.ctx.sampleRate);
+        const d = b.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / d.length) * Math.PI);
+        const s = this.ctx.createBufferSource(); s.buffer = b;
+        const f = this.ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 720; f.Q.value = 1.8;
+        const g = this.ctx.createGain(); g.gain.setValueAtTime(0.055 * vol, now);
+        s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(now);
+      } else if (kind === 'hum_anomaly') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle'; o.frequency.setValueAtTime(112, now); o.frequency.linearRampToValueAtTime(148, now + 0.22);
+        g.gain.setValueAtTime(0.032 * vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + 0.28);
+        o.connect(g); panned(g, false); o.start(now); o.stop(now + 0.30);
+      } else if (kind === 'glass_chime_echo') {
+        const freqs = [880, 1046.5, 1318.5, 1567.98];
+        const fr = freqs[Math.floor(Math.random() * freqs.length)];
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(fr, now);
+        g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(0.045 * vol, now + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+        o.connect(g); panned(g, true); o.start(now); o.stop(now + 1.0);
+      }
+    }
+
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     speak(text, char = 'alice') {
       if (!this.voiceOn || !text) return;
@@ -812,7 +1027,22 @@
         }
       } catch (_) {}
     }
+    playVoice(fileId, fallbackText, char = 'alice', onEnded = null) {
+      this.stopSpeak();
+      if (!this.voiceOn) return;
+      if (!fileId) { this.speak(fallbackText, char); return; }
+      const el = new Audio(`voices/${fileId}.mp3`);
+      el.preload = 'auto';
+      this.currentVoiceAudio = el;
+      let fb = false;
+      const goFb = () => { if (!fb && this.currentVoiceAudio === el) { fb = true; this.speak(fallbackText, char); } };
+      el.onerror = goFb;
+      if (onEnded) el.onended = () => { if (this.currentVoiceAudio === el) onEnded(); };
+      const pr = el.play();
+      if (pr && typeof pr.catch === 'function') pr.catch(goFb);
+    }
     stopSpeak() {
+      if (this.currentVoiceAudio) { try { this.currentVoiceAudio.pause(); this.currentVoiceAudio.currentTime = 0; } catch (_) {} this.currentVoiceAudio = null; }
       try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
     }
@@ -840,6 +1070,7 @@
     momFrameChecked: false,
     mirrorGlitchSeen: false,
     laptopRead: false,
+    katyaMemoryDone: false,
     guitarPlayed: false,
     boardRead: false,
     katyaSchoolTalked: false,
@@ -906,6 +1137,7 @@
         momFrameChecked: pState.momFrameChecked,
         mirrorGlitchSeen: pState.mirrorGlitchSeen,
         laptopRead: pState.laptopRead,
+        katyaMemoryDone: pState.katyaMemoryDone,
         guitarPlayed: pState.guitarPlayed,
         boardRead: pState.boardRead,
         katyaSchoolTalked: pState.katyaSchoolTalked,
@@ -1003,7 +1235,8 @@
       document.getElementById('locName').textContent = 'Комната Алисы (утро)';
       document.getElementById('clockPill').textContent = '07:45';
       const obj = document.getElementById('objPill');
-      if (cnt < 2) obj.innerHTML = '<strong>Цель:</strong> Возьми браслет со стола и школьный рюкзак у кровати';
+      if (cnt < 2) obj.innerHTML = '<strong>Цель:</strong> Возьми браслет со стола, рюкзак у кровати (и проверь ноутбук с сообщением Кати)';
+      else if (!pState.katyaMemoryDone) obj.innerHTML = '<strong>Цель:</strong> Проверь ноутбук с сообщением Кати или выходи к папе на завтрак';
       else obj.innerHTML = '<strong>Цель:</strong> Подойди к входной двери — папа ждёт на завтрак';
     } else if (pState.act === 'school') {
       bagBtn.textContent = pState.noteRead ? '✉️ Записка (Причал)' : (pState.lockerOpen ? '📷 Полароид взят' : '🔐 Шкафчик №14');
@@ -1207,124 +1440,114 @@
     }),
     aliceMirror: makeTex(512, (g, s) => {
       g.clearRect(0, 0, s, s);
-      const cx = 256, cy = 224;
+      const cx = 256, cy = 228;
 
-      // Soft backlit golden glow
-      const halo = g.createRadialGradient(cx, cy - 10, 30, cx, cy, 200);
-      halo.addColorStop(0, 'rgba(255, 226, 150, 0.34)'); halo.addColorStop(1, 'rgba(255, 226, 150, 0)');
+      // Soft warm morning backlight rim
+      const halo = g.createRadialGradient(cx - 24, cy - 10, 24, cx, cy, 205);
+      halo.addColorStop(0, 'rgba(255, 224, 165, 0.24)'); halo.addColorStop(1, 'rgba(255, 224, 165, 0)');
       g.fillStyle = halo; g.fillRect(0, 0, s, s);
 
-      // Voluminous wavy golden-blonde back hair (layered locks)
-      const hairBack = g.createLinearGradient(cx - 120, cy - 130, cx + 120, cy + 250);
-      hairBack.addColorStop(0, '#fae2a0'); hairBack.addColorStop(0.45, '#deb15f'); hairBack.addColorStop(1, '#9c6f2d');
+      // Mature layered ash-blonde back hair
+      const hairBack = g.createLinearGradient(cx - 110, cy - 125, cx + 110, cy + 250);
+      hairBack.addColorStop(0, '#e3c98d'); hairBack.addColorStop(0.5, '#b8904c'); hairBack.addColorStop(1, '#705124');
       g.fillStyle = hairBack;
       g.beginPath();
-      g.moveTo(cx - 106, cy - 28);
-      g.bezierCurveTo(cx - 142, cy + 70, cx - 134, cy + 175, cx - 108, 495);
-      g.quadraticCurveTo(cx, 512, cx + 108, 495);
-      g.bezierCurveTo(cx + 134, cy + 175, cx + 142, cy + 70, cx + 106, cy - 28);
-      g.arc(cx, cy - 28, 108, 0, Math.PI, true);
+      g.moveTo(cx - 94, cy - 26);
+      g.bezierCurveTo(cx - 122, cy + 62, cx - 116, cy + 170, cx - 94, 496);
+      g.quadraticCurveTo(cx, 512, cx + 94, 496);
+      g.bezierCurveTo(cx + 116, cy + 170, cx + 122, cy + 62, cx + 94, cy - 26);
+      g.arc(cx, cy - 26, 96, 0, Math.PI, true);
       g.closePath(); g.fill();
 
-      // Stylish warm mustard-amber fitted top (inspired by reference!)
+      // Structured camel-ochre jacket over dark knit turtleneck
       const topG = g.createLinearGradient(cx - 130, 355, cx + 130, 512);
-      topG.addColorStop(0, '#d98a2b'); topG.addColorStop(0.55, '#b86a18'); topG.addColorStop(1, '#7a420d');
+      topG.addColorStop(0, '#b57428'); topG.addColorStop(0.55, '#8a5116'); topG.addColorStop(1, '#4f2b09');
       g.fillStyle = topG;
       g.beginPath();
-      g.moveTo(cx - 148, 512);
-      g.quadraticCurveTo(cx - 114, 372, cx - 44, 356);
-      g.lineTo(cx + 44, 356);
-      g.quadraticCurveTo(cx + 114, 372, cx + 148, 512);
+      g.moveTo(cx - 144, 512);
+      g.quadraticCurveTo(cx - 110, 372, cx - 42, 354);
+      g.lineTo(cx + 42, 354);
+      g.quadraticCurveTo(cx + 110, 372, cx + 144, 512);
       g.closePath(); g.fill();
-      // Subtle collar & V-cutout
-      g.fillStyle = '#f5cfb6';
-      g.beginPath(); g.moveTo(cx - 26, 356); g.lineTo(cx, 412); g.lineTo(cx + 26, 356); g.closePath(); g.fill();
-      g.strokeStyle = '#8f4f10'; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(cx - 28, 356); g.lineTo(cx, 414); g.lineTo(cx + 28, 356); g.stroke();
+      g.fillStyle = '#1d2430';
+      g.beginPath(); g.moveTo(cx - 34, 354); g.lineTo(cx + 34, 354); g.lineTo(cx + 28, 512); g.lineTo(cx - 28, 512); g.closePath(); g.fill();
 
-      // Slender neck & collarbone shading
-      const neckG = g.createLinearGradient(cx, 300, cx, 385);
-      neckG.addColorStop(0, '#d6a088'); neckG.addColorStop(0.45, '#fce0ce'); neckG.addColorStop(1, '#f2c8b0');
-      g.fillStyle = neckG; g.beginPath(); g.roundRect(cx - 21, 304, 42, 72, 16); g.fill();
+      // Neck with chin cast shadow
+      const neckG = g.createLinearGradient(cx, 302, cx, 382);
+      neckG.addColorStop(0, '#78503e'); neckG.addColorStop(0.42, '#cfa78f'); neckG.addColorStop(1, '#e8cab6');
+      g.fillStyle = neckG; g.beginPath(); g.roundRect(cx - 20, 304, 40, 72, 14); g.fill();
 
-      // Anime/Stylized delicate face with sharper chin
-      const skinG = g.createRadialGradient(cx - 18, cy - 16, 10, cx, cy + 8, 110);
-      skinG.addColorStop(0, '#fff4ea'); skinG.addColorStop(0.55, '#fbd8c4'); skinG.addColorStop(0.88, '#e3b097'); skinG.addColorStop(1, '#c9937b');
+      // Sculpted realistic late-teen face with cheekbones & noir side-shadow
+      const skinG = g.createRadialGradient(cx - 22, cy - 20, 10, cx + 6, cy + 10, 114);
+      skinG.addColorStop(0, '#f0d7c5'); skinG.addColorStop(0.56, '#d6b29a'); skinG.addColorStop(1, '#a07660');
       g.fillStyle = skinG;
       g.beginPath();
-      g.moveTo(cx - 72, cy - 22);
-      g.bezierCurveTo(cx - 72, cy + 44, cx - 32, cy + 90, cx, cy + 102);
-      g.bezierCurveTo(cx + 32, cy + 90, cx + 72, cy + 44, cx + 72, cy - 22);
-      g.bezierCurveTo(cx + 72, cy - 88, cx - 72, cy - 88, cx - 72, cy - 22);
+      g.moveTo(cx - 66, cy - 24);
+      g.bezierCurveTo(cx - 66, cy + 26, cx - 58, cy + 56, cx - 34, cy + 86);
+      g.quadraticCurveTo(cx, cy + 104, cx + 34, cy + 86);
+      g.bezierCurveTo(cx + 58, cy + 56, cx + 66, cy + 26, cx + 66, cy - 24);
+      g.bezierCurveTo(cx + 66, cy - 88, cx - 66, cy - 88, cx - 66, cy - 24);
       g.closePath(); g.fill();
 
-      // Rosy anime cheek blush
-      [cx - 42, cx + 42].forEach(bx => {
-        const bl = g.createRadialGradient(bx, cy + 28, 2, bx, cy + 28, 28);
-        bl.addColorStop(0, 'rgba(242, 118, 130, 0.36)'); bl.addColorStop(1, 'rgba(242, 118, 130, 0)');
-        g.fillStyle = bl; g.beginPath(); g.arc(bx, cy + 28, 28, 0, Math.PI * 2); g.fill();
-      });
+      g.save(); g.clip();
+      const sSh = g.createLinearGradient(cx, cy, cx + 70, cy + 16);
+      sSh.addColorStop(0, 'rgba(20,12,18,0)'); sSh.addColorStop(1, 'rgba(20,12,18,0.28)');
+      g.fillStyle = sSh; g.fillRect(cx, cy - 92, 74, 200);
+      g.restore();
 
-      // Large luminous sky-blue stylized eyes with thick curved lashes & double sparkles
-      const drawEye = (ex, ey, dir) => {
+      // Grounded realistic sky-blue eyes (no giant anime bubbles!)
+      const drawEye = (ex, ey) => {
+        const sock = g.createRadialGradient(ex, ey - 2, 3, ex, ey, 24);
+        sock.addColorStop(0, 'rgba(72,44,36,0.28)'); sock.addColorStop(1, 'rgba(72,44,36,0)');
+        g.fillStyle = sock; g.beginPath(); g.arc(ex, ey, 24, 0, Math.PI * 2); g.fill();
         g.save();
         g.beginPath();
-        g.moveTo(ex - 25, ey + 2);
-        g.quadraticCurveTo(ex, ey - 22, ex + 25, ey + 2);
-        g.quadraticCurveTo(ex, ey + 17, ex - 25, ey + 2);
+        g.moveTo(ex - 20, ey + 1);
+        g.quadraticCurveTo(ex, ey - 12.5, ex + 20, ey + 1);
+        g.quadraticCurveTo(ex, ey + 8.8, ex - 20, ey + 1);
         g.closePath();
-        g.fillStyle = '#ffffff'; g.fill(); g.clip();
-        const ir = g.createLinearGradient(ex, ey - 16, ex, ey + 16);
-        ir.addColorStop(0, '#0f3666'); ir.addColorStop(0.45, '#1d82d6'); ir.addColorStop(0.82, '#5ed3ff'); ir.addColorStop(1, '#9ef0ff');
-        g.fillStyle = ir; g.beginPath(); g.arc(ex, ey + 1, 15.5, 0, Math.PI * 2); g.fill();
-        g.fillStyle = '#09182e'; g.beginPath(); g.arc(ex, ey + 1, 6.2, 0, Math.PI * 2); g.fill();
-        // Double luminous catchlights
-        g.fillStyle = 'rgba(255,255,255,0.98)'; g.beginPath(); g.arc(ex - 5.2, ey - 4.8, 4.2, 0, Math.PI * 2); g.fill();
-        g.fillStyle = 'rgba(255,255,255,0.85)'; g.beginPath(); g.arc(ex + 5.5, ey + 5.2, 2.1, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#e5eaf0'; g.fill(); g.clip();
+        const ir = g.createLinearGradient(ex, ey - 10, ex, ey + 10);
+        ir.addColorStop(0, '#143456'); ir.addColorStop(0.55, '#2b689c'); ir.addColorStop(1, '#70b0d6');
+        g.fillStyle = ir; g.beginPath(); g.arc(ex, ey + 0.5, 9.6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#080e18'; g.beginPath(); g.arc(ex, ey + 0.5, 4.2, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(10,14,22,0.38)'; g.fillRect(ex - 22, ey - 15, 44, 11);
+        g.fillStyle = 'rgba(255,255,255,0.92)'; g.beginPath(); g.arc(ex - 3.2, ey - 2.2, 2.0, 0, Math.PI * 2); g.fill();
         g.restore();
-        // Thick winged upper lash line
-        g.strokeStyle = '#1a1216'; g.lineWidth = 4.6; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex - 26, ey + 2); g.quadraticCurveTo(ex, ey - 22, ex + 26, ey + 2); g.stroke();
-        g.lineWidth = 3.2;
-        g.beginPath(); g.moveTo(ex + dir * 24, ey + 1); g.lineTo(ex + dir * 32, ey - 7); g.stroke();
-        // Soft eyelid fold
-        g.strokeStyle = 'rgba(148, 96, 78, 0.45)'; g.lineWidth = 1.6;
-        g.beginPath(); g.moveTo(ex - 18, ey - 17); g.quadraticCurveTo(ex, ey - 26, ex + 18, ey - 17); g.stroke();
+        g.strokeStyle = '#18141a'; g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex - 20.5, ey + 1); g.quadraticCurveTo(ex, ey - 12.5, ex + 20.5, ey + 1); g.stroke();
+        g.strokeStyle = 'rgba(84,52,40,0.44)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(ex - 14, ey - 15); g.quadraticCurveTo(ex, ey - 20, ex + 14, ey - 15); g.stroke();
       };
-      drawEye(cx - 34, cy + 4, -1);
-      drawEye(cx + 34, cy + 4,  1);
+      drawEye(cx - 31, cy + 4);
+      drawEye(cx + 31, cy + 4);
 
-      // Graceful arched golden-brown brows
-      g.strokeStyle = '#855c32'; g.lineWidth = 3.0; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 56, cy - 24); g.quadraticCurveTo(cx - 34, cy - 33, cx - 14, cy - 26); g.stroke();
-      g.beginPath(); g.moveTo(cx + 56, cy - 24); g.quadraticCurveTo(cx + 34, cy - 33, cx + 14, cy - 26); g.stroke();
+      // Natural brows, sculpted nose & muted rose lips
+      g.strokeStyle = '#70502c'; g.lineWidth = 3.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 52, cy - 18); g.quadraticCurveTo(cx - 31, cy - 25, cx - 12, cy - 20); g.stroke();
+      g.beginPath(); g.moveTo(cx + 52, cy - 18); g.quadraticCurveTo(cx + 31, cy - 25, cx + 12, cy - 20); g.stroke();
+      g.strokeStyle = 'rgba(92,56,44,0.52)'; g.lineWidth = 2.0;
+      g.beginPath(); g.moveTo(cx + 4, cy + 32); g.quadraticCurveTo(cx, cy + 38, cx - 6, cy + 36); g.stroke();
 
-      // Delicate anime nose dot + glossy coral-pink lips
-      g.fillStyle = 'rgba(175, 118, 98, 0.55)'; g.beginPath(); g.arc(cx, cy + 34, 2.2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#e0727a';
-      g.beginPath();
-      g.moveTo(cx - 21, cy + 60);
-      g.quadraticCurveTo(cx - 8, cy + 52, cx, cy + 57);
-      g.quadraticCurveTo(cx + 8, cy + 52, cx + 21, cy + 60);
-      g.quadraticCurveTo(cx, cy + 77, cx - 21, cy + 60);
-      g.closePath(); g.fill();
-      g.fillStyle = 'rgba(255, 235, 238, 0.65)'; g.beginPath(); g.ellipse(cx, cy + 66, 8, 2.6, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#a85f62';
+      g.beginPath(); g.moveTo(cx - 19, cy + 60); g.quadraticCurveTo(cx - 6, cy + 54, cx, cy + 57); g.quadraticCurveTo(cx + 6, cy + 54, cx + 19, cy + 60); g.quadraticCurveTo(cx, cy + 63, cx - 19, cy + 60); g.fill();
+      g.fillStyle = 'rgba(190,112,116,0.68)';
+      g.beginPath(); g.moveTo(cx - 16, cy + 60.5); g.quadraticCurveTo(cx, cy + 71, cx + 16, cy + 60.5); g.closePath(); g.fill();
 
-      // Front golden-blonde flowing side-locks & bangs with bright anime specular sheen
-      const hairFront = g.createLinearGradient(cx - 95, cy - 120, cx + 95, cy + 80);
-      hairFront.addColorStop(0, '#fff0ba'); hairFront.addColorStop(0.5, '#e8be6c'); hairFront.addColorStop(1, '#bd8c3e');
+      // Front layered blonde bangs
+      const hairFront = g.createLinearGradient(cx - 90, cy - 115, cx + 90, cy + 75);
+      hairFront.addColorStop(0, '#ebd398'); hairFront.addColorStop(0.52, '#c29852'); hairFront.addColorStop(1, '#8c662c');
       g.fillStyle = hairFront;
       g.beginPath();
-      g.moveTo(cx - 96, cy + 25);
-      g.quadraticCurveTo(cx - 92, cy - 118, cx, cy - 118);
-      g.quadraticCurveTo(cx + 92, cy - 118, cx + 96, cy + 25);
-      g.quadraticCurveTo(cx + 72, cy - 64, cx + 18, cy - 82);
-      g.quadraticCurveTo(cx - 10, cy - 46, cx - 44, cy - 68);
-      g.quadraticCurveTo(cx - 74, cy - 40, cx - 96, cy + 25);
+      g.moveTo(cx - 84, cy + 20);
+      g.quadraticCurveTo(cx - 84, cy - 112, cx, cy - 112);
+      g.quadraticCurveTo(cx + 84, cy - 112, cx + 84, cy + 20);
+      g.quadraticCurveTo(cx + 64, cy - 60, cx + 18, cy - 78);
+      g.quadraticCurveTo(cx - 10, cy - 46, cx - 40, cy - 66);
+      g.quadraticCurveTo(cx - 68, cy - 40, cx - 84, cy + 20);
       g.closePath(); g.fill();
-      // Bright glossy anime hair highlight arc
-      g.strokeStyle = 'rgba(255, 252, 225, 0.72)'; g.lineWidth = 6; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx - 8, cy - 52, 66, Math.PI * 1.12, Math.PI * 1.72); g.stroke();
+      g.strokeStyle = 'rgba(255, 244, 210, 0.34)'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 6, cy - 50, 62, Math.PI * 1.15, Math.PI * 1.68); g.stroke();
     })
   };
 
@@ -3161,6 +3384,38 @@
       });
       return list;
     }
+    // Update #2.5: Dynamic Storm Wind, Binaural Forest Echoes, Cold Breath & Anomalous Clock!
+    const isColdOut = (pState.act === 'path' || pState.act === 'storm_return' || pState.act === 'nightmare');
+    const windGust = audio.updateWind(sec, pState.act === 'storm_return' ? 1.15 : (pState.act === 'path' ? 0.65 : 0.0)) || 0.4;
+    if (isColdOut && !cut.active && !elModal.classList.contains('open')) {
+      breathTimer += dt;
+      if (breathTimer > 4.8) {
+        breathTimer = 0;
+        const cb = document.getElementById('coldBreath');
+        if (cb) { cb.classList.add('puff'); setTimeout(() => cb.classList.remove('puff'), 1350); }
+      }
+      spatialTimer -= dt;
+      if (spatialTimer <= 0) {
+        spatialTimer = 9.0 + Math.random() * 8.0;
+        const side = Math.random() < 0.5 ? -0.85 : 0.85;
+        if (pState.act === 'path' || pState.act === 'storm_return') {
+          audio.playSpatial(Math.random() < 0.68 ? 'twig_snap' : 'distant_bell_echo', side);
+        }
+      }
+    }
+    // Anomalous HUD Clock near frozen mirror or Pier-4 gate
+    const cpEl = document.getElementById('clockPill');
+    const nearClockAnom = (pState.act === 'home' && Math.hypot(4.73 - pState.cam.x, -2.1 - pState.cam.z) < 2.2) || (pState.act === 'path' && pState.cam.z < -13.5);
+    if (clockGlitchT > 0) {
+      clockGlitchT -= dt;
+      if (clockGlitchT <= 0 && cpEl) { cpEl.textContent = savedClockTxt || cpEl.textContent; cpEl.classList.remove('anom'); }
+    } else if (nearClockAnom && !cut.active && Math.random() < 0.0022 && cpEl) {
+      savedClockTxt = cpEl.textContent;
+      cpEl.textContent = Math.random() < 0.5 ? '03:17' : '71:30';
+      cpEl.classList.add('anom');
+      clockGlitchT = 0.48;
+      audio.sfx('click');
+    }
     if (pState.act === 'home') {
       if (!pState.braceletTaken) {
         list.push({
@@ -3210,8 +3465,11 @@
                 <h4>АРХИВНАЯ СТАТЬЯ • ГОРОДСКАЯ ХРОНИКА</h4>
                 <p><strong>«Тайна Причала-4 (1986)»</strong>: После загадочного исчезновения подростка у старой лодочной башни причал закрыли навсегда. Местный смотритель Павел уверяет, что в туманные ночи часы башни замирают на <strong>03:17</strong>, а старое зеркало внутри «забирает отражение того, кто назовёт своё имя».</p>
               </div>
-              <button class="btn-main" id="lapOk">Закрыть ноутбук</button>
+              ${!pState.katyaMemoryDone ? '<button class="btn-main" id="lapMemory" style="border-color:var(--cyan);background:linear-gradient(135deg,rgba(88,199,235,0.34),rgba(88,199,235,0.14))">🎞️ Вспомнить вчерашний вечер с Катей</button>' : ''}
+              <button class="btn-sec" id="lapOk">Закрыть ноутбук</button>
             `;
+            const lm = body.querySelector('#lapMemory');
+            if (lm) lm.onclick = () => { audio.sfx('click'); closeModal(); playKatyaYesterdayFlashback(); };
             body.querySelector('#lapOk').onclick = () => { audio.sfx('click'); closeModal(); };
           });
         }
@@ -3223,6 +3481,7 @@
         act: () => {
           pState.momFrameChecked = true;
           try { localStorage.setItem('svt_prologue_mom_hint', '1'); } catch (_) {}
+          unlockProfileSecret('prologue_mom_hint', 'Пустая рамка «...лена, 2016»');
           audio.sfx('click');
           setDialogue('АЛИСА', 'Странно... Старая серебряная рамка лежит лицом вниз, а снимок вырван. Остался только обрывок подписи: «...лена, 2016». Почему в голове пусто, когда пытаюсь вспомнить её?', 'alice', 'cyan');
           openModal('ПУСТАЯ СЕРЕБРЯНАЯ РАМКА', body => {
@@ -3316,7 +3575,11 @@
             showToast('Сначала возьми браслет со стола и рюкзак у кровати!');
             return;
           }
-          playBreakfastAndGoSchool();
+          if (!pState.katyaMemoryDone) {
+            playKatyaYesterdayFlashback(() => playBreakfastAndGoSchool());
+          } else {
+            playBreakfastAndGoSchool();
+          }
         }
       });
     } else if (pState.act === 'school') {
@@ -3529,6 +3792,7 @@
   function openSchoolPolaroidShot() {
     pState.polaroidTaken = true;
     try { localStorage.setItem('svt_prologue_school_photo', '1'); } catch (_) {}
+    unlockProfileSecret('prologue_school_photo', 'Тень у школьного забора');
     audio.sfx('polaroid_flash');
     flashScreen('rgba(230, 248, 255, 0.85)', 220);
     // Split-second terrifying glass knock + dark frost silhouette right outside the sunset window!
@@ -3910,103 +4174,134 @@
 
     g.clearRect(0, 0, W, H);
     const cx = W * 0.5;
-    const cy = H * 0.34;
+    const cy = H * 0.345;
 
-    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.52)'
-      : (tone === 'fire' ? 'rgba(255, 175, 88, 0.50)'
-      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.44)' : 'rgba(255, 218, 145, 0.48)'));
+    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.56)'
+      : (tone === 'fire' ? 'rgba(255, 175, 92, 0.52)'
+      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.48)' : 'rgba(255, 214, 148, 0.46)'));
 
+    // Update #2.5: Mature Graphic-Novel Noir Palette & Distinct Age Silhouettes!
     const CFG = {
-      alice:  { female: true,  skin1:'#f9e2d2', skin2:'#e5bda5', skin3:'#b88972', hair1:'#f5dc96', hair2:'#cf9e4c', hair3:'#855c22', eye1:'#143c6b', eye2:'#2d7ec2', eye3:'#78c8f5', coat1:'#c9812e', coat2:'#9a5a18', coat3:'#5c320a', scarf:null,      brow:'#7c562c', lip:'#c2686e', longHair:true,  age:0 },
-      katya:  { female: true,  skin1:'#f0d5c4', skin2:'#d9b098', skin3:'#a67963', hair1:'#262d3f', hair2:'#141824', hair3:'#090b12', eye1:'#17332f', eye2:'#3c6e66', eye3:'#78b0a5', coat1:'#263042', coat2:'#181f2c', coat3:'#0d111a', scarf:'#822b38', brow:'#181c26', lip:'#a6565c', bobHair:true,   age:0 },
-      andrey: { female: false, skin1:'#e4c5b0', skin2:'#c79b80', skin3:'#8f654e', hair1:'#3a3533', hair2:'#221f1e', hair3:'#110f0f', eye1:'#192a3b', eye2:'#3f6280', eye3:'#7096b5', coat1:'#364252', coat2:'#222b36', coat3:'#121820', scarf:'#453f3a', brow:'#262220', lip:'#99635b', stubble:true,   age:1 },
-      egor:   { female: false, skin1:'#edd0bc', skin2:'#d4a88c', skin3:'#a3765c', hair1:'#5e4330', hair2:'#3a281b', hair3:'#1f140d', eye1:'#1c344d', eye2:'#3f6d99', eye3:'#78a8d4', coat1:'#294261', coat2:'#1b2d42', coat3:'#101a28', hood:'#7e8896',  brow:'#3a271a', lip:'#a86c64', messyHair:true, age:0 },
-      pavel:  { female: false, skin1:'#dec0a8', skin2:'#bc8e70', skin3:'#855c44', hair1:'#bcc4d0', hair2:'#878f9c', hair3:'#505763', eye1:'#1c2b36', eye2:'#486678', eye3:'#7fa0b3', coat1:'#4a4033', coat2:'#302920', coat3:'#1a1510', scarf:'#29221c', brow:'#949ca8', lip:'#915c54', beard:true, cap:true, age:2 },
-      maxim:  { female: false, skin1:'#e4ebf2', skin2:'#c0cedc', skin3:'#8298ad', hair1:'#4a3c35', hair2:'#2a211d', hair3:'#140f0d', eye1:'#122d47', eye2:'#3f7eae', eye3:'#8fd4f5', coat1:'#2b3f54', coat2:'#1a2838', coat3:'#0e1620', stripe:true,   brow:'#2e2420', lip:'#8a6872', messyHair:true, age:0 },
-      elena:  { female: true,  skin1:'#fae6d8', skin2:'#e6c0aa', skin3:'#b88c75', hair1:'#e6c37a', hair2:'#b88940', hair3:'#73501e', eye1:'#1c4666', eye2:'#3e85b8', eye3:'#8fd4f5', coat1:'#3a6b94', coat2:'#264c6e', coat3:'#152e45', scarf:null,      brow:'#705028', lip:'#c26c72', longHair:true,  age:1 }
+      alice:  { female: true,  skin1:'#ecd2c0', skin2:'#d2ae96', skin3:'#9e745e', hair1:'#dfc488', hair2:'#b58f4c', hair3:'#705124', eye1:'#143456', eye2:'#2b6496', eye3:'#6ca8cf', coat1:'#b07228', coat2:'#824d16', coat3:'#472608', scarf:'#242936', brow:'#6b4d2a', lip:'#a65d60', longHair:true,  age:0, jawSharp:0.45 },
+      katya:  { female: true,  skin1:'#e4c9b7', skin2:'#c8a088', skin3:'#916854', hair1:'#232938', hair2:'#121621', hair3:'#080a10', eye1:'#142b28', eye2:'#335c56', eye3:'#64918a', coat1:'#222c3d', coat2:'#151c29', coat3:'#0b0f17', scarf:'#6e2330', brow:'#151922', lip:'#8f4a4f', bobHair:true,   age:0, jawSharp:0.65 },
+      elena:  { female: true,  skin1:'#e8cdbc', skin2:'#cca38b', skin3:'#966c56', hair1:'#6e4930', hair2:'#472b1a', hair3:'#24140b', eye1:'#173752', eye2:'#346a91', eye3:'#6ea4c4', coat1:'#224263', coat2:'#162e47', coat3:'#0b1929', scarf:'#c8ced8', brow:'#4a2f1e', lip:'#994e54', lowBun:true,    earrings:true, brooch:true, age:1, jawSharp:0.85 },
+      andrey: { female: false, skin1:'#d9b8a1', skin2:'#b88d72', skin3:'#7d5640', hair1:'#363230', hair2:'#1f1c1b', hair3:'#0f0d0d', eye1:'#162534', eye2:'#36546e', eye3:'#60829e', coat1:'#2f3a4a', coat2:'#1e2632', coat3:'#10151d', scarf:'#3b3530', brow:'#221f1e', lip:'#875750', stubble:true,   age:2, jawSharp:1.0  },
+      egor:   { female: false, skin1:'#e0c2ae', skin2:'#c4987d', skin3:'#8f654e', hair1:'#4f3929', hair2:'#302116', hair3:'#180f0a', eye1:'#182d42', eye2:'#365d82', eye3:'#6993ba', coat1:'#243a54', coat2:'#17273a', coat3:'#0d1622', hood:'#6d7785',  brow:'#322217', lip:'#946058', messyHair:true, age:0, jawSharp:0.8  },
+      pavel:  { female: false, skin1:'#d2b39c', skin2:'#ae8165', skin3:'#75503a', hair1:'#adb5c2', hair2:'#7b8390', hair3:'#474e59', eye1:'#17242e', eye2:'#3f5a6b', eye3:'#6f8d9e', coat1:'#42392d', coat2:'#2a241c', coat3:'#16120e', scarf:'#241e19', brow:'#848c98', lip:'#82524a', beard:true, cap:true, age:2, jawSharp:1.0 },
+      maxim:  { female: false, skin1:'#d5dfe8', skin2:'#aebfce', skin3:'#70869c', hair1:'#40342e', hair2:'#241c19', hair3:'#110d0b', eye1:'#10273d', eye2:'#346a94', eye3:'#78b8db', coat1:'#26384a', coat2:'#172433', coat3:'#0c131c', stripe:true,   brow:'#28201c', lip:'#785c66', messyHair:true, age:0, jawSharp:0.7  }
     };
     const c = CFG[charId] || CFG.andrey;
 
-    // Soft atmospheric rim glow behind character
-    const aura = g.createRadialGradient(cx, cy + 32, 18, cx, cy + 32, 205);
-    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.20)'));
+    // Subtle noir atmospheric rim halo
+    const aura = g.createRadialGradient(cx, cy + 28, 16, cx, cy + 28, 200);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.16)'));
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     g.fillStyle = aura; g.fillRect(0, 0, W, H);
 
     const hairGrad = g.createLinearGradient(cx - 95, cy - 115, cx + 95, cy + 195);
-    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.5, c.hair2); hairGrad.addColorStop(1, c.hair3);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.52, c.hair2); hairGrad.addColorStop(1, c.hair3);
 
-    // 1. BACK HAIR WITH ORGANIC LOCKS
-    if (c.longHair) {
+    // 1. BACK HAIR SILHOUETTE (Elena's Low Bun is instantly distinct from Alice's layered hair!)
+    if (c.lowBun) {
+      // Elena (~38): Refined low chignon bun resting at nape + subtle pinned volume
+      g.fillStyle = c.hair3;
+      g.beginPath(); g.ellipse(cx + 34, cy + 56, 38, 30, 0.22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = hairGrad;
+      g.beginPath(); g.ellipse(cx + 30, cy + 52, 34, 26, 0.18, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(215, 195, 165, 0.42)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx + 12, cy + 36); g.quadraticCurveTo(cx + 36, cy + 44, cx + 52, cy + 62); g.stroke();
+      // Back crown contour
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 80, cy - 28);
-      g.bezierCurveTo(cx - 112, cy + 54, cx - 108, cy + 172, cx - 88, H - 10);
-      g.quadraticCurveTo(cx, H + 10, cx + 88, H - 10);
-      g.bezierCurveTo(cx + 108, cy + 172, cx + 112, cy + 54, cx + 80, cy - 28);
-      g.arc(cx, cy - 26, 82, 0, Math.PI, true);
+      g.arc(cx, cy - 26, 76, Math.PI * 0.96, Math.PI * 2.04);
+      g.quadraticCurveTo(cx + 76, cy + 38, cx + 48, cy + 68);
+      g.lineTo(cx - 52, cy + 62);
+      g.quadraticCurveTo(cx - 76, cy + 30, cx - 76, cy - 26);
       g.closePath(); g.fill();
-      // Back hair strand shadows for depth
-      g.strokeStyle = 'rgba(40, 22, 8, 0.22)'; g.lineWidth = 3;
-      [-76, -58, 58, 76].forEach(ox => {
-        g.beginPath(); g.moveTo(cx + ox, cy + 16); g.quadraticCurveTo(cx + ox * 1.08, cy + 120, cx + ox * 0.92, H - 25); g.stroke();
+    } else if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 26);
+      g.bezierCurveTo(cx - 100, cy + 48, cx - 96, cy + 158, cx - 76, H - 14);
+      g.quadraticCurveTo(cx, H + 6, cx + 76, H - 14);
+      g.bezierCurveTo(cx + 96, cy + 158, cx + 100, cy + 48, cx + 74, cy - 26);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(24, 14, 6, 0.28)'; g.lineWidth = 2.6;
+      [-68, -50, 50, 68].forEach(ox => {
+        g.beginPath(); g.moveTo(cx + ox, cy + 18); g.quadraticCurveTo(cx + ox * 1.06, cy + 118, cx + ox * 0.90, H - 28); g.stroke();
       });
     } else if (c.bobHair) {
       g.fillStyle = hairGrad;
       g.beginPath();
-      g.moveTo(cx - 78, cy - 24);
-      g.bezierCurveTo(cx - 96, cy + 44, cx - 86, cy + 104, cx - 58, cy + 124);
-      g.lineTo(cx + 58, cy + 124);
-      g.bezierCurveTo(cx + 86, cy + 104, cx + 96, cy + 44, cx + 78, cy - 24);
-      g.arc(cx, cy - 26, 80, 0, Math.PI, true);
+      g.moveTo(cx - 74, cy - 24);
+      g.bezierCurveTo(cx - 90, cy + 42, cx - 80, cy + 98, cx - 54, cy + 116);
+      g.lineTo(cx + 54, cy + 116);
+      g.bezierCurveTo(cx + 80, cy + 98, cx + 90, cy + 42, cx + 74, cy - 24);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
       g.closePath(); g.fill();
     }
 
-    // 2. ANATOMICAL SHOULDERS, COAT & COLLAR STRUCTURE
-    const shW = c.female ? 122 : 156;
-    const coatG = g.createLinearGradient(cx - shW, cy + 115, cx + shW, H);
-    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.55, c.coat2); coatG.addColorStop(1, c.coat3);
+    // 2. STRUCTURED SHOULDERS, COAT & COLLAR
+    const shW = c.female ? (charId === 'elena' ? 128 : 118) : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 116, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.54, c.coat2); coatG.addColorStop(1, c.coat3);
     g.fillStyle = coatG;
     g.beginPath();
     g.moveTo(cx - shW - 14, H + 6);
-    g.bezierCurveTo(cx - shW + 2, cy + 158, cx - 68, cy + 125, cx - 34, cy + 116);
+    g.bezierCurveTo(cx - shW + 2, cy + 156, cx - 68, cy + 124, cx - 34, cy + 116);
     g.lineTo(cx + 34, cy + 116);
-    g.bezierCurveTo(cx + 68, cy + 125, cx + shW - 2, cy + 158, cx + shW + 14, H + 6);
+    g.bezierCurveTo(cx + 68, cy + 124, cx + shW - 2, cy + 156, cx + shW + 14, H + 6);
     g.closePath(); g.fill();
 
-    // Subtle fabric fold shadows on shoulders & chest
-    g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 3;
+    // Noir shadow on right shoulder & crisp rim-light on left shoulder
+    const coatSh = g.createLinearGradient(cx + 12, cy + 120, cx + shW, cy + 200);
+    coatSh.addColorStop(0, 'rgba(0,0,0,0)'); coatSh.addColorStop(1, 'rgba(2,4,10,0.44)');
+    g.save(); g.clip(); g.fillStyle = coatSh; g.fillRect(cx, cy + 110, shW + 20, H); g.restore();
+
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(cx - shW + 34, cy + 148); g.quadraticCurveTo(cx - shW + 52, cy + 215, cx - shW + 44, H); g.stroke();
     g.beginPath(); g.moveTo(cx + shW - 34, cy + 148); g.quadraticCurveTo(cx + shW - 52, cy + 215, cx + shW - 44, H); g.stroke();
 
-    // Rim-light contour on left shoulder
-    g.strokeStyle = rimCol; g.lineWidth = 3;
+    g.strokeStyle = rimCol; g.lineWidth = 2.8;
     g.beginPath();
     g.moveTo(cx - shW - 4, H - 12);
-    g.bezierCurveTo(cx - shW + 6, cy + 158, cx - 66, cy + 125, cx - 34, cy + 116);
+    g.bezierCurveTo(cx - shW + 6, cy + 156, cx - 66, cy + 124, cx - 34, cy + 116);
     g.stroke();
 
-    // Specific character innerwear & lapels matching 3D models
     if (c.hood) {
       g.fillStyle = c.hood;
       g.beginPath(); g.moveTo(cx - 46, cy + 116); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 116);
       g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
-      g.strokeStyle = '#dde5f0'; g.lineWidth = 3.2; g.lineCap = 'round';
+      g.strokeStyle = '#cfd8e3'; g.lineWidth = 2.8; g.lineCap = 'round';
       g.beginPath(); g.moveTo(cx - 17, cy + 148); g.lineTo(cx - 21, cy + 225); g.moveTo(cx + 17, cy + 148); g.lineTo(cx + 21, cy + 225); g.stroke();
     } else if (c.stripe) {
-      g.fillStyle = '#d4dee8';
+      g.fillStyle = '#c8d2dc';
       g.beginPath(); g.moveTo(cx - 40, cy + 118); g.lineTo(cx + 40, cy + 118); g.lineTo(cx + 30, H); g.lineTo(cx - 30, H); g.closePath(); g.fill();
-      g.fillStyle = '#24374f';
+      g.fillStyle = '#203247';
       for (let sy = cy + 146; sy < H; sy += 22) g.fillRect(cx - 34, sy, 68, 9);
-    } else if (c.female && !c.scarf) {
-      // Alice / Elena knit top + structured cardigan lapels
-      g.fillStyle = charId === 'elena' ? '#e8f1fa' : '#f2e8da';
-      g.beginPath(); g.moveTo(cx - 34, cy + 116); g.lineTo(cx, cy + 206); g.lineTo(cx + 34, cy + 116); g.closePath(); g.fill();
-      g.strokeStyle = c.coat3; g.lineWidth = 3.5;
-      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx, cy + 210); g.lineTo(cx + 36, cy + 116); g.stroke();
+    } else if (charId === 'elena') {
+      // Elena: Tailored high-collar trench coat + ivory silk blouse + antique gold brooch!
+      g.fillStyle = '#dce3eb';
+      g.beginPath(); g.moveTo(cx - 30, cy + 116); g.lineTo(cx, cy + 196); g.lineTo(cx + 30, cy + 116); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.lineTo(cx - 8, cy + 212); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.lineTo(cx + 8, cy + 212); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 225, 248, 0.25)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.stroke();
+      // Gold brooch clasp
+      g.fillStyle = '#e6bc58'; g.beginPath(); g.ellipse(cx, cy + 186, 8, 10, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 1.6; g.stroke();
+    } else if (charId === 'alice') {
+      // Alice: Dark knit turtleneck under structured camel field jacket
+      g.fillStyle = '#1e2430';
+      g.beginPath(); g.moveTo(cx - 32, cy + 114); g.lineTo(cx + 32, cy + 114); g.lineTo(cx + 26, H); g.lineTo(cx - 26, H); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx - 60, cy + 176); g.lineTo(cx - 22, cy + 216); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 116); g.lineTo(cx + 60, cy + 176); g.lineTo(cx + 22, cy + 216); g.closePath(); g.fill();
     } else {
-      // Realistic dark trench/detective coat collar & lapels
-      g.fillStyle = 'rgba(0,0,0,0.38)';
+      // Trench / detective coat lapels
+      g.fillStyle = 'rgba(0,0,0,0.42)';
       g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx, cy + 224); g.lineTo(cx + 44, cy + 116); g.closePath(); g.fill();
       g.fillStyle = c.coat1;
       g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222); g.closePath(); g.fill();
@@ -4016,254 +4311,294 @@
       g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.stroke();
     }
 
-    // 3. NECK & SUBTLE COLLARBONE SHADOW
-    const nW = c.female ? 21 : 28;
+    // 3. NECK WITH DEEP CHIN CAST SHADOW
+    const nW = c.female ? 19 : 27;
     const neckG = g.createLinearGradient(cx, cy + 68, cx, cy + 144);
-    neckG.addColorStop(0, c.skin3); neckG.addColorStop(0.42, c.skin2); neckG.addColorStop(1, c.skin1);
+    neckG.addColorStop(0, '#4f3327'); neckG.addColorStop(0.32, c.skin3); neckG.addColorStop(0.70, c.skin2); neckG.addColorStop(1, c.skin1);
     g.fillStyle = neckG;
-    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 14); g.fill();
+    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 12); g.fill();
 
-    // Draped Knitted Scarf (Katya / Andrey / Pavel)
-    if (c.scarf) {
+    if (c.scarf && charId !== 'elena' && charId !== 'alice') {
       const scG = g.createLinearGradient(cx - 56, cy + 106, cx + 56, cy + 150);
-      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#1a1418');
+      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#141014');
       g.fillStyle = scG;
-      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 106, (nW + 22) * 2, 38, 18); g.fill();
-      g.strokeStyle = 'rgba(0,0,0,0.34)'; g.lineWidth = 2.2;
-      g.beginPath(); g.moveTo(cx - nW - 12, cy + 121); g.quadraticCurveTo(cx, cy + 135, cx + nW + 12, cy + 121); g.stroke();
+      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 108, (nW + 22) * 2, 36, 16); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx - nW - 12, cy + 122); g.quadraticCurveTo(cx, cy + 136, cx + nW + 12, cy + 122); g.stroke();
       if (charId === 'katya') {
-        g.fillStyle = '#6b1e2b';
-        g.beginPath(); g.roundRect(cx + 14, cy + 138, 30, 82, 8); g.fill();
+        g.fillStyle = '#5c1a24';
+        g.beginPath(); g.roundRect(cx + 14, cy + 138, 28, 82, 7); g.fill();
       }
     }
 
-    // 4. SCULPTED REALISTIC FACE & JAWLINE
-    const fW = c.female ? 60 : 66, fH = c.female ? 86 : 92;
-    // Ears
+    // 4. MATURE SCULPTED FACE CONTOUR & NOIR CHIAROSCURO SHADING
+    const fW = c.female ? (charId === 'elena' ? 56 : 55) : 64;
+    const fH = c.female ? (charId === 'elena' ? 88 : 84) : 92;
     g.fillStyle = c.skin2;
     [-1, 1].forEach(s => {
-      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8.5, 16, s * 0.12, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = 'rgba(85,52,40,0.28)'; g.lineWidth = 1.5;
-      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 5, 0.5, Math.PI - 0.5); g.stroke();
+      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8, 15.5, s * 0.10, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(72,44,34,0.34)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 4.6, 0.5, Math.PI - 0.5); g.stroke();
+      if (c.earrings) {
+        // Elena's delicate silver drop earrings
+        g.fillStyle = '#dce8f5'; g.beginPath(); g.arc(cx + s * (fW + 1), cy + 25, 3.2, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#9bb6cf'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(cx + s * (fW + 1), cy + 25); g.lineTo(cx + s * (fW + 1), cy + 35); g.stroke();
+        g.fillStyle = '#e8f4ff'; g.beginPath(); g.ellipse(cx + s * (fW + 1), cy + 37, 2.8, 4.2, 0, 0, Math.PI * 2); g.fill();
+      }
     });
-    const skinG = g.createRadialGradient(cx - 18, cy - 20, 10, cx, cy + 8, 108);
-    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.60, c.skin2); skinG.addColorStop(1, c.skin3);
+
+    const skinG = g.createRadialGradient(cx - 22, cy - 22, 8, cx + 6, cy + 10, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.56, c.skin2); skinG.addColorStop(1, c.skin3);
     g.fillStyle = skinG;
     g.beginPath();
     if (c.female) {
-      g.moveTo(cx - fW, cy - 20);
-      g.bezierCurveTo(cx - fW, cy + 38, cx - 32, cy + fH - 14, cx, cy + fH);
-      g.bezierCurveTo(cx + 32, cy + fH - 14, cx + fW, cy + 38, cx + fW, cy - 20);
-      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 20);
+      // Sculpted cheekbones & defined adult chin (no puffy round cheeks!)
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 18, cx - fW + 5, cy + 44, cx - 30, cy + fH - 16);
+      g.quadraticCurveTo(cx, cy + fH + 2, cx + 30, cy + fH - 16);
+      g.bezierCurveTo(cx + fW - 5, cy + 44, cx + fW, cy + 18, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 22);
     } else {
-      // Structured masculine cheekbone + jaw angle
-      g.moveTo(cx - fW, cy - 20);
-      g.bezierCurveTo(cx - fW, cy + 28, cx - fW + 8, cy + 56, cx - 38, cy + fH - 12);
-      g.quadraticCurveTo(cx, cy + fH + 3, cx + 38, cy + fH - 12);
-      g.bezierCurveTo(cx + fW - 8, cy + 56, cx + fW, cy + 28, cx + fW, cy - 20);
-      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 20);
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 26, cx - fW + 6, cy + 56, cx - 36, cy + fH - 11);
+      g.quadraticCurveTo(cx, cy + fH + 3, cx + 36, cy + fH - 11);
+      g.bezierCurveTo(cx + fW - 6, cy + 56, cx + fW, cy + 26, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 22);
     }
     g.closePath(); g.fill();
 
-    // Subtle facial side-shadow for 3D painterly volume
-    const sideSh = g.createLinearGradient(cx + 8, cy, cx + fW + 8, cy);
-    sideSh.addColorStop(0, 'rgba(35,18,14,0)'); sideSh.addColorStop(1, 'rgba(35,18,14,0.22)');
-    g.save(); g.clip(); g.fillStyle = sideSh; g.fillRect(cx, cy - 90, fW + 10, 190);
-    // Cheekbone warmth
-    if (c.female || mood === 'shy') {
-      const blOp = mood === 'shy' ? 0.30 : 0.18;
-      [-33, 33].forEach(bx => {
-        const bl = g.createRadialGradient(cx + bx, cy + 24, 2, cx + bx, cy + 24, 24);
-        bl.addColorStop(0, `rgba(218, 98, 108, ${blOp})`); bl.addColorStop(1, 'rgba(218, 98, 108, 0)');
-        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 24, 24, 0, Math.PI * 2); g.fill();
+    // Dramatic Graphic-Novel Half-Face Shadow & Cheekbone Hollow
+    g.save(); g.clip();
+    const noirSh = g.createLinearGradient(cx - 4, cy - 20, cx + fW + 6, cy + 25);
+    noirSh.addColorStop(0, 'rgba(18, 12, 22, 0)');
+    noirSh.addColorStop(0.45, 'rgba(24, 14, 22, 0.16)');
+    noirSh.addColorStop(1, 'rgba(14, 8, 16, 0.42)');
+    g.fillStyle = noirSh; g.fillRect(cx - 10, cy - 95, fW + 20, 200);
+
+    // Subtle cheekbone sculpt (especially Elena, Andrey, Katya)
+    if (c.jawSharp >= 0.6) {
+      g.fillStyle = 'rgba(72, 42, 34, 0.16)';
+      g.beginPath(); g.ellipse(cx + 38, cy + 36, 14, 24, 0.35, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx - 38, cy + 36, 12, 20, -0.35, 0, Math.PI * 2); g.fill();
+    }
+    // Warm skin undertone (NO cartoon pink blush circles!)
+    if (mood === 'shy') {
+      [-31, 31].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 22, 2, cx + bx, cy + 22, 18);
+        bl.addColorStop(0, 'rgba(195, 92, 92, 0.18)'); bl.addColorStop(1, 'rgba(195, 92, 92, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 22, 18, 0, Math.PI * 2); g.fill();
       });
     }
-    // Subtle realistic fatigue / stubble for Andrey & Pavel (no cartoon circles!)
+    // Age lines / subtle fatigue shadows for Elena (~38), Andrey (~40) & Pavel (~62)
     if (c.age >= 1) {
-      [-26, 26].forEach(ex => {
-        const uEye = g.createRadialGradient(cx + ex, cy + 16, 2, cx + ex, cy + 16, 17);
-        uEye.addColorStop(0, 'rgba(72, 46, 42, 0.20)'); uEye.addColorStop(1, 'rgba(72, 46, 42, 0)');
-        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 16, 17, 0, Math.PI * 2); g.fill();
+      [-25, 25].forEach(ex => {
+        const uEye = g.createRadialGradient(cx + ex, cy + 14, 2, cx + ex, cy + 14, 15);
+        uEye.addColorStop(0, c.age >= 2 ? 'rgba(58, 36, 32, 0.28)' : 'rgba(68, 44, 38, 0.18)');
+        uEye.addColorStop(1, 'rgba(68, 44, 38, 0)');
+        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 14, 15, 0, Math.PI * 2); g.fill();
       });
+      // Subtle nasolabial contour for authentic adult expression
+      g.strokeStyle = c.age >= 2 ? 'rgba(74, 44, 34, 0.28)' : 'rgba(84, 52, 42, 0.16)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(cx - 18, cy + 34); g.quadraticCurveTo(cx - 24, cy + 48, cx - 22, cy + 56); g.stroke();
+      g.beginPath(); g.moveTo(cx + 18, cy + 34); g.quadraticCurveTo(cx + 24, cy + 48, cx + 22, cy + 56); g.stroke();
     }
     if (c.stubble) {
       const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 66, 56);
-      stG.addColorStop(0, 'rgba(30, 26, 30, 0.25)'); stG.addColorStop(0.7, 'rgba(30, 26, 30, 0.12)'); stG.addColorStop(1, 'rgba(30, 26, 30, 0)');
+      stG.addColorStop(0, 'rgba(22, 20, 24, 0.34)'); stG.addColorStop(0.7, 'rgba(22, 20, 24, 0.16)'); stG.addColorStop(1, 'rgba(22, 20, 24, 0)');
       g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 52, 34, 0, 0, Math.PI * 2); g.fill();
     }
+    // Left cheek rim highlight
+    g.strokeStyle = rimCol; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(cx - fW + 2, cy - 12); g.quadraticCurveTo(cx - fW + 5, cy + 42, cx - 28, cy + fH - 16); g.stroke();
     g.restore();
 
-    // 5. REALISTIC GRAPHIC-NOVEL EYES & BROWS
+    // 5. MATURE REALISTIC EYES (Slimmer aperture, hooded lid shadow, single crisp glint!)
     const isAngry = mood === 'angry';
     const isSad = mood === 'sad' || mood === 'worried';
     const isScared = mood === 'scared' || mood === 'nervous';
     const isHappy = mood === 'happy';
-    const eyeY = cy + 3;
-    const eyeH = isScared ? (c.female ? 14.5 : 12) : (isAngry ? (c.female ? 10 : 8.5) : (c.female ? 12.5 : 10));
-    const pupilR = isScared ? 2.9 : (c.female ? 4.4 : 4.0);
+    const eyeY = cy + 2;
+    const baseH = c.female ? (charId === 'elena' ? 8.8 : 9.6) : 8.2;
+    const eyeH = isScared ? baseH + 2.4 : (isAngry ? baseH - 1.8 : baseH);
+    const pupilR = isScared ? 2.5 : 3.4;
 
     const drawEye = (ex, side) => {
-      // Soft eye-socket shading
-      const sock = g.createRadialGradient(ex, eyeY - 2, 4, ex, eyeY, 22);
-      sock.addColorStop(0, 'rgba(78, 48, 38, 0.24)'); sock.addColorStop(1, 'rgba(78, 48, 38, 0)');
-      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY, 22, 0, Math.PI * 2); g.fill();
+      // Deep realistic eye-socket shadow
+      const sock = g.createRadialGradient(ex, eyeY - 3, 3, ex, eyeY - 1, 21);
+      sock.addColorStop(0, 'rgba(64, 38, 30, 0.32)'); sock.addColorStop(1, 'rgba(64, 38, 30, 0)');
+      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY - 1, 21, 0, Math.PI * 2); g.fill();
       g.save();
       g.beginPath();
-      g.moveTo(ex - 18, eyeY + 1);
-      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18, eyeY + 1);
-      g.quadraticCurveTo(ex, eyeY + (c.female ? 9.5 : 7.5), ex - 18, eyeY + 1);
+      g.moveTo(ex - 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 6.8 : 5.6), ex - 16.5, eyeY + 1);
       g.closePath();
-      g.fillStyle = '#eff2f7'; g.fill(); g.clip();
-      const irR = c.female ? 9.8 : 8.5;
+      g.fillStyle = '#dfe4ec'; g.fill(); g.clip();
+      const irR = c.female ? 7.6 : 7.0;
       const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
-      ir.addColorStop(0, c.eye1); ir.addColorStop(0.55, c.eye2); ir.addColorStop(1, c.eye3);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.58, c.eye2); ir.addColorStop(1, c.eye3);
       g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 0.5, irR, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#080c14'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
-      // Upper eyelid cast shadow over top of iris (key to realistic eyes!)
-      g.fillStyle = 'rgba(12, 16, 28, 0.32)'; g.fillRect(ex - 20, eyeY - 16, 40, 10);
-      // Crisp specular catchlights
-      g.fillStyle = 'rgba(255,255,255,0.94)'; g.beginPath(); g.arc(ex - 3.2, eyeY - 2.6, 2.3, 0, Math.PI * 2); g.fill();
-      g.fillStyle = 'rgba(255,255,255,0.62)'; g.beginPath(); g.arc(ex + 3.0, eyeY + 2.6, 1.2, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#070a10'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
+      // Heavy realistic upper eyelid shadow across top of iris
+      g.fillStyle = 'rgba(10, 12, 20, 0.42)'; g.fillRect(ex - 18, eyeY - 14, 36, 11);
+      // Single restrained crisp specular glint (no anime sparkles!)
+      g.fillStyle = 'rgba(245,250,255,0.88)'; g.beginPath(); g.arc(ex - 2.6, eyeY - 1.8, 1.7, 0, Math.PI * 2); g.fill();
       g.restore();
-      // Refined lash line
-      g.strokeStyle = '#18141a'; g.lineWidth = c.female ? 3.2 : 2.4; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(ex - 18.5, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 18.5, eyeY + 1); g.stroke();
-      if (c.female) {
-        g.lineWidth = 2.0;
-        g.beginPath(); g.moveTo(ex + side * 17, eyeY + 0.5); g.lineTo(ex + side * 22, eyeY - 4); g.stroke();
-      }
-      g.strokeStyle = 'rgba(85, 52, 40, 0.40)'; g.lineWidth = 1.4;
-      g.beginPath(); g.moveTo(ex - 13, eyeY - eyeH - 2); g.quadraticCurveTo(ex, eyeY - eyeH - 7, ex + 13, eyeY - eyeH - 2); g.stroke();
-      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim')) {
-        g.strokeStyle = 'rgba(135, 225, 255, 0.72)'; g.lineWidth = 2.4; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 10); g.quadraticCurveTo(ex + side * 7, eyeY + 24, ex + side * 4, eyeY + 34); g.stroke();
+      // Sharp upper lash line + subtle lower rim
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 2.6 : 2.1; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 17, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 17, eyeY + 1); g.stroke();
+      g.strokeStyle = 'rgba(65, 38, 30, 0.36)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(ex - 12, eyeY + (c.female ? 6.8 : 5.6)); g.quadraticCurveTo(ex, eyeY + (c.female ? 8.2 : 6.8), ex + 12, eyeY + (c.female ? 6.8 : 5.6)); g.stroke();
+      // Eyelid crease
+      g.strokeStyle = 'rgba(72, 44, 34, 0.46)'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(ex - 12, eyeY - eyeH - 2.5); g.quadraticCurveTo(ex, eyeY - eyeH - 6.5, ex + 12, eyeY - eyeH - 2.5); g.stroke();
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim' || charId === 'elena')) {
+        g.strokeStyle = 'rgba(155, 220, 250, 0.58)'; g.lineWidth = 1.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 8); g.quadraticCurveTo(ex + side * 6.5, eyeY + 20, ex + side * 4, eyeY + 28); g.stroke();
       }
     };
-    drawEye(cx - 26, -1);
-    drawEye(cx + 26,  1);
+    drawEye(cx - 25, -1);
+    drawEye(cx + 25,  1);
 
-    // Sculpted natural eyebrows
-    g.strokeStyle = c.brow; g.lineWidth = c.female ? 3.0 : 4.4; g.lineCap = 'round';
-    const bInnerY = isAngry ? eyeY - 12 : (isSad || isScared ? eyeY - 24 : eyeY - 19);
-    const bOuterY = isAngry ? eyeY - 22 : (isSad || isScared ? eyeY - 16 : eyeY - 18);
-    g.beginPath(); g.moveTo(cx - 44, bOuterY); g.quadraticCurveTo(cx - 26, Math.min(bInnerY, bOuterY) - 4, cx - 10, bInnerY); g.stroke();
-    g.beginPath(); g.moveTo(cx + 44, bOuterY); g.quadraticCurveTo(cx + 26, Math.min(bInnerY, bOuterY) - 4, cx + 10, bInnerY); g.stroke();
-
-    // Sculpted Nose Bridge Highlight & Soft Shadow
-    g.fillStyle = 'rgba(255, 238, 224, 0.24)';
-    g.beginPath(); g.ellipse(cx - 1.5, cy + 16, 3.2, 16, 0, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(98, 60, 46, 0.46)'; g.lineWidth = 1.8; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 34, cx - 5, cy + 32); g.stroke();
-
-    // 6. REALISTIC LIPS OR TEXTURED BEARD
-    if (c.beard) {
-      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
-      bG.addColorStop(0, '#b5bdc9'); bG.addColorStop(0.55, '#868e9a'); bG.addColorStop(1, '#525a66');
-      g.fillStyle = bG;
-      g.beginPath();
-      g.moveTo(cx - 52, cy + 30);
-      g.bezierCurveTo(cx - 54, cy + 88, cx - 24, cy + 118, cx, cy + 124);
-      g.bezierCurveTo(cx + 24, cy + 118, cx + 54, cy + 88, cx + 52, cy + 30);
-      g.quadraticCurveTo(cx + 32, cy + 54, cx, cy + 50);
-      g.quadraticCurveTo(cx - 32, cy + 54, cx - 52, cy + 30);
-      g.closePath(); g.fill();
-      g.fillStyle = '#c5ccd6';
-      g.beginPath(); g.moveTo(cx - 30, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 30, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 30, cy + 52); g.fill();
-      g.strokeStyle = '#5c3c36'; g.lineWidth = 2.0;
-      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
-    } else {
-      const my = cy + 55;
-      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.4; g.lineCap = 'round';
-      if (isHappy) {
-        g.beginPath(); g.moveTo(cx - 17, my - 1); g.quadraticCurveTo(cx, my + 12, cx + 17, my - 1); g.stroke();
-        g.fillStyle = 'rgba(255, 240, 240, 0.85)';
-        g.beginPath(); g.moveTo(cx - 12, my + 1); g.quadraticCurveTo(cx, my + 8, cx + 12, my + 1); g.closePath(); g.fill();
-      } else if (isScared) {
-        g.fillStyle = '#4c2026';
-        g.beginPath(); g.ellipse(cx, my + 3, 9, 6.8, 0, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = c.lip; g.lineWidth = 2.0; g.stroke();
-      } else if (isAngry) {
-        g.beginPath(); g.moveTo(cx - 16, my + 3); g.quadraticCurveTo(cx, my - 4, cx + 16, my + 3); g.stroke();
-      } else if (isSad) {
-        g.beginPath(); g.moveTo(cx - 14, my + 4); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 4); g.stroke();
-      } else {
-        // Shaded upper & lower lip
-        g.fillStyle = c.lip;
-        g.beginPath(); g.moveTo(cx - 16, my); g.quadraticCurveTo(cx - 5, my - 5, cx, my - 2); g.quadraticCurveTo(cx + 5, my - 5, cx + 16, my); g.quadraticCurveTo(cx, my + 2, cx - 16, my); g.fill();
-        g.fillStyle = c.female ? 'rgba(225,130,138,0.68)' : 'rgba(175,112,106,0.52)';
-        g.beginPath(); g.moveTo(cx - 14, my + 0.5); g.quadraticCurveTo(cx, my + 9, cx + 14, my + 0.5); g.closePath(); g.fill();
-      }
-      // Subtle lower-lip chin shadow
-      g.fillStyle = 'rgba(82, 48, 38, 0.20)';
-      g.beginPath(); g.ellipse(cx, my + 13, 10, 2.5, 0, 0, Math.PI * 2); g.fill();
+    // Expressive grounded eyebrows + brow-furrow lines for adults/anger
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 2.8 : 4.2; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 10 : (isSad || isScared ? eyeY - 21 : eyeY - 16);
+    const bOuterY = isAngry ? eyeY - 19 : (isSad || isScared ? eyeY - 13 : eyeY - 15);
+    g.beginPath(); g.moveTo(cx - 42, bOuterY); g.quadraticCurveTo(cx - 25, Math.min(bInnerY, bOuterY) - 3.5, cx - 9, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 42, bOuterY); g.quadraticCurveTo(cx + 25, Math.min(bInnerY, bOuterY) - 3.5, cx + 9, bInnerY); g.stroke();
+    if (isAngry || c.age >= 2) {
+      g.strokeStyle = 'rgba(66, 38, 30, 0.42)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(cx - 4, eyeY - 18); g.lineTo(cx - 4, eyeY - 9); g.moveTo(cx + 4, eyeY - 18); g.lineTo(cx + 4, eyeY - 9); g.stroke();
     }
 
-    // 7. LAYERED FRONT HAIR WITH REAL VOLUME, PARTING & LOCKS (Matches 3D Models!)
-    g.fillStyle = hairGrad;
-    if (c.longHair) {
-      // Alice / Elena: natural side-swept waves & wispy strands
+    // Defined Noir Nose Bridge & Cast Side-Shadow
+    g.fillStyle = 'rgba(255, 236, 222, 0.22)';
+    g.beginPath(); g.ellipse(cx - 2, cy + 16, 2.8, 17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(56, 32, 24, 0.24)';
+    g.beginPath(); g.moveTo(cx + 2, cy + 2); g.lineTo(cx + 9, cy + 29); g.lineTo(cx + 1, cy + 32); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(84, 48, 36, 0.56)'; g.lineWidth = 1.7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 33.5, cx - 5, cy + 31.5); g.stroke();
+
+    // 6. REALISTIC LIPS OR WEATHERED BEARD
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
+      bG.addColorStop(0, '#a8b0bc'); bG.addColorStop(0.55, '#78808c'); bG.addColorStop(1, '#48505c');
+      g.fillStyle = bG;
       g.beginPath();
-      g.moveTo(cx - 74, cy + 20);
-      g.bezierCurveTo(cx - 82, cy - 88, cx - 24, cy - 104, cx + 6, cy - 102);
-      g.bezierCurveTo(cx + 58, cy - 98, cx + 82, cy - 52, cx + 74, cy + 20);
-      g.quadraticCurveTo(cx + 58, cy - 48, cx + 22, cy - 66);
-      g.quadraticCurveTo(cx - 2, cy - 34, cx - 28, cy - 58);
-      g.quadraticCurveTo(cx - 56, cy - 36, cx - 74, cy + 20);
+      g.moveTo(cx - 50, cy + 30);
+      g.bezierCurveTo(cx - 52, cy + 86, cx - 24, cy + 116, cx, cy + 122);
+      g.bezierCurveTo(cx + 24, cy + 116, cx + 52, cy + 86, cx + 50, cy + 30);
+      g.quadraticCurveTo(cx + 30, cy + 54, cx, cy + 50);
+      g.quadraticCurveTo(cx - 30, cy + 54, cx - 50, cy + 30);
       g.closePath(); g.fill();
-      // Face-framing side locks
-      g.beginPath(); g.moveTo(cx - 74, cy - 28); g.quadraticCurveTo(cx - 66, cy + 44, cx - 48, cy + 92); g.quadraticCurveTo(cx - 60, cy + 38, cx - 58, cy - 24); g.closePath(); g.fill();
-      g.beginPath(); g.moveTo(cx + 74, cy - 28); g.quadraticCurveTo(cx + 66, cy + 44, cx + 48, cy + 92); g.quadraticCurveTo(cx + 60, cy + 38, cx + 58, cy - 24); g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(255, 248, 215, 0.52)'; g.lineWidth = 4; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx - 4, cy - 46, 52, Math.PI * 1.15, Math.PI * 1.72); g.stroke();
-    } else if (c.bobHair) {
-      // Katya: sleek center-parted dark bob matching her 3D model!
-      g.beginPath();
-      g.moveTo(cx - 74, cy + 26);
-      g.bezierCurveTo(cx - 80, cy - 88, cx - 22, cy - 102, cx, cy - 100);
-      g.bezierCurveTo(cx + 22, cy - 102, cx + 80, cy - 88, cx + 74, cy + 26);
-      g.quadraticCurveTo(cx + 60, cy - 46, cx + 8, cy - 64);
-      g.quadraticCurveTo(cx, cy - 46, cx - 8, cy - 64);
-      g.quadraticCurveTo(cx - 60, cy - 46, cx - 74, cy + 26);
-      g.closePath(); g.fill();
-      g.strokeStyle = 'rgba(130, 175, 235, 0.32)'; g.lineWidth = 3.5; g.lineCap = 'round';
-      g.beginPath(); g.arc(cx, cy - 45, 52, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
-    } else if (c.messyHair) {
-      // Egor / Maxim: layered tousled hair with organic locks
-      g.beginPath();
-      g.moveTo(cx - 70, cy - 4);
-      g.bezierCurveTo(cx - 82, cy - 92, cx - 18, cy - 108, cx + 8, cy - 104);
-      g.bezierCurveTo(cx + 76, cy - 96, cx + 80, cy - 46, cx + 70, cy - 4);
-      g.lineTo(cx + 54, cy - 46); g.lineTo(cx + 32, cy - 30); g.lineTo(cx + 12, cy - 54);
-      g.lineTo(cx - 10, cy - 28); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 56, cy - 34);
-      g.closePath(); g.fill();
+      g.fillStyle = '#bac2cc';
+      g.beginPath(); g.moveTo(cx - 28, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 28, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 28, cy + 52); g.fill();
+      g.strokeStyle = '#4e322d'; g.lineWidth = 2.0;
+      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
     } else {
-      // Andrey / Pavel: structured masculine swept-back hair with natural side-part & volume!
+      const my = cy + 54;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.1; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 16, my - 1); g.quadraticCurveTo(cx, my + 9, cx + 16, my - 1); g.stroke();
+        g.fillStyle = 'rgba(235, 228, 224, 0.72)';
+        g.beginPath(); g.moveTo(cx - 11, my + 0.5); g.quadraticCurveTo(cx, my + 6, cx + 11, my + 0.5); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#3d191f';
+        g.beginPath(); g.ellipse(cx, my + 2.5, 8, 5.6, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 1.8; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 15, my + 2.5); g.quadraticCurveTo(cx, my - 3, cx + 15, my + 2.5); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 14, my + 3.5); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 3.5); g.stroke();
+      } else {
+        g.fillStyle = c.lip;
+        g.beginPath(); g.moveTo(cx - 15.5, my); g.quadraticCurveTo(cx - 5, my - 4.2, cx, my - 1.8); g.quadraticCurveTo(cx + 5, my - 4.2, cx + 15.5, my); g.quadraticCurveTo(cx, my + 1.8, cx - 15.5, my); g.fill();
+        g.fillStyle = c.female ? 'rgba(185, 102, 108, 0.62)' : 'rgba(150, 96, 90, 0.48)';
+        g.beginPath(); g.moveTo(cx - 13, my + 0.5); g.quadraticCurveTo(cx, my + 7.5, cx + 13, my + 0.5); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(64, 36, 28, 0.26)';
+      g.beginPath(); g.ellipse(cx, my + 12, 9, 2.4, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 7. MATURE FRONT HAIR (Swept-back adult parting for Elena, layered fringe for Alice, sleek bob for Katya)
+    g.fillStyle = hairGrad;
+    if (c.lowBun) {
+      // Elena (~38): Smooth side-parted swept-back hairline exposing forehead + 2 wispy loose tendrils!
+      g.beginPath();
+      g.moveTo(cx - 64, cy + 6);
+      g.bezierCurveTo(cx - 72, cy - 82, cx - 18, cy - 102, cx + 14, cy - 100);
+      g.bezierCurveTo(cx + 62, cy - 96, cx + 74, cy - 46, cx + 64, cy + 6);
+      g.quadraticCurveTo(cx + 54, cy - 52, cx + 18, cy - 72);
+      g.quadraticCurveTo(cx - 16, cy - 66, cx - 50, cy - 42);
+      g.quadraticCurveTo(cx - 60, cy - 22, cx - 64, cy + 6);
+      g.closePath(); g.fill();
+      // Delicate loose strands framing cheekbones
+      g.strokeStyle = c.hair2; g.lineWidth = 4.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 56, cy - 36); g.bezierCurveTo(cx - 64, cy + 8, cx - 54, cy + 44, cx - 44, cy + 66); g.stroke();
+      g.beginPath(); g.moveTo(cx + 54, cy - 38); g.bezierCurveTo(cx + 64, cy + 6, cx + 56, cy + 38, cx + 48, cy + 56); g.stroke();
+      g.strokeStyle = 'rgba(215, 195, 170, 0.24)'; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(cx - 6, cy - 48, 48, Math.PI * 1.18, Math.PI * 1.72); g.stroke();
+    } else if (c.longHair) {
+      // Alice: Natural layered side-swept ash-blonde hair (restrained sheen)
+      g.beginPath();
+      g.moveTo(cx - 68, cy + 16);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 22, cy - 102, cx + 6, cy - 100);
+      g.bezierCurveTo(cx + 56, cy - 96, cx + 76, cy - 50, cx + 68, cy + 16);
+      g.quadraticCurveTo(cx + 54, cy - 48, cx + 20, cy - 66);
+      g.quadraticCurveTo(cx - 4, cy - 38, cx - 28, cy - 60);
+      g.quadraticCurveTo(cx - 54, cy - 38, cx - 68, cy + 16);
+      g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx - 68, cy - 28); g.quadraticCurveTo(cx - 62, cy + 42, cx - 46, cy + 88); g.quadraticCurveTo(cx - 56, cy + 38, cx - 54, cy - 24); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 68, cy - 28); g.quadraticCurveTo(cx + 62, cy + 42, cx + 46, cy + 88); g.quadraticCurveTo(cx + 56, cy + 38, cx + 54, cy - 24); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(245, 232, 198, 0.28)'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 4, cy - 46, 50, Math.PI * 1.15, Math.PI * 1.68); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 70, cy + 24);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 20, cy - 100, cx, cy - 98);
+      g.bezierCurveTo(cx + 20, cy - 100, cx + 76, cy - 86, cx + 70, cy + 24);
+      g.quadraticCurveTo(cx + 56, cy - 46, cx + 8, cy - 64);
+      g.quadraticCurveTo(cx, cy - 48, cx - 8, cy - 64);
+      g.quadraticCurveTo(cx - 56, cy - 46, cx - 70, cy + 24);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 175, 235, 0.22)'; g.lineWidth = 2.8; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 45, 50, Math.PI * 1.18, Math.PI * 1.80); g.stroke();
+    } else if (c.messyHair) {
       g.beginPath();
       g.moveTo(cx - 68, cy - 4);
-      g.bezierCurveTo(cx - 78, cy - 62, cx - 58, cy - 104, cx - 8, cy - 106);
-      g.bezierCurveTo(cx + 46, cy - 108, cx + 78, cy - 72, cx + 68, cy - 4);
-      g.quadraticCurveTo(cx + 58, cy - 52, cx + 26, cy - 62);
-      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
-      g.quadraticCurveTo(cx - 56, cy - 56, cx - 68, cy - 4);
+      g.bezierCurveTo(cx - 80, cy - 90, cx - 18, cy - 106, cx + 8, cy - 102);
+      g.bezierCurveTo(cx + 74, cy - 94, cx + 78, cy - 46, cx + 68, cy - 4);
+      g.lineTo(cx + 52, cy - 46); g.lineTo(cx + 30, cy - 32); g.lineTo(cx + 10, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 54, cy - 34);
       g.closePath(); g.fill();
-      // Subtle hair strand highlights & silvering temples for Andrey
-      g.strokeStyle = 'rgba(205, 215, 230, 0.24)'; g.lineWidth = 2.5; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(cx - 34, cy - 86); g.quadraticCurveTo(cx + 6, cy - 96, cx + 42, cy - 78); g.stroke();
+    } else {
+      g.beginPath();
+      g.moveTo(cx - 66, cy - 4);
+      g.bezierCurveTo(cx - 76, cy - 60, cx - 56, cy - 102, cx - 8, cy - 104);
+      g.bezierCurveTo(cx + 46, cy - 106, cx + 76, cy - 70, cx + 66, cy - 4);
+      g.quadraticCurveTo(cx + 56, cy - 52, cx + 26, cy - 62);
+      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
+      g.quadraticCurveTo(cx - 54, cy - 56, cx - 66, cy - 4);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 215, 230, 0.20)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 32, cy - 86); g.quadraticCurveTo(cx + 6, cy - 94, cx + 40, cy - 78); g.stroke();
       if (charId === 'andrey') {
-        g.fillStyle = 'rgba(195, 205, 220, 0.42)';
-        g.beginPath(); g.ellipse(cx - 65, cy - 24, 6, 15, 0.15, 0, Math.PI * 2); g.fill();
-        g.beginPath(); g.ellipse(cx + 65, cy - 24, 6, 15, -0.15, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(190, 200, 215, 0.48)';
+        g.beginPath(); g.ellipse(cx - 63, cy - 22, 6.5, 16, 0.15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 63, cy - 22, 6.5, 16, -0.15, 0, Math.PI * 2); g.fill();
       }
     }
 
     if (c.cap) {
-      g.fillStyle = '#1e2736';
-      g.beginPath(); g.moveTo(cx - 76, cy - 52); g.quadraticCurveTo(cx, cy - 116, cx + 76, cy - 52); g.closePath(); g.fill();
-      g.fillStyle = '#0e131c';
-      g.beginPath(); g.ellipse(cx, cy - 48, 82, 15, 0, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#e6bc58';
-      g.beginPath(); g.roundRect(cx - 13, cy - 80, 26, 17, 4); g.fill();
-      g.strokeStyle = '#6e4e18'; g.lineWidth = 2; g.strokeRect(cx - 13, cy - 80, 26, 17);
+      g.fillStyle = '#1b2432';
+      g.beginPath(); g.moveTo(cx - 74, cy - 52); g.quadraticCurveTo(cx, cy - 114, cx + 74, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0d121a';
+      g.beginPath(); g.ellipse(cx, cy - 48, 80, 14, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d4aa4c';
+      g.beginPath(); g.roundRect(cx - 12, cy - 80, 24, 16, 4); g.fill();
+      g.strokeStyle = '#634614'; g.lineWidth = 2; g.strokeRect(cx - 12, cy - 80, 24, 16);
     }
 
     if (tone === 'mirror_ice') {
@@ -4434,11 +4769,15 @@
       cutFadeLayer.style.opacity = '1';
       requestAnimationFrame(() => { cutFadeLayer.style.opacity = '0'; });
     }
+    const isFb = !!sc.isFlashback;
+    document.body.classList.toggle('flashback-mode', isFb);
+    cutOverlay.classList.toggle('flashback-active', isFb);
     updateVNPortraits(sc);
   }
 
   function restoreAfterCutscene() {
-    document.body.classList.remove('vn-blur-3d');
+    document.body.classList.remove('vn-blur-3d', 'flashback-mode');
+    cutOverlay.classList.remove('flashback-active');
     document.getElementById('vnSlotL').className = 'vn-slot left';
     document.getElementById('vnSlotR').className = 'vn-slot right';
     cutSofaGroup.visible = false;
@@ -4670,39 +5009,122 @@
     g.translate(W * 0.5, H * 0.38); g.scale(zoom, zoom); g.translate(-W * 0.5, -H * 0.38);
 
     if (sc.art === 'nightmare_pier') {
-      // Cold-Open Nightmare: Icy Pier-4 fog, glowing frozen 03:17 mirror, looming Watcher silhouette
-      const shakeX = Math.sin(sec * 24) * 3.5;
-      const shakeY = Math.cos(sec * 19) * 2.5;
+      // CINEMATIC ANIMATED COLD-OPEN: 3D-Perspective Pier-4, Blizzard Particles, Shattering Mirror Portal, Clockwork & Lightning!
+      const tAnim = sec;
+      const shakeX = Math.sin(tAnim * 18) * 2.6 + Math.sin(tAnim * 41) * 1.1;
+      const shakeY = Math.cos(tAnim * 15) * 2.0;
       g.translate(shakeX, shakeY);
-      const bg = g.createRadialGradient(W * 0.5, H * 0.36, 10, W * 0.5, H * 0.36, Math.max(W, H) * 0.65);
-      bg.addColorStop(0, '#0f273d'); bg.addColorStop(0.5, '#06111e'); bg.addColorStop(1, '#020408');
-      g.fillStyle = bg; g.fillRect(-10, -10, W + 20, H + 20);
-      // Drifting freezing mist bands
-      for (let m = 0; m < 6; m++) {
-        const mx = ((sec * (24 + m * 8) + m * 210) % (W + 320)) - 160;
-        const my = H * (0.28 + m * 0.08);
-        const mg = g.createRadialGradient(mx, my, 8, mx, my, 190);
-        mg.addColorStop(0, 'rgba(120, 210, 250, 0.16)'); mg.addColorStop(1, 'rgba(120, 210, 250, 0)');
-        g.fillStyle = mg; g.fillRect(mx - 190, my - 65, 380, 130);
+
+      // Stormy abyss gradient + periodic dramatic lightning flash
+      const flash = Math.pow(Math.max(0, Math.sin(tAnim * 1.7) * Math.sin(tAnim * 4.3)), 14);
+      const bg = g.createRadialGradient(W * 0.5, H * 0.36, 12, W * 0.5, H * 0.36, Math.max(W, H) * 0.72);
+      bg.addColorStop(0, flash > 0.3 ? '#3b7ea6' : '#12304d');
+      bg.addColorStop(0.45, '#071526');
+      bg.addColorStop(1, '#02040a');
+      g.fillStyle = bg; g.fillRect(-16, -16, W + 32, H + 32);
+
+      // Perspective wooden pier receding toward the glowing mirror!
+      const horY = H * 0.54;
+      g.fillStyle = '#050c16';
+      g.fillRect(0, horY, W, H - horY);
+      // Shimmering water reflections on left & right of pier
+      for (let wr = 0; wr < 18; wr++) {
+        const wy = horY + 6 + wr * ((H - horY) / 18);
+        const wOff = Math.sin(tAnim * 2.6 + wr * 0.8) * 18;
+        g.fillStyle = `rgba(92, 200, 245, ${0.14 - wr * 0.005})`;
+        g.fillRect(W * 0.14 + wOff, wy, W * 0.20, 2);
+        g.fillRect(W * 0.66 - wOff, wy, W * 0.20, 2);
       }
-      // Tall antique mirror frame emerging from fog
-      const mw = Math.min(W * 0.34, 175), mh = Math.min(H * 0.44, 215);
-      const mx = (W - mw) * 0.5, my = H * 0.12;
-      g.fillStyle = '#040c16'; g.strokeStyle = 'rgba(105, 210, 250, 0.85)'; g.lineWidth = 3.5;
-      g.beginPath(); g.roundRect(mx, my, mw, mh, 12); g.fill(); g.stroke();
-      // Looming shadow silhouette inside mirror
-      g.fillStyle = '#010306';
-      g.beginPath(); g.ellipse(W * 0.5, my + mh * 0.40, mw * 0.22, mh * 0.17, 0, 0, Math.PI * 2); g.fill();
-      g.beginPath(); g.roundRect(W * 0.5 - mw * 0.34, my + mh * 0.54, mw * 0.68, mh * 0.45, 22); g.fill();
-      // Glowing cold eyes & 03:17
-      const pulse = 0.6 + Math.sin(sec * 7) * 0.4;
-      g.shadowColor = '#4cc9f0'; g.shadowBlur = 18;
-      g.fillStyle = `rgba(185, 245, 255, ${pulse})`;
-      g.beginPath(); g.arc(W * 0.5 - mw * 0.09, my + mh * 0.39, 3.8, 0, Math.PI * 2); g.arc(W * 0.5 + mw * 0.09, my + mh * 0.39, 3.8, 0, Math.PI * 2); g.fill();
-      g.textAlign = 'center'; g.font = `900 ${Math.round(mh * 0.20)}px monospace`;
-      g.fillStyle = `rgba(145, 232, 255, ${0.75 + Math.sin(sec * 5) * 0.2})`;
-      g.fillText('03:17', W * 0.5, my + mh * 0.82);
-      g.shadowBlur = 0;
+      // Pier deck trapezoid + receding planks
+      g.fillStyle = '#111824';
+      g.beginPath();
+      g.moveTo(W * 0.42, horY); g.lineTo(W * 0.58, horY);
+      g.lineTo(W * 0.82, H + 10); g.lineTo(W * 0.18, H + 10);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(88, 190, 235, 0.22)'; g.lineWidth = 1.6;
+      for (let pl = 0; pl < 10; pl++) {
+        const u = ((pl / 10) + (tAnim * 0.18) % 0.1);
+        const py = horY + Math.pow(u, 1.55) * (H - horY);
+        const halfW = W * (0.08 + Math.pow(u, 1.35) * 0.24);
+        g.beginPath(); g.moveTo(W * 0.5 - halfW, py); g.lineTo(W * 0.5 + halfW, py); g.stroke();
+      }
+
+      // Rotating ethereal clockwork ring behind the mirror!
+      const cxM = W * 0.5, cyM = H * 0.34;
+      const ringR = Math.min(W, H) * 0.30;
+      g.save();
+      g.translate(cxM, cyM); g.rotate(tAnim * 0.22);
+      g.strokeStyle = 'rgba(88, 212, 255, 0.28)'; g.lineWidth = 2.5;
+      g.beginPath(); g.arc(0, 0, ringR, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([8, 10]);
+      g.beginPath(); g.arc(0, 0, ringR * 0.84, 0, Math.PI * 2); g.stroke();
+      g.setLineDash([]);
+      for (let tk = 0; tk < 12; tk++) {
+        const a = (tk / 12) * Math.PI * 2;
+        g.beginPath(); g.moveTo(Math.cos(a) * ringR * 0.88, Math.sin(a) * ringR * 0.88);
+        g.lineTo(Math.cos(a) * ringR * 1.04, Math.sin(a) * ringR * 1.04); g.stroke();
+      }
+      g.restore();
+
+      // Ornate Antique Mirror Portal with glowing icy rim & animated frost cracks
+      const mw = Math.min(W * 0.34, 195), mh = Math.min(H * 0.48, 235);
+      const mx = cxM - mw * 0.5, my = cyM - mh * 0.48;
+      const mGrad = g.createRadialGradient(cxM, cyM, 8, cxM, cyM, mh * 0.65);
+      mGrad.addColorStop(0, '#133a5c'); mGrad.addColorStop(0.65, '#07192c'); mGrad.addColorStop(1, '#02070e');
+      g.save();
+      g.shadowColor = '#4cc9f0'; g.shadowBlur = 24 + Math.sin(tAnim * 4) * 8;
+      g.fillStyle = mGrad; g.strokeStyle = '#9beeff'; g.lineWidth = 4;
+      g.beginPath(); g.roundRect(mx, my, mw, mh, 14); g.fill(); g.stroke();
+      g.restore();
+      g.strokeStyle = 'rgba(232, 168, 56, 0.55)'; g.lineWidth = 1.6;
+      g.beginPath(); g.roundRect(mx + 6, my + 6, mw - 12, mh - 12, 10); g.stroke();
+
+      // Animated Shadow Watcher silhouette breathing inside the glass
+      const breathe = Math.sin(tAnim * 2.4) * 3;
+      g.fillStyle = '#020409';
+      g.beginPath(); g.ellipse(cxM, my + mh * 0.36 + breathe * 0.4, mw * 0.20, mh * 0.15, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.roundRect(cxM - mw * 0.33, my + mh * 0.50 + breathe * 0.3, mw * 0.66, mh * 0.47, 26); g.fill();
+
+      // Animated diagonal glass sheen sweep + frost cracks
+      const sheenX = ((tAnim * 95) % (mw + 120)) - 60;
+      g.save();
+      g.beginPath(); g.roundRect(mx + 4, my + 4, mw - 8, mh - 8, 10); g.clip();
+      g.fillStyle = 'rgba(180, 240, 255, 0.14)';
+      g.beginPath(); g.moveTo(mx + sheenX, my); g.lineTo(mx + sheenX + 26, my); g.lineTo(mx + sheenX - 24, my + mh); g.lineTo(mx + sheenX - 50, my + mh); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(195, 244, 255, 0.48)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(mx + mw, my + mh * 0.18); g.lineTo(cxM + mw * 0.18, my + mh * 0.32); g.lineTo(cxM + mw * 0.08, my + mh * 0.46); g.stroke();
+      g.beginPath(); g.moveTo(mx, my + mh * 0.72); g.lineTo(cxM - mw * 0.22, my + mh * 0.62); g.stroke();
+      g.restore();
+
+      // Glowing cold eyes & pulsing 03:17 + crescent runes
+      const pulse = 0.68 + Math.sin(tAnim * 6.5) * 0.32;
+      g.save();
+      g.shadowColor = '#58d4ff'; g.shadowBlur = 18;
+      g.fillStyle = `rgba(210, 250, 255, ${pulse})`;
+      g.beginPath(); g.arc(cxM - mw * 0.09, my + mh * 0.35, 3.6, 0, Math.PI * 2); g.arc(cxM + mw * 0.09, my + mh * 0.35, 3.6, 0, Math.PI * 2); g.fill();
+      g.font = `bold ${Math.round(mw * 0.12)}px serif`; g.textAlign = 'center';
+      g.fillStyle = `rgba(165, 235, 255, ${0.55 + pulse * 0.35})`;
+      g.fillText('☾   ☽   ☾', cxM, my + mh * 0.18);
+      g.font = `900 ${Math.round(mw * 0.27)}px monospace`;
+      g.fillStyle = `rgba(215, 250, 255, ${0.78 + pulse * 0.22})`;
+      g.fillText('03:17', cxM, my + mh * 0.80);
+      g.restore();
+
+      // Swirling icy snow/frost particles & foreground mist bands (parallax depth!)
+      for (let i = 0; i < 42; i++) {
+        const px = ((i * 83 + tAnim * (35 + (i % 4) * 18)) % (W + 40)) - 20;
+        const py = ((i * 59 - tAnim * (18 + (i % 3) * 12) + H * 2) % H);
+        const rad = 1.2 + (i % 3) * 1.1;
+        g.fillStyle = i % 3 === 0 ? 'rgba(255, 224, 150, 0.55)' : 'rgba(165, 235, 255, 0.65)';
+        g.beginPath(); g.arc(px, py, rad, 0, Math.PI * 2); g.fill();
+      }
+      for (let m = 0; m < 5; m++) {
+        const fx = ((tAnim * (28 + m * 9) + m * 230) % (W + 360)) - 180;
+        const fy = H * (0.34 + m * 0.08);
+        const mg = g.createRadialGradient(fx, fy, 10, fx, fy, 200);
+        mg.addColorStop(0, 'rgba(115, 210, 250, 0.18)'); mg.addColorStop(1, 'rgba(115, 210, 250, 0)');
+        g.fillStyle = mg; g.fillRect(fx - 200, fy - 70, 400, 140);
+      }
     } else if (sc.art === 'nightmare_qte') {
       // Intense False Awakening #2: Shadow hand lunging out of frozen glass + chromatic glitch bars!
       const jx = (Math.random() - 0.5) * 14, jy = (Math.random() - 0.5) * 10;
@@ -5131,6 +5553,80 @@
     setDialogue('АЛИСА', 'Нет!! Оно сошло с зеркала и идёт прямо ко мне!! Бегу к входной двери — надо вырвать защёлку!!', 'alice', 'crimson');
   }
 
+  function playKatyaYesterdayFlashback(afterCb) {
+    if (pState.katyaMemoryDone) { if (afterCb) afterCb(); return; }
+    pState.katyaMemoryDone = true;
+    savePrologueProgress();
+
+    // Cinematic Memory Transition Card + Whoosh SFX!
+    const tc = document.getElementById('fbTitleCard');
+    document.getElementById('fbTcTag').textContent = '🎞️ ВОСПОМИНАНИЕ • ВЧЕРА, 19:20';
+    document.getElementById('fbTcMain').textContent = 'ВЕЧЕР С КАТЕЙ';
+    document.getElementById('fbTcSub').textContent = 'Тёплый свет торшера, остывший чай и та самая байка про Причал-4...';
+    audio.sfx('memory_whoosh');
+    flashScreen('rgba(255, 224, 155, 0.72)', 380);
+    tc.classList.add('show');
+
+    setTimeout(() => {
+      tc.classList.remove('show');
+      startCutscene([
+        {
+          time: '🎞️ ВЧЕРА • 19:20', pillClass: 'memory', title: 'ВОСПОМИНАНИЕ • ГОСТИНАЯ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya',
+          set3d: 'sofa', camShot: 'sofa_both', isFlashback: true, vnTone: 'warm',
+          vnLeft: { id: 'alice', mood: 'calm' }, vnRight: { id: 'katya', mood: 'nervous' }, vnActive: 'right',
+          text: '«Алис, закрой учебник на минутку... Слушай, девчонки в раздевалке сегодня опять травили байку про старый Причал-4. Говорят, если в сумерках прошептать зеркалу в башне чьё-то имя — сбудется... Глупости, да?»'
+        },
+        {
+          time: '🎞️ ВЧЕРА • 19:21', pillClass: 'memory', title: 'ВОСПОМИНАНИЕ • РАЗГОВОР', spk: 'АЛИСА', voice: 'alice',
+          set3d: 'sofa', camShot: 'sofa_alice', isFlashback: true, vnTone: 'warm',
+          vnLeft: { id: 'alice', mood: 'worried' }, vnRight: { id: 'katya', mood: 'shy' }, vnActive: 'left',
+          text: '«Кать, папа на дух не переносит этот причал — у него там в восемьдесят шестом брат пропал. Погоди... Ты чего вдруг так покраснела? Чьё имя ты там шептать собралась?!»'
+        },
+        {
+          time: '🎞️ ВЧЕРА • 19:22', pillClass: 'memory', title: 'ВОСПОМИНАНИЕ • СЕКРЕТ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya',
+          set3d: 'sofa', camShot: 'sofa_katya', isFlashback: true, vnTone: 'warm',
+          vnLeft: { id: 'alice', mood: 'scared' }, vnRight: { id: 'katya', mood: 'shy' }, vnActive: 'right',
+          text: '«Только поклянись, что никому! Мне уже полгода нравится Егор... Я каждый урок на него смотрю, а подойти боюсь. Алис, скажи честно — тебе самой в классе точно никто не нравится?»',
+          choices: [
+            {
+              label: '💛 Соврать ради дружбы: «Нет, Кать, вообще никто! Завтра после физики помогу вам разговориться.»',
+              onPick: () => { pState.promiseChoice = 'lie'; try { localStorage.setItem('svt_prologue_promise', 'lie'); } catch (_) {} }
+            },
+            {
+              label: '🤔 Уйти от ответа: «Сейчас не до этого, контрольная... Но твой секрет со мной, обещаю.»',
+              onPick: () => { pState.promiseChoice = 'evade'; try { localStorage.setItem('svt_prologue_promise', 'evade'); } catch (_) {} }
+            }
+          ]
+        },
+        {
+          time: '🎞️ ВЧЕРА • 19:24', pillClass: 'memory', title: 'ВОСПОМИНАНИЕ • ОБЕЩАНИЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya',
+          set3d: 'sofa', camShot: 'sofa_both', isFlashback: true, vnTone: 'warm',
+          vnLeft: { id: 'alice', mood: 'sad' }, vnRight: { id: 'katya', mood: 'happy' }, vnActive: 'right',
+          text: () => pState.promiseChoice === 'lie'
+            ? '«Фух, спасибо, Алиска! Ты единственный человек, которому я доверяю на все сто. Обещай, что завтра после уроков пойдём к нему вместе, ладно?»'
+            : '«Ладно, я понимаю — контрольная важнее... Просто не бросай меня завтра после уроков, хорошо? С тобой рядом мне не так страшно.»'
+        },
+        {
+          time: '🎞️ ВЧЕРА • 19:25', pillClass: 'memory', title: 'ВОСПОМИНАНИЕ • ТЕПЛО', spk: 'АЛИСА', voice: 'alice',
+          set3d: 'sofa', camShot: 'sofa_alice', isFlashback: true, vnTone: 'warm',
+          vnLeft: { id: 'alice', mood: 'worried' }, vnRight: { id: 'katya', mood: 'happy' }, vnActive: 'left',
+          text: () => pState.promiseChoice === 'lie'
+            ? '«Конечно, Кать... (Почему же у меня так сжалось сердце, когда я это сказала?)»'
+            : '«Не брошу, обещаю... (Только бы она не заметила, как я сама смотрю на Егора...)»'
+        }
+      ], () => {
+        audio.sfx('memory_whoosh');
+        flashScreen('rgba(255, 240, 200, 0.65)', 340);
+        updateHUD();
+        if (afterCb) {
+          afterCb();
+        } else {
+          setDialogue('АЛИСА', 'Вот почему мне приснился этот Причал-4... Ладно, пора брать вещи и выходить к папе на кухню.', 'alice');
+        }
+      });
+    }, 1350);
+  }
+
   function finishNightmareAndWakeUp(openedDoor) {
     if (nmEnding) return;
     nmEnding = true;
@@ -5159,38 +5655,18 @@
         {
           time: '07:40', pillClass: '', title: 'НАСТОЯЩЕЕ УТРО', spk: 'АЛИСА', spkClass: 'cyan', voice: 'alice', set3d: 'home_wake', camShot: 'wake_bed', musicMode: 'morning', sfx: 'bell',
           text: wakeLine
-        },
-        {
-          time: 'ВЧЕРА • 19:20', pillClass: '', title: 'СЕКРЕТ ЛУЧШЕЙ ПОДРУГИ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_katya',
-          text: '«Алис, поклянись, что никому! Мне полгода нравится Егор. Девчонки травят байку про зеркало на Причале-4 — назовёшь имя, и сбудется... А тебе самой в классе точно никто не нравится?»',
-          choices: [
-            {
-              label: '💛 Соврать ради дружбы: «Нет, Кать, вообще никто! Завтра помогу вам разговориться.»',
-              onPick: () => { pState.promiseChoice = 'lie'; try { localStorage.setItem('svt_prologue_promise', 'lie'); } catch (_) {} }
-            },
-            {
-              label: '🤔 Уйти от ответа: «Сейчас не до этого, контрольная... Но твой секрет со мной, обещаю.»',
-              onPick: () => { pState.promiseChoice = 'evade'; try { localStorage.setItem('svt_prologue_promise', 'evade'); } catch (_) {} }
-            }
-          ]
-        },
-        {
-          time: 'ВЧЕРА • 19:25', pillClass: '', title: 'ОБЕЩАНИЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', set3d: 'sofa', camShot: 'sofa_both',
-          text: () => pState.promiseChoice === 'lie'
-            ? '«Спасибо, Алис! Ты единственный человек, которому я доверяю. Не бросай меня завтра после уроков, ладно?»'
-            : '«Ладно, прорвёмся... Только не бросай меня завтра после уроков, хорошо?»'
         }
       ], () => {
         const fade = document.getElementById('sceneFade');
         document.getElementById('fadeTime').textContent = '07:45 • УТРО';
         document.getElementById('fadeTitle').textContent = 'КОМНАТА АЛИСЫ';
-        document.getElementById('fadeSub').textContent = 'Сон ещё не отпускает. Пора собираться в школу...';
+        document.getElementById('fadeSub').textContent = 'Солнце бьёт в окно, но сон ещё не отпускает...';
         fade.classList.remove('hidden');
         updateHUD();
         setTimeout(() => {
           fade.classList.add('hidden');
-          setDialogue('АЛИСА', 'Надо стряхнуть этот жуткий сон... Возьму браслет со стола и рюкзак, папа уже ждёт на кухне.', 'alice');
-        }, 950);
+          setDialogue('АЛИСА', 'Фух, просто кошмар... На столе мигает ноутбук — Катька что-то написала после вчерашнего разговора. Надо собраться в школу.', 'alice');
+        }, 900);
       });
     }, 340);
   }
@@ -5405,22 +5881,71 @@
     e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn);
   };
   document.getElementById('btnSaveQuick').onclick = () => { audio.init(); savePrologueProgress(true); };
+  function saveSharedSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
+    try {
+      const vp = JSON.parse(localStorage.getItem('svt_voice_prefs_v2') || '{}');
+      vp.voiceEnabled = audio.voiceOn;
+      localStorage.setItem('svt_voice_prefs_v2', JSON.stringify(vp));
+    } catch (_) {}
+  }
+
   document.getElementById('btnMenu').onclick = () => {
     audio.sfx('click');
-    openModal('МЕНЮ ПРОЛОГА', body => {
-      body.innerHTML = `
-        <button class="btn-main" id="mCont">▶ Продолжить Пролог</button>
-        <button class="btn-main" id="mSaveNow" style="border-color:var(--green);background:linear-gradient(135deg,rgba(46,196,182,0.34),rgba(46,196,182,0.14))">💾 Сохранить сейчас</button>
-        <button class="btn-sec" id="mRestart">↺ Начать Пролог с начала</button>
-        <button class="btn-sec" id="mSkipCh1">⏭ Перейти сразу к Главе I</button>
-        <button class="btn-sec" id="mMainMenu">🏠 Сохранить и выйти в главное меню</button>
-        <div style="text-align:center;font-size:11px;color:var(--muted);margin-top:4px">След в тишине • Создано <strong style="color:var(--amber)">Layner63</strong></div>
-      `;
-      body.querySelector('#mCont').onclick = () => { audio.sfx('click'); closeModal(); };
-      body.querySelector('#mSaveNow').onclick = () => { savePrologueProgress(true); closeModal(); };
-      body.querySelector('#mRestart').onclick = () => { audio.sfx('click'); clearPrologueSave(); location.reload(); };
-      body.querySelector('#mSkipCh1').onclick = () => { audio.sfx('click'); try { localStorage.setItem('svt_pending_ch1', '1'); } catch (_) {} window.location.replace('index.html?from=prologue'); };
-      body.querySelector('#mMainMenu').onclick = () => { audio.sfx('click'); savePrologueProgress(false); window.location.href = 'index.html'; };
+    openModal('МЕНЮ И НАСТРОЙКИ • ПРОЛОГ', body => {
+      const render = () => {
+        body.innerHTML = `
+          <div style="display:flex;gap:8px">
+            <button class="btn-main" id="mCont" style="flex:1">▶ Продолжить</button>
+            <button class="btn-main" id="mSaveNow" style="flex:1;border-color:var(--green);background:linear-gradient(135deg,rgba(46,196,182,0.34),rgba(46,196,182,0.14))">💾 Сохранить</button>
+          </div>
+          <div style="background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700"><span>🎯 Чувствительность камеры</span><span id="pSensV" style="color:var(--amber)">${settings.sensitivity.toFixed(1)}x</span></div>
+            <input type="range" id="pSensSl" min="0.3" max="2.5" step="0.1" value="${settings.sensitivity}" style="width:100%;accent-color:var(--amber)">
+            <div style="display:flex;justify-content:space-between;font-size:12px;font-weight:700"><span>🔊 Громкость музыки</span><span id="pVolV" style="color:var(--amber)">${Math.round(settings.musicVolume * 100)}%</span></div>
+            <input type="range" id="pVolSl" min="0" max="1" step="0.05" value="${settings.musicVolume}" style="width:100%;accent-color:var(--amber)">
+            <div style="display:flex;gap:6px">
+              <button class="btn-sec" id="pInvBtn" style="flex:1;${settings.invertY ? 'border-color:var(--cyan);color:#fff' : ''}">↕️ Инверсия Y: ${settings.invertY ? 'ВКЛ' : 'ВЫКЛ'}</button>
+              <button class="btn-sec" id="pVocBtn" style="flex:1;${audio.voiceOn ? 'border-color:var(--cyan);color:#fff' : ''}">🗣️ Озвучка: ${audio.voiceOn ? 'ВКЛ' : 'ВЫКЛ'}</button>
+            </div>
+            <div style="font-size:11.5px;font-weight:700;color:var(--muted)">✨ Качество графики:</div>
+            <div style="display:flex;gap:6px">
+              <button class="btn-sec" data-g="low" style="flex:1;${settings.graphics==='low'?'border-color:var(--amber);color:#fff':''}">Низкая</button>
+              <button class="btn-sec" data-g="medium" style="flex:1;${settings.graphics==='medium'?'border-color:var(--amber);color:#fff':''}">Средняя</button>
+              <button class="btn-sec" data-g="high" style="flex:1;${settings.graphics==='high'?'border-color:var(--amber);color:#fff':''}">Высокая</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn-sec" id="mRestart" style="flex:1">↺ С начала</button>
+            <button class="btn-sec" id="mSkipCh1" style="flex:1">⏭ К Главе I</button>
+          </div>
+          <button class="btn-sec" id="mMainMenu">🏠 Сохранить и выйти в главное меню</button>
+          <div style="text-align:center;font-size:11px;color:var(--muted)">След в тишине • Создано <strong style="color:var(--amber)">Layner63</strong></div>
+        `;
+        body.querySelector('#mCont').onclick = () => { audio.sfx('click'); closeModal(); };
+        body.querySelector('#mSaveNow').onclick = () => { savePrologueProgress(true); closeModal(); };
+        body.querySelector('#pSensSl').oninput = e => {
+          settings.sensitivity = parseFloat(e.target.value);
+          body.querySelector('#pSensV').textContent = settings.sensitivity.toFixed(1) + 'x';
+          saveSharedSettings();
+        };
+        body.querySelector('#pVolSl').oninput = e => {
+          settings.musicVolume = parseFloat(e.target.value);
+          body.querySelector('#pVolV').textContent = Math.round(settings.musicVolume * 100) + '%';
+          saveSharedSettings();
+        };
+        body.querySelector('#pInvBtn').onclick = () => { audio.sfx('click'); settings.invertY = !settings.invertY; saveSharedSettings(); render(); };
+        body.querySelector('#pVocBtn').onclick = () => { audio.sfx('click'); audio.voiceOn = !audio.voiceOn; if (!audio.voiceOn) audio.stopSpeak(); saveSharedSettings(); render(); };
+        body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => {
+          audio.sfx('click'); settings.graphics = b.dataset.g; applyGraphics(); saveSharedSettings();
+          showToast('✨ Графика: ' + (b.dataset.g === 'low' ? 'Низкая' : (b.dataset.g === 'medium' ? 'Средняя' : 'Высокая')));
+          render();
+        });
+        body.querySelector('#mRestart').onclick = () => { audio.sfx('click'); clearPrologueSave(); location.reload(); };
+        body.querySelector('#mSkipCh1').onclick = () => { audio.sfx('click'); try { localStorage.setItem('svt_pending_ch1', '1'); } catch (_) {} window.location.replace('index.html?from=prologue'); };
+        body.querySelector('#mMainMenu').onclick = () => { audio.sfx('click'); savePrologueProgress(false); window.location.href = 'index.html'; };
+      };
+      render();
     });
   };
 
@@ -5582,6 +6107,7 @@
   const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), camRoll = 0, curStrafe = 0;
+  let sprintSec = 0, breathTimer = 0, spatialTimer = 7.5, clockGlitchT = 0, savedClockTxt = '', idleSec = 0, quietPathDone = false, quietSchoolDone = false;
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
@@ -5717,13 +6243,14 @@
 
       pierLanternPivot.rotation.z = Math.sin(sec * 1.65) * 0.09;
       pierLight.intensity = (pState.blackoutTriggered ? 3.2 : 1.9) + Math.sin(sec * 3.2) * 0.22;
-      pathFireflies.position.y = Math.sin(sec * 0.7) * 0.10;
+      pathFireflies.position.y = Math.sin(sec * 0.7) * 0.12;
+      pathFireflies.material.opacity = 0.42 + Math.sin(sec * 1.9) * 0.18;
       for (let mi = 0; mi < pathMistLayers.length; mi++) {
         pathMistLayers[mi].mesh.position.x = pathMistLayers[mi].baseX + Math.sin(sec * 0.22 + pathMistLayers[mi].phase) * 0.95;
       }
       for (let pi = 0; pi < pathPines.length; pi++) {
         const pp = pathPines[pi];
-        pp.grp.rotation.z = Math.sin(sec * 1.15 + pp.phase) * pp.amp;
+        pp.grp.rotation.z = Math.sin(sec * 1.15 + pp.phase) * pp.amp * (0.8 + windGust * 1.35);
       }
       if (!pState.shadowScareDone && pState.cam.z < -9.2 && !pathChaseActive) {
         pState.shadowScareDone = true;
@@ -5900,8 +6427,22 @@
           lastStep = nowMs;
           audio.sfx(pState.act === 'school' ? 'step_tile' : ((pState.act === 'path' || (pState.act === 'storm_return' && pState.cam.z > -18.0)) ? 'step_path' : 'step'));
         }
+        if (isSprinting) { sprintSec += dt; } else { sprintSec = Math.max(0, sprintSec - dt * 1.5); }
+        idleSec = 0;
       } else {
         bobAmp *= Math.exp(-12 * dt);
+        if (sprintSec > 3.6) { audio.playSpatial('sprint_breath', 0); sprintSec = 0; }
+        else sprintSec = Math.max(0, sprintSec - dt * 2.0);
+        idleSec += dt;
+        if (idleSec > 6.8 && !cut.active && !activeQte) {
+          if (pState.act === 'path' && !quietPathDone && !pathChaseActive) {
+            quietPathDone = true;
+            setDialogue('АЛИСА', 'Слышно, как сосны скрипят на ветру... В детстве папа запрещал мне заходить за этот поворот. Прости, пап.', 'alice', 'cyan');
+          } else if (pState.act === 'school' && !quietSchoolDone && pState.egorTalked) {
+            quietSchoolDone = true;
+            setDialogue('АЛИСА', 'В пустой школе после звонка всегда так тихо... Будто весь город замер перед грозой.', 'alice');
+          }
+        }
       }
       const eyeY = (isCrouching ? 1.05 : 1.56);
       pState.cam.y += (eyeY - pState.cam.y) * (1 - Math.exp(-10 * dt));
