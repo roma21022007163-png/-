@@ -1,27 +1,27 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-СЛЕД В ТИШИНЕ — Бесплатная студия озвучки всех 5 глав (269 реплик, 0 токенов!)
-Движок: Microsoft Edge Neural TTS (бесплатно, без лимитов) + FFmpeg Formant/EQ-скульптинг
-чтобы все 8 персонажей (Андрей, Алиса, Катя, Павел, Елена, Егор, Максим, Рассказчик)
-звучали как РАЗНЫЕ живые люди, а не клоны одного голоса.
+СЛЕД В ТИШИНЕ — Бесплатная студия озвучки v2 (Живые, быстрые и не надоедающие голоса!)
+Движок: Microsoft Edge Neural TTS (0 токенов) + студийный EQ/де-эссинг (без ванного эха и металлического звона)
++ живая микро-динамика интонации по пунктуации (!, ..., ?) + чистка эмодзи до синтеза.
 
 Установка (один раз):
     pip install edge-tts imageio-ffmpeg
 
-Быстрый тест (сгенерирует по 1 реплике каждого из 8 персонажей в voices_test/):
+Быстрый тест (по 1 фразе каждого из 8 персонажей в voices_test/):
     python generate_voices_free.py --test
 
-Полная генерация всех 269 реплик в папку voices/:
-    python generate_voices_free.py
-
-Пересоздать все файлы заново:
+Полная перегенерация всех реплик с новым быстрым темпом и голосами:
     python generate_voices_free.py --force
+
+Перегенерировать только конкретных персонажей (например, Алису и Рассказчика):
+    python generate_voices_free.py --force --chars alice,narrator
 """
 
 import asyncio
 import argparse
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -35,7 +35,7 @@ except ImportError:
     print("Установи одной командой:  pip install edge-tts imageio-ffmpeg")
     sys.exit(1)
 
-# Автопоиск ffmpeg (системный или из pip-пакета imageio-ffmpeg)
+
 def find_ffmpeg():
     exe = shutil.which("ffmpeg")
     if exe:
@@ -46,95 +46,186 @@ def find_ffmpeg():
     except Exception:
         return None
 
+
 FFMPEG = find_ffmpeg()
 
 # =============================================================================
-# УНИКАЛЬНЫЕ ГОЛОСОВЫЕ ПРОФИЛИ ДЛЯ 8 ПЕРСОНАЖЕЙ (НЕ ПОХОЖИ ДРУГ НА ДРУГА!)
-# Комбинация: нейросетевой голос + сдвиг формант (размер гортани) + темп + тембровый EQ
+# СТУДИЙНЫЕ ГОЛОСОВЫЕ ПРОФИЛИ v2 (ЖИВЫЕ, РАЗЛИЧИМЫЕ, БЕЗ УТОМЛЕНИЯ СЛУХА)
+# Ключевые улучшения v2:
+# - Мягкий, естественный сдвиг формант (0.935..1.055) — никакого металлического звона!
+# - Ускоренный живой темп речи (+1%..+13% вместо медленных -7%..-11%)
+# - Студийный де-эссинг (-1.5..-2.2 dB на 5.4-6.0 кГц) — голоса не режут ухо
+# - Полностью убрано "ванное" эхо у Рассказчика — теперь чистый, тёплый, цепляющий голос
+# - Женственный, мягкий и естественный голос Алисы (тёплая середина + мягкий воздух)
 # =============================================================================
 CHARACTER_PROFILES = {
-    "andrey": {
-        "label": "Андрей (40 лет, отец-детектив — глубокий усталый баритон)",
-        "voice": "ru-RU-DmitryNeural",
-        "alt_voice": None,
-        "pitch": "-4Hz",
-        "rate": "-4%",
-        "formant": 0.985,
-        "eq": "highpass=f=85,equalizer=f=165:width_type=o:width=1.2:g=2.5,equalizer=f=2800:width_type=o:width=1.0:g=1.5,acompressor=threshold=-18dB:ratio=2.5:attack=12:release=140"
-    },
-    "pavel": {
-        "label": "Павел (65 лет, старый смотритель — низкий хрипловатый бас)",
-        "voice": "ru-RU-DmitryNeural",
-        "alt_voice": None,
-        "pitch": "-15Hz",
-        "rate": "-11%",
-        "formant": 0.905,
-        "eq": "highpass=f=70,lowpass=f=4200,equalizer=f=125:width_type=o:width=1.2:g=4.2,equalizer=f=850:width_type=o:width=1.0:g=-1.8,acompressor=threshold=-20dB:ratio=3.2:attack=10:release=160"
-    },
-    "egor": {
-        "label": "Егор (16 лет, одноклассник — звонкий юношеский тенор)",
-        "voice": "ru-RU-DmitryNeural",
-        "alt_voice": None,
-        "pitch": "+14Hz",
-        "rate": "+6%",
-        "formant": 1.095,
-        "eq": "highpass=f=145,equalizer=f=200:width_type=o:width=1.0:g=-2.0,equalizer=f=3600:width_type=o:width=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.2:attack=10:release=120"
-    },
-    "maxim": {
-        "label": "Максим (14 лет, брат из 1986 — тонкий тревожный подростковый голос)",
-        "voice": "ru-RU-DmitryNeural",
-        "alt_voice": None,
-        "pitch": "+20Hz",
-        "rate": "+2%",
-        "formant": 1.135,
-        "eq": "highpass=f=185,lowpass=f=5200,equalizer=f=2400:width_type=o:width=1.2:g=2.5,acompressor=threshold=-18dB:ratio=2.4:attack=10:release=120"
-    },
     "narrator": {
-        "label": "Рассказчик (кинематографичный студийный диктор)",
+        "label": "Рассказчик (тёплый, притягательный голос радио-драмы, без эха и монотонности)",
         "voice": "ru-RU-DmitryNeural",
         "alt_voice": None,
-        "pitch": "-8Hz",
-        "rate": "-7%",
-        "formant": 0.96,
-        "eq": "highpass=f=75,equalizer=f=110:width_type=o:width=1.2:g=3.0,equalizer=f=6200:width_type=o:width=1.2:g=2.2,aecho=0.8:0.88:32:0.12,acompressor=threshold=-18dB:ratio=3.0:attack=15:release=150"
+        "pitch_hz": -3,
+        "rate_pct": 8,
+        "formant": 0.985,
+        "eq": (
+            "highpass=f=75,"
+            "equalizer=f=145:width_type=o:width=1.2:g=2.2,"
+            "equalizer=f=440:width_type=o:width=1.1:g=-1.5,"
+            "equalizer=f=2600:width_type=o:width=1.1:g=1.4,"
+            "equalizer=f=5800:width_type=o:width=0.9:g=-1.8,"
+            "acompressor=threshold=-18dB:ratio=2.4:attack=12:release=140"
+        )
+    },
+    "andrey": {
+        "label": "Андрей (40 лет, отец-детектив — глубокий, собранный, живой баритон)",
+        "voice": "ru-RU-DmitryNeural",
+        "alt_voice": None,
+        "pitch_hz": -6,
+        "rate_pct": 7,
+        "formant": 0.960,
+        "eq": (
+            "highpass=f=80,"
+            "equalizer=f=165:width_type=o:width=1.2:g=2.8,"
+            "equalizer=f=520:width_type=o:width=1.0:g=-1.2,"
+            "equalizer=f=2900:width_type=o:width=1.0:g=1.6,"
+            "equalizer=f=6000:width_type=o:width=0.9:g=-1.5,"
+            "acompressor=threshold=-18dB:ratio=2.5:attack=10:release=130"
+        )
     },
     "alice": {
-        "label": "Алиса (16 лет, дочь — светлый, звонкий, юный голос)",
+        "label": "Алиса (16 лет, дочь — нежный, женственный, тёплый и искренний голос)",
         "voice": "ru-RU-SvetlanaNeural",
         "alt_voice": None,
-        "pitch": "+13Hz",
-        "rate": "+5%",
-        "formant": 1.085,
-        "eq": "highpass=f=165,equalizer=f=240:width_type=o:width=1.0:g=-1.5,equalizer=f=4500:width_type=o:width=1.2:g=2.8,acompressor=threshold=-18dB:ratio=2.2:attack=10:release=120"
+        "pitch_hz": 5,
+        "rate_pct": 9,
+        "formant": 1.022,
+        "eq": (
+            "highpass=f=115,"
+            "equalizer=f=275:width_type=o:width=1.2:g=2.2,"
+            "equalizer=f=2800:width_type=o:width=1.1:g=1.2,"
+            "equalizer=f=5500:width_type=o:width=0.9:g=-2.2,"
+            "treble=g=1.4:f=9500,"
+            "acompressor=threshold=-19dB:ratio=2.1:attack=10:release=120"
+        )
     },
     "katya": {
-        "label": "Катя (16 лет, подруга — чуть ниже, быстрее и резче Алисы)",
+        "label": "Катя (16 лет, подруга — энергичный, чуть ниже и быстрее Алисы)",
         "voice": "ru-RU-SvetlanaNeural",
         "alt_voice": None,
-        "pitch": "+1Hz",
-        "rate": "+9%",
-        "formant": 0.965,
-        "eq": "highpass=f=125,equalizer=f=1750:width_type=o:width=1.1:g=2.8,equalizer=f=4800:width_type=o:width=1.0:g=-1.8,acompressor=threshold=-17dB:ratio=2.6:attack=8:release=110"
+        "pitch_hz": 0,
+        "rate_pct": 13,
+        "formant": 0.975,
+        "eq": (
+            "highpass=f=110,"
+            "equalizer=f=240:width_type=o:width=1.1:g=1.2,"
+            "equalizer=f=1900:width_type=o:width=1.1:g=1.8,"
+            "equalizer=f=5400:width_type=o:width=0.9:g=-1.8,"
+            "acompressor=threshold=-18dB:ratio=2.4:attack=8:release=110"
+        )
     },
     "elena": {
-        "label": "Елена (38 лет, мама — мягкий, тёплый, взрослый бархатный голос)",
+        "label": "Елена (38 лет, мама — мягкий, бархатный, тёплый взрослый женский голос)",
         "voice": "ru-RU-SvetlanaNeural",
         "alt_voice": "ru-RU-DariyaNeural",
-        "pitch": "-11Hz",
-        "rate": "-10%",
-        "formant": 0.92,
-        "eq": "highpass=f=100,lowpass=f=6400,equalizer=f=230:width_type=o:width=1.2:g=3.5,equalizer=f=5200:width_type=o:width=1.2:g=-2.5,aecho=0.8:0.86:48:0.18,acompressor=threshold=-19dB:ratio=2.5:attack=15:release=160"
+        "pitch_hz": -4,
+        "rate_pct": 3,
+        "formant": 0.955,
+        "eq": (
+            "highpass=f=95,lowpass=f=7600,"
+            "equalizer=f=225:width_type=o:width=1.2:g=2.8,"
+            "equalizer=f=5200:width_type=o:width=1.0:g=-2.0,"
+            "acompressor=threshold=-19dB:ratio=2.2:attack=14:release=150"
+        )
+    },
+    "pavel": {
+        "label": "Павел (65 лет, смотритель — тёплый низкий хрипловатый бас без бубнежа)",
+        "voice": "ru-RU-DmitryNeural",
+        "alt_voice": None,
+        "pitch_hz": -10,
+        "rate_pct": 2,
+        "formant": 0.935,
+        "eq": (
+            "highpass=f=68,lowpass=f=5200,"
+            "equalizer=f=120:width_type=o:width=1.2:g=3.4,"
+            "equalizer=f=780:width_type=o:width=1.0:g=-1.4,"
+            "acompressor=threshold=-19dB:ratio=2.8:attack=12:release=150"
+        )
+    },
+    "egor": {
+        "label": "Егор (16 лет, одноклассник — живой чистый юношеский тенор)",
+        "voice": "ru-RU-DmitryNeural",
+        "alt_voice": None,
+        "pitch_hz": 8,
+        "rate_pct": 11,
+        "formant": 1.045,
+        "eq": (
+            "highpass=f=130,"
+            "equalizer=f=210:width_type=o:width=1.0:g=-1.2,"
+            "equalizer=f=3200:width_type=o:width=1.1:g=1.6,"
+            "equalizer=f=5800:width_type=o:width=0.9:g=-1.5,"
+            "acompressor=threshold=-18dB:ratio=2.2:attack=10:release=120"
+        )
+    },
+    "maxim": {
+        "label": "Максим (14 лет, брат из 1986 — светлый, слегка тревожный подростковый голос)",
+        "voice": "ru-RU-DmitryNeural",
+        "alt_voice": None,
+        "pitch_hz": 12,
+        "rate_pct": 9,
+        "formant": 1.058,
+        "eq": (
+            "highpass=f=155,lowpass=f=6400,"
+            "equalizer=f=2400:width_type=o:width=1.1:g=1.6,"
+            "equalizer=f=5500:width_type=o:width=0.9:g=-1.6,"
+            "acompressor=threshold=-18dB:ratio=2.3:attack=10:release=120"
+        )
     }
 }
 
-# Эффекты окружения (рация 104.7 / бобина 1986 / кассета 2016 / голос за ледяным стеклом)
+# Эффекты окружения (аккуратные, читаемые, не превращающие речь в кашу)
 SCENE_FX_FILTERS = {
     "normal":  "",
-    "radio":   "highpass=f=420,lowpass=f=2650,equalizer=f=1450:width_type=o:width=1.2:g=4.0,acompressor=threshold=-22dB:ratio=5.0:attack=5:release=80",
-    "tape":    "highpass=f=240,lowpass=f=3400,equalizer=f=650:width_type=o:width=1.4:g=2.5,aecho=0.8:0.85:28:0.14",
-    "glass":   "highpass=f=180,lowpass=f=2200,aecho=0.8:0.88:65|135:0.32|0.18",
-    "whisper": "highpass=f=280,lowpass=f=3800,aecho=0.8:0.88:55|110:0.28|0.16"
+    "radio":   "highpass=f=380,lowpass=f=2900,equalizer=f=1450:width_type=o:width=1.2:g=3.2,acompressor=threshold=-22dB:ratio=4.5:attack=5:release=80",
+    "tape":    "highpass=f=220,lowpass=f=3800,equalizer=f=650:width_type=o:width=1.3:g=2.0,aecho=0.85:0.82:24:0.08",
+    "glass":   "highpass=f=180,lowpass=f=2600,aecho=0.82:0.85:58|120:0.24|0.12",
+    "whisper": "highpass=f=260,lowpass=f=4200,aecho=0.84:0.85:48|96:0.20|0.10",
+    "mimic":   "asetrate=48000*0.82,aresample=48000,atempo=1.10,highpass=f=220,lowpass=f=2900,aecho=0.80:0.86:45|110:0.28|0.16"
 }
+
+EMOJI_RE = re.compile(
+    "[\U0001F300-\U0001FAFF\U00002600-\U000027BF\U0000FE00-\U0000FE0F\u200d]+",
+    flags=re.UNICODE
+)
+
+
+def clean_speech_text(raw: str) -> str:
+    """Чистит эмодзи, служебные символы и приводит числа к естественному русскому произношению."""
+    t = EMOJI_RE.sub("", raw)
+    # Убираем пустые скобки, оставшиеся после вырезания эмодзи вроде "(🔥)" -> ""
+    t = re.sub(r"\(\s*\)", "", t)
+    t = t.replace("...ш-ш-ш...", "... ").replace("ш-ш-ш", "... ")
+    t = t.replace("→", ", ").replace("•", ", ").replace("×", " на ")
+    t = t.replace("03:17", "ноль три семнадцать").replace("21:14", "двадцать один четырнадцать")
+    t = t.replace("104.7", "сто четыре и семь").replace("№4", "номер четыре").replace("№14", "номер четырнадцать")
+    t = re.sub(r"\s{2,}", " ", t)
+    t = re.sub(r"\s+([.,!?;:])", r"\1", t)
+    return t.strip()
+
+
+def dynamic_prosody(prof: dict, text: str) -> tuple:
+    """Лёгкая живая динамика по пунктуации, чтобы реплики не звучали однообразно."""
+    rate = prof["rate_pct"]
+    pitch = prof["pitch_hz"]
+    if "!!" in text or text.count("!") >= 2:
+        rate += 3
+        pitch += 1
+    elif text.endswith("!"):
+        rate += 2
+    elif "..." in text and "!" not in text:
+        rate -= 2
+    rate_str = f"{rate:+d}%"
+    pitch_str = f"{pitch:+d}Hz"
+    return rate_str, pitch_str
+
 
 LINES = [
   {
@@ -1562,14 +1653,6 @@ LINES = [
     "text": "От удара браслета по стеклу разбегается ослепительная сеть трещин. Колокол башни гудит на всё озеро — начинается финальная схватка за 03:17!"
   },
   {
-    "id": "ch3_009_andrey",
-    "file": "ch3",
-    "char": "andrey",
-    "fx": "normal",
-    "spk": "andrey",
-    "text": ", voiceFileId = null, fxType ="
-  },
-  {
     "id": "ch3_010_andrey",
     "file": "ch3",
     "char": "andrey",
@@ -2288,6 +2371,142 @@ LINES = [
     "fx": "normal",
     "spk": "ЕЛЕНА",
     "text": "Ты вспомнил мою синюю кружку и моё имя... Этого хватило, чтобы лёд отпустил меня! Возьми 1-й Якорь памяти — я буду ждать тебя у Алтаря в Храме Осколков. Скорее иди на восток, в Школу №4 — Алиса там в ледяном плену!"
+  },
+  {
+    "id": "ch3_042_andrey",
+    "file": "ch3",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "ЧЁРТ!! Я провалился под чёрный лёд!! Холод сводит руки — пробиваю полынью наверх!!"
+  },
+  {
+    "id": "ch3_043_andrey",
+    "file": "ch3",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Выбрался!! Лёгкие горят от ледяной воды... Но до башни маяка уже рукой подать!"
+  },
+  {
+    "id": "ch3_044_alice_mimic",
+    "file": "ch3",
+    "char": "alice",
+    "fx": "radio",
+    "spk": "АЛИСА? (104.7 МГц)",
+    "text": "Папа!! Быстрее, срывай засов!! Я здесь, прямо за дверью башни... мне так холодно..."
+  },
+  {
+    "id": "ch3_045_shadow_twist",
+    "file": "ch3",
+    "char": "alice",
+    "fx": "mimic",
+    "spk": "ШЁПОТ НА 104.7 МГц",
+    "text": "Спасибо, папа... Ты сам сорвал засов и впустил меня. Алисы нет в башне — она внутри стекла."
+  },
+  {
+    "id": "ch3_046_andrey",
+    "file": "ch3",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Это была НЕ Алиса?! Рация 104.7... Зазеркалье подделало её голос, чтобы я сам открыл башню!!"
+  },
+  {
+    "id": "ch3_047_andrey",
+    "file": "ch3",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Аргх!! Оно задело плечо... Ещё один удар — и я не дойду до башни!"
+  },
+  {
+    "id": "ch4_029_elena",
+    "file": "ch4",
+    "char": "elena",
+    "fx": "whisper",
+    "spk": "ЭХО ПАМЯТИ (ЕЛЕНА)",
+    "text": "Держись за мой голос, Андрей... Ты помнишь наше лето, синюю кружку и смех Алисы. Не отдавай нас Забвению!"
+  },
+  {
+    "id": "ch4_030_alice",
+    "file": "ch4",
+    "char": "alice",
+    "fx": "whisper",
+    "spk": "ЭХО ПАМЯТИ (АЛИСА)",
+    "text": "Пап, сожми браслет крепче! Я рядом, я слышу тебя сквозь туман!"
+  },
+  {
+    "id": "ch4_031_andrey",
+    "file": "ch4",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "На мосту стоит барьер Иллюзии! Переключу ФАЗУ в Истину прямо на ходу, чтобы пройти сквозь него!"
+  },
+  {
+    "id": "ch4_032_elena",
+    "file": "ch4",
+    "char": "elena",
+    "fx": "normal",
+    "spk": "ЕЛЕНА",
+    "text": "Разлом слабеет — не хватает тепла памяти! Андрей, чтобы вытолкнуть нас с Алисой, придётся заплатить страшную цену..."
+  },
+  {
+    "id": "prologue_067_alice",
+    "file": "prologue",
+    "char": "alice",
+    "fx": "normal",
+    "spk": "АЛИСА",
+    "text": "Подожди... На обратной стороне рамки выцарапано «А + Е • 2006»... Кто же она?"
+  },
+  {
+    "id": "prologue_068_alice",
+    "file": "prologue",
+    "char": "alice",
+    "fx": "normal",
+    "spk": "АЛИСА",
+    "text": "Странно... На обороте записки след от синей ручки с маленьким сердечком — но Егор никогда так не пишет!"
+  },
+  {
+    "id": "ch1_082_andrey",
+    "file": "ch1",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Готово! Заменил диод и конденсатор в фонаре — теперь УФ-импульс заряжается вдвое быстрее и светит дальше!"
+  },
+  {
+    "id": "ch1_083_andrey",
+    "file": "ch1",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Латунный ключ... На обратной стороне чётко выцарапано «1986 • ПРИЧАЛ-4» — я сам оставил себе эту метку."
+  },
+  {
+    "id": "ch2_047_andrey",
+    "file": "ch2",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Собрал звуковую приманку из обломков реле и гильзы! Брошу её в сторону, чтобы отвлечь Тень у автобуса!"
+  },
+  {
+    "id": "ch2_048_andrey",
+    "file": "ch2",
+    "char": "andrey",
+    "fx": "whisper",
+    "spk": "АНДРЕЙ",
+    "text": "Тихо... Не дышать... Пусть пройдёт мимо окна автобуса..."
+  },
+  {
+    "id": "ch2_049_andrey",
+    "file": "ch2",
+    "char": "andrey",
+    "fx": "normal",
+    "spk": "АНДРЕЙ",
+    "text": "Кха!! Воздух кончился — я выдал себя!!"
   }
 ]
 
@@ -2297,7 +2516,6 @@ def build_ffmpeg_chain(char_id: str, fx_type: str) -> str:
     parts = ["aresample=48000"]
     f = prof.get("formant", 1.0)
     if abs(f - 1.0) > 0.004:
-        # Сдвиг формант (меняет физический «размер» голоса без ускорения речи!)
         inv = round(1.0 / f, 5)
         parts.append(f"asetrate=48000*{f},aresample=48000,atempo={inv}")
     if prof.get("eq"):
@@ -2305,8 +2523,9 @@ def build_ffmpeg_chain(char_id: str, fx_type: str) -> str:
     fx_chain = SCENE_FX_FILTERS.get(fx_type, "")
     if fx_chain:
         parts.append(fx_chain)
-    # Аккуратная нормализация громкости, чтобы все реплики звучали ровно
-    parts.append("loudnorm=I=-16:TP=-1.5:LRA=11")
+    # Убираем тишину в начале/конце для мгновенного отклика и ровной синхронизации диалогов!
+    parts.append("silenceremove=start_periods=1:start_duration=0:start_threshold=-45dB")
+    parts.append("loudnorm=I=-15.5:TP=-1.5:LRA=10")
     return ",".join(parts)
 
 
@@ -2332,7 +2551,6 @@ def postprocess_mp3(raw_path: Path, out_path: Path, char_id: str, fx_type: str):
     ]
     res = subprocess.run(cmd, capture_output=True, text=True)
     if res.returncode != 0:
-        # Если фильтр не сработал — сохраняем чистый нейросетевой MP3
         shutil.copyfile(raw_path, out_path)
 
 
@@ -2345,11 +2563,10 @@ async def synth_one(item: dict, out_dir: Path, sem: asyncio.Semaphore, use_dariy
     voice_name = prof["alt_voice"] if (use_dariya and prof.get("alt_voice")) else prof["voice"]
     raw_path = tmp_dir / f"{item['id']}_raw.mp3"
 
-    # Небольшая очистка для идеальной дикции (например "03:17" -> "три семнадцать", "ш-ш-ш" -> пауза)
-    text = item["text"]
-    text = text.replace("...ш-ш-ш...", "... ").replace("ш-ш-ш", "... ")
-    text = text.replace("03:17", "ноль три семнадцать").replace("21:14", "двадцать один четырнадцать")
-    text = text.replace("104.7", "сто четыре и семь").replace("№4", "номер четыре").replace("№14", "номер четырнадцать")
+    text = clean_speech_text(item["text"])
+    if not text:
+        return ("skip", item["id"])
+    rate_str, pitch_str = dynamic_prosody(prof, text)
 
     async with sem:
         last_err = None
@@ -2358,8 +2575,8 @@ async def synth_one(item: dict, out_dir: Path, sem: asyncio.Semaphore, use_dariy
                 comm = edge_tts.Communicate(
                     text=text,
                     voice=voice_name,
-                    rate=prof["rate"],
-                    pitch=prof["pitch"]
+                    rate=rate_str,
+                    pitch=pitch_str
                 )
                 await comm.save(str(raw_path))
                 await asyncio.to_thread(postprocess_mp3, raw_path, out_path, item["char"], item["fx"])
@@ -2375,60 +2592,58 @@ async def synth_one(item: dict, out_dir: Path, sem: asyncio.Semaphore, use_dariy
 
 
 async def main():
-    parser = argparse.ArgumentParser(description="Бесплатная генерация озвучки для «След в тишине»")
-    parser.add_argument("--test", action="store_true", help="Сгенерировать только по 1 тестовой фразе на каждого из 8 персонажей")
+    parser = argparse.ArgumentParser(description="Бесплатная генерация озвучки v2 для «След в тишине»")
+    parser.add_argument("--test", action="store_true", help="Сгенерировать по 1 тестовой фразе на каждого из 8 персонажей")
     parser.add_argument("--force", action="store_true", help="Перезаписать уже существующие .mp3 файлы")
     parser.add_argument("--chapter", type=str, default="", help="Только одна глава: prologue, ch1, ch2, ch3, ch4")
+    parser.add_argument("--chars", type=str, default="", help="Только выбранные персонажи через запятую, напр.: alice,narrator")
     parser.add_argument("--out", type=str, default="voices", help="Папка вывода (по умолчанию voices)")
-    parser.add_argument("--jobs", type=int, default=4, help="Параллельных потоков (по умолчанию 4)")
+    parser.add_argument("--jobs", type=int, default=5, help="Параллельных потоков (по умолчанию 5)")
     args = parser.parse_args()
 
-    print("=" * 68)
-    print("🎙️  СЛЕД В ТИШИНЕ — Бесплатная студия озвучки (Edge Neural + Форманты)")
-    print("=" * 68)
+    print("=" * 70)
+    print("🎙️  СЛЕД В ТИШИНЕ — Студия озвучки v4 (Полный комплект: Этапы 1-3) (живой темп + студийный EQ)")
+    print("=" * 70)
     if FFMPEG:
         print(f"✅ FFmpeg найден: {FFMPEG}")
-        print("   -> Включён формантный сдвиг, тембровый EQ и фильтры рации/кассеты/зеркала!")
+        print("   -> Включены мягкие форманты, де-эссинг, обрезка пауз и фильтры окружения!")
     else:
-        print("⚠️  FFmpeg не найден — голоса сгенерируются только через pitch/rate Edge TTS.")
-        print("   Для максимального отличия персонажей выполни: pip install imageio-ffmpeg")
+        print("⚠️  FFmpeg не найден — голоса сгенерируются только через Edge TTS.")
 
     use_dariya = await detect_dariya_available()
     if use_dariya:
         print("✅ Обнаружен дополнительный русский голос ru-RU-DariyaNeural (назначен Елене!)")
 
+    char_filter = {c.strip().lower() for c in args.chars.split(",") if c.strip()} if args.chars else set()
+
     if args.test:
         out_dir = Path("voices_test")
         out_dir.mkdir(parents=True, exist_ok=True)
-        # По одной характерной фразе на каждого из 8 персонажей
         test_items = []
         picked = set()
         for it in LINES:
             ch = it["char"]
+            if char_filter and ch not in char_filter:
+                continue
             if ch not in picked and len(it["text"]) >= 45:
                 picked.add(ch)
                 t_copy = dict(it)
                 t_copy["id"] = f"test_{len(picked):02d}_{ch}"
                 t_copy["fx"] = "normal"
                 test_items.append(t_copy)
-        # + 1 тест эффекта рации и 1 тест стекла
-        test_items.append({
-            "id": "test_09_radio_pavel", "char": "pavel", "fx": "radio",
-            "text": "Не ходи на Причал-4, Андрей... Ты уже оставил там одного человека в восемьдесят шестом."
-        })
-        test_items.append({
-            "id": "test_10_glass_alice", "char": "alice", "fx": "glass",
-            "text": "Папа!! Папа, я вижу тебя сквозь трещину!! До 03:17 осталось совсем чуть-чуть!"
-        })
         todo = test_items
         force = True
         print(f"\n🧪 ТЕСТОВЫЙ РЕЖИМ: генерируем {len(todo)} образцов в папку {out_dir}/\n")
     else:
         out_dir = Path(args.out)
         out_dir.mkdir(parents=True, exist_ok=True)
-        todo = [it for it in LINES if (not args.chapter or it["file"] == args.chapter)]
+        todo = [
+            it for it in LINES
+            if (not args.chapter or it["file"] == args.chapter)
+            and (not char_filter or it["char"].lower() in char_filter)
+        ]
         force = args.force
-        print(f"\n🚀 Генерация {len(todo)} реплик в папку {out_dir}/ ...\n")
+        print(f"\n🚀 Генерация {len(todo)} реплик в папку {out_dir}/ (force={force})...\n")
 
     sem = asyncio.Semaphore(max(1, min(8, args.jobs)))
     ok_cnt = skip_cnt = err_cnt = 0
@@ -2448,15 +2663,11 @@ async def main():
                 err_cnt += 1
                 print(f"  [{idx:3d}/{total}] ❌ {info}")
 
-    print("\n" + "=" * 68)
+    print("\n" + "=" * 70)
     print(f"Готово! Создано: {ok_cnt} | Пропущено: {skip_cnt} | Ошибок: {err_cnt}")
-    if args.test:
-        print(f"Открой папку {out_dir}/ и послушай все 8 голосов + рацию и зеркало!")
-        print("Если всё нравится — запускай полную генерацию:  python generate_voices_free.py")
-    else:
-        print(f"Теперь просто скопируй папку {out_dir}/ рядом с index.html в проект игры!")
-    print("=" * 68)
+    print("=" * 70)
 
 
 if __name__ == "__main__":
     asyncio.run(main())
+# Full v4 (285 lines) - ready for app/src/main/assets/
