@@ -197,21 +197,38 @@
   }
   #targetLabel.show { opacity: 1; }
 
-  /* Controls */
+  /* Controls — Floating Left Touch Zone + Tactile Response */
   #joyZone {
-    position: fixed; left: 16px; bottom: max(92px, calc(env(safe-area-inset-bottom) + 86px));
-    width: 116px; height: 116px; z-index: 18; touch-action: none;
-    display: flex; align-items: center; justify-content: center;
+    position: fixed; left: 0; bottom: max(74px, calc(env(safe-area-inset-bottom) + 68px));
+    width: min(44vw, 220px); height: min(42vh, 210px); z-index: 18; touch-action: none;
+    display: flex; align-items: flex-end; justify-content: flex-start;
+    padding: 0 0 18px 20px;
   }
   #joyBase {
-    width: 104px; height: 104px; border-radius: 50%;
-    background: rgba(12, 16, 34, 0.56); border: 1.5px solid rgba(160, 195, 245, 0.36);
-    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.65); display: flex; align-items: center; justify-content: center;
+    width: 106px; height: 106px; border-radius: 50%;
+    background: rgba(10, 16, 28, 0.44);
+    border: 1.5px solid rgba(160, 195, 245, 0.30);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.56);
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    opacity: 0.78;
+    will-change: transform;
+  }
+  #joyZone.active #joyBase {
+    opacity: 1;
+    border-color: rgba(160, 195, 245, 0.68);
+    box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.56), 0 0 16px rgba(130, 180, 255, 0.26);
+  }
+  #joyZone.auto-run #joyBase {
+    border-color: rgba(255, 206, 102, 0.92);
+    box-shadow: inset 0 0 18px rgba(240, 177, 75, 0.22), 0 0 22px rgba(240, 177, 75, 0.44);
   }
   #joyKnob {
     width: 44px; height: 44px; border-radius: 50%;
     background: radial-gradient(circle at 35% 35%, #9bf0ff, #5b3ca8);
-    border: 1.5px solid rgba(255, 255, 255, 0.65); box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    border: 1.5px solid rgba(255, 255, 255, 0.68);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.65);
+    will-change: transform;
   }
   .right-pad {
     position: fixed; right: 12px; bottom: max(84px, calc(env(safe-area-inset-bottom) + 78px));
@@ -866,11 +883,79 @@
     note(freq, dur, type = 'sine', vol = 0.05) {
       if (!this.ctx || !this.musicOn) return;
       const now = this.ctx.currentTime;
-      const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      const o = this.ctx.createOscillator(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
       o.type = type; o.frequency.setValueAtTime(freq, now);
-      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.05);
+      f.type = 'lowpass'; f.frequency.setValueAtTime(type === 'sawtooth' ? 720 : 1480, now); f.Q.value = 0.7;
+      g.gain.setValueAtTime(0.0001, now); g.gain.linearRampToValueAtTime(vol * settings.musicVolume * (this._duckMult || 1.0), now + 0.09);
       g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-      o.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.05);
+      o.connect(f); f.connect(g); g.connect(this.ctx.destination); o.start(now); o.stop(now + dur + 0.06);
+    }
+    _playStepFoley(surf) {
+      if (!this.ctx || this.ctx.state !== 'running') return;
+      const now = this.ctx.currentTime;
+      const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? (0.45 + settings.musicVolume * 0.55) : 1.0;
+      if (!this._stepNoiseBuf) {
+        const len = Math.floor(this.ctx.sampleRate * 0.22);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        this._stepNoiseBuf = buf;
+      }
+      this._stepFoot = (this._stepFoot || 1) * -1;
+      const panVal = this._stepFoot * 0.15;
+      let dest = this.ctx.destination;
+      if (this.ctx.createStereoPanner) {
+        const pn = this.ctx.createStereoPanner();
+        pn.pan.setValueAtTime(panVal, now);
+        pn.connect(this.ctx.destination);
+        dest = pn;
+      }
+      const jitter = 0.90 + Math.random() * 0.20;
+      const burst = (freq, q, dur, gVal, fEnd) => {
+        const ns = this.ctx.createBufferSource(); ns.buffer = this._stepNoiseBuf;
+        const fl = this.ctx.createBiquadFilter(); fl.type = 'bandpass';
+        fl.frequency.setValueAtTime(freq * jitter, now);
+        if (fEnd) fl.frequency.exponentialRampToValueAtTime(fEnd * jitter, now + dur);
+        fl.Q.value = q;
+        const gn = this.ctx.createGain();
+        gn.gain.setValueAtTime(0.0001, now);
+        gn.gain.linearRampToValueAtTime(gVal * vol, now + 0.006);
+        gn.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        ns.connect(fl); fl.connect(gn); gn.connect(dest);
+        ns.start(now, Math.random() * 0.04, dur + 0.02);
+      };
+      const thump = (f1, f2, dur, tp, gVal) => {
+        const o = this.ctx.createOscillator(), gn = this.ctx.createGain();
+        o.type = tp; o.frequency.setValueAtTime(f1 * jitter, now);
+        o.frequency.exponentialRampToValueAtTime(f2 * jitter, now + dur);
+        gn.gain.setValueAtTime(gVal * vol, now);
+        gn.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        o.connect(gn); gn.connect(dest);
+        o.start(now); o.stop(now + dur + 0.02);
+      };
+      if (surf === 'tile') {
+        burst(1650, 2.2, 0.036, 0.068, 920);
+        thump(210, 88, 0.042, 'sine', 0.040);
+      } else if (surf === 'stone') {
+        burst(960, 1.3, 0.058, 0.056, 480);
+        thump(92, 38, 0.088, 'triangle', 0.072);
+      } else if (surf === 'path' || surf === 'grass' || surf === 'mud') {
+        burst(surf === 'mud' ? 620 : 840, 0.95, 0.095, 0.078, 360);
+        thump(84, 40, 0.065, 'sine', 0.044);
+      } else if (surf === 'metal') {
+        burst(1420, 3.6, 0.072, 0.064, 880);
+        thump(280, 165, 0.082, 'triangle', 0.042);
+      } else if (surf === 'water') {
+        burst(1250, 1.0, 0.145, 0.095, 420);
+        thump(390, 680, 0.055, 'sine', 0.028);
+      } else if (surf === 'crystal') {
+        burst(2400, 2.0, 0.045, 0.045, 1600);
+        thump(1280, 1180, 0.125, 'sine', 0.024);
+        thump(145, 68, 0.048, 'sine', 0.038);
+      } else {
+        burst(460, 1.5, 0.050, 0.052, 240);
+        thump(118, 48, 0.072, 'triangle', 0.068);
+      }
     }
     sfx(kind) {
       this.init(); if (!this.ctx) return;
@@ -884,7 +969,7 @@
       };
       if (kind === 'butterfly') { tone(587.33, 659.25, 0.24, 'sine', 0.055); setTimeout(() => tone(880, 1046.5, 0.45, 'triangle', 0.045), 110); }
       else if (kind === 'click') tone(560, 340, 0.05, 'sine', 0.055);
-      else if (kind === 'step_crystal') tone(260 + Math.random() * 55, 130, 0.06, 'sine', 0.042);
+      else if (kind === 'step_crystal') this._playStepFoley('crystal');
       else if (kind === 'phase_shift') {
         tone(420, 1280, 0.22, 'sine', 0.09);
         setTimeout(() => tone(980, 480, 0.28, 'triangle', 0.07), 70);
@@ -1279,6 +1364,7 @@
   }
   const elModal = document.getElementById('modalBackdrop');
   function openModal(title, fn) {
+    if (typeof resetInputs === 'function') resetInputs();
     document.getElementById('modalTitle').textContent = title;
     const b = document.getElementById('modalBody'); b.innerHTML = '';
     fn(b); elModal.classList.add('open');
@@ -1326,10 +1412,10 @@
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.16;
+  renderer.toneMappingExposure = 1.10;
 
   const scene = new THREE.Scene();
-  // === STAGE 1 PERF: Fast Phong Material Adapter (3-4x faster fragment shader on mobile GPU) ===
+  // === STAGE 1 PERF + ANTI-PLASTIC SHADING: Fast Phong Material Adapter ===
   function _fastMat(opts) {
     if (!opts) return new THREE.MeshPhongMaterial();
     const p = Object.assign({}, opts);
@@ -1337,9 +1423,12 @@
     const m = (typeof p.metalness === 'number') ? p.metalness : 0.08;
     delete p.roughness; delete p.metalness; delete p.roughnessMap;
     const invR = 1 - Math.min(1, Math.max(0, r));
-    p.shininess = Math.round(Math.max(8, invR * invR * 88));
-    const sp = Math.round(24 + m * 92 + invR * 36);
-    p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 6) << 8) | Math.min(255, sp + 14));
+    const glossy = Math.pow(invR, 1.85);
+    p.shininess = Math.round(Math.max(12, 16 + glossy * 84 + m * 24));
+    const sp = r >= 0.78 && m < 0.15
+      ? Math.round(4 + glossy * 16)
+      : Math.round(8 + m * 108 + glossy * 56);
+    p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 4) << 8) | Math.min(255, sp + 9));
     return new THREE.MeshPhongMaterial(p);
   }
 
@@ -2556,6 +2645,7 @@
 
   let vnTypeT = null;
   function runVN(badgeText, badgeCol, tone, slides, onDone) {
+    if (typeof resetInputs === 'function') resetInputs();
     const ov = document.getElementById('vnOverlay');
     const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
     const cL = document.getElementById('vnCvsL'), cR = document.getElementById('vnCvsR');
@@ -3299,34 +3389,91 @@
     return !(inHub || inWestBridge || inIsl1 || inEastBridge || inIsl2 || inNorthBridge || inIsl3);
   }
 
-  // Controls
-  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 34 };
-  const joyZone = document.getElementById('joyZone'), joyKnob = document.getElementById('joyKnob');
+  // Controls (Floating Thumbstick + Spike-Clamped Look + Tap-to-Interact)
+  const joy = { active: false, id: null, dx: 0, dy: 0, rawMag: 0, maxR: 38, originX: 0, originY: 0 };
+  const joyZone = document.getElementById('joyZone'), joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
   function setJoy(cx, cy) {
-    const r = joyZone.getBoundingClientRect();
-    let vx = cx - (r.left + r.width/2), vy = cy - (r.top + r.height/2);
+    let vx = cx - joy.originX, vy = cy - joy.originY;
     const d = Math.hypot(vx, vy);
-    if (d > joy.maxR) { vx = (vx/d)*joy.maxR; vy = (vy/d)*joy.maxR; }
+    if (d > joy.maxR) { vx = (vx / d) * joy.maxR; vy = (vy / d) * joy.maxR; }
     joyKnob.style.transform = `translate(${vx.toFixed(1)}px, ${vy.toFixed(1)}px)`;
-    joy.dx = vx / joy.maxR; joy.dy = vy / joy.maxR;
+    const norm = Math.min(1, d / joy.maxR);
+    joy.rawMag = norm;
+    const dead = 0.11;
+    if (norm <= dead) { joy.dx = 0; joy.dy = 0; return; }
+    const scaled = (norm - dead) / (1 - dead);
+    const curved = Math.pow(scaled, 1.32);
+    const ux = vx / Math.max(0.001, Math.min(d, joy.maxR)), uy = vy / Math.max(0.001, Math.min(d, joy.maxR));
+    joy.dx = ux * curved; joy.dy = uy * curved;
   }
-  joyZone.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); audio.init(); joy.active = true; joy.id = e.pointerId; joyZone.setPointerCapture(e.pointerId); setJoy(e.clientX, e.clientY); });
+  function resetInputs() {
+    joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joy.rawMag = 0;
+    joyZone.classList.remove('active', 'auto-run');
+    joyBase.style.transform = 'translate(0px, 0px)';
+    joyKnob.style.transform = 'translate(0px, 0px)';
+    look.active = false; look.id = null;
+    if (typeof keys !== 'undefined') keys.clear();
+  }
+  joyZone.addEventListener('pointerdown', e => {
+    if (oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
+    e.preventDefault(); e.stopPropagation(); audio.init();
+    joy.active = true; joy.id = e.pointerId;
+    joyZone.classList.add('active');
+    joyBase.style.transform = 'translate(0px, 0px)';
+    const br = joyBase.getBoundingClientRect();
+    const baseCx = br.left + br.width / 2, baseCy = br.top + br.height / 2;
+    const ox = Math.max(-24, Math.min(54, e.clientX - baseCx));
+    const oy = Math.max(-54, Math.min(22, e.clientY - baseCy));
+    joyBase.style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
+    joy.originX = baseCx + ox; joy.originY = baseCy + oy;
+    try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+    setJoy(e.clientX, e.clientY);
+  });
   joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) { e.stopPropagation(); setJoy(e.clientX, e.clientY); } });
-  const endJoy = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyKnob.style.transform = 'translate(0px, 0px)'; } };
+  const endJoy = e => {
+    if (e.pointerId === joy.id) {
+      joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joy.rawMag = 0;
+      joyZone.classList.remove('active', 'auto-run');
+      joyBase.style.transform = 'translate(0px, 0px)';
+      joyKnob.style.transform = 'translate(0px, 0px)';
+    }
+  };
   joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
 
   const camTarget = { yaw: 0, pitch: -0.02 };
-  const look = { active: false, id: null, lastX: 0, lastY: 0 };
-  canvas.addEventListener('pointerdown', e => { if (elModal.classList.contains('open')) return; audio.init(); look.active = true; look.id = e.pointerId; look.lastX = e.clientX; look.lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+  const look = { active: false, id: null, lastX: 0, lastY: 0, startMs: 0, moved: 0 };
+  canvas.addEventListener('pointerdown', e => {
+    if (oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
+    audio.init(); look.active = true; look.id = e.pointerId;
+    look.lastX = e.clientX; look.lastY = e.clientY;
+    look.startMs = performance.now(); look.moved = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
   canvas.addEventListener('pointermove', e => {
     if (!look.active || e.pointerId !== look.id) return;
-    const dx = e.clientX - look.lastX, dy = e.clientY - look.lastY; look.lastX = e.clientX; look.lastY = e.clientY;
+    const rawDx = e.clientX - look.lastX, rawDy = e.clientY - look.lastY;
+    const dx = Math.max(-72, Math.min(72, rawDx));
+    const dy = Math.max(-72, Math.min(72, rawDy));
+    look.moved += Math.hypot(rawDx, rawDy);
+    look.lastX = e.clientX; look.lastY = e.clientY;
     const inv = settings.invertY ? -1 : 1;
-    camTarget.yaw += dx * 0.0046 * settings.sensitivity;
-    camTarget.pitch = Math.max(-1.12, Math.min(1.08, camTarget.pitch - dy * 0.0042 * settings.sensitivity * inv));
+    camTarget.yaw += dx * 0.0044 * settings.sensitivity;
+    camTarget.pitch = Math.max(-1.12, Math.min(1.08, camTarget.pitch - dy * 0.0040 * settings.sensitivity * inv));
   });
-  const endLook = e => { if (e.pointerId === look.id) { look.active = false; look.id = null; } };
+  const endLook = e => {
+    if (e.pointerId === look.id) {
+      const tapDur = performance.now() - look.startMs;
+      const wasShortTap = tapDur < 230 && look.moved < 12;
+      look.active = false; look.id = null;
+      if (wasShortTap && typeof currentTarget !== 'undefined' && currentTarget && !(oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active'))) {
+        audio.sfx('click'); audio.vibrate(18);
+        currentTarget.act();
+      }
+    }
+  };
   canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+  window.addEventListener('blur', resetInputs);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); });
 
   const keys = new Set();
   window.addEventListener('keydown', e => keys.add(e.key.toLowerCase()));
@@ -3452,7 +3599,7 @@
       if (d > 4.6 || d < 0.15) continue;
       const proj = vx*dx + vy*dy + vz*dz; if (proj <= 0) continue;
       const perp = Math.hypot(vx - dx*proj, vy - dy*proj, vz - dz*proj);
-      if (perp <= t.r * 0.85 + 0.16 && perp + d*0.05 < bestS) { bestS = perp + d*0.05; best = t; }
+      if (perp <= t.r * 0.90 + 0.18 && perp + d*0.045 < bestS) { bestS = perp + d*0.045; best = t; }
     }
     return best;
   }
@@ -3534,6 +3681,7 @@
   const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   let walkBob = 0, bobAmp = 0, lastStep = 0, prevMs = performance.now(), camRoll = 0, curStrafe = 0;
+  let moveVelX = 0, moveVelZ = 0, curFov = 66, targetHoldT = 0, heldTarget = null;
 
   let revealBloom = 1.0;
 
@@ -3619,7 +3767,7 @@
     } else {
       revealBloom = 1.0;
     }
-    renderer.toneMappingExposure = 1.16 + revealBloom * 0.30;
+    renderer.toneMappingExposure = 1.10 + revealBloom * 0.25;
     const blocked = oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active') || document.getElementById('endOverlay').classList.contains('active');
 
     // Cooldowns & Glitch
@@ -3869,26 +4017,41 @@
       if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
       if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
 
-      const cL = 1 - Math.exp(-24*dt);
+      const cL = 1 - Math.exp(-20*dt);
       st.cam.yaw += (camTarget.yaw - st.cam.yaw) * cL;
       st.cam.pitch += (camTarget.pitch - st.cam.pitch) * cL;
 
       const mag = Math.hypot(strafe, fwd);
-      if (mag > 0.08) {
-        const spd = (isCrouching ? 1.85 : (isSprinting ? 5.1 : 3.4)) * Math.min(1, mag);
+      const autoSprint = !isCrouching && (collapseActive || oblivionLvl > 35) && joy.active && joy.rawMag > 0.90 && fwd > 0.45;
+      const effSprint = !isCrouching && (isSprinting || autoSprint || keys.has('shift'));
+      joyZone.classList.toggle('auto-run', autoSprint);
+
+      let tVx = 0, tVz = 0;
+      if (mag > 0.06) {
+        const spd = (isCrouching ? 1.85 : (effSprint ? 5.15 : 3.45)) * Math.min(1, mag);
         const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
-        const mx = (sY*fwd + cY*strafe) / Math.max(1, mag) * spd * dt;
-        const mz = (-cY*fwd + sY*strafe) / Math.max(1, mag) * spd * dt;
-        if (!hitsWall(st.cam.x + mx, st.cam.z)) st.cam.x += mx;
-        if (!hitsWall(st.cam.x, st.cam.z + mz)) st.cam.z += mz;
-        walkBob += dt * (isSprinting ? 12.5 : 9.2); bobAmp += (1 - bobAmp) * (1 - Math.exp(-10*dt));
-        if (nowMs - lastStep > (isSprinting ? 290 : 395)) { lastStep = nowMs; audio.sfx('step_crystal'); }
+        tVx = ((sY*fwd + cY*strafe) / Math.max(1, mag)) * spd;
+        tVz = ((-cY*fwd + sY*strafe) / Math.max(1, mag)) * spd;
+      }
+      const accel = 1 - Math.exp(-(mag > 0.06 ? 13 : 16) * dt);
+      moveVelX += (tVx - moveVelX) * accel;
+      moveVelZ += (tVz - moveVelZ) * accel;
+      const curSpd = Math.hypot(moveVelX, moveVelZ);
+      if (curSpd > 0.03) {
+        const mx = moveVelX * dt, mz = moveVelZ * dt;
+        if (!hitsWall(st.cam.x + mx, st.cam.z)) st.cam.x += mx; else moveVelX = 0;
+        if (!hitsWall(st.cam.x, st.cam.z + mz)) st.cam.z += mz; else moveVelZ = 0;
+        const spdRatio = Math.min(1.4, curSpd / 3.4);
+        walkBob += dt * (effSprint ? 12.2 : 9.0) * Math.max(0.55, spdRatio);
+        bobAmp += (Math.min(1, curSpd / 2.2) - bobAmp) * (1 - Math.exp(-10*dt));
+        if (curSpd > 0.65 && nowMs - lastStep > (effSprint ? 290 : 395)) { lastStep = nowMs; audio.sfx('step_crystal'); }
         if (window._ch4Sens) {
-          if (isSprinting) window._ch4Sens.sprS += dt;
+          if (effSprint) window._ch4Sens.sprS += dt;
           else window._ch4Sens.sprS = Math.max(0, window._ch4Sens.sprS - dt * 1.5);
           window._ch4Sens.idlS = 0;
         }
       } else {
+        moveVelX = 0; moveVelZ = 0;
         bobAmp *= Math.exp(-12*dt);
         if (window._ch4Sens) {
           if (window._ch4Sens.sprS > 3.8) { audio.playSpatial('sprint_breath', 0); window._ch4Sens.sprS = 0; }
@@ -3904,6 +4067,11 @@
           }
         }
       }
+      const wantFov = effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0);
+      if (Math.abs(wantFov - curFov) > 0.04) {
+        curFov += (wantFov - curFov) * (1 - Math.exp(-7.5 * dt));
+        camera.fov = curFov; camera.updateProjectionMatrix();
+      }
 
       st.cam.y += ((isCrouching ? 1.05 : 1.62) - st.cam.y) * (1 - Math.exp(-10*dt));
 
@@ -3913,7 +4081,11 @@
         showToast('📸 Мост растаял! Жми «📸 ВСПЫШКА АЛИСЫ», чтобы снова проявить плиты!');
       }
 
-      currentTarget = activeQte ? null : findTarget();
+      const rawT = activeQte ? null : findTarget();
+      if (rawT) { heldTarget = rawT; targetHoldT = 0.14; }
+      else if (targetHoldT > 0) { targetHoldT -= dt; if (targetHoldT <= 0) heldTarget = null; }
+      else { heldTarget = null; }
+      currentTarget = activeQte ? null : heldTarget;
       elCh.style.opacity = activeQte ? '0' : '1';
       proxGroup.visible = !activeQte;
       const nearby = getTargets().filter(t => Math.hypot(t.x - st.cam.x, t.z - st.cam.z) < 8.5).sort((a,b) => Math.hypot(a.x-st.cam.x, a.z-st.cam.z) - Math.hypot(b.x-st.cam.x, b.z-st.cam.z));
@@ -3931,9 +4103,11 @@
 
       const k = currentTarget ? currentTarget.id + '|' + currentTarget.label : '';
       if (k !== lastKey) {
+        const hadPrev = !!lastKey;
         lastKey = k;
         if (currentTarget) {
           elCh.classList.add('target');
+          if (!hadPrev) audio.vibrate(10);
           const _erodeLines = ['НЕ ОГЛЯДЫВАЙСЯ', 'ТЫ ЗАБЫЛ ЕЁ ИМЯ', 'ОНО ЗА СПИНОЙ'];
           elTl.textContent = (oblivionLvl >= 35 && Math.random() < 0.35) ? _erodeLines[Math.floor(Math.random()*_erodeLines.length)] : currentTarget.label;
           elTl.classList.add('show');
