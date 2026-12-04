@@ -64,10 +64,10 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
     overflow-y: auto;
-    opacity: 1; transform: scale(1); filter: blur(0px);
+    opacity: 1; transform: scale(1); 
     transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), filter 0.75s ease;
   }
-  #titleScreen.hidden { opacity: 0; transform: scale(1.045); filter: blur(4px); pointer-events: none; }
+  #titleScreen.hidden { opacity: 0; transform: scale(1.045);  pointer-events: none; }
   .title-shell {
     width: min(760px, 100%);
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -83,7 +83,7 @@
     display: flex; flex-direction: column; align-items: center; width: min(300px, 100%);
     padding: 14px; border-radius: 16px;
     background: rgba(8, 16, 30, 0.52);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    
     border: 1px solid rgba(130, 200, 255, 0.30);
     box-shadow: 0 18px 46px rgba(0, 0, 0, 0.45), 0 0 28px rgba(76, 201, 240, 0.12);
   }
@@ -360,7 +360,7 @@
   /* Modals */
   .modal-backdrop {
     position: fixed; inset: 0; z-index: 80;
-    background: rgba(4, 7, 13, 0.88); backdrop-filter: blur(8px);
+    background: rgba(4, 7, 13, 0.88); 
     display: none; align-items: center; justify-content: center; padding: 12px;
   }
   .modal-backdrop.open { display: flex; }
@@ -789,7 +789,7 @@
 
   /* VN-Stage v3.0 Overlay (Blurred Live 3D Backdrop + Half-Body Illustrated Portraits + Graphic-Novel Box) */
   #glCanvas { transition: filter 0.45s ease, transform 0.55s ease; }
-  body.vn-blur-3d #glCanvas { filter: blur(4px) brightness(0.68) contrast(1.08); transform: scale(1.03); }
+  body.vn-blur-3d #glCanvas { filter: brightness(0.68) contrast(1.08);  }
   #vnOverlay {
     position: fixed; inset: 0; z-index: 70;
     display: none; pointer-events: auto;
@@ -966,6 +966,29 @@
   @keyframes qteBeatCh1 { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.045); } }
   .qte-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.2); overflow: hidden; border: 1px solid rgba(255,107,107,0.5); }
   .qte-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffbe0b, #ff0033); transition: width 0.08s linear; }
+
+  /* === STAGE 3: 3D INSPECT-IN-HAND & BASEMENT UV CRAFT === */
+  .inspect3d-stage {
+    position: relative; width: 100%; border-radius: 12px; overflow: hidden;
+    background: radial-gradient(circle at 50% 45%, #1d2b44 0%, #070b14 100%);
+    border: 1.5px solid rgba(232, 168, 56, 0.5);
+    touch-action: none; cursor: grab;
+  }
+  .inspect3d-stage:active { cursor: grabbing; }
+  .inspect3d-stage canvas { width: 100%; aspect-ratio: 3/2; display: block; }
+  .inspect3d-hint {
+    position: absolute; bottom: 7px; left: 50%; transform: translateX(-50%);
+    background: rgba(5, 9, 16, 0.86); border: 1px solid rgba(255,255,255,0.2);
+    border-radius: 99px; padding: 3px 10px; font-size: 10.5px; font-weight: 800; color: #dbe9f8;
+    pointer-events: none; white-space: nowrap;
+  }
+  .craft-step {
+    padding: 11px 12px; border-radius: 11px; border: 1.5px solid rgba(168,85,247,0.42);
+    background: rgba(168,85,247,0.10); color: #eef4ff; font-size: 12.2px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  }
+  .craft-step.done { border-color: var(--green); background: rgba(46,196,182,0.18); color: #aef5ea; }
+
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -992,7 +1015,7 @@
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 10px; text-align: center; padding: 24px;
     opacity: 0; visibility: hidden; pointer-events: none;
-    transform: scale(1.03);
+    
     transition: opacity 0.58s cubic-bezier(0.22, 1, 0.36, 1), transform 0.72s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.6s;
   }
   #chCurtain.show {
@@ -1261,7 +1284,7 @@
     bfTimer = setTimeout(() => el.classList.remove('show'), 5200);
   }
 
-  const DEFAULT_SETTINGS = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0 };
+  const DEFAULT_SETTINGS = { sensitivity: 1.0, invertY: false, graphics: 'high', musicVolume: 1.0, voiceSpeed: 1.15 };
 
   let settings = { ...DEFAULT_SETTINGS };
   try { const rawS = localStorage.getItem(SETTINGS_KEY); if (rawS) settings = { ...DEFAULT_SETTINGS, ...JSON.parse(rawS) }; } catch (_) {}
@@ -1670,7 +1693,7 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"андрей сергеевич клянусь я ничего не знаю мы с алисой разошлись ещё после школы я ей вечером даже не писала":["ch1_001_katya","normal"],"откуда у вас её второй телефон ладно я писала ей в 20 40 я умоляла её не возвращаться в туман мне было страшно что вы обвините во всём меня":["ch1_002_katya","normal"],"и что это никак не доказывает что мы общались с ней вечером":["ch1_003_katya","normal"],"да все в школе болтают про причал 4 но я сама туда ни ногой мы не ходили к той башне выдумываете":["ch1_004_katya","normal"],"покажите хоть что то что связывает меня с тем причалом":["ch1_005_katya","normal"],"уже поздно андрей сергеевич туман сомкнулся мы только погибнем там давайте просто вызовем полицию и дождёмся рассвета":["ch1_006_katya","normal"],"три семнадцать значит стекло ещё не закрылось навсегда простите меня андрей сергеевич я виновата перед алисой у меня есть серебряный оберег и я знаю короткую тропу к башне":["ch1_007_katya","normal"],"зачем идти в эту жуть ночью если мы даже не знаем есть ли ещё время":["ch1_008_katya","normal"],"пап мы с катькой пройдёмся до набережной хочу сделать пару фото на закате вернусь к девяти завтра контрольная да и ливень обещают напишу как выйду":["ch1_009_alice","normal"],"к восьми на берег опустился ледяной туман девушки свернули к старой набережной ради пары кадров у воды туда где в темноте маячит заброшенный причал":["ch1_010_narrator","normal"],"за окном стеной пошёл ливень девять часов всё ближе а алиса не отвечает три звонка подряд и только короткие гудки":["ch1_011_narrator","normal"],"задержусь у кати не волнуйся слишком сухо алиса никогда не называла подругу катя и не ставила точку в конце сообщения":["ch1_012_andrey","normal"],"сердце не на месте нужно зайти в дом и осмотреть комнату алисы если что то случилось она оставила бы подсказку":["ch1_013_andrey","normal"],"за окном мелькнула тень лампа мигнула и раздался тревожный стук в дверь выйди на крыльцо":["ch1_014_narrator","normal"],"двадцать шестое апреля восемьдесят шестого дата которую я до сих пор ставлю на старые замки":["ch1_015_andrey","normal"],"господи алиса ты спустилась сюда узнала про максима и пошла к этому зеркалу ради меня":["ch1_016_andrey","normal"],"вещи после переезда из беларуси и свежий след кроссовок алисы в пыли у стеллажа она точно была здесь сегодня вечером":["ch1_017_andrey","normal"],"письмо от старого смотрителя павла он пишет про туман 1986 года и просит проверить архив в подвале":["ch1_018_andrey","normal"],"вот он второй смартфон алисы заблокирован 4 значным pin кодом открой его кнопкой смартфон внизу":["ch1_019_andrey","normal"],"щёлкнул но люстра только искрит из за грозы выбило пробки придётся осматривать комнату с фонариком":["ch1_020_andrey","normal"],"стрелки застыли ровно на 21 14 секунда в секунду когда пришло то смс а на стекле циферблата ледяная трещина":["ch1_021_andrey","normal"],"учебники к контрольной зарядка и сменная одежда на месте алиса точно не собиралась оставаться у кати с ночёвкой нужно проверить её стол":["ch1_022_andrey","normal"],"снимки алисы и кати с лета они ведь не разлей вода стоп одна кнопка вырвана будто алиса в спешке сорвала какое то фото со стены":["ch1_023_andrey","normal"],"тёплая куртка алисы всё ещё висит внутри на вешалке она выскочила обратно в ночной ливень налегке значит спешила спасти что то очень дорогое":["ch1_024_andrey","normal"],"запасной предохранитель с ним смогу восстановить питание в электрощитке у входной двери":["ch1_025_andrey","normal"],"за картиной тайник в стене там лежит мой старый ключ от подвала":["ch1_026_andrey","normal"],"ключ от люка в подвал на месте стоп на обратной стороне что то выцарапано осмотрю его поближе":["ch1_027_andrey","normal"],"люк в подвал на нём висит старый замок ключ я всегда прятал за картиной на стене":["ch1_028_andrey","normal"],"заперто нужно достать латунный ключ из тайника за картиной на дальней стене":["ch1_029_andrey","normal"],"замок открылся можно спуститься в подвал если алиса была там я найду следы":["ch1_030_andrey","normal"],"мокрые следы босых ног алисы она шла прямо к зеркалу а у самой рамы следы просто исчезают будто она шагнула внутрь стекла":["ch1_031_andrey","normal"],"1986 причал 4 он помнит твоё имя папа нет не может быть я же поклялся никогда туда не возвращаться после того лета":["ch1_032_andrey","normal"],"лампа в подвале горит на верстаке лежит свежая записка а в углу мой старый стальной сейф":["ch1_033_andrey","normal"],"здесь темно света нет надо починить электрощиток наверху или светить фонариком осмотрю верстак и сейф":["ch1_034_andrey","normal"],"предохранитель выгорел кажется запасной лежал в ящике комода под старым радиоприёмником":["ch1_035_andrey","normal"],"отлично внизу щёлкнуло реле в подвале заработал свет и розетка у магнитофона":["ch1_036_andrey","normal"],"готово теперь у меня есть старая схема короткой тропы к сторожке павла и причалу 4":["ch1_037_andrey","normal"],"старая папка дела и магнитная бобина максим 1986 поставлю её на бобинный магнитофон на верстаке":["ch1_038_andrey","normal"],"магнитофон не включается в подвале нет тока нужно найти предохранитель в комнате алисы и починить электрощиток у двери":["ch1_039_andrey","normal"],"питание есть но бобина с записью 1986 года заперта в стальном сейфе справа":["ch1_040_andrey","normal"],"андрей не беги ты разбил фонарь максим остался перед зеркалом в башне зеркало запомнит твоё имя и однажды вернётся за твоим долгом":["ch1_041_pavel","tape"],"чёрт оно чуть не затащило меня прямо в стекло теперь я точно знаю алиса жива по ту сторону":["ch1_042_andrey","normal"],"папа не смотри в зеркало оно уже в моей комнате спаси связь оборвалась":["ch1_043_alice","glass"],"ш ш ш андрей не дай ему стереть алису как оно стёрло меня беги на причал 4 до трёх семнадцати ш ш ш":["ch1_044_elena","radio"],"чёрт люк захлопнулся а лампа лопнула оно здесь в темноте добегу до красного рычага у лестницы и вырвусь наверх":["ch1_045_andrey","normal"],"еле успел захлопнул люк прямо перед его лицом теперь я знаю всю правду о 1986 годе нужно закончить расследование и спасти алису":["ch1_046_andrey","normal"],"андрей сергеевич свет во всём доме погас оно у калитки прорываемся к лесной тропе":["ch1_047_andrey","normal"],"свет в доме погас а за калиткой встаёт чёрная стена тумана прорываюсь на тропу к причалу 4":["ch1_048_andrey","normal"],"последняя страница вырвана но остался продавленный отпечаток заштрихую лист грифелем":["ch1_049_andrey","normal"],"не верь смс с точкой зеркало врёт читай цифры с другой стороны частота маяка 104 7 проверю остальные ящики стола и тумбу у окна":["ch1_050_andrey","normal"],"от зеркала веет ледяным холодом сотру иней чтобы увидеть что скрывается в отражении":["ch1_051_andrey","normal"],"стоп отражение показывает то чего нет в комнате отмечу три аномалии прямо на стекле":["ch1_052_andrey","normal"],"перевёрнутые цифры 71 30 это 03 17 проверю этот pin на смартфоне алисы а заодно загляну под ковёр в центре комнаты":["ch1_053_andrey","normal"],"папа я у четвёртого причала не верь её глазам и не смотри в воду":["ch1_054_alice","radio"],"папа если ты это слышишь стекло уже замёрзло часы на причале 4 пробьют три семнадцать и я останусь по ту сторону":["ch1_055_alice","tape"],"алиса и катя у заброшенного причала 4 присмотрись к левому запястью кати там чёрный знак из трёх полумесяцев":["ch1_056_andrey","normal"],"дождь льёт стеной подойду к входной двери и осмотрю комнату алисы":["ch1_057_andrey","normal"],"21 30 шестнадцать минут прошло с того странного смс дождь не утихает зайду в дом и проверю комнату алисы":["ch1_058_andrey","normal"],"часы же встали в 21 14 почему они только что пробили в комнате резко похолодало":["ch1_059_andrey","normal"],"чёрт руки из зеркала оно тянет меня внутрь стекла":["ch1_060_andrey","normal"],"стой на чердаке над головой кто то прошёл от окна к зеркалу в доме же никого нет":["ch1_061_andrey","normal"],"андрей сергеевич я просто мимо шла свет в окне увидела что то случилось с алисой":["ch1_062_katya","normal"],"мне показалось или стул за моей спиной только что сам повернулся к зеркалу":["ch1_063_andrey","normal"],"стой что это за скрип я же точно закрывал входную дверь":["ch1_064_andrey","normal"],"чёрт в зеркале только что кто то стоял у меня за спиной но в комнате никого нет":["ch1_065_andrey","normal"],"в комнате ещё пахнет её чаем и старыми акварельными красками я не позволю этому дому замолчать навсегда":["ch1_066_andrey","normal"],"смс отправила не алиса кто то хотел выиграть время до рассвета":["ch1_067_andrey","normal"],"зеркальное 71 30 это 03 17 у нас время только до трёх семнадцати":["ch1_068_andrey","normal"],"катя была на причале 4 и носит чёрную метку она точно знает что произошло":["ch1_069_andrey","normal"],"босые следы обрываются у стекла а на стене 1986 год он забрал алису чтобы выманить на причал 4 меня":["ch1_070_andrey","normal"],"господи алиса узнала про максима из моего сейфа и пошла на причал 4 сама чтобы защитить меня":["ch1_071_andrey","normal"],"боже у алисы была мама елена зеркало стёрло её из нашей памяти если часы пробьют 03 17 завтра я забуду даже собственную дочь":["ch1_072_andrey","normal"],"утром сказала мне пап я уже не маленькая господи алиса только держись я уже иду за тобой":["ch1_073_andrey","normal"],"утром за завтраком она обещала вернуться до грозы я не могу потерять и тебя солнышко":["ch1_074_andrey","normal"],"не ходи на причал 4 андрей ты уже оставил там одного человека в восемьдесят шестом зеркало помнит твой долг":["ch1_cliff_pavel","radio"],"это я всё испортила вчера она ушла от ответа когда я доверила ей секрет про егора из ревности я подсунула ей записку на причал 4 потом мы помирились я дурой назвала своё имя у зеркала а алиса побежала обратно в туман за вашим браслетом":["ch1_075_katya","normal"],"это я всё испортила вчера она клялась мне в глаза что ей никто не нравится а сегодня я увидела их с егором из ревности я подсунула ей записку на причал 4 потом мы помирились я дурой назвала своё имя у зеркала а алиса побежала обратно в туман за вашим браслетом":["ch1_076_katya","normal"],"утром алиса смотрела на пустую серебряную рамку а теперь я держу обручальное кольцо с гравировкой а е 2006 кто такая е почему в моей голове ледяная пустота как только я пытаюсь вспомнить её лицо сопоставлю это кольцо с надписью 1986 года на доске улик":["ch1_077_andrey","normal"],"внутри кольца выгравировано а е 2006 на моём безымянном пальце до сих пор белая полоса от него кто такая е почему в моей голове ледяная пустота как только я пытаюсь вспомнить её лицо сопоставлю это кольцо с надписью 1986 года на доске улик":["ch1_078_andrey","normal"],"сначала выдвини верхний ящик стола там дневник и сотри иней с зеркала на правой стене там ключ к коду":["ch1_079_andrey","normal"],"в дневнике сказано зеркало врёт читай цифры с другой стороны подойди к замёрзшему зеркалу на правой стене и сотри иней":["ch1_080_andrey","normal"],"на зеркале были цифры 71 30 а в дневнике алиса написала читай цифры с другой стороны переверни 71 30 получится 0317":["ch1_081_andrey","normal"]};
+      if (!this._vMap) this._vMap = {"андрей сергеевич клянусь я ничего не знаю мы с алисой разошлись ещё после школы я ей вечером даже не писала": ["ch1_001_katya", "normal"], "откуда у вас её второй телефон ладно я писала ей в 20 40 я умоляла её не возвращаться в туман мне было страшно что вы обвините во всём меня": ["ch1_002_katya", "normal"], "и что это никак не доказывает что мы общались с ней вечером": ["ch1_003_katya", "normal"], "да все в школе болтают про причал 4 но я сама туда ни ногой мы не ходили к той башне выдумываете": ["ch1_004_katya", "normal"], "покажите хоть что то что связывает меня с тем причалом": ["ch1_005_katya", "normal"], "уже поздно андрей сергеевич туман сомкнулся мы только погибнем там давайте просто вызовем полицию и дождёмся рассвета": ["ch1_006_katya", "normal"], "три семнадцать значит стекло ещё не закрылось навсегда простите меня андрей сергеевич я виновата перед алисой у меня есть серебряный оберег и я знаю короткую тропу к башне": ["ch1_007_katya", "normal"], "зачем идти в эту жуть ночью если мы даже не знаем есть ли ещё время": ["ch1_008_katya", "normal"], "пап мы с катькой пройдёмся до набережной хочу сделать пару фото на закате вернусь к девяти завтра контрольная да и ливень обещают напишу как выйду": ["ch1_009_alice", "normal"], "к восьми на берег опустился ледяной туман девушки свернули к старой набережной ради пары кадров у воды туда где в темноте маячит заброшенный причал": ["ch1_010_narrator", "normal"], "за окном стеной пошёл ливень девять часов всё ближе а алиса не отвечает три звонка подряд и только короткие гудки": ["ch1_011_narrator", "normal"], "задержусь у кати не волнуйся слишком сухо алиса никогда не называла подругу катя и не ставила точку в конце сообщения": ["ch1_012_andrey", "normal"], "сердце не на месте нужно зайти в дом и осмотреть комнату алисы если что то случилось она оставила бы подсказку": ["ch1_013_andrey", "normal"], "за окном мелькнула тень лампа мигнула и раздался тревожный стук в дверь выйди на крыльцо": ["ch1_014_narrator", "normal"], "двадцать шестое апреля восемьдесят шестого дата которую я до сих пор ставлю на старые замки": ["ch1_015_andrey", "normal"], "господи алиса ты спустилась сюда узнала про максима и пошла к этому зеркалу ради меня": ["ch1_016_andrey", "normal"], "вещи после переезда из беларуси и свежий след кроссовок алисы в пыли у стеллажа она точно была здесь сегодня вечером": ["ch1_017_andrey", "normal"], "письмо от старого смотрителя павла он пишет про туман 1986 года и просит проверить архив в подвале": ["ch1_018_andrey", "normal"], "вот он второй смартфон алисы заблокирован 4 значным pin кодом открой его кнопкой смартфон внизу": ["ch1_019_andrey", "normal"], "щёлкнул но люстра только искрит из за грозы выбило пробки придётся осматривать комнату с фонариком": ["ch1_020_andrey", "normal"], "стрелки застыли ровно на 21 14 секунда в секунду когда пришло то смс а на стекле циферблата ледяная трещина": ["ch1_021_andrey", "normal"], "учебники к контрольной зарядка и сменная одежда на месте алиса точно не собиралась оставаться у кати с ночёвкой нужно проверить её стол": ["ch1_022_andrey", "normal"], "снимки алисы и кати с лета они ведь не разлей вода стоп одна кнопка вырвана будто алиса в спешке сорвала какое то фото со стены": ["ch1_023_andrey", "normal"], "тёплая куртка алисы всё ещё висит внутри на вешалке она выскочила обратно в ночной ливень налегке значит спешила спасти что то очень дорогое": ["ch1_024_andrey", "normal"], "запасной предохранитель с ним смогу восстановить питание в электрощитке у входной двери": ["ch1_025_andrey", "normal"], "за картиной тайник в стене там лежит мой старый ключ от подвала": ["ch1_026_andrey", "normal"], "ключ от люка в подвал на месте стоп на обратной стороне что то выцарапано осмотрю его поближе": ["ch1_027_andrey", "normal"], "люк в подвал на нём висит старый замок ключ я всегда прятал за картиной на стене": ["ch1_028_andrey", "normal"], "заперто нужно достать латунный ключ из тайника за картиной на дальней стене": ["ch1_029_andrey", "normal"], "замок открылся можно спуститься в подвал если алиса была там я найду следы": ["ch1_030_andrey", "normal"], "мокрые следы босых ног алисы она шла прямо к зеркалу а у самой рамы следы просто исчезают будто она шагнула внутрь стекла": ["ch1_031_andrey", "normal"], "1986 причал 4 он помнит твоё имя папа нет не может быть я же поклялся никогда туда не возвращаться после того лета": ["ch1_032_andrey", "normal"], "лампа в подвале горит на верстаке лежит свежая записка а в углу мой старый стальной сейф": ["ch1_033_andrey", "normal"], "здесь темно света нет надо починить электрощиток наверху или светить фонариком осмотрю верстак и сейф": ["ch1_034_andrey", "normal"], "предохранитель выгорел кажется запасной лежал в ящике комода под старым радиоприёмником": ["ch1_035_andrey", "normal"], "отлично внизу щёлкнуло реле в подвале заработал свет и розетка у магнитофона": ["ch1_036_andrey", "normal"], "готово теперь у меня есть старая схема короткой тропы к сторожке павла и причалу 4": ["ch1_037_andrey", "normal"], "старая папка дела и магнитная бобина максим 1986 поставлю её на бобинный магнитофон на верстаке": ["ch1_038_andrey", "normal"], "магнитофон не включается в подвале нет тока нужно найти предохранитель в комнате алисы и починить электрощиток у двери": ["ch1_039_andrey", "normal"], "питание есть но бобина с записью 1986 года заперта в стальном сейфе справа": ["ch1_040_andrey", "normal"], "андрей не беги ты разбил фонарь максим остался перед зеркалом в башне зеркало запомнит твоё имя и однажды вернётся за твоим долгом": ["ch1_041_pavel", "tape"], "чёрт оно чуть не затащило меня прямо в стекло теперь я точно знаю алиса жива по ту сторону": ["ch1_042_andrey", "normal"], "папа не смотри в зеркало оно уже в моей комнате спаси связь оборвалась": ["ch1_043_alice", "glass"], "ш ш ш андрей не дай ему стереть алису как оно стёрло меня беги на причал 4 до трёх семнадцати ш ш ш": ["ch1_044_elena", "radio"], "чёрт люк захлопнулся а лампа лопнула оно здесь в темноте добегу до красного рычага у лестницы и вырвусь наверх": ["ch1_045_andrey", "normal"], "еле успел захлопнул люк прямо перед его лицом теперь я знаю всю правду о 1986 годе нужно закончить расследование и спасти алису": ["ch1_046_andrey", "normal"], "андрей сергеевич свет во всём доме погас оно у калитки прорываемся к лесной тропе": ["ch1_047_andrey", "normal"], "свет в доме погас а за калиткой встаёт чёрная стена тумана прорываюсь на тропу к причалу 4": ["ch1_048_andrey", "normal"], "последняя страница вырвана но остался продавленный отпечаток заштрихую лист грифелем": ["ch1_049_andrey", "normal"], "не верь смс с точкой зеркало врёт читай цифры с другой стороны частота маяка 104 7 проверю остальные ящики стола и тумбу у окна": ["ch1_050_andrey", "normal"], "от зеркала веет ледяным холодом сотру иней чтобы увидеть что скрывается в отражении": ["ch1_051_andrey", "normal"], "стоп отражение показывает то чего нет в комнате отмечу три аномалии прямо на стекле": ["ch1_052_andrey", "normal"], "перевёрнутые цифры 71 30 это 03 17 проверю этот pin на смартфоне алисы а заодно загляну под ковёр в центре комнаты": ["ch1_053_andrey", "normal"], "папа я у четвёртого причала не верь её глазам и не смотри в воду": ["ch1_054_alice", "radio"], "папа если ты это слышишь стекло уже замёрзло часы на причале 4 пробьют три семнадцать и я останусь по ту сторону": ["ch1_055_alice", "tape"], "алиса и катя у заброшенного причала 4 присмотрись к левому запястью кати там чёрный знак из трёх полумесяцев": ["ch1_056_andrey", "normal"], "дождь льёт стеной подойду к входной двери и осмотрю комнату алисы": ["ch1_057_andrey", "normal"], "21 30 шестнадцать минут прошло с того странного смс дождь не утихает зайду в дом и проверю комнату алисы": ["ch1_058_andrey", "normal"], "часы же встали в 21 14 почему они только что пробили в комнате резко похолодало": ["ch1_059_andrey", "normal"], "чёрт руки из зеркала оно тянет меня внутрь стекла": ["ch1_060_andrey", "normal"], "стой на чердаке над головой кто то прошёл от окна к зеркалу в доме же никого нет": ["ch1_061_andrey", "normal"], "андрей сергеевич я просто мимо шла свет в окне увидела что то случилось с алисой": ["ch1_062_katya", "normal"], "мне показалось или стул за моей спиной только что сам повернулся к зеркалу": ["ch1_063_andrey", "normal"], "стой что это за скрип я же точно закрывал входную дверь": ["ch1_064_andrey", "normal"], "чёрт в зеркале только что кто то стоял у меня за спиной но в комнате никого нет": ["ch1_065_andrey", "normal"], "в комнате ещё пахнет её чаем и старыми акварельными красками я не позволю этому дому замолчать навсегда": ["ch1_066_andrey", "normal"], "смс отправила не алиса кто то хотел выиграть время до рассвета": ["ch1_067_andrey", "normal"], "зеркальное 71 30 это 03 17 у нас время только до трёх семнадцати": ["ch1_068_andrey", "normal"], "катя была на причале 4 и носит чёрную метку она точно знает что произошло": ["ch1_069_andrey", "normal"], "босые следы обрываются у стекла а на стене 1986 год он забрал алису чтобы выманить на причал 4 меня": ["ch1_070_andrey", "normal"], "господи алиса узнала про максима из моего сейфа и пошла на причал 4 сама чтобы защитить меня": ["ch1_071_andrey", "normal"], "боже у алисы была мама елена зеркало стёрло её из нашей памяти если часы пробьют 03 17 завтра я забуду даже собственную дочь": ["ch1_072_andrey", "normal"], "утром сказала мне пап я уже не маленькая господи алиса только держись я уже иду за тобой": ["ch1_073_andrey", "normal"], "утром за завтраком она обещала вернуться до грозы я не могу потерять и тебя солнышко": ["ch1_074_andrey", "normal"], "не ходи на причал 4 андрей ты уже оставил там одного человека в восемьдесят шестом зеркало помнит твой долг": ["ch1_cliff_pavel", "radio"], "это я всё испортила вчера она ушла от ответа когда я доверила ей секрет про егора из ревности я подсунула ей записку на причал 4 потом мы помирились я дурой назвала своё имя у зеркала а алиса побежала обратно в туман за вашим браслетом": ["ch1_075_katya", "normal"], "это я всё испортила вчера она клялась мне в глаза что ей никто не нравится а сегодня я увидела их с егором из ревности я подсунула ей записку на причал 4 потом мы помирились я дурой назвала своё имя у зеркала а алиса побежала обратно в туман за вашим браслетом": ["ch1_076_katya", "normal"], "утром алиса смотрела на пустую серебряную рамку а теперь я держу обручальное кольцо с гравировкой а е 2006 кто такая е почему в моей голове ледяная пустота как только я пытаюсь вспомнить её лицо сопоставлю это кольцо с надписью 1986 года на доске улик": ["ch1_077_andrey", "normal"], "внутри кольца выгравировано а е 2006 на моём безымянном пальце до сих пор белая полоса от него кто такая е почему в моей голове ледяная пустота как только я пытаюсь вспомнить её лицо сопоставлю это кольцо с надписью 1986 года на доске улик": ["ch1_078_andrey", "normal"], "сначала выдвини верхний ящик стола там дневник и сотри иней с зеркала на правой стене там ключ к коду": ["ch1_079_andrey", "normal"], "в дневнике сказано зеркало врёт читай цифры с другой стороны подойди к замёрзшему зеркалу на правой стене и сотри иней": ["ch1_080_andrey", "normal"], "на зеркале были цифры 71 30 а в дневнике алиса написала читай цифры с другой стороны переверни 71 30 получится 0317": ["ch1_081_andrey", "normal"], "готово заменил диод и конденсатор в фонаре теперь уф импульс заряжается вдвое быстрее и светит дальше": ["ch1_082_andrey", "normal"], "латунный ключ на обратной стороне чётко выцарапано 1986 причал 4 я сам оставил себе эту метку": ["ch1_083_andrey", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1727,7 +1750,7 @@
     }
     _speakNativeTTS(text, char = 'andrey') {
       if (!this.voiceEnabled || !text) return;
-      const clean = text.replace(/[«»*"']/g, '').trim();
+      const clean = text.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE00}-\u{FE0F}\u200D]/gu, '').replace(/\(\s*\)/g, '').replace(/[«»*"'•→×]/g, ' ').replace(/\s{2,}/g, ' ').trim();
       const preset = VOICE_PRESETS.find(p => p.id === this.voicePresetId) || VOICE_PRESETS[0];
       let pitch = preset.pitch, rate = preset.rate, role = preset.role;
       if (char === 'katya') { role = 'female'; pitch = 1.12; rate = 1.03; }
@@ -1760,6 +1783,21 @@
       this.stopSpeak();
       this._speakNativeTTS(text, char);
     }
+    preloadVoice(textOrId) {
+      try {
+        if (!textOrId) return;
+        let fid = null;
+        if (/^[a-z0-9_]+$/i.test(textOrId)) fid = textOrId;
+        else { const hit = this._lookupVoice(textOrId); if (hit) fid = hit[0]; }
+        if (!fid) return;
+        this._preCache = this._preCache || {};
+        if (!this._preCache[fid]) {
+          const a = new Audio(`voices/${fid}.mp3`);
+          a.preload = 'auto';
+          this._preCache[fid] = a;
+        }
+      } catch (_) {}
+    }
     playVoice(fileId, fallbackText, char = 'andrey', fxOrCb = 'normal', onEnded = null) {
       let fxType = 'normal', cb = onEnded;
       if (typeof fxOrCb === 'function') { cb = fxOrCb; } else if (typeof fxOrCb === 'string') { fxType = fxOrCb; }
@@ -1770,9 +1808,21 @@
         if (hit) { fileId = hit[0]; if (fxType === 'normal') fxType = hit[1] || 'normal'; }
       }
       if (!fileId) { this._speakNativeTTS(fallbackText, char); return; }
-      const el = new Audio(`voices/${fileId}.mp3`);
+      this._preCache = this._preCache || {};
+      const el = (this._preCache[fileId]) ? this._preCache[fileId] : new Audio(`voices/${fileId}.mp3`);
+      delete this._preCache[fileId];
+      try { el.currentTime = 0; } catch (_) {}
       el.preload = 'auto';
       el.volume = 1.0;
+      const _vSpd = (typeof settings !== 'undefined' && settings.voiceSpeed) ? settings.voiceSpeed : 1.15;
+      el.playbackRate = _vSpd;
+      const _reportDur = () => {
+        if (this.currentVoiceAudio === el && isFinite(el.duration) && el.duration > 0.25 && typeof window._onVoiceDuration === 'function') {
+          window._onVoiceDuration(el.duration / (el.playbackRate || 1));
+        }
+      };
+      el.onloadedmetadata = _reportDur;
+      el.onplaying = _reportDur;
       this.currentVoiceAudio = el;
       this._voicePlaying = true;
       this._usedMp3 = true;
@@ -2066,7 +2116,40 @@
   }
 
   let dlgSpeakTimer = null;
-  function setDialogue(speaker, text, voiceChar = 'andrey', colorClass = '', silent = false, delayMs = 260) {
+  
+  // === STAGE 1 DIALOGUE SYNC: Audio-Locked Typewriter ===
+  let _twIv = null, _twTargetDur = 0, _twStartMs = 0, _twText = '', _twEl = null, _twDoneCb = null;
+  window._onVoiceDuration = function(realDurSec) {
+    if (realDurSec && realDurSec > 0.25 && _twIv) {
+      _twTargetDur = Math.max(0.45, realDurSec * 0.90) * 1000;
+    }
+  };
+  function _stopSyncedTypewriter(snapFull) {
+    if (_twIv) { clearInterval(_twIv); _twIv = null; }
+    if (snapFull && _twEl) _twEl.textContent = _twText;
+  }
+  function _startSyncedTypewriter(el, fullText, onDone) {
+    _stopSyncedTypewriter(false);
+    _twEl = el; _twText = String(fullText || ''); _twDoneCb = onDone || null;
+    const spd = (typeof settings !== 'undefined' && settings.voiceSpeed) ? settings.voiceSpeed : 1.15;
+    _twTargetDur = Math.max(700, (_twText.length * 44) / spd);
+    _twStartMs = performance.now();
+    if (el) el.textContent = '';
+    _twIv = setInterval(() => {
+      const elapsed = performance.now() - _twStartMs;
+      const frac = Math.min(1, elapsed / Math.max(250, _twTargetDur));
+      const count = Math.ceil(frac * _twText.length);
+      if (count >= _twText.length) {
+        if (_twEl) _twEl.textContent = _twText;
+        clearInterval(_twIv); _twIv = null;
+        if (_twDoneCb) _twDoneCb();
+      } else if (_twEl) {
+        _twEl.textContent = _twText.slice(0, count);
+      }
+    }, 24);
+  }
+
+  function setDialogue(speaker, text, voiceChar = 'andrey', colorClass = '', silent = false, delayMs = 30) {
     clearTimeout(dlgSpeakTimer);
     recordLog(speaker, text);
     const tag = document.getElementById('speakerTag');
@@ -2163,6 +2246,22 @@
             render();
           });
           body.appendChild(gfxBox);
+          const vsBox = document.createElement('div');
+          vsBox.className = 'setting-card';
+          const curVs = settings.voiceSpeed || 1.15;
+          vsBox.innerHTML = `
+            <div class="setting-row"><span>🗣️ Скорость озвучки</span><span class="setting-val">${curVs}×</span></div>
+            <div class="seg-row">
+              <button class="seg-btn ${curVs === 1.0 ? 'active' : ''}" data-vs="1.0">1.0×<br><small>Норма</small></button>
+              <button class="seg-btn ${curVs === 1.15 ? 'active' : ''}" data-vs="1.15">1.15×<br><small>Живая</small></button>
+              <button class="seg-btn ${curVs === 1.25 ? 'active' : ''}" data-vs="1.25">1.25×<br><small>Быстрая</small></button>
+            </div>
+          `;
+          vsBox.querySelectorAll('.seg-btn').forEach(b => b.onclick = () => {
+            audio.sfx('click'); settings.voiceSpeed = parseFloat(b.dataset.vs); saveSettings();
+            showToast(`🗣️ Скорость озвучки: ${settings.voiceSpeed}×`); render();
+          });
+          body.appendChild(vsBox);
 
           const creditEl = document.createElement('div');
           creditEl.className = 'settings-credit';
@@ -2412,7 +2511,7 @@
   }
 
   const canvas = document.getElementById('glCanvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.12;
@@ -2420,6 +2519,20 @@
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
+  // === STAGE 1 PERF: Fast Phong Material Adapter (3-4x faster fragment shader on mobile GPU) ===
+  function _fastMat(opts) {
+    if (!opts) return new THREE.MeshPhongMaterial();
+    const p = Object.assign({}, opts);
+    const r = (typeof p.roughness === 'number') ? p.roughness : 0.72;
+    const m = (typeof p.metalness === 'number') ? p.metalness : 0.08;
+    delete p.roughness; delete p.metalness; delete p.roughnessMap;
+    const invR = 1 - Math.min(1, Math.max(0, r));
+    p.shininess = Math.round(Math.max(8, invR * invR * 88));
+    const sp = Math.round(24 + m * 92 + invR * 36);
+    p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 6) << 8) | Math.min(255, sp + 14));
+    return new THREE.MeshPhongMaterial(p);
+  }
+
   scene.background = new THREE.Color(0x060b14);
   const fog = new THREE.FogExp2(0x060b14, 0.044);
   scene.fog = fog;
@@ -2778,16 +2891,16 @@
     wallpaper: makeBumpTex(TEX.wallpaper, 0.9)
   };
   const MAT = {
-    wood: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.022, roughness: 0.72, metalness: 0.05 }),
-    woodDark: new THREE.MeshStandardMaterial({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.025, color: 0x8b8480, roughness: 0.85 }),
-    floor: new THREE.MeshStandardMaterial({ map: TEX.floor, bumpMap: BUMP.floor, bumpScale: 0.028, roughness: 0.52, metalness: 0.10 }),
-    wallpaper: new THREE.MeshStandardMaterial({ map: TEX.wallpaper, bumpMap: BUMP.wallpaper, bumpScale: 0.014, roughness: 0.86 }),
-    siding: new THREE.MeshStandardMaterial({ map: TEX.siding, bumpMap: BUMP.siding, bumpScale: 0.032, roughness: 0.60, metalness: 0.08 }),
-    porchWet: new THREE.MeshStandardMaterial({ map: TEX.floor, color: 0xb89375, roughness: 0.30, metalness: 0.16 }),
-    plaster: new THREE.MeshStandardMaterial({ map: TEX.plaster, roughness: 0.92 }),
-    grass: new THREE.MeshStandardMaterial({ map: TEX.grass, roughness: 0.90 }),
-    stone: new THREE.MeshStandardMaterial({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.038, roughness: 0.34, metalness: 0.16 }),
-    puddle: new THREE.MeshStandardMaterial({
+    wood: _fastMat({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.022, roughness: 0.72, metalness: 0.05 }),
+    woodDark: _fastMat({ map: TEX.wood, bumpMap: BUMP.wood, bumpScale: 0.025, color: 0x8b8480, roughness: 0.85 }),
+    floor: _fastMat({ map: TEX.floor, bumpMap: BUMP.floor, bumpScale: 0.028, roughness: 0.52, metalness: 0.10 }),
+    wallpaper: _fastMat({ map: TEX.wallpaper, bumpMap: BUMP.wallpaper, bumpScale: 0.014, roughness: 0.86 }),
+    siding: _fastMat({ map: TEX.siding, bumpMap: BUMP.siding, bumpScale: 0.032, roughness: 0.60, metalness: 0.08 }),
+    porchWet: _fastMat({ map: TEX.floor, color: 0xb89375, roughness: 0.30, metalness: 0.16 }),
+    plaster: _fastMat({ map: TEX.plaster, roughness: 0.92 }),
+    grass: _fastMat({ map: TEX.grass, roughness: 0.90 }),
+    stone: _fastMat({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.038, roughness: 0.34, metalness: 0.16 }),
+    puddle: _fastMat({
       map: makeTex(256, (g, s) => {
         g.clearRect(0, 0, s, s);
         // Organic irregular rainwater puddle with soft feathered wet edges (NO sharp rectangle!)
@@ -2822,21 +2935,21 @@
       transparent: true,
       depthWrite: false
     }),
-    bark: new THREE.MeshStandardMaterial({ map: TEX.bark, roughness: 0.95 }),
-    pine: new THREE.MeshStandardMaterial({ map: TEX.pine, roughness: 0.88 }),
-    brass: new THREE.MeshStandardMaterial({ color: 0xe6bc58, roughness: 0.25, metalness: 0.88 }),
-    fabric: new THREE.MeshStandardMaterial({ map: TEX.fabric, roughness: 0.85 }),
-    carpet: new THREE.MeshStandardMaterial({ map: TEX.carpet, roughness: 0.95 }),
-    painting: new THREE.MeshStandardMaterial({ map: TEX.painting, roughness: 0.55 }),
-    mirror: new THREE.MeshStandardMaterial({ map: TEX.mirrorFrosted, roughness: 0.18, metalness: 0.4, emissive: new THREE.Color(0x1e5c7a), emissiveIntensity: 0.55 }),
-    radio: new THREE.MeshStandardMaterial({ map: TEX.radio, roughness: 0.55, emissive: new THREE.Color(0x3a2008), emissiveIntensity: 0.45 }),
-    diary: new THREE.MeshStandardMaterial({ map: TEX.diary, roughness: 0.65, emissive: new THREE.Color(0x281205), emissiveIntensity: 0.3 }),
-    photo: new THREE.MeshStandardMaterial({ map: TEX.photo, roughness: 0.35, emissive: new THREE.Color(0x161614), emissiveIntensity: 0.25 }),
-    phone: new THREE.MeshStandardMaterial({ map: TEX.phone, roughness: 0.22, metalness: 0.35, emissive: new THREE.Color(0x186688), emissiveIntensity: 0.65 }),
-    glass: new THREE.MeshStandardMaterial({ map: TEX.windowRain, color: 0x9cd2ff, roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.44 }),
-    roof: new THREE.MeshStandardMaterial({ map: TEX.roof, roughness: 0.85, metalness: 0.12 }),
-    curtain: new THREE.MeshStandardMaterial({ map: TEX.curtain, roughness: 0.92 }),
-    clock2114: new THREE.MeshStandardMaterial({ map: TEX.clock2114, roughness: 0.42 })
+    bark: _fastMat({ map: TEX.bark, roughness: 0.95 }),
+    pine: _fastMat({ map: TEX.pine, roughness: 0.88 }),
+    brass: _fastMat({ color: 0xe6bc58, roughness: 0.25, metalness: 0.88 }),
+    fabric: _fastMat({ map: TEX.fabric, roughness: 0.85 }),
+    carpet: _fastMat({ map: TEX.carpet, roughness: 0.95 }),
+    painting: _fastMat({ map: TEX.painting, roughness: 0.55 }),
+    mirror: _fastMat({ map: TEX.mirrorFrosted, roughness: 0.18, metalness: 0.4, emissive: new THREE.Color(0x1e5c7a), emissiveIntensity: 0.55 }),
+    radio: _fastMat({ map: TEX.radio, roughness: 0.55, emissive: new THREE.Color(0x3a2008), emissiveIntensity: 0.45 }),
+    diary: _fastMat({ map: TEX.diary, roughness: 0.65, emissive: new THREE.Color(0x281205), emissiveIntensity: 0.3 }),
+    photo: _fastMat({ map: TEX.photo, roughness: 0.35, emissive: new THREE.Color(0x161614), emissiveIntensity: 0.25 }),
+    phone: _fastMat({ map: TEX.phone, roughness: 0.22, metalness: 0.35, emissive: new THREE.Color(0x186688), emissiveIntensity: 0.65 }),
+    glass: _fastMat({ map: TEX.windowRain, color: 0x9cd2ff, roughness: 0.08, metalness: 0.25, transparent: true, opacity: 0.44 }),
+    roof: _fastMat({ map: TEX.roof, roughness: 0.85, metalness: 0.12 }),
+    curtain: _fastMat({ map: TEX.curtain, roughness: 0.92 }),
+    clock2114: _fastMat({ map: TEX.clock2114, roughness: 0.42 })
   };
 
   // --- LIGHTING (Mobile-optimized for smooth 60 FPS!) ---
@@ -2897,8 +3010,8 @@
   const flashRig = new THREE.Group();
   flashRig.position.set(0.24, -0.22, -0.44);
   flashRig.rotation.set(0.05, 0.14, -0.06);
-  const fBodyMat = new THREE.MeshStandardMaterial({ color: 0x1e242e, roughness: 0.36, metalness: 0.78 });
-  const fRingMat = new THREE.MeshStandardMaterial({ color: 0xd9a848, roughness: 0.28, metalness: 0.85 });
+  const fBodyMat = _fastMat({ color: 0x1e242e, roughness: 0.36, metalness: 0.78 });
+  const fRingMat = _fastMat({ color: 0xd9a848, roughness: 0.28, metalness: 0.85 });
   const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
   // Cylindrical handle & wider head
   const fHandle = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.020, 0.24, 14), fBodyMat);
@@ -3018,11 +3131,11 @@
   const gateR = addBox(1.12, 1.05, 0.07, MAT.wood,  1.58, 0.65, 13.05); gateR.rotation.y = -0.85;
   // Mailbox near gate
   addBox(0.10, 1.15, 0.10, MAT.wood, 1.62, 0.58, 12.55);
-  addBox(0.26, 0.24, 0.42, new THREE.MeshStandardMaterial({ color: 0x2a3b52, roughness: 0.45, metalness: 0.5 }), 1.62, 1.22, 12.55);
+  addBox(0.26, 0.24, 0.42, _fastMat({ color: 0x2a3b52, roughness: 0.45, metalness: 0.5 }), 1.62, 1.22, 12.55);
   // Organic Bushes & Wet Garden Stones lining path
   const bushGeo = new THREE.DodecahedronGeometry(0.45, 1);
   const rockGeo = new THREE.DodecahedronGeometry(0.18, 0);
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x2d3742, roughness: 0.35, metalness: 0.15 });
+  const rockMat = _fastMat({ color: 0x2d3742, roughness: 0.35, metalness: 0.15 });
   [[-1.65, 5.2, 1.0], [-1.95, 7.8, 1.25], [1.75, 6.2, 1.1], [2.05, 9.4, 1.3], [-2.1, 11.4, 1.05], [3.6, 4.1, 1.35], [-3.8, 3.8, 1.2]].forEach(([bx, bz, bs]) => {
     const b = new THREE.Mesh(bushGeo, MAT.pine);
     b.position.set(bx, 0.34 * bs, bz); b.scale.set(bs * 1.15, bs * 0.85, bs); b.castShadow = true; scene.add(b);
@@ -3082,7 +3195,7 @@
     for (let i = 0; i < 18; i++) { const rx = 18 + (i * 37) % (s - 36), ry = (i * 53) % (s - 40); g.beginPath(); g.moveTo(rx, ry); g.lineTo(rx, ry + 26); g.stroke(); }
   });
   const winDimMat = new THREE.MeshBasicMaterial({ map: winFacadeTex });
-  const shutterMat = new THREE.MeshStandardMaterial({ color: 0x1d2b3a, roughness: 0.85 });
+  const shutterMat = _fastMat({ color: 0x1d2b3a, roughness: 0.85 });
   [-2.75, 2.75].forEach(wx => {
     addBox(1.24, 1.20, 0.04, MAT.wood, wx, 1.66, 2.14, scene, false);
     addBox(1.06, 1.02, 0.01, winDimMat, wx, 1.66, 2.168, scene, false);
@@ -3099,10 +3212,10 @@
     g.strokeStyle = '#d9a848'; g.lineWidth = 8; g.strokeRect(8, 8, s - 16, s - 16);
     g.fillStyle = '#f5e6c4'; g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('№14', s/2, s * 0.64);
   });
-  addBox(0.30, 0.22, 0.03, new THREE.MeshStandardMaterial({ map: plaque14Tex, roughness: 0.45 }), -0.92, 2.18, 2.14, scene, false);
-  addBox(0.95, 0.025, 0.56, new THREE.MeshStandardMaterial({ color: 0x5c3e28, roughness: 0.95 }), 0, 0.175, 2.48, scene, false);
+  addBox(0.30, 0.22, 0.03, _fastMat({ map: plaque14Tex, roughness: 0.45 }), -0.92, 2.18, 2.14, scene, false);
+  addBox(0.95, 0.025, 0.56, _fastMat({ color: 0x5c3e28, roughness: 0.95 }), 0, 0.175, 2.48, scene, false);
   // Rain Gutter Pipe & Wooden Rain Barrel on right corner of house
-  const gutterPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 8), new THREE.MeshStandardMaterial({ color: 0x2a323d, roughness: 0.5, metalness: 0.6 }));
+  const gutterPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 3.1, 8), _fastMat({ color: 0x2a323d, roughness: 0.5, metalness: 0.6 }));
   gutterPipe.position.set(4.92, 1.65, 2.18); scene.add(gutterPipe);
   const rainBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.30, 0.82, 14), MAT.wood);
   rainBarrel.position.set(4.92, 0.42, 2.38); scene.add(rainBarrel);
@@ -3126,7 +3239,7 @@
   [[-0.58,-0.17],[0.58,-0.17],[-0.58,0.17],[0.58,0.17]].forEach(([bx,bz]) => addBox(0.06, 0.44, 0.06, MAT.woodDark, bx, 0.22, bz, benchGrp));
   scene.add(benchGrp);
   // Vintage Wrought-Iron Wall Lantern with Glass Housing & Warm Volumetric Cone
-  const ironMat = new THREE.MeshStandardMaterial({ color: 0x1b1f26, roughness: 0.42, metalness: 0.75 });
+  const ironMat = _fastMat({ color: 0x1b1f26, roughness: 0.42, metalness: 0.75 });
   addBox(0.10, 0.26, 0.04, ironMat, 1.15, 2.50, 2.13);
   addBox(0.05, 0.05, 0.30, ironMat, 1.15, 2.58, 2.28);
   const lanCap = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.12, 6), ironMat);
@@ -3155,7 +3268,7 @@
   const gableGeo = new THREE.ShapeGeometry(gableShape);
   const gableF = new THREE.Mesh(gableGeo, MAT.siding); gableF.position.set(0, 3.18, 2.12); scene.add(gableF);
   const gableB = new THREE.Mesh(gableGeo, MAT.siding); gableB.position.set(0, 3.18, -5.56); gableB.rotation.y = Math.PI; scene.add(gableB);
-  addBox(0.85, 1.9, 0.85, new THREE.MeshStandardMaterial({ color: 0x3b2826, roughness: 0.9 }), 2.8, 4.85, -3.4);
+  addBox(0.85, 1.9, 0.85, _fastMat({ color: 0x3b2826, roughness: 0.9 }), 2.8, 4.85, -3.4);
   // Back & Right walls
   addBox(9.8, 3.0, 0.12, MAT.wallpaper, 0, 1.62, -5.36, scene, false);
   addBox(10.2, 3.2, 0.14, MAT.siding, 0, 1.62, -5.50);
@@ -3236,10 +3349,10 @@
   // Secret Velvet Ring Box ("А + Е • 2006") hidden in the bottom desk drawer!
   const momRingBox = new THREE.Group();
   momRingBox.position.set(-0.08, -0.052, 0.14);
-  addBox(0.11, 0.048, 0.11, new THREE.MeshStandardMaterial({ color: 0x3b1224, roughness: 0.75 }), 0, 0, 0, momRingBox, false);
+  addBox(0.11, 0.048, 0.11, _fastMat({ color: 0x3b1224, roughness: 0.75 }), 0, 0, 0, momRingBox, false);
   const momRingTorus = new THREE.Mesh(
     new THREE.TorusGeometry(0.026, 0.007, 8, 16),
-    new THREE.MeshStandardMaterial({ color: 0xffe296, emissive: 0xc28a24, emissiveIntensity: 0.75, roughness: 0.2, metalness: 0.9 })
+    _fastMat({ color: 0xffe296, emissive: 0xc28a24, emissiveIntensity: 0.75, roughness: 0.2, metalness: 0.9 })
   );
   momRingTorus.rotation.x = Math.PI / 2; momRingTorus.position.y = 0.032; momRingBox.add(momRingTorus);
   drawerMeshes.desk_bot.add(momRingBox);
@@ -3247,11 +3360,11 @@
   // Desk Lamp + Mug + Open Notebook
   const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.10, 0.05, 14), MAT.brass); lampBase.position.set(-3.75, 0.90, -4.48); scene.add(lampBase);
   const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.42, 10), MAT.brass); lampStem.position.set(-3.75, 1.12, -4.48); scene.add(lampStem);
-  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xf0b548, emissive: 0xd98a22, emissiveIntensity: 0.95, side: THREE.DoubleSide }));
+  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.22, 14, 1, true), _fastMat({ color: 0xf0b548, emissive: 0xd98a22, emissiveIntensity: 0.95, side: THREE.DoubleSide }));
   lampShade.position.set(-3.68, 1.32, -4.44); scene.add(lampShade);
-  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.11, 12), new THREE.MeshStandardMaterial({ color: 0xd2dce8, roughness: 0.25 }));
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.038, 0.11, 12), _fastMat({ color: 0xd2dce8, roughness: 0.25 }));
   mug.position.set(-2.95, 0.94, -4.25); scene.add(mug);
-  const noteProp = addBox(0.32, 0.02, 0.24, new THREE.MeshStandardMaterial({ color: 0xded8c5, roughness: 0.9 }), -3.35, 0.885, -4.22); noteProp.rotation.y = 0.18;
+  const noteProp = addBox(0.32, 0.02, 0.24, _fastMat({ color: 0xded8c5, roughness: 0.9 }), -3.35, 0.885, -4.22); noteProp.rotation.y = 0.18;
 
   // 2) Nightstand under window + 2 Sliding Drawers (+X) + Backup Phone
   addBox(0.68, 0.06, 0.78, MAT.wood, -4.25, 0.74, -1.85);
@@ -3268,7 +3381,7 @@
   phoneMesh.rotation.y = 0.15;
 
   // Potted Plant on nightstand
-  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.20, 12), new THREE.MeshStandardMaterial({ color: 0x8f4d32, roughness: 0.85 }));
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.20, 12), _fastMat({ color: 0x8f4d32, roughness: 0.85 }));
   pot.position.set(-4.25, 0.87, -1.78); scene.add(pot);
   const plant = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.28, 10), MAT.pine);
   plant.position.set(-4.25, 1.07, -1.78); scene.add(plant);
@@ -3279,7 +3392,7 @@
   const bedFallback = new THREE.Group();
   addBox(0.12, 1.05, 1.95, MAT.wood, -1.20, 0.52, 0, bedFallback);
   addBox(2.25, 0.42, 1.85, MAT.fabric, 0, 0.28, 0, bedFallback);
-  const pillow = addBox(0.48, 0.16, 1.05, new THREE.MeshStandardMaterial({ color: 0xcad3e0, roughness: 0.85 }), -0.77, 0.56, 0, bedFallback);
+  const pillow = addBox(0.48, 0.16, 1.05, _fastMat({ color: 0xcad3e0, roughness: 0.85 }), -0.77, 0.56, 0, bedFallback);
   pillow.rotation.y = 0.06;
   bedAnchor.add(bedFallback);
   scene.add(bedAnchor);
@@ -3298,7 +3411,7 @@
   // Spare 15A Ceramic Fuse hidden inside the radio cabinet drawer!
   const fuseMesh = new THREE.Mesh(
     new THREE.CylinderGeometry(0.025, 0.025, 0.14, 10),
-    new THREE.MeshStandardMaterial({ color: 0xe6e0d0, emissive: 0x3a2a10, emissiveIntensity: 0.4, roughness: 0.35 })
+    _fastMat({ color: 0xe6e0d0, emissive: 0x3a2a10, emissiveIntensity: 0.4, roughness: 0.35 })
   );
   fuseMesh.rotation.z = Math.PI / 2;
   fuseMesh.position.set(0.18, -0.055, 0.12);
@@ -3336,7 +3449,7 @@
   const nicheGrp = new THREE.Group();
   nicheGrp.position.set(0.15, 1.82, -5.29);
   addBox(0.46, 0.38, 0.04, MAT.woodDark, 0, 0, 0, nicheGrp, false);
-  addBox(0.38, 0.30, 0.045, new THREE.MeshStandardMaterial({ color: 0x070a10, roughness: 0.96 }), 0, 0, 0.008, nicheGrp, false);
+  addBox(0.38, 0.30, 0.045, _fastMat({ color: 0x070a10, roughness: 0.96 }), 0, 0, 0.008, nicheGrp, false);
   const kHook = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), MAT.brass);
   kHook.rotation.x = Math.PI / 2; kHook.position.set(0, 0.09, 0.035); nicheGrp.add(kHook);
   nicheGrp.visible = false;
@@ -3344,7 +3457,7 @@
 
   const basementKeyMesh = new THREE.Group();
   basementKeyMesh.position.set(0.15, 1.80, -5.235);
-  const keyGlowMat = new THREE.MeshStandardMaterial({ color: 0xffd268, emissive: 0xb87a1c, emissiveIntensity: 0.72, roughness: 0.22, metalness: 0.88 });
+  const keyGlowMat = _fastMat({ color: 0xffd268, emissive: 0xb87a1c, emissiveIntensity: 0.72, roughness: 0.22, metalness: 0.88 });
   const kBow = new THREE.Mesh(new THREE.TorusGeometry(0.056, 0.015, 10, 16), keyGlowMat);
   kBow.position.y = 0.058; basementKeyMesh.add(kBow);
   addBox(0.024, 0.165, 0.018, keyGlowMat, 0, -0.052, 0, basementKeyMesh, false);
@@ -3356,7 +3469,7 @@
   scene.add(basementKeyMesh);
   addBox(1.75, 0.05, 0.30, MAT.wood, -3.15, 1.72, -5.14);
   [0x9e2f38, 0x335c94, 0x387a57, 0xb88538, 0x6b3d7a, 0x406b80].forEach((col, bi) => {
-    addBox(0.09, 0.24 + (bi % 3) * 0.03, 0.22, new THREE.MeshStandardMaterial({ color: col, roughness: 0.78 }), -3.82 + bi * 0.13, 1.86 + (bi % 2) * 0.02, -5.14);
+    addBox(0.09, 0.24 + (bi % 3) * 0.03, 0.22, _fastMat({ color: col, roughness: 0.78 }), -3.82 + bi * 0.13, 1.86 + (bi % 2) * 0.02, -5.14);
   });
 
   // Wooden Desk Chair angled slightly near Alice's desk
@@ -3391,7 +3504,7 @@
   // Ceiling Chandelier (dead from storm outage, sparks when wall switch is clicked!)
   const chandStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.48, 8), MAT.brass);
   chandStem.position.set(0, 2.86, -1.65); scene.add(chandStem);
-  const chandShade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.20, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0x303846, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }));
+  const chandShade = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.20, 14, 1, true), _fastMat({ color: 0x303846, roughness: 0.45, metalness: 0.5, side: THREE.DoubleSide }));
   chandShade.position.set(0, 2.58, -1.65); scene.add(chandShade);
   const chandBulbMat = new THREE.MeshBasicMaterial({ color: 0x262a32 });
   const chandBulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), chandBulbMat);
@@ -3401,9 +3514,9 @@
   let sparkTimer = 0;
 
   // Interactive 1: Wall Light Switch + Electrical Breaker Panel inside doorway!
-  addBox(0.11, 0.14, 0.03, new THREE.MeshStandardMaterial({ color: 0xdce2ec, roughness: 0.45 }), 0.92, 1.32, 1.88, scene, false);
-  addBox(0.035, 0.055, 0.035, new THREE.MeshStandardMaterial({ color: 0x9aa6b8, roughness: 0.4 }), 0.92, 1.32, 1.86, scene, false);
-  addBox(0.36, 0.46, 0.10, new THREE.MeshStandardMaterial({ color: 0x2d3542, roughness: 0.55, metalness: 0.45 }), 1.36, 1.40, 1.85, scene, false);
+  addBox(0.11, 0.14, 0.03, _fastMat({ color: 0xdce2ec, roughness: 0.45 }), 0.92, 1.32, 1.88, scene, false);
+  addBox(0.035, 0.055, 0.035, _fastMat({ color: 0x9aa6b8, roughness: 0.4 }), 0.92, 1.32, 1.86, scene, false);
+  addBox(0.36, 0.46, 0.10, _fastMat({ color: 0x2d3542, roughness: 0.55, metalness: 0.45 }), 1.36, 1.40, 1.85, scene, false);
   const breakerLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
   addBox(0.05, 0.05, 0.02, breakerLedMat, 1.44, 1.54, 1.79, scene, false);
 
@@ -3417,13 +3530,13 @@
   // Interactive 3: Alice's School Backpack & Folded Jacket near the Bed
   const packGrp = new THREE.Group();
   packGrp.position.set(-2.55, 0.16, 1.32); packGrp.rotation.y = 0.48;
-  const packMat = new THREE.MeshStandardMaterial({ color: 0x7a2b36, roughness: 0.82 });
-  const packAccent = new THREE.MeshStandardMaterial({ color: 0x2a2d36, roughness: 0.78 });
+  const packMat = _fastMat({ color: 0x7a2b36, roughness: 0.82 });
+  const packAccent = _fastMat({ color: 0x2a2d36, roughness: 0.78 });
   addBox(0.32, 0.42, 0.18, packMat, 0, 0.22, 0, packGrp);
   addBox(0.26, 0.18, 0.07, packAccent, 0, 0.14, 0.11, packGrp);
   addBox(0.10, 0.04, 0.04, MAT.brass, 0, 0.45, 0, packGrp);
   // Folded teal jacket beside backpack
-  addBox(0.42, 0.09, 0.34, new THREE.MeshStandardMaterial({ color: 0x2d5866, roughness: 0.9 }), 0.36, 0.05, -0.08, packGrp);
+  addBox(0.42, 0.09, 0.34, _fastMat({ color: 0x2d5866, roughness: 0.9 }), 0.36, 0.05, -0.08, packGrp);
   scene.add(packGrp);
 
   // --- FAKE AMBIENT OCCLUSION (Contact Shadows under Furniture & Corners) ---
@@ -3468,11 +3581,11 @@
 
   // --- LIVED-IN TEEN ROOM DETAILS (Breaks Sterile Geometry!) ---
   // 1) Cozy slippers casually left near Alice's bed
-  const slipMat = new THREE.MeshStandardMaterial({ color: 0x8f4c5c, roughness: 0.92 });
+  const slipMat = _fastMat({ color: 0x8f4c5c, roughness: 0.92 });
   const sl1 = addBox(0.11, 0.055, 0.24, slipMat, -2.02, 0.19, 0.45); sl1.rotation.y = 0.25;
   const sl2 = addBox(0.11, 0.055, 0.24, slipMat, -1.84, 0.19, 0.56); sl2.rotation.y = -0.18;
   // 2) Draped throw blanket on bed corner
-  addBox(0.85, 0.08, 1.35, new THREE.MeshStandardMaterial({ color: 0x6b2f3c, roughness: 0.94 }), -2.62, 0.59, 0.45);
+  addBox(0.85, 0.08, 1.35, _fastMat({ color: 0x6b2f3c, roughness: 0.94 }), -2.62, 0.59, 0.45);
   // 3) Wall photo collage & corkboard above Alice's desk
   const collageTex = makeTex(256, (g, s) => {
     g.fillStyle = '#5c4028'; g.fillRect(0, 0, s, s);
@@ -3492,14 +3605,14 @@
     g.strokeStyle = 'rgba(230,57,70,0.75)'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(68, 42); g.lineTo(144, 54); g.lineTo(198, 114); g.stroke();
   });
-  addBox(1.15, 0.72, 0.035, new THREE.MeshStandardMaterial({ map: collageTex, roughness: 0.78 }), -3.15, 2.38, -5.28, scene, false);
+  addBox(1.15, 0.72, 0.035, _fastMat({ map: collageTex, roughness: 0.78 }), -3.15, 2.38, -5.28, scene, false);
   // 4) Scattered loose pages, pen & lamp cord on desk + wall socket
-  const paperMat = new THREE.MeshStandardMaterial({ color: 0xe6dfd0, roughness: 0.9 });
+  const paperMat = _fastMat({ color: 0xe6dfd0, roughness: 0.9 });
   const pg1 = addBox(0.21, 0.008, 0.28, paperMat, -3.72, 0.88, -4.18, scene, false); pg1.rotation.y = -0.22;
   const pg2 = addBox(0.18, 0.008, 0.24, paperMat, -2.55, 0.88, -4.20, scene, false); pg2.rotation.y = 0.38;
-  const penM = addBox(0.15, 0.014, 0.014, new THREE.MeshStandardMaterial({ color: 0x265c99, roughness: 0.35 }), -3.48, 0.89, -4.10, scene, false); penM.rotation.y = 0.65;
-  addBox(0.02, 0.56, 0.02, new THREE.MeshStandardMaterial({ color: 0x16181f, roughness: 0.8 }), -3.92, 0.56, -5.26, scene, false); // Lamp cord down wall
-  addBox(0.10, 0.10, 0.025, new THREE.MeshStandardMaterial({ color: 0xd4dae3, roughness: 0.45 }), -3.92, 0.34, -5.28, scene, false); // Wall outlet
+  const penM = addBox(0.15, 0.014, 0.014, _fastMat({ color: 0x265c99, roughness: 0.35 }), -3.48, 0.89, -4.10, scene, false); penM.rotation.y = 0.65;
+  addBox(0.02, 0.56, 0.02, _fastMat({ color: 0x16181f, roughness: 0.8 }), -3.92, 0.56, -5.26, scene, false); // Lamp cord down wall
+  addBox(0.10, 0.10, 0.025, _fastMat({ color: 0xd4dae3, roughness: 0.45 }), -3.92, 0.34, -5.28, scene, false); // Wall outlet
   // 5) Wet muddy rain-boot prints decal right inside front entrance door!
   const wetDoorTex = makeTex(128, (g, s) => {
     g.clearRect(0, 0, s, s);
@@ -3511,7 +3624,7 @@
   });
   const doorMatWet = new THREE.Mesh(
     new THREE.PlaneGeometry(0.95, 0.85),
-    new THREE.MeshStandardMaterial({ map: wetDoorTex, transparent: true, roughness: 0.15, metalness: 0.35, depthWrite: false })
+    _fastMat({ map: wetDoorTex, transparent: true, roughness: 0.15, metalness: 0.35, depthWrite: false })
   );
   doorMatWet.rotation.x = -Math.PI / 2; doorMatWet.position.set(0.02, 0.168, 1.48); scene.add(doorMatWet);
 
@@ -3538,7 +3651,7 @@
     g.fillStyle = '#0f222b'; g.fillRect(s/2 - 6, 0, 12, s);
     g.fillStyle = '#c49645'; for (let y = 26; y < s - 20; y += 38) { g.beginPath(); g.arc(s/2, y, 4, 0, Math.PI*2); g.fill(); }
   });
-  const wJacketMat = new THREE.MeshStandardMaterial({ map: wJacketTex, roughness: 0.92, metalness: 0.0 });
+  const wJacketMat = _fastMat({ map: wJacketTex, roughness: 0.92, metalness: 0.0 });
   addBox(0.38, 0.78, 0.16, wJacketMat, 0.18, 1.28, -0.02, wardGrp, false);
   addBox(0.11, 0.66, 0.12, wJacketMat, -0.06, 1.24, -0.02, wardGrp, false);
   addBox(0.11, 0.66, 0.12, wJacketMat,  0.42, 1.24, -0.02, wardGrp, false);
@@ -3551,8 +3664,8 @@
   addBox(0.03, 0.18, 0.03, MAT.brass, -0.50, 0.02, -0.03, wardDoorPivot, false);
   wardGrp.add(wardDoorPivot);
   let wardOpen = false, wardAng = 0.18;
-  addBox(0.54, 0.28, 0.42, new THREE.MeshStandardMaterial({ color: 0x7a5f42, roughness: 0.88 }), -0.22, 2.26, 0, wardGrp, false);
-  addBox(0.42, 0.22, 0.36, new THREE.MeshStandardMaterial({ color: 0x3b4d63, roughness: 0.85 }),  0.30, 2.23, 0.02, wardGrp, false);
+  addBox(0.54, 0.28, 0.42, _fastMat({ color: 0x7a5f42, roughness: 0.88 }), -0.22, 2.26, 0, wardGrp, false);
+  addBox(0.42, 0.22, 0.36, _fastMat({ color: 0x3b4d63, roughness: 0.85 }),  0.30, 2.23, 0.02, wardGrp, false);
   scene.add(wardGrp);
   addContactShadow(1.55, 0.92, 4.12, 0.165, 1.36, 0.78);
 
@@ -3560,12 +3673,12 @@
   addBox(0.95, 0.14, 0.05, MAT.wood, 2.02, 1.66, 1.87, scene, false);
   [1.70, 2.02, 2.34].forEach(hx => addBox(0.03, 0.04, 0.07, MAT.brass, hx, 1.65, 1.82, scene, false));
   // Hanging jacket & scarf on wall rack
-  addBox(0.28, 0.68, 0.10, new THREE.MeshStandardMaterial({ color: 0x38506b, roughness: 0.88 }), 1.72, 1.28, 1.78, scene, false);
-  addBox(0.11, 0.56, 0.07, new THREE.MeshStandardMaterial({ color: 0x9c3d48, roughness: 0.9 }),  2.34, 1.34, 1.80, scene, false);
+  addBox(0.28, 0.68, 0.10, _fastMat({ color: 0x38506b, roughness: 0.88 }), 1.72, 1.28, 1.78, scene, false);
+  addBox(0.11, 0.56, 0.07, _fastMat({ color: 0x9c3d48, roughness: 0.9 }),  2.34, 1.34, 1.80, scene, false);
   // Low wooden shoe rack + sneakers right of doorway
   addBox(0.92, 0.38, 0.34, MAT.woodDark, 2.02, 0.35, 1.70, scene, false);
-  addBox(0.11, 0.08, 0.24, new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.65 }), 1.80, 0.22, 1.68, scene, false);
-  addBox(0.11, 0.08, 0.24, new THREE.MeshStandardMaterial({ color: 0xd0d6e0, roughness: 0.65 }), 1.98, 0.22, 1.68, scene, false);
+  addBox(0.11, 0.08, 0.24, _fastMat({ color: 0xd0d6e0, roughness: 0.65 }), 1.80, 0.22, 1.68, scene, false);
+  addBox(0.11, 0.08, 0.24, _fastMat({ color: 0xd0d6e0, roughness: 0.65 }), 1.98, 0.22, 1.68, scene, false);
   addContactShadow(1.12, 0.58, 2.02, 0.165, 1.70, 0.64);
 
   // D) Wall Calendar ("ОКТЯБРЬ") & Framed Art Poster left of the front door (fills empty blue wall!)
@@ -3580,9 +3693,9 @@
     g.strokeStyle = '#d62839'; g.lineWidth = 5;
     g.beginPath(); g.arc(26 + 4 * 34, 102 + 2 * 38 - 6, 17, 0, Math.PI * 2); g.stroke();
   });
-  addBox(0.52, 0.66, 0.025, new THREE.MeshStandardMaterial({ map: calTex, roughness: 0.72 }), -1.35, 1.72, 1.87, scene, false);
+  addBox(0.52, 0.66, 0.025, _fastMat({ map: calTex, roughness: 0.72 }), -1.35, 1.72, 1.87, scene, false);
   addBox(0.76, 0.96, 0.04, MAT.wood, -2.55, 1.76, 1.87, scene, false);
-  addBox(0.66, 0.86, 0.02, new THREE.MeshStandardMaterial({ color: 0x264663, roughness: 0.65 }), -2.55, 1.76, 1.84, scene, false);
+  addBox(0.66, 0.86, 0.02, _fastMat({ color: 0x264663, roughness: 0.65 }), -2.55, 1.76, 1.84, scene, false);
 
   // E) Narrow Tall Bookcase between Mirror and Radio Cabinet (fills right wall!)
   const bkGrp = new THREE.Group();
@@ -3592,7 +3705,7 @@
   const bkCols = [0x8c2f39, 0x2f5485, 0x2d6b4f, 0xb08032, 0x5c376e];
   for (let si = 0; si < 3; si++) {
     for (let bi = 0; bi < 5; bi++) {
-      addBox(0.24, 0.24 + (bi % 2) * 0.04, 0.08, new THREE.MeshStandardMaterial({ color: bkCols[(bi + si) % 5], roughness: 0.8 }), -0.04, 0.56 + si * 0.44, -0.32 + bi * 0.14, bkGrp, false);
+      addBox(0.24, 0.24 + (bi % 2) * 0.04, 0.08, _fastMat({ color: bkCols[(bi + si) % 5], roughness: 0.8 }), -0.04, 0.56 + si * 0.44, -0.32 + bi * 0.14, bkGrp, false);
     }
   }
   scene.add(bkGrp);
@@ -3612,7 +3725,7 @@
   }, 2, 1);
   const poufGrp = new THREE.Group();
   poufGrp.position.set(3.25, 0.16, 0.18);
-  const poufMat = new THREE.MeshStandardMaterial({ map: poufTex, roughness: 0.92 });
+  const poufMat = _fastMat({ map: poufTex, roughness: 0.92 });
   const poufBody = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.32, 0.24, 18), poufMat);
   poufBody.position.y = 0.22; poufGrp.add(poufBody);
   const poufTop = new THREE.Mesh(new THREE.SphereGeometry(0.31, 18, 10), poufMat);
@@ -3628,13 +3741,13 @@
 
   const gtrGrp = new THREE.Group();
   gtrGrp.position.set(0.95, 0.16, -5.02); gtrGrp.rotation.set(-0.18, -0.25, 0.06);
-  const gWood = new THREE.MeshStandardMaterial({ color: 0x9e5e2e, roughness: 0.55 });
+  const gWood = _fastMat({ color: 0x9e5e2e, roughness: 0.55 });
   const gBody1 = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.10, 14), gWood); gBody1.rotation.x = Math.PI/2; gBody1.position.y = 0.24; gtrGrp.add(gBody1);
   const gBody2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.10, 14), gWood); gBody2.rotation.x = Math.PI/2; gBody2.position.y = 0.44; gtrGrp.add(gBody2);
   addBox(0.06, 0.52, 0.03, MAT.woodDark, 0, 0.76, 0.02, gtrGrp, false);
   scene.add(gtrGrp);
   // Desk trash bin
-  const dBin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.28, 10), new THREE.MeshStandardMaterial({ color: 0x2d3645, roughness: 0.6 }));
+  const dBin = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.10, 0.28, 10), _fastMat({ color: 0x2d3645, roughness: 0.6 }));
   dBin.position.set(-1.98, 0.30, -4.22); scene.add(dBin);
 
   // 6) Optional real PBR Texture Pack Auto-Override from assets/textures/ (silent fallback if not uploaded)
@@ -3652,7 +3765,7 @@
       }, undefined, () => {});
       tl.load(`textures/${baseName}_roughness.webp`, t => {
         if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
-        mat.roughnessMap = t; mat.needsUpdate = true;
+        if ('roughnessMap' in mat) { mat.roughnessMap = t; mat.needsUpdate = true; }
       }, undefined, () => {});
     };
     bindPbr(MAT.floor, 'floor', 5, 4);
@@ -3822,8 +3935,8 @@
   basementGroup.position.set(40, 0, 0);
   scene.add(basementGroup);
 
-  const mBaseStone = new THREE.MeshStandardMaterial({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.045, color: 0x6f7885, roughness: 0.86 });
-  const mBaseFloor = new THREE.MeshStandardMaterial({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.035, color: 0x525a66, roughness: 0.68, metalness: 0.12 });
+  const mBaseStone = _fastMat({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.045, color: 0x6f7885, roughness: 0.86 });
+  const mBaseFloor = _fastMat({ map: TEX.stone, bumpMap: BUMP.stone, bumpScale: 0.035, color: 0x525a66, roughness: 0.68, metalness: 0.12 });
   // Basement Floor, Ceiling & Stone Walls (Local X: -4..4, Z: -3.5..3.5, Y: 0..2.9)
   addBox(8.2, 0.16, 7.2, mBaseFloor, 0, -0.08, 0, basementGroup, false);
   addBox(8.2, 0.16, 7.2, MAT.woodDark, 0, 2.98, 0, basementGroup, false);
@@ -3854,9 +3967,9 @@
   addBox(1.46, 0.10, 1.22, MAT.woodDark, 0, 2.88, 3.02, basementGroup, false);
 
   // Hanging Industrial Basement Bulb (lights up warmly when Breaker Panel power is restored!)
-  const bCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8), new THREE.MeshStandardMaterial({ color: 0x16181f }));
+  const bCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8), _fastMat({ color: 0x16181f }));
   bCord.position.set(0, 2.60, -0.35); basementGroup.add(bCord);
-  const bShade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.14, 12, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a313d, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }));
+  const bShade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.14, 12, 1, true), _fastMat({ color: 0x2a313d, roughness: 0.5, metalness: 0.6, side: THREE.DoubleSide }));
   bShade.position.set(0, 2.30, -0.35); basementGroup.add(bShade);
   const baseBulbMat = new THREE.MeshBasicMaterial({ color: 0x302b22 });
   const baseBulbMesh = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), baseBulbMat);
@@ -3870,8 +3983,8 @@
   // Vintage Reel-to-Reel Tape Recorder on left side of workbench
   const recGrp = new THREE.Group();
   recGrp.position.set(-1.55, 0.92, -2.92);
-  addBox(0.58, 0.18, 0.40, new THREE.MeshStandardMaterial({ color: 0x262c36, roughness: 0.45, metalness: 0.55 }), 0, 0.09, 0, recGrp, false);
-  const reelMat = new THREE.MeshStandardMaterial({ color: 0xd6dce6, roughness: 0.35, metalness: 0.6 });
+  addBox(0.58, 0.18, 0.40, _fastMat({ color: 0x262c36, roughness: 0.45, metalness: 0.55 }), 0, 0.09, 0, recGrp, false);
+  const reelMat = _fastMat({ color: 0xd6dce6, roughness: 0.35, metalness: 0.6 });
   const reelL = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 16), reelMat); reelL.position.set(-0.14, 0.20, -0.02); recGrp.add(reelL);
   const reelR = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.025, 16), reelMat); reelR.position.set( 0.14, 0.20, -0.02); recGrp.add(reelR);
   const recLedMat = new THREE.MeshBasicMaterial({ color: 0x55181e });
@@ -3879,17 +3992,40 @@
   basementGroup.add(recGrp);
 
   // Alice's Fresh Torn Note on Workbench
-  const aliceNoteMesh = addBox(0.28, 0.012, 0.22, new THREE.MeshStandardMaterial({ color: 0xf4ecd8, emissive: 0x2e2514, emissiveIntensity: 0.35, roughness: 0.85 }), -0.35, 0.93, -2.82, basementGroup, false);
+  const aliceNoteMesh = addBox(0.28, 0.012, 0.22, _fastMat({ color: 0xf4ecd8, emissive: 0x2e2514, emissiveIntensity: 0.35, roughness: 0.85 }), -0.35, 0.93, -2.82, basementGroup, false);
   aliceNoteMesh.rotation.y = -0.18;
 
   // Heavy Steel Archive Safe ("1986") on Right Side of Back Wall
   const safeGrp = new THREE.Group();
   safeGrp.position.set(2.25, 0, -2.85);
-  addBox(0.92, 1.08, 0.78, new THREE.MeshStandardMaterial({ color: 0x25303b, roughness: 0.48, metalness: 0.65 }), 0, 0.54, 0, safeGrp, false);
-  addBox(0.76, 0.90, 0.04, new THREE.MeshStandardMaterial({ color: 0x1c252e, roughness: 0.42, metalness: 0.7 }), 0, 0.54, 0.40, safeGrp, false);
+  addBox(0.92, 1.08, 0.78, _fastMat({ color: 0x25303b, roughness: 0.48, metalness: 0.65 }), 0, 0.54, 0, safeGrp, false);
+  addBox(0.76, 0.90, 0.04, _fastMat({ color: 0x1c252e, roughness: 0.42, metalness: 0.7 }), 0, 0.54, 0.40, safeGrp, false);
   const safeDial = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.04, 16), MAT.brass);
   safeDial.rotation.x = Math.PI / 2; safeDial.position.set(0.18, 0.56, 0.43); safeGrp.add(safeDial);
   basementGroup.add(safeGrp);
+
+  // === STAGE 3: Contact Shadows + Basement Soldering Upgrade Kit ===
+  const ch1AoTex = makeTex(128, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 8, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(3, 5, 10, 0.64)'); gr.addColorStop(0.65, 'rgba(3, 5, 10, 0.24)'); gr.addColorStop(1, 'rgba(3, 5, 10, 0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  function addCh1Shadow(w, d, x, y, z, op = 0.62, parent = scene) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: ch1AoTex, transparent: true, opacity: op, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); parent.add(m); return m;
+  }
+  addCh1Shadow(2.7, 1.4, -3.25, 0.015, -4.35, 0.58);
+  addCh1Shadow(2.8, 2.3, -3.45, 0.015,  0.15, 0.60);
+  addCh1Shadow(2.0, 1.1,  3.45, 0.015, -4.55, 0.56);
+  addCh1Shadow(3.6, 1.2, -0.60, 0.015, -2.90, 0.66, basementGroup);
+  addCh1Shadow(1.3, 1.2,  2.25, 0.015, -2.85, 0.68, basementGroup);
+  // Glowing UV Diode Upgrade Parts resting on right side of Basement Workbench
+  const uvKitGrp = new THREE.Group(); uvKitGrp.position.set(0.55, 0.94, -2.82);
+  addBox(0.32, 0.08, 0.22, _fastMat({ color: 0x262e3d, roughness: 0.45, metalness: 0.6 }), 0, 0.04, 0, uvKitGrp, false);
+  const uvDiodeLed = new THREE.Mesh(new THREE.SphereGeometry(0.036, 10, 8), new THREE.MeshBasicMaterial({ color: 0xc084fc }));
+  uvDiodeLed.position.set(0.06, 0.11, 0); uvKitGrp.add(uvDiodeLed);
+  basementGroup.add(uvKitGrp);
+
 
   // April 1986 Wall Calendar on Left Wall (26th circled in red -> Safe Code 2604!)
   const cal1986Tex = makeTex(256, (g, s) => {
@@ -3904,18 +4040,18 @@
     g.strokeStyle = '#d62839'; g.lineWidth = 5;
     g.beginPath(); g.arc(26 + 1 * 39, 98 + 4 * 34 - 5, 17, 0, Math.PI * 2); g.stroke();
   });
-  addBox(0.04, 0.72, 0.56, new THREE.MeshStandardMaterial({ map: cal1986Tex, roughness: 0.78 }), -3.96, 1.65, -1.15, basementGroup, false);
+  addBox(0.04, 0.72, 0.56, _fastMat({ map: cal1986Tex, roughness: 0.78 }), -3.96, 1.65, -1.15, basementGroup, false);
 
   // Overhead Industrial Water Pipes along basement ceiling
-  const pipeMat = new THREE.MeshStandardMaterial({ color: 0x3b444f, roughness: 0.45, metalness: 0.72 });
+  const pipeMat = _fastMat({ color: 0x3b444f, roughness: 0.45, metalness: 0.72 });
   const bPipe1 = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 7.9, 10), pipeMat);
   bPipe1.rotation.z = Math.PI / 2; bPipe1.position.set(0, 2.66, -3.15); basementGroup.add(bPipe1);
   const bPipe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 7.9, 10), pipeMat);
   bPipe2.rotation.z = Math.PI / 2; bPipe2.position.set(0, 2.52, -3.22); basementGroup.add(bPipe2);
 
   // Pegboard with hanging tools (wrench, hammer, saw) above workbench
-  addBox(1.55, 0.78, 0.04, new THREE.MeshStandardMaterial({ color: 0x3d3024, roughness: 0.88 }), -0.95, 1.56, -3.48, basementGroup, false);
-  const toolM = new THREE.MeshStandardMaterial({ color: 0x3b4554, roughness: 0.42, metalness: 0.78 });
+  addBox(1.55, 0.78, 0.04, _fastMat({ color: 0x3d3024, roughness: 0.88 }), -0.95, 1.56, -3.48, basementGroup, false);
+  const toolM = _fastMat({ color: 0x3b4554, roughness: 0.42, metalness: 0.78 });
   addBox(0.06, 0.38, 0.03, toolM, -1.42, 1.56, -3.44, basementGroup, false); // Wrench
   addBox(0.05, 0.34, 0.03, MAT.wood, -1.12, 1.54, -3.44, basementGroup, false); // Hammer handle
   addBox(0.16, 0.06, 0.04, toolM, -1.12, 1.72, -3.44, basementGroup, false); // Hammer head
@@ -3933,14 +4069,14 @@
     g.strokeStyle = '#141820'; g.lineWidth = 3;
     g.beginPath(); g.moveTo(s/2, 0); g.lineTo(s/2, s); g.moveTo(0, s/2); g.lineTo(s, s/2); g.stroke();
   });
-  addBox(0.86, 0.72, 0.03, new THREE.MeshStandardMaterial({ map: tornMapTex, roughness: 0.94, metalness: 0.0 }), 1.10, 1.62, -3.48, basementGroup, false);
+  addBox(0.86, 0.72, 0.03, _fastMat({ map: tornMapTex, roughness: 0.94, metalness: 0.0 }), 1.10, 1.62, -3.48, basementGroup, false);
 
   // Stacked Wooden Crates, Old Barrel & Damp Water Puddle on Basement Stone Floor
   addBox(0.68, 0.56, 0.62, MAT.wood, -3.42, 0.28, 1.45, basementGroup, false);
   addBox(0.54, 0.44, 0.52, MAT.woodDark, -3.42, 0.78, 1.45, basementGroup, false);
   const baseBarrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.30, 0.84, 14), MAT.wood);
   baseBarrel.position.set(-3.35, 0.42, 0.35); basementGroup.add(baseBarrel);
-  const basePud = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.15), new THREE.MeshStandardMaterial({ map: MAT.puddle.map, roughness: 0.22, metalness: 0.25, transparent: true, opacity: 0.48, depthWrite: false }));
+  const basePud = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 1.15), _fastMat({ map: MAT.puddle.map, roughness: 0.22, metalness: 0.25, transparent: true, opacity: 0.48, depthWrite: false }));
   basePud.rotation.x = -Math.PI / 2; basePud.position.set(-1.35, 0.012, 0.45); basementGroup.add(basePud);
 
   // Warm Volumetric Light Cone under Basement Hanging Bulb
@@ -3974,9 +4110,9 @@
     g.fillStyle = '#8c2632'; g.font = '900 28px monospace';
     g.fillText('1986', s / 2, 166);
   });
-  const mGomelBox = new THREE.MeshStandardMaterial({ map: gomelBoxTex, roughness: 0.88 });
-  const mFolderBlue = new THREE.MeshStandardMaterial({ color: 0x3b4d66, roughness: 0.84 });
-  const mFolderRed = new THREE.MeshStandardMaterial({ color: 0x6e3239, roughness: 0.84 });
+  const mGomelBox = _fastMat({ map: gomelBoxTex, roughness: 0.88 });
+  const mFolderBlue = _fastMat({ color: 0x3b4d66, roughness: 0.84 });
+  const mFolderRed = _fastMat({ color: 0x6e3239, roughness: 0.84 });
   // Distinct cardboard archive boxes & stacked folders sitting cleanly on each shelf
   addBox(0.46, 0.36, 0.56, mGomelBox, -0.02, 0.34, -0.58, archRack, false);
   addBox(0.44, 0.32, 0.52, mGomelBox, -0.02, 0.32,  0.14, archRack, false);
@@ -3992,8 +4128,8 @@
   // Basement Emergency Hatch Override Lever right next to the staircase (for Basement Trap Escape!)
   const basementLeverGrp = new THREE.Group();
   basementLeverGrp.position.set(1.18, 1.32, 1.95);
-  addBox(0.18, 0.34, 0.12, new THREE.MeshStandardMaterial({ color: 0x262e3a, roughness: 0.5, metalness: 0.65 }), 0, 0, 0, basementLeverGrp, false);
-  const bLeverArm = addBox(0.05, 0.26, 0.05, new THREE.MeshStandardMaterial({ color: 0xe63946, emissive: 0x991220, emissiveIntensity: 0.65 }), -0.04, 0.06, -0.08, basementLeverGrp, false);
+  addBox(0.18, 0.34, 0.12, _fastMat({ color: 0x262e3a, roughness: 0.5, metalness: 0.65 }), 0, 0, 0, basementLeverGrp, false);
+  const bLeverArm = addBox(0.05, 0.26, 0.05, _fastMat({ color: 0xe63946, emissive: 0x991220, emissiveIntensity: 0.65 }), -0.04, 0.06, -0.08, basementLeverGrp, false);
   bLeverArm.rotation.x = -0.55;
   const bLeverLedMat = new THREE.MeshBasicMaterial({ color: 0x2ec4b6 });
   addBox(0.06, 0.06, 0.04, bLeverLedMat, 0, 0.12, -0.07, basementLeverGrp, false);
@@ -4224,24 +4360,24 @@
     const castSh = !!opts.castShadow;
 
     const coatTex = makeDetailedClothTex(coatHex, accentHex, isFemale ? 'raincoat' : 'bomber');
-    const coatMat = new THREE.MeshStandardMaterial({
+    const coatMat = _fastMat({
       map: coatTex,
       roughness: wetCoat ? 0.62 : 0.88, metalness: 0.0
     });
     const jeansTex = makeDenimTex(jeansHex);
-    const jeansMat = new THREE.MeshStandardMaterial({
+    const jeansMat = _fastMat({
       map: jeansTex, roughness: wetCoat ? 0.62 : 0.82, metalness: 0.04
     });
-    const bootMat = new THREE.MeshStandardMaterial({
+    const bootMat = _fastMat({
       color: bootCol, roughness: wetCoat ? 0.28 : 0.55, metalness: 0.16
     });
-    const soleMat = new THREE.MeshStandardMaterial({
+    const soleMat = _fastMat({
       color: isFemale ? 0x101216 : 0xcbd2dc, roughness: 0.72
     });
-    const skinMat = new THREE.MeshStandardMaterial({
+    const skinMat = _fastMat({
       color: isFemale ? 0xd9ae96 : 0xd2a489, roughness: 0.64, metalness: 0.01
     });
-    const hairMat = new THREE.MeshStandardMaterial({
+    const hairMat = _fastMat({
       color: new THREE.Color(hairHex), roughness: 0.48, metalness: 0.08
     });
 
@@ -4265,7 +4401,7 @@
       const heel = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.15, 12), bootMat));
       heel.position.set(0, 0.095, 0.0); legGrp.add(heel);
       if (isFemale) {
-        const lace = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.10, 0.018), new THREE.MeshStandardMaterial({ color: 0x0e1015, roughness: 0.85 }));
+        const lace = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.10, 0.018), _fastMat({ color: 0x0e1015, roughness: 0.85 }));
         lace.position.set(0, 0.11, 0.044); legGrp.add(lace);
       }
 
@@ -4304,7 +4440,7 @@
     chestGrp.add(torsoMesh);
 
     // 3-Part Sculpted Folded Hood & Collar Lapels (orientation-proof!)
-    const hoodMat = new THREE.MeshStandardMaterial({
+    const hoodMat = _fastMat({
       color: new THREE.Color(accentHex), roughness: wetCoat ? 0.38 : 0.78, metalness: 0.08
     });
     const hoodBack = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10), hoodMat));
@@ -4317,16 +4453,16 @@
     });
 
     if (scarfCol) {
-      const scarfM = new THREE.MeshStandardMaterial({ color: scarfCol, roughness: 0.92 });
+      const scarfM = _fastMat({ color: scarfCol, roughness: 0.92 });
       const scf = tagMesh(new THREE.Mesh(new THREE.CylinderGeometry(0.074, 0.088, 0.062, 16), scarfM));
       scf.position.set(0, 1.335, 0.006); chestGrp.add(scf);
     }
 
     if (opts.backpack) {
-      const bpM = new THREE.MeshStandardMaterial({ color: 0x1e2532, roughness: 0.8 });
+      const bpM = _fastMat({ color: 0x1e2532, roughness: 0.8 });
       const bp = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.36, 0.13), bpM));
       bp.position.set(0, 1.08, -0.17); chestGrp.add(bp);
-      const bpP = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.05), new THREE.MeshStandardMaterial({ color: 0x2c3648, roughness: 0.82 })));
+      const bpP = tagMesh(new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.15, 0.05), _fastMat({ color: 0x2c3648, roughness: 0.82 })));
       bpP.position.set(0, 0.99, -0.24); chestGrp.add(bpP);
     }
 
@@ -4389,7 +4525,7 @@
     chestGrp.add(headPivot);
 
     const faceTex = makeRealisticFaceTex(hairHex, eyeHex, isFemale);
-    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.62, metalness: 0.01 });
+    const faceMat = _fastMat({ map: faceTex, roughness: 0.62, metalness: 0.01 });
     const headMesh = tagMesh(new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 20), faceMat));
     headMesh.scale.set(0.90, 1.12, 0.96);
     headMesh.rotation.y = -Math.PI * 0.5;
@@ -4549,7 +4685,7 @@
 
   function applyGraphicsQuality() {
     const nativeDpr = window.devicePixelRatio || 1;
-    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.70) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 0.95) : Math.min(nativeDpr, 1.20));
+    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.65) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 0.85) : Math.min(nativeDpr, 1.02));
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -4590,6 +4726,14 @@
           mystic: true, priority: 3, x: 41.18, y: 1.32, z: 1.95, r: 1.20,
           act: () => startCh1QTE('basement_lever', '⚡ ТЕНЬ В ПОДВАЛЕ! СОРВИ ЗАДВИЖКУ ЛЮКА!', '🔧 СОРВАТЬ ЗАДВИЖКУ', 4, 6.5, 'amber')
         }] : []),
+        {
+          id: 'basement_uv_craft',
+          label: state.solved.uvUpgraded ? 'Набор для УФ-фонаря (модернизирован ✓)' : '🔧 Детали УФ-диода на верстаке — Усилить фонарь!',
+          btnText: state.solved.uvUpgraded ? '⚡ Усилен ✓' : '🔧 Усилить УФ',
+          mystic: !state.solved.uvUpgraded,
+          x: 40.55, y: 1.02, z: -2.82, r: 0.85,
+          act: () => openBasementUvCraft()
+        },
         {
           id: 'basement_calendar', label: 'Календарь «Апрель 1986» — Посмотреть', btnText: '📅 Посмотреть',
           x: 36.15, y: 1.65, z: -1.15, r: 0.72,
@@ -5204,46 +5348,139 @@
 
   let basementHorrorTimer = 0;
   function openBrassKeyInspector() {
-    openModal('ОСМОТР ПРЕДМЕТА • ЛАТУННЫЙ КЛЮЧ', body => {
-      let flipped = false;
-      const render = () => {
-        body.innerHTML = '';
-        const wrap = document.createElement('div');
-        wrap.className = 'polaroid-card';
-        wrap.style.background = '#101828'; wrap.style.color = '#eaf2fc';
-        const c = document.createElement('canvas'); c.width = 360; c.height = 240;
-        c.style.aspectRatio = '3/2'; c.style.background = '#090f1a';
-        const g = c.getContext('2d');
-        const bg = g.createRadialGradient(180, 120, 16, 180, 120, 180);
-        bg.addColorStop(0, '#1e2c44'); bg.addColorStop(1, '#070b13');
-        g.fillStyle = bg; g.fillRect(0, 0, 360, 240);
-        // Ornate antique brass key
-        g.strokeStyle = '#e6bc58'; g.fillStyle = '#cfa03c'; g.lineWidth = 10;
-        g.beginPath(); g.arc(105, 120, 44, 0, Math.PI * 2); g.stroke();
-        g.fillRect(148, 112, 145, 16);
-        g.fillRect(245, 128, 14, 28); g.fillRect(272, 128, 14, 36);
-        g.fillStyle = '#fff3c4'; g.font = 'bold 13px monospace'; g.textAlign = 'center';
-        if (!flipped) {
-          g.fillText('ПОДВАЛ', 105, 125);
+    openModal('3D-ОСМОТР • ЛАТУННЫЙ КЛЮЧ ПОДВАЛА', body => {
+      const stage = document.createElement('div'); stage.className = 'inspect3d-stage';
+      const c = document.createElement('canvas'); c.width = 380; c.height = 250;
+      const hint = document.createElement('div'); hint.className = 'inspect3d-hint';
+      hint.textContent = '👆 Крути ключ пальцем на 360°, чтобы прочесть гравировку';
+      stage.appendChild(c); stage.appendChild(hint); body.appendChild(stage);
+      const g = c.getContext('2d');
+      let rotY = 0, drag = false, lx = 0, backSeen = false;
+
+      const draw = () => {
+        g.clearRect(0, 0, 380, 250);
+        const norm = ((rotY % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+        const isBack = norm > Math.PI * 0.5 && norm < Math.PI * 1.5;
+        const sx = Math.max(0.08, Math.abs(Math.cos(norm)));
+        g.save();
+        g.fillStyle = 'rgba(0,0,0,0.45)';
+        g.beginPath(); g.ellipse(190, 212, 120 * sx + 14, 14, 0, 0, Math.PI * 2); g.fill();
+        g.translate(190, 122);
+        g.scale(sx, 1);
+        const br = g.createLinearGradient(-120, -45, 120, 45);
+        br.addColorStop(0, '#ffe394'); br.addColorStop(0.5, '#c99634'); br.addColorStop(1, '#7a5216');
+        g.strokeStyle = br; g.fillStyle = br; g.lineWidth = 11;
+        g.beginPath(); g.arc(-78, 0, 44, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = '#20180e'; g.beginPath(); g.arc(-78, 0, 36, 0, Math.PI * 2); g.fill();
+        g.fillStyle = br;
+        g.fillRect(-34, -8, 152, 16);
+        g.fillRect(64, 8, 14, 28); g.fillRect(92, 8, 14, 36);
+        g.textAlign = 'center';
+        if (!isBack) {
+          g.fillStyle = '#fff3c4'; g.font = 'bold 12px monospace';
+          g.fillText('ПОДВАЛ', -78, 5);
         } else {
-          g.fillStyle = '#58c7eb';
-          g.fillText('1986', 105, 118);
-          g.font = 'bold 10px monospace';
-          g.fillText('ПРИЧАЛ-4', 105, 134);
+          g.fillStyle = '#58c7eb'; g.font = '900 15px monospace';
+          g.fillText('1986', -78, -2);
+          g.font = 'bold 9.5px monospace'; g.fillText('ПРИЧАЛ-4', -78, 14);
+          if (!backSeen) {
+            backSeen = true;
+            audio.sfx('pick');
+            setDialogue('АНДРЕЙ', 'Латунный ключ... На обратной стороне чётко выцарапано «1986 • ПРИЧАЛ-4» — я сам оставил себе эту метку.', 'andrey', 'cyan');
+          }
         }
-        wrap.appendChild(c);
-        const cap = document.createElement('div');
-        cap.style.cssText = 'font-size:12.5px;color:#b8c7dc;text-align:center;line-height:1.45';
-        cap.textContent = flipped
-          ? 'На обратной стороне головки ключа нацарапано: «1986 • ПРИЧАЛ-4».'
-          : 'Тяжёлый латунный ключ от навесного замка на люке под ковром.';
-        wrap.appendChild(cap);
-        body.appendChild(wrap);
-        const row = document.createElement('div'); row.className = 'ch-actions';
-        row.innerHTML = `<button class="btn-sec" id="kFlip">🔄 ${flipped ? 'Лицевая сторона' : 'Повернуть ключ'}</button><button class="btn-main" id="kDone">✓ Забрать ключ</button>`;
-        body.appendChild(row);
-        row.querySelector('#kFlip').onclick = () => { audio.sfx('click'); flipped = !flipped; render(); };
-        row.querySelector('#kDone').onclick = () => { audio.sfx('click'); closeModal(); };
+        g.restore();
+        hint.textContent = isBack ? '✨ ГРАВИРОВКА: 1986 • ПРИЧАЛ-4' : '👆 Проведи пальцем, чтобы повернуть ключ';
+      };
+      stage.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; stage.setPointerCapture(e.pointerId); });
+      stage.addEventListener('pointermove', e => { if (!drag) return; rotY += (e.clientX - lx) * 0.018; lx = e.clientX; draw(); });
+      const endD = () => { drag = false; };
+      stage.addEventListener('pointerup', endD); stage.addEventListener('pointercancel', endD);
+
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
+      row.innerHTML = '<button class="btn-sec" id="kFlip" style="flex:1">🔄 Повернуть ключ</button><button class="btn-main" id="kTake" style="flex:1">Взять ключ</button>';
+      body.appendChild(row);
+      row.querySelector('#kFlip').onclick = () => { audio.sfx('click'); rotY = Math.abs(rotY % (Math.PI*2)) > Math.PI*0.5 ? 0 : Math.PI; draw(); };
+      row.querySelector('#kTake').onclick = () => { audio.sfx('click'); closeModal(); };
+      draw();
+    });
+  }
+
+  function openRing3DInspector() {
+    openModal('3D-ОСМОТР • ОБРУЧАЛЬНОЕ КОЛЬЦО', body => {
+      const stage = document.createElement('div'); stage.className = 'inspect3d-stage';
+      const c = document.createElement('canvas'); c.width = 380; c.height = 250;
+      const hint = document.createElement('div'); hint.className = 'inspect3d-hint';
+      hint.textContent = '👆 Вращай кольцо, чтобы увидеть гравировку внутри ободка';
+      stage.appendChild(c); stage.appendChild(hint); body.appendChild(stage);
+      const g = c.getContext('2d');
+      let ang = 0.25, drag = false, lx = 0;
+      const draw = () => {
+        g.clearRect(0, 0, 380, 250);
+        const tilt = 0.35 + Math.abs(Math.sin(ang)) * 0.45;
+        g.save(); g.translate(190, 125);
+        g.strokeStyle = '#d9a43c'; g.lineWidth = 22;
+        g.beginPath(); g.ellipse(0, 0, 86, 86 * tilt, 0, 0, Math.PI * 2); g.stroke();
+        g.strokeStyle = '#fff0b8'; g.lineWidth = 4;
+        g.beginPath(); g.ellipse(0, -4, 86, 86 * tilt, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+        if (tilt > 0.52) {
+          g.fillStyle = '#58c7eb'; g.font = 'italic bold 18px Georgia, serif'; g.textAlign = 'center';
+          g.fillText('А + Е  •  2006', 0, 6);
+          hint.textContent = '💍 ВНУТРИ ОБОДКА: «А + Е • 2006»';
+        } else {
+          hint.textContent = '👆 Поверни кольцо, чтобы заглянуть внутрь';
+        }
+        g.restore();
+      };
+      stage.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; stage.setPointerCapture(e.pointerId); });
+      stage.addEventListener('pointermove', e => { if (!drag) return; ang += (e.clientX - lx) * 0.015; lx = e.clientX; draw(); });
+      const endD = () => { drag = false; };
+      stage.addEventListener('pointerup', endD); stage.addEventListener('pointercancel', endD);
+      const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = 'Закрыть осмотр';
+      btn.onclick = () => { audio.sfx('click'); closeModal(); };
+      body.appendChild(btn);
+      draw();
+    });
+  }
+
+  function openBasementUvCraft() {
+    openModal('ВЕРСТАК ПОДВАЛА • МОДЕРНИЗАЦИЯ УФ-ФОНАРЯ', body => {
+      if (state.solved.uvUpgraded) {
+        body.innerHTML = '<div style="text-align:center;color:#aef5ea;font-weight:800;padding:14px">⚡ УФ-фонарь уже усилен! Перезарядка УФ-импульса сокращена вдвое (2.4с) и перенесётся в Главу II!</div>';
+        return;
+      }
+      const steps = [false, false, false];
+      const labels = [
+        '1. Выпаять старую лампу и вставить УФ-диод 365нм',
+        '2. Припаять силовой конденсатор (ускоряет заряд)',
+        '3. Собрать кварцевый рефлектор'
+      ];
+      const render = () => {
+        body.innerHTML = `<div style="font-size:12.2px;color:var(--muted);line-height:1.45;text-align:center">На верстаке лежат старые радиодетали Андрея. Собери усиленный УФ-импульс — он спасёт от Тени в подвале и в Главе II!</div>`;
+        labels.forEach((lbl, i) => {
+          const b = document.createElement('button');
+          b.className = 'craft-step' + (steps[i] ? ' done' : '');
+          b.innerHTML = `<span>${lbl}</span><span>${steps[i] ? '✓ ГОТОВО' : '🔧 Собрать'}</span>`;
+          b.onclick = () => {
+            if (steps[i]) return;
+            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Выполняй сборку по порядку (1 → 2 → 3)!'); return; }
+            steps[i] = true; audio.sfx('unlock'); audio.vibrate(40);
+            if (steps.every(Boolean)) {
+              state.solved.uvUpgraded = true;
+              try { localStorage.setItem('svt_uv_upgraded', '1'); } catch (_) {}
+              unlockProfileSecret('ch1_uv_craft', 'Мастер верстака: усиленный УФ-фонарь');
+              uvKitGrp.visible = false;
+              saveState(); closeModal();
+              flashScreen('rgba(168,85,247,0.45)');
+              showButterfly('Усиленный УФ-фонарь перенесётся в Главу II!');
+              showToast('⚡ УФ-фонарь усилен! Заряд импульса: 2.4с, оглушение Тени: 5.5с!');
+              setDialogue('АНДРЕЙ', 'Готово! Заменил диод и конденсатор в фонаре — теперь УФ-импульс заряжается вдвое быстрее и светит дальше!', 'andrey', 'cyan');
+            } else {
+              render();
+            }
+          };
+          body.appendChild(b);
+        });
       };
       render();
     });
@@ -5425,7 +5662,7 @@
       showToast(`⚡ Заряд УФ-импульса (${Math.ceil(uvPulseCooldown)}с)...`);
       return;
     }
-    uvPulseCooldown = 4.5;
+    uvPulseCooldown = state.solved.uvUpgraded ? 2.4 : 4.5;
     uvPulseVis = 0.50;
     flashRecoil = 1.0;
     audio.sfx('uv_burst');
@@ -5435,7 +5672,7 @@
     if (basementTrapActive) {
       const dist = Math.hypot(basementWatcher.position.x - state.cam.x, basementWatcher.position.z - state.cam.z);
       if (dist < 7.5) {
-        basementWatcherStun = 3.8;
+        basementWatcherStun = state.solved.uvUpgraded ? 5.5 : 3.8;
         camShake = 0.35;
         basementWatcher.position.set(42.4, 0, -2.1);
         showToast('⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ! Беги к красному рычагу у лестницы!');
@@ -6591,15 +6828,10 @@
   let vnTypeTimer = null;
   function vnTypeText(el, fullText) {
     clearInterval(vnTypeTimer);
-    let idx = 0; el.textContent = '';
-    vnTypeTimer = setInterval(() => {
-      idx += 2;
-      if (idx >= fullText.length) { el.textContent = fullText; clearInterval(vnTypeTimer); }
-      else el.textContent = fullText.slice(0, idx);
-    }, 34);
+    _startSyncedTypewriter(el, fullText, null);
   }
   function closeVNOverlay() {
-    clearInterval(vnTypeTimer);
+    clearInterval(vnTypeTimer); _stopSyncedTypewriter(false);
     document.getElementById('vnOverlay').classList.remove('active');
     document.body.classList.remove('vn-blur-3d', 'cinema-mode');
     document.getElementById('vnSlotL').className = 'vn-slot left';
@@ -7567,6 +7799,79 @@
   let prevMs = performance.now(), smoothDt = 0.016, camRoll = 0, curStrafe = 0;
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
 
+
+  // === STAGE 1 PERF: Virtual PointLight Pool (16 -> 3 real GPU lights) + Shader Warmup ===
+  const _vLights = [];
+  const _poolLights = [];
+  const _POOL_MAX = 3;
+  const _vTmpPos = new THREE.Vector3();
+  const _vCamPos = new THREE.Vector3();
+  (function _installLightPool() {
+    scene.updateMatrixWorld(true);
+    const found = [];
+    scene.traverse(obj => { if (obj && obj.isPointLight) found.push(obj); });
+    if (found.length <= _POOL_MAX) return;
+    for (let i = 0; i < found.length; i++) {
+      const lt = found[i];
+      const par = lt.parent;
+      if (!par) continue;
+      const anchor = new THREE.Object3D();
+      anchor.position.copy(lt.position);
+      par.add(anchor);
+      par.remove(lt);
+      _vLights.push({ lt, anchor, score: 0, wx: 0, wy: 0, wz: 0 });
+    }
+    for (let i = 0; i < _POOL_MAX; i++) {
+      const pl = new THREE.PointLight(0xffffff, 0, 12, 1.5);
+      scene.add(pl);
+      _poolLights.push(pl);
+    }
+  })();
+  function _isVisChain(o) {
+    let p = o;
+    while (p) { if (!p.visible) return false; p = p.parent; }
+    return true;
+  }
+  function _updateLightPool() {
+    if (!_poolLights.length) return;
+    camera.updateMatrixWorld();
+    camera.getWorldPosition(_vCamPos);
+    const active = [];
+    for (let i = 0; i < _vLights.length; i++) {
+      const v = _vLights[i];
+      if (v.lt.intensity <= 0.015 || !_isVisChain(v.anchor)) continue;
+      v.anchor.position.copy(v.lt.position);
+      v.anchor.updateMatrix();
+      if (v.anchor.parent) v.anchor.matrixWorld.multiplyMatrices(v.anchor.parent.matrixWorld, v.anchor.matrix);
+      _vTmpPos.setFromMatrixPosition(v.anchor.matrixWorld);
+      v.wx = _vTmpPos.x; v.wy = _vTmpPos.y; v.wz = _vTmpPos.z;
+      const dx = v.wx - _vCamPos.x, dy = v.wy - _vCamPos.y, dz = v.wz - _vCamPos.z;
+      const d2 = dx*dx + dy*dy + dz*dz;
+      const maxD = v.lt.distance > 0 ? v.lt.distance + 10.0 : 42.0;
+      if (d2 > maxD * maxD) continue;
+      v.score = v.lt.intensity / (1.0 + d2 * 0.055);
+      active.push(v);
+    }
+    active.sort((a, b) => b.score - a.score);
+    for (let i = 0; i < _poolLights.length; i++) {
+      const pl = _poolLights[i];
+      if (i < active.length) {
+        const v = active[i];
+        pl.position.set(v.wx, v.wy, v.wz);
+        pl.color.copy(v.lt.color);
+        pl.intensity = v.lt.intensity;
+        pl.distance = v.lt.distance;
+        pl.decay = v.lt.decay;
+      } else {
+        pl.intensity = 0;
+      }
+    }
+  }
+  _updateLightPool();
+  try { renderer.compile(scene, camera); } catch (_) {}
+  let _wasPaused3D = false;
+  let _lrLastMs = 0;
+
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const rawDt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs) / 1000));
@@ -7848,7 +8153,7 @@
     // Update Screen-Space Lens Raindrops when outside (throttled for smooth mobile FPS)
     const showLensRain = !onTitle && !intro.active && !state.inBasement && state.cam.z > 2.0 && settings.graphics === 'high';
     lensRainCanvas.classList.toggle('outside', showLensRain);
-    if (showLensRain && ((nowMs | 0) % 2 === 0)) {
+    if (showLensRain && (nowMs - _lrLastMs > 55)) { _lrLastMs = nowMs;
       const lw = lensRainCanvas.width, lh = lensRainCanvas.height;
       lrCtx.clearRect(0, 0, lw, lh);
       for (let li = 0; li < lensDrops.length; li++) {
@@ -8274,7 +8579,9 @@
     }
     rainAttr.needsUpdate = true;
 
-    renderer.render(scene, camera);
+    const _ixPause = modalOpen || document.getElementById('vnOverlay').classList.contains('active') || intro.active || document.getElementById('cliffOverlay').classList.contains('active');
+    if (!_ixPause || !_wasPaused3D) { _updateLightPool(); renderer.render(scene, camera); }
+    _wasPaused3D = _ixPause;
   }
 
   requestAnimationFrame(loop);
