@@ -50,6 +50,77 @@
     position: fixed; inset: 0; z-index: 92; pointer-events: none;
     opacity: 0; transition: opacity 0.24s ease;
   }
+  #frostOverlay {
+    position: fixed; inset: 0; z-index: 11; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(130,225,255,0) 45%, rgba(78,185,240,0.34) 84%, rgba(195,244,255,0.62) 100%);
+    opacity: 0; transition: opacity 0.35s ease;
+  }
+  #frostOverlay.show { opacity: 1; }
+  #glitchOverlay {
+    position: fixed; inset: 0; z-index: 91; pointer-events: none;
+    background: repeating-linear-gradient(0deg,
+      rgba(88,199,235,0.18) 0px, rgba(88,199,235,0.18) 3px,
+      rgba(230,69,83,0.15) 3px, rgba(230,69,83,0.15) 6px,
+      transparent 6px, transparent 15px);
+    opacity: 0; mix-blend-mode: screen; transition: opacity 0.08s ease;
+  }
+  #glitchOverlay.active { opacity: 0.94; animation: pGlitchJitter 0.12s steps(2) infinite; }
+  @keyframes pGlitchJitter {
+    0% { transform: translate(0, 0); }
+    50% { transform: translate(-5px, 2px); }
+    100% { transform: translate(5px, -2px); }
+  }
+  #scareOverlay {
+    position: fixed; inset: 0; z-index: 93; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, rgba(28, 72, 112, 0.35) 0%, rgba(4, 7, 14, 0.94) 68%, #020308 100%);
+    opacity: 0; transform: scale(0.86);
+    transition: opacity 0.09s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #scareOverlay.active { opacity: 1; transform: scale(1.06); animation: scareShake 0.11s steps(2) infinite; }
+  @keyframes scareShake {
+    0% { transform: scale(1.06) translate(-6px, 3px); }
+    50% { transform: scale(1.09) translate(7px, -4px); }
+    100% { transform: scale(1.05) translate(-4px, -2px); }
+  }
+  .scare-fig {
+    position: relative; width: min(260px, 52vw); height: min(320px, 76vh);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .scare-head {
+    width: 112px; height: 132px; border-radius: 50%;
+    background: #02040a; box-shadow: 0 0 42px rgba(76,201,240,0.45);
+    position: relative;
+  }
+  .scare-eyes {
+    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 30px;
+  }
+  .scare-eye {
+    width: 14px; height: 14px; border-radius: 50%;
+    background: #d8f9ff; box-shadow: 0 0 22px #58c7eb, 0 0 38px #e64553;
+  }
+  .scare-shoulders {
+    width: 220px; height: 150px; margin-top: -16px; border-radius: 90px 90px 18px 18px;
+    background: linear-gradient(180deg, #02040a 0%, rgba(2,4,10,0.3) 100%);
+  }
+  .scare-stamp {
+    position: absolute; bottom: 12px; font-family: monospace; font-size: 28px; font-weight: 900;
+    letter-spacing: 5px; color: rgba(155, 240, 255, 0.82); text-shadow: 0 0 18px #58c7eb;
+  }
+  .p-radio-box {
+    background: #090e18; border: 1.5px solid rgba(240,177,75,0.45); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px; align-items: center;
+  }
+  .p-radio-freq { font-size: 28px; font-weight: 900; font-family: monospace; color: var(--amber); }
+  .p-radio-bars { display: flex; gap: 4px; height: 22px; align-items: flex-end; }
+  .p-rbar { width: 8px; border-radius: 2px; background: rgba(255,255,255,0.12); }
+  .p-rbar.lit { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .p-radio-log {
+    width: 100%; min-height: 54px; padding: 10px; border-radius: 10px;
+    background: rgba(0,0,0,0.48); border: 1px solid var(--border);
+    font-size: 12.2px; line-height: 1.45; color: #c7ecff; text-align: center;
+  }
   #stormStatusPill {
     display: none; align-items: center; gap: 7px;
     background: rgba(8, 22, 34, 0.92); border: 1.5px solid var(--cyan);
@@ -73,8 +144,9 @@
     position: fixed; left: 50%; bottom: max(116px, calc(env(safe-area-inset-bottom) + 110px));
     transform: translateX(-50%); z-index: 66;
     display: none; flex-direction: column; align-items: center; gap: 8px;
-    width: min(330px, 86vw); pointer-events: auto;
+    width: min(310px, 52vw); pointer-events: auto;
   }
+  @media (orientation: portrait) { #actionQteWrap { width: min(330px, 86vw); } }
   #actionQteWrap.show { display: flex; }
   #actionQteTitle { font-size: 11px; font-weight: 900; color: #ffe29e; letter-spacing: 1px; text-shadow: 0 2px 8px #000; text-align: center; }
   #btnActionQte {
@@ -643,6 +715,19 @@
   .dev-track { width: 100%; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; margin-top: 8px; }
   .dev-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #e8a838, #58c7eb); transition: width 0.08s linear; }
 
+  .q-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .q-tab {
+    flex: 1; padding: 8px 6px; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11.2px; font-weight: 800; cursor: pointer;
+  }
+  .q-tab.active { border-color: var(--amber); background: rgba(240,177,75,0.18); color: #fff; }
+  .q-row {
+    padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); display: flex; flex-direction: column; gap: 3px; font-size: 11.8px; line-height: 1.38;
+  }
+  .q-row.done { border-color: rgba(46,196,182,0.55); background: rgba(46,196,182,0.09); }
+  .q-row-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; color: #fff; }
+  .q-zone { font-size: 9.5px; padding: 2px 7px; border-radius: 99px; background: rgba(88,212,255,0.16); color: var(--cyan); font-weight: 800; }
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -653,6 +738,15 @@
   <div id="vignette"></div>
   <div id="coldBreath"></div>
   <div id="filmGrain"></div>
+  <div id="frostOverlay"></div>
+  <div id="glitchOverlay"></div>
+  <div id="scareOverlay">
+    <div class="scare-fig">
+      <div class="scare-head"><div class="scare-eyes"><div class="scare-eye"></div><div class="scare-eye"></div></div></div>
+      <div class="scare-shoulders"></div>
+      <div class="scare-stamp">03:17</div>
+    </div>
+  </div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
   <div id="butterflyBanner"><span class="bf-ico">🦋</span><div><div class="bf-tag">Эффект бабочки</div><div class="bf-txt" id="bfText"></div></div></div>
@@ -1017,6 +1111,60 @@
         setTimeout(() => t(329.63, 392.0, 1.05, 'sine', 0.045), 220);
         this.vibrate(35);
       }
+      else if (kind === 'screamer_boom') {
+        // Heavy cinematic sub-bass drop + harsh dissonant sting
+        t(92, 24, 0.85, 'sawtooth', 0.24);
+        t(62, 20, 0.95, 'triangle', 0.22);
+        t(1480, 420, 0.32, 'sawtooth', 0.11);
+        setTimeout(() => t(880, 190, 0.42, 'square', 0.08), 55);
+        this.vibrate(190);
+      }
+      else if (kind === 'locker_slam') {
+        t(165, 48, 0.24, 'sawtooth', 0.20);
+        t(640, 210, 0.16, 'square', 0.10);
+        setTimeout(() => t(290, 120, 0.18, 'triangle', 0.11), 110);
+        this.vibrate(115);
+      }
+      else if (kind === 'wardrobe_crash') {
+        t(125, 38, 0.22, 'triangle', 0.19);
+        setTimeout(() => t(210, 75, 0.16, 'sawtooth', 0.12), 110);
+        setTimeout(() => t(95, 42, 0.18, 'triangle', 0.14), 220);
+        this.vibrate(95);
+      }
+      else if (kind === 'wire_zap') {
+        t(1750, 240, 0.11, 'sawtooth', 0.15);
+        t(980, 160, 0.14, 'square', 0.10);
+        setTimeout(() => t(2200, 310, 0.09, 'sawtooth', 0.12), 75);
+        this.vibrate(130);
+      }
+      else if (kind === 'frost_crack') {
+        t(2400, 820, 0.14, 'sine', 0.09);
+        setTimeout(() => t(1950, 540, 0.18, 'triangle', 0.08), 95);
+        setTimeout(() => t(1450, 380, 0.22, 'sine', 0.07), 210);
+        this.vibrate(55);
+      }
+    }
+    startPrologueRadio(clarity = 0) {
+      this.init();
+      if (!this.ctx) return;
+      if (!this._pRadSrc) {
+        const buf = this.ctx.createBuffer(1, this.ctx.sampleRate, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        const src = this.ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 1750; flt.Q.value = 1.6;
+        const g = this.ctx.createGain(); g.gain.value = 0.045;
+        src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        src.start();
+        this._pRadSrc = src; this._pRadGain = g;
+      }
+      if (this._pRadGain) {
+        const v = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        this._pRadGain.gain.setTargetAtTime(Math.max(0.006, (1 - clarity) * 0.065) * v, this.ctx.currentTime, 0.05);
+      }
+    }
+    stopPrologueRadio() {
+      if (this._pRadSrc) { try { this._pRadSrc.stop(); } catch (_) {} this._pRadSrc = null; this._pRadGain = null; }
     }
 
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
@@ -1142,7 +1290,7 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"пока алиса спасала проводку в кабинете 204 в пустом коридоре ослеплённая обидой катя вырвала лист из тетради написала печатными буквами записку от имени егора и просунула её в решётку шкафчика 14": ["prologue_001_narrator", "normal"], "спасибо алиска не знаю что бы я без тебя делала только не уходи без меня хорошо": ["prologue_002_katya", "normal"], "успеем до дождя обещаю ты лучшая подруга алис я сейчас мигом вернусь из учительской": ["prologue_003_katya", "normal"], "алиса береги мой браслет сегодня с озера тянет странный туман прошу близко не подходи к старому причалу 4 там с восемьдесят шестого дурное место обещаешь мне": ["prologue_004_andrey", "normal"], "пап а чья это старая синяя кружка стоит на верхней полке ты каждый раз на неё смотришь и хмуришься": ["prologue_005_alice", "normal"], "не знаю солнышко будто она всегда тут стояла но я никак не могу вспомнить чья она просто береги себя и беги в школу а то опоздаешь": ["prologue_006_andrey", "normal"], "не знаю солнышко будто она всегда тут стояла но в голове пусто я уже потерял близких однажды и слишком боюсь потерять тебя беги на первый урок": ["prologue_007_andrey", "normal"], "алиса хорошо что ты подошла я всё откладывал но больше не хочу молчать ты мне очень нравишься ещё с начала осени и мне правда нравится как ты смотришь на мир через свой фотоаппарат": ["prologue_008_egor", "normal"], "может сходим как нибудь на набережную пофотографировать закат вдвоём если конечно ты сама этого хочешь": ["prologue_009_egor", "normal"], "с первого этажа доносится свисток и громкий оклик тренера егор вздрагивает и смущённо оглядывается на лестницу": ["prologue_010_narrator", "normal"], "чёрт мне пора на тренировку тренер убьёт за опоздание если освобожусь пораньше загляну к тебе или оставлю записку до вечера алис": ["prologue_011_egor", "normal"], "алиса не замечает что из за угла у шкафчиков за ними всё это время наблюдала катя только что вернувшаяся из учительской": ["prologue_012_narrator", "normal"], "алис закрой учебник на минутку слушай девчонки в раздевалке сегодня опять травили байку про старый причал 4 говорят если в сумерках прошептать зеркалу в башне чьё то имя сбудется глупости да": ["prologue_013_katya", "normal"], "кать папа на дух не переносит этот причал у него там в восемьдесят шестом брат пропал погоди ты чего вдруг так покраснела чьё имя ты там шептать собралась": ["prologue_014_alice", "normal"], "только поклянись что никому мне уже полгода нравится егор я каждый урок на него смотрю а подойти боюсь алис скажи честно тебе самой в классе точно никто не нравится": ["prologue_015_katya", "normal"], "фух спасибо алиска ты единственный человек которому я доверяю на все сто обещай что завтра после уроков пойдём к нему вместе ладно": ["prologue_016_katya", "normal"], "ладно я понимаю контрольная важнее просто не бросай меня завтра после уроков хорошо с тобой рядом мне не так страшно": ["prologue_017_katya", "normal"], "конечно кать почему же у меня так сжалось сердце когда я это сказала": ["prologue_018_alice", "normal"], "не брошу обещаю только бы она не заметила как я сама смотрю на егора": ["prologue_019_alice", "normal"], "вот он папин браслет бегу обратно нет вспышка не сработала туман сомкнулся вокруг башни и стекло затягивает меня внутрь папа": ["prologue_020_alice", "normal"], "в 20 40 катя кричала в чате чтобы подруга не входила в туман но ответа уже не было в 21 14 часы в комнате алисы замерли а на телефон андрея пришло сухое смс с точкой в конце и отец бросился к дому под проливным дождём": ["prologue_021_narrator", "normal"], "под мигающим фонарём у ворот стоит знакомый силуэт но когда фигура шагает навстречу из тумана алиса замирает это вовсе не егор": ["prologue_022_narrator", "normal"], "ждала его алиса записку написала я хотела посмотреть как быстро ты забудешь про лучшую подругу и про своё вчерашнее обещание": ["prologue_023_katya", "normal"], "кать ты с ума сошла я сама хотела всё тебе рассказать я не хотела делать тебе больно ты же мне как сестра": ["prologue_024_alice", "normal"], "в этот миг с чёрного озера накатил ледяной туман и на старой башне у причала сам собой ударил колокол": ["prologue_025_narrator", "normal"], "помирившись со слезами подруги дошли по туманному пирсу до старой башни катя вспомнила легенду и в шутку шепнула зеркалу своё имя а алиса щёлкнула полароидом вспышка озарила чужую тень за стеклом и обожгла запястье кати чёрной меткой": ["prologue_026_narrator", "normal"], "влетев домой алиса в панике спрятала страшный снимок в стол нацарапала подсказку в дневнике и похолодела на руке не было папиного браслета схватив один полароид она без куртки бросилась обратно в ночной шторм": ["prologue_027_narrator", "normal"], "ледяной туман обжигает лёгкие впереди старое зеркало на причале 4 стрелки замерли на 03 17 и чужой шёпот прямо у виска алиса не оборачивайся": ["prologue_028_narrator", "glass"], "фух я дома в своей комнате подожди почему так холодно почему за окном темно а часы всё ещё показывают три семнадцать": ["prologue_029_alice", "normal"], "учебники на месте а тетрадь по физике я вчера оставила в школьном шкафчике пора к папе на кухню": ["prologue_030_alice", "normal"], "папа почти никогда не говорит про восемьдесят шестой год и про дядю максима но иногда я слышу как он зовёт его во сне": ["prologue_031_alice", "normal"], "катька ещё ночью прислала сообщение а в соседней вкладке я вчера искала легенду про старую башню на причале 4": ["prologue_032_alice", "normal"], "странно старая серебряная рамка лежит лицом вниз а снимок вырван остался только обрывок подписи лена 2016 почему в голове пусто когда пытаюсь вспомнить её": ["prologue_033_alice", "normal"], "папа подарил её чтобы в доме не было тихо он с юности терпеть не может мёртвую тишину говорит в ней слышно чужой шёпот": ["prologue_034_alice", "normal"], "ч что это было на секунду показалось будто за моей спиной кто то стоял наверное просто не выспалась после того сна": ["prologue_035_alice", "normal"], "причал 4 закрыт с 1986 года странно почему егор назначил встречу именно здесь папа бы с ума сошёл если бы узнал": ["prologue_036_alice", "normal"], "вот он без папиного браслета я никуда не выхожу он подарил его на прошлый день рождения": ["prologue_037_alice", "normal"], "ай по стеклу кто то стукнул снаружи и посмотри на снимок внизу у школьного забора стоит чёрная фигура": ["prologue_038_alice", "normal"], "фух успела обесточить стенды катя так и не вернулась стой в дверце моего шкафчика 14 торчит сложенный листок неужели егор успел заглянуть": ["prologue_039_alice", "normal"], "есть свет вернулся теперь видна старая табличка у дороги и ворота причала 4": ["prologue_040_alice", "normal"], "тетрадь и фотоаппарат забрала ой вон егор стоит один у большого окна и машет мне рукой подойду узнаю что он хотел": ["prologue_041_alice", "normal"], "посмотрю на доску объявлений справа и открою свой шкафчик 14 пока катя носит журнал": ["prologue_042_alice", "normal"], "тренировку перенесли он ждёт меня в шесть у старого причала дома скажу папе что прогуляюсь с катькой до набережной чтобы он не переживал": ["prologue_043_alice", "normal"], "уроки закончились вон катя ждёт меня у стенда справа подойду к ней а потом заберу тетрадь из шкафчика 14": ["prologue_044_alice", "normal"], "как быстро стемнело телефон еле ловит сеть но до старого причала осталось пройти совсем немного": ["prologue_045_alice", "normal"], "егор убежал на тренировку а катя так и не вернулась из учительской сделаю кадр заката у окна и зайду в кабинет 204 на дежурство": ["prologue_046_alice", "normal"], "уф тяжёлая мне показалось или в кустах кто то смотрел на меня починю щиток фонаря и пойду к воротам": ["prologue_047_alice", "normal"], "нет оно сошло с зеркала и идёт прямо ко мне бегу к входной двери надо вырвать защёлку": ["prologue_048_alice", "normal"], "вот почему мне приснился этот причал 4 ладно пора брать вещи и выходить к папе на кухню": ["prologue_049_alice", "normal"], "фух просто кошмар на столе мигает ноутбук катька что то написала после вчерашнего разговора надо собраться в школу": ["prologue_050_alice", "normal"], "сработало оно боится вспышки полароида бегу на мокрые доски за папиным браслетом": ["prologue_051_alice", "normal"], "ливень стеной я вся промокла но я не могу оставить здесь папин браслет вспышка полароида отпугнёт эту тварь бегу на пирс": ["prologue_052_alice", "normal"], "папа написал про шторм прости пап я только на пять минут к егору и сразу побегу домой": ["prologue_053_alice", "normal"], "ай что со светом фонари гаснут один за другим за моей спиной надо бежать к воротам": ["prologue_054_alice", "normal"], "кто там егор это ты хватит шутить ладно просто показалось иду к воротам": ["prologue_055_alice", "normal"], "катя пишет не заходи в туман прости кать я уже вижу браслет на пирсе только бы хватило заряда вспышки": ["prologue_056_alice", "normal"], "слышно как сосны скрипят на ветру в детстве папа запрещал мне заходить за этот поворот прости пап": ["prologue_057_alice", "normal"], "в пустой школе после звонка всегда так тихо будто весь город замер перед грозой": ["prologue_058_alice", "normal"], "алис наконец то ты вчера обещала помочь нам разговориться я весь урок на него смотрела а сейчас он стоит один у окна в конце коридора подожди меня пару минут я только сдам классный журнал в учительскую и вместе к нему подойдём ладно": ["prologue_059_katya", "normal"], "алис наконец то я знаю ты вчера устала от физики но посмотри егор остался один у окна в конце коридора может это мой шанс подожди меня пару минут я только сдам классный журнал в учительскую и вместе к нему подойдём ладно": ["prologue_060_katya", "normal"], "господи я вырвала дверь а за ней снова было то ледяное зеркало руки трясутся в ушах звенит колокол зачем катя вообще вчера рассказала про этот причал 4": ["prologue_061_alice", "normal"], "господи оно почти дотянулось до меня фух это был просто кошмар руки ледяные в ушах звенит колокол зачем катя вообще вчера рассказала про этот причал 4": ["prologue_062_alice", "normal"], "значит вот как вчера смотрела мне прямо в глаза и клялась что тебе никто не нравится попросила подождать её а сама за моей спиной назначаешь ему свидания": ["prologue_063_katya", "normal"], "значит вот почему ты вчера ушла от ответа про контрольную знала что он мне полгода нравится и даже не предупредила лучшую подругу": ["prologue_064_katya", "normal"], "просто блик солнца только на душе неспокойно из за вчерашнего обещания кате": ["prologue_065_alice", "normal"], "просто показалось пора на кухню папа уже ждёт": ["prologue_066_alice", "normal"], "подожди на обратной стороне рамки выцарапано а е 2006 кто же она": ["prologue_067_alice", "normal"], "странно на обороте записки след от синей ручки с маленьким сердечком но егор никогда так не пишет": ["prologue_068_alice", "normal"]};
+      if (!this._vMap) this._vMap = {"пока алиса спасала проводку в кабинете 204 в пустом коридоре ослеплённая обидой катя вырвала лист из тетради написала печатными буквами записку от имени егора и просунула её в решётку шкафчика 14": ["prologue_001_narrator", "normal"], "спасибо алиска не знаю что бы я без тебя делала только не уходи без меня хорошо": ["prologue_002_katya", "normal"], "успеем до дождя обещаю ты лучшая подруга алис я сейчас мигом вернусь из учительской": ["prologue_003_katya", "normal"], "алиса береги мой браслет сегодня с озера тянет странный туман прошу близко не подходи к старому причалу 4 там с восемьдесят шестого дурное место обещаешь мне": ["prologue_004_andrey", "normal"], "пап а чья это старая синяя кружка стоит на верхней полке ты каждый раз на неё смотришь и хмуришься": ["prologue_005_alice", "normal"], "не знаю солнышко будто она всегда тут стояла но я никак не могу вспомнить чья она просто береги себя и беги в школу а то опоздаешь": ["prologue_006_andrey", "normal"], "не знаю солнышко будто она всегда тут стояла но в голове пусто я уже потерял близких однажды и слишком боюсь потерять тебя беги на первый урок": ["prologue_007_andrey", "normal"], "алиса хорошо что ты подошла я всё откладывал но больше не хочу молчать ты мне очень нравишься ещё с начала осени и мне правда нравится как ты смотришь на мир через свой фотоаппарат": ["prologue_008_egor", "normal"], "может сходим как нибудь на набережную пофотографировать закат вдвоём если конечно ты сама этого хочешь": ["prologue_009_egor", "normal"], "с первого этажа доносится свисток и громкий оклик тренера егор вздрагивает и смущённо оглядывается на лестницу": ["prologue_010_narrator", "normal"], "чёрт мне пора на тренировку тренер убьёт за опоздание если освобожусь пораньше загляну к тебе или оставлю записку до вечера алис": ["prologue_011_egor", "normal"], "алиса не замечает что из за угла у шкафчиков за ними всё это время наблюдала катя только что вернувшаяся из учительской": ["prologue_012_narrator", "normal"], "алис закрой учебник на минутку слушай девчонки в раздевалке сегодня опять травили байку про старый причал 4 говорят если в сумерках прошептать зеркалу в башне чьё то имя сбудется глупости да": ["prologue_013_katya", "normal"], "кать папа на дух не переносит этот причал у него там в восемьдесят шестом брат пропал погоди ты чего вдруг так покраснела чьё имя ты там шептать собралась": ["prologue_014_alice", "normal"], "только поклянись что никому мне уже полгода нравится егор я каждый урок на него смотрю а подойти боюсь алис скажи честно тебе самой в классе точно никто не нравится": ["prologue_015_katya", "normal"], "фух спасибо алиска ты единственный человек которому я доверяю на все сто обещай что завтра после уроков пойдём к нему вместе ладно": ["prologue_016_katya", "normal"], "ладно я понимаю контрольная важнее просто не бросай меня завтра после уроков хорошо с тобой рядом мне не так страшно": ["prologue_017_katya", "normal"], "конечно кать почему же у меня так сжалось сердце когда я это сказала": ["prologue_018_alice", "normal"], "не брошу обещаю только бы она не заметила как я сама смотрю на егора": ["prologue_019_alice", "normal"], "вот он папин браслет бегу обратно нет вспышка не сработала туман сомкнулся вокруг башни и стекло затягивает меня внутрь папа": ["prologue_020_alice", "normal"], "в 20 40 катя кричала в чате чтобы подруга не входила в туман но ответа уже не было в 21 14 часы в комнате алисы замерли а на телефон андрея пришло сухое смс с точкой в конце и отец бросился к дому под проливным дождём": ["prologue_021_narrator", "normal"], "под мигающим фонарём у ворот стоит знакомый силуэт но когда фигура шагает навстречу из тумана алиса замирает это вовсе не егор": ["prologue_022_narrator", "normal"], "ждала его алиса записку написала я хотела посмотреть как быстро ты забудешь про лучшую подругу и про своё вчерашнее обещание": ["prologue_023_katya", "normal"], "кать ты с ума сошла я сама хотела всё тебе рассказать я не хотела делать тебе больно ты же мне как сестра": ["prologue_024_alice", "normal"], "в этот миг с чёрного озера накатил ледяной туман и на старой башне у причала сам собой ударил колокол": ["prologue_025_narrator", "normal"], "помирившись со слезами подруги дошли по туманному пирсу до старой башни катя вспомнила легенду и в шутку шепнула зеркалу своё имя а алиса щёлкнула полароидом вспышка озарила чужую тень за стеклом и обожгла запястье кати чёрной меткой": ["prologue_026_narrator", "normal"], "влетев домой алиса в панике спрятала страшный снимок в стол нацарапала подсказку в дневнике и похолодела на руке не было папиного браслета схватив один полароид она без куртки бросилась обратно в ночной шторм": ["prologue_027_narrator", "normal"], "ледяной туман обжигает лёгкие впереди старое зеркало на причале 4 стрелки замерли на 03 17 и чужой шёпот прямо у виска алиса не оборачивайся": ["prologue_028_narrator", "glass"], "фух я дома в своей комнате подожди почему так холодно почему за окном темно а часы всё ещё показывают три семнадцать": ["prologue_029_alice", "normal"], "учебники на месте а тетрадь по физике я вчера оставила в школьном шкафчике пора к папе на кухню": ["prologue_030_alice", "normal"], "папа почти никогда не говорит про восемьдесят шестой год и про дядю максима но иногда я слышу как он зовёт его во сне": ["prologue_031_alice", "normal"], "катька ещё ночью прислала сообщение а в соседней вкладке я вчера искала легенду про старую башню на причале 4": ["prologue_032_alice", "normal"], "странно старая серебряная рамка лежит лицом вниз а снимок вырван остался только обрывок подписи лена 2016 почему в голове пусто когда пытаюсь вспомнить её": ["prologue_033_alice", "normal"], "папа подарил её чтобы в доме не было тихо он с юности терпеть не может мёртвую тишину говорит в ней слышно чужой шёпот": ["prologue_034_alice", "normal"], "ч что это было на секунду показалось будто за моей спиной кто то стоял наверное просто не выспалась после того сна": ["prologue_035_alice", "normal"], "причал 4 закрыт с 1986 года странно почему егор назначил встречу именно здесь папа бы с ума сошёл если бы узнал": ["prologue_036_alice", "normal"], "вот он без папиного браслета я никуда не выхожу он подарил его на прошлый день рождения": ["prologue_037_alice", "normal"], "ай по стеклу кто то стукнул снаружи и посмотри на снимок внизу у школьного забора стоит чёрная фигура": ["prologue_038_alice", "normal"], "фух успела обесточить стенды катя так и не вернулась стой в дверце моего шкафчика 14 торчит сложенный листок неужели егор успел заглянуть": ["prologue_039_alice", "normal"], "есть свет вернулся теперь видна старая табличка у дороги и ворота причала 4": ["prologue_040_alice", "normal"], "тетрадь и фотоаппарат забрала ой вон егор стоит один у большого окна и машет мне рукой подойду узнаю что он хотел": ["prologue_041_alice", "normal"], "посмотрю на доску объявлений справа и открою свой шкафчик 14 пока катя носит журнал": ["prologue_042_alice", "normal"], "тренировку перенесли он ждёт меня в шесть у старого причала дома скажу папе что прогуляюсь с катькой до набережной чтобы он не переживал": ["prologue_043_alice", "normal"], "уроки закончились вон катя ждёт меня у стенда справа подойду к ней а потом заберу тетрадь из шкафчика 14": ["prologue_044_alice", "normal"], "как быстро стемнело телефон еле ловит сеть но до старого причала осталось пройти совсем немного": ["prologue_045_alice", "normal"], "егор убежал на тренировку а катя так и не вернулась из учительской сделаю кадр заката у окна и зайду в кабинет 204 на дежурство": ["prologue_046_alice", "normal"], "уф тяжёлая мне показалось или в кустах кто то смотрел на меня починю щиток фонаря и пойду к воротам": ["prologue_047_alice", "normal"], "нет оно сошло с зеркала и идёт прямо ко мне бегу к входной двери надо вырвать защёлку": ["prologue_048_alice", "normal"], "вот почему мне приснился этот причал 4 ладно пора брать вещи и выходить к папе на кухню": ["prologue_049_alice", "normal"], "фух просто кошмар на столе мигает ноутбук катька что то написала после вчерашнего разговора надо собраться в школу": ["prologue_050_alice", "normal"], "сработало оно боится вспышки полароида бегу на мокрые доски за папиным браслетом": ["prologue_051_alice", "normal"], "ливень стеной я вся промокла но я не могу оставить здесь папин браслет вспышка полароида отпугнёт эту тварь бегу на пирс": ["prologue_052_alice", "normal"], "папа написал про шторм прости пап я только на пять минут к егору и сразу побегу домой": ["prologue_053_alice", "normal"], "ай что со светом фонари гаснут один за другим за моей спиной надо бежать к воротам": ["prologue_054_alice", "normal"], "кто там егор это ты хватит шутить ладно просто показалось иду к воротам": ["prologue_055_alice", "normal"], "катя пишет не заходи в туман прости кать я уже вижу браслет на пирсе только бы хватило заряда вспышки": ["prologue_056_alice", "normal"], "слышно как сосны скрипят на ветру в детстве папа запрещал мне заходить за этот поворот прости пап": ["prologue_057_alice", "normal"], "в пустой школе после звонка всегда так тихо будто весь город замер перед грозой": ["prologue_058_alice", "normal"], "алис наконец то ты вчера обещала помочь нам разговориться я весь урок на него смотрела а сейчас он стоит один у окна в конце коридора подожди меня пару минут я только сдам классный журнал в учительскую и вместе к нему подойдём ладно": ["prologue_059_katya", "normal"], "алис наконец то я знаю ты вчера устала от физики но посмотри егор остался один у окна в конце коридора может это мой шанс подожди меня пару минут я только сдам классный журнал в учительскую и вместе к нему подойдём ладно": ["prologue_060_katya", "normal"], "господи я вырвала дверь а за ней снова было то ледяное зеркало руки трясутся в ушах звенит колокол зачем катя вообще вчера рассказала про этот причал 4": ["prologue_061_alice", "normal"], "господи оно почти дотянулось до меня фух это был просто кошмар руки ледяные в ушах звенит колокол зачем катя вообще вчера рассказала про этот причал 4": ["prologue_062_alice", "normal"], "значит вот как вчера смотрела мне прямо в глаза и клялась что тебе никто не нравится попросила подождать её а сама за моей спиной назначаешь ему свидания": ["prologue_063_katya", "normal"], "значит вот почему ты вчера ушла от ответа про контрольную знала что он мне полгода нравится и даже не предупредила лучшую подругу": ["prologue_064_katya", "normal"], "просто блик солнца только на душе неспокойно из за вчерашнего обещания кате": ["prologue_065_alice", "normal"], "просто показалось пора на кухню папа уже ждёт": ["prologue_066_alice", "normal"], "подожди на обратной стороне рамки выцарапано а е 2006 кто же она": ["prologue_067_alice", "normal"], "странно на обороте записки след от синей ручки с маленьким сердечком но егор никогда так не пишет": ["prologue_068_alice", "normal"], "бордовая лента кати она зацепилась когда мы убегали от башни вспышка снова готова": ["prologue_069_alice", "normal"], "радио само поймало 104 7 кто то прошептал моё имя и сказал не ходить к причалу 4 в шесть вечера": ["prologue_070_alice", "normal"], "ай коробка свалилась прямо со шкафа из неё выпала старая газета 1986 года про дядю максима и причал 4": ["prologue_071_alice", "normal"], "кто подбросил этот рисунок в соседний шкафчик часовая башня 03 17 и подпись не верь записке": ["prologue_072_alice", "normal"], "подожди стул у стола только что сам повернулся к зеркалу а на стекле проступил иней 03 17": ["prologue_073_alice", "normal"], "ай шкафчик 16 сам распахнулся из него выпал какой то скомканный листок": ["prologue_074_alice", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1174,10 +1322,24 @@
     }
     _startVoiceBed(fx) {
       this._stopVoiceBed();
-      if (fx !== 'radio' && fx !== 'tape') return;
+      if (fx !== 'radio' && fx !== 'tape' && fx !== 'glass' && fx !== 'whisper') return;
       try {
         this.init();
         if (!this.ctx || this.ctx.state !== 'running') return;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (fx === 'glass' || fx === 'whisper') {
+          const osc = this.ctx.createOscillator();
+          osc.type = fx === 'glass' ? 'sine' : 'triangle';
+          osc.frequency.value = fx === 'glass' ? 1318.5 : 196.0;
+          const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+          flt.frequency.value = fx === 'glass' ? 1400 : 420; flt.Q.value = 3.2;
+          const g = this.ctx.createGain();
+          g.gain.value = (fx === 'glass' ? 0.009 : 0.010) * vol;
+          osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+          osc.start();
+          this._voiceBedSrc = osc; this._voiceBedGain = g;
+          return;
+        }
         const sr = this.ctx.sampleRate;
         const buf = this.ctx.createBuffer(1, sr, sr);
         const d = buf.getChannelData(0);
@@ -1186,7 +1348,7 @@
         const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
         flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
         const g = this.ctx.createGain();
-        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * vol;
         src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
         src.start();
         this._voiceBedSrc = src; this._voiceBedGain = g;
@@ -1350,6 +1512,15 @@
     dadSmsSeen: false,
     blackoutTriggered: false,
     shadowScareDone: false,
+    nmSwitchUsed: false,
+    roomShiftDone: false,
+    radio1047Solved: false,
+    wardrobeOpened: false,
+    locker16ScareDone: false,
+    locker16SketchTaken: false,
+    schoolGhostWindowDone: false,
+    katyaRibbonTaken: false,
+    noteBackSeen: false,
     promiseChoice: 'lie',
     egorChoice: 'secret'
   };
@@ -1378,6 +1549,47 @@
     if (!f) return;
     f.style.background = col; f.style.opacity = '1';
     setTimeout(() => { f.style.opacity = '0'; }, ms);
+  }
+  // 3-Level Screamer & Horror FX Controller (Peripheral / Reactive / Staged Peak)
+  let scareFovKick = 0, glitchTimer = 0, scareOvTimer = 0, frostPulseTimer = 0;
+  let wireSlowTimer = 0, nmStunTimer = 0, nmWireCd = 0, pathTrapCd = 0, schoolGhostTimer = 0;
+  function clearScareOverlays() {
+    scareOvTimer = 0; glitchTimer = 0; frostPulseTimer = 0; scareFovKick = 0; wireSlowTimer = 0;
+    const sc = document.getElementById('scareOverlay'); if (sc) sc.classList.remove('active');
+    const gl = document.getElementById('glitchOverlay'); if (gl) gl.classList.remove('active');
+    const fr = document.getElementById('frostOverlay'); if (fr) fr.classList.remove('show');
+  }
+  function triggerScare(level, opts = {}) {
+    const gl = document.getElementById('glitchOverlay');
+    const fr = document.getElementById('frostOverlay');
+    const sc = document.getElementById('scareOverlay');
+    if (level === 1) {
+      if (opts.sfx) audio.sfx(opts.sfx);
+      pCamShake = Math.max(pCamShake, opts.shake || 0.24);
+      frostPulseTimer = Math.max(frostPulseTimer, opts.frost || 1.4);
+      if (fr) fr.classList.add('show');
+      if (opts.glitch) { glitchTimer = Math.max(glitchTimer, 0.24); if (gl) gl.classList.add('active'); }
+    } else if (level === 2) {
+      audio.sfx(opts.sfx || 'mirror_glitch');
+      pCamShake = Math.max(pCamShake, opts.shake || 0.48);
+      scareFovKick = Math.max(scareFovKick, 7.5);
+      glitchTimer = Math.max(glitchTimer, 0.38);
+      frostPulseTimer = Math.max(frostPulseTimer, 1.8);
+      if (gl) gl.classList.add('active');
+      if (fr) fr.classList.add('show');
+      flashScreen(opts.flash || 'rgba(130, 225, 255, 0.42)', 220);
+    } else {
+      audio.sfx(opts.sfx || 'screamer_boom');
+      pCamShake = Math.max(pCamShake, 0.88);
+      scareFovKick = Math.max(scareFovKick, 12.5);
+      glitchTimer = Math.max(glitchTimer, 0.65);
+      scareOvTimer = Math.max(scareOvTimer, opts.dur || 0.62);
+      frostPulseTimer = Math.max(frostPulseTimer, 2.2);
+      if (gl) gl.classList.add('active');
+      if (fr) fr.classList.add('show');
+      if (sc) sc.classList.add('active');
+      flashScreen(opts.flash || 'rgba(230, 57, 70, 0.68)', 260);
+    }
   }
   const PROLOGUE_SAVE_KEY = 'svt_prologue_save_v3';
   const dlgHistory = [];
@@ -1429,6 +1641,15 @@
         dadSmsSeen: pState.dadSmsSeen,
         blackoutTriggered: pState.blackoutTriggered,
         shadowScareDone: pState.shadowScareDone,
+        nmSwitchUsed: pState.nmSwitchUsed,
+        roomShiftDone: pState.roomShiftDone,
+        radio1047Solved: pState.radio1047Solved,
+        wardrobeOpened: pState.wardrobeOpened,
+        locker16ScareDone: pState.locker16ScareDone,
+        locker16SketchTaken: pState.locker16SketchTaken,
+        schoolGhostWindowDone: pState.schoolGhostWindowDone,
+        katyaRibbonTaken: pState.katyaRibbonTaken,
+        noteBackSeen: pState.noteBackSeen,
         promiseChoice: pState.promiseChoice,
         egorChoice: pState.egorChoice
       }));
@@ -1529,13 +1750,33 @@
     fn(b);
     elModal.classList.add('open');
   }
-  function closeModal() { if (typeof dutyTimerIv !== 'undefined') clearInterval(dutyTimerIv); elModal.classList.remove('open'); }
+  function closeModal() { if (typeof dutyTimerIv !== 'undefined') clearInterval(dutyTimerIv); audio.stopPrologueRadio(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
+
+  function getPrologueQuestStats() {
+    let scPh = false, momH = false;
+    try {
+      scPh = localStorage.getItem('svt_prologue_school_photo') === '1';
+      momH = localStorage.getItem('svt_prologue_mom_hint') === '1';
+    } catch (_) {}
+    const prof = getProfile();
+    const list = [
+      { done: !!(pState.momFrameChecked || momH || prof.secrets.prologue_mom_hint),        zone: 'Дом (утро)', title: 'Пустая рамка «...лена, 2016»',      hint: 'Осмотри перевёрнутую рамку на полке в комнате Алисы.' },
+      { done: !!(pState.radio1047Solved || prof.secrets.prologue_radio_1047),              zone: 'Дом (утро)', title: 'Утренний перехват 104.7 МГц',       hint: 'Настрой радиоприёмник в комнате на таинственную частоту 104.7.' },
+      { done: !!(pState.wardrobeOpened || prof.secrets.prologue_1986_clipping),            zone: 'Дом (утро)', title: 'Газетная вырезка июля 1986',        hint: 'Загляни в шкаф в комнате — найдёшь старую заметку о пропаже.' },
+      { done: !!(pState.locker16SketchTaken || prof.secrets.prologue_school_sketch),       zone: 'Школа №4',   title: 'Рисунок башни в шкафчике №16',      hint: 'Открой соседний шкафчик №16 в школьном коридоре.' },
+      { done: !!(pState.schoolGhostWindowDone || scPh || prof.secrets.prologue_school_photo), zone: 'Школа №4', title: 'Кадр Тени у школьного забора',    hint: 'Сделай снимок Полароидом у школьного окна во время дежурства.' },
+      { done: !!(pState.noteBackSeen || prof.secrets.prologue_note_back),                  zone: 'Школа №4',   title: 'Оборот записки «К + Е ♥»',          hint: 'Переверни найденную записку из шкафчика №14 и осмотри оборот.' },
+      { done: !!(pState.katyaRibbonTaken || prof.secrets.prologue_katya_ribbon),           zone: 'Причал-4',   title: 'Лента Кати в ночном шторме',        hint: 'Найди оброненную ленту Кати на штормовой тропе к пирсу.' }
+    ];
+    return { list, doneCount: list.filter(q => q.done).length, total: list.length };
+  }
 
   function updateHUD() {
     if (pState.act !== 'nightmare' && (pState.braceletTaken || pState.bagTaken || pState.act !== 'home')) savePrologueProgress();
     const bagBtn = document.getElementById('btnBag');
+    const qStP = getPrologueQuestStats();
     const flashBtn = document.getElementById('btnFlashCam');
     flashBtn.classList.toggle('show', pState.act === 'storm_return');
 
@@ -1546,7 +1787,7 @@
       document.getElementById('objPill').innerHTML = '<strong style="color:#ff7b86">⚡ БЕГИ!</strong> Тень идёт от зеркала — добеги до двери и вырви защёлку!';
     } else if (pState.act === 'home') {
       const cnt = (pState.braceletTaken ? 1 : 0) + (pState.bagTaken ? 1 : 0);
-      bagBtn.textContent = `🎒 Вещи (${cnt}/2)`;
+      bagBtn.textContent = `🎒 Вещи (${cnt}/2) • 📋 ${qStP.doneCount}/${qStP.total}`;
       document.getElementById('locName').textContent = 'Комната Алисы (утро)';
       document.getElementById('clockPill').textContent = '07:45';
       const obj = document.getElementById('objPill');
@@ -1554,7 +1795,7 @@
       else if (!pState.katyaMemoryDone) obj.innerHTML = '<strong>Цель:</strong> Проверь ноутбук с сообщением Кати или выходи к папе на завтрак';
       else obj.innerHTML = '<strong>Цель:</strong> Подойди к входной двери — папа ждёт на завтрак';
     } else if (pState.act === 'school') {
-      bagBtn.textContent = pState.noteRead ? '✉️ Записка (Причал)' : (pState.lockerOpen ? '📷 Полароид взят' : '🔐 Шкафчик №14');
+      bagBtn.textContent = (pState.noteRead ? '✉️ Записка' : (pState.lockerOpen ? '📷 Полароид' : '🎒 Вещи')) + ` • 📋 ${qStP.doneCount}/${qStP.total}`;
       document.getElementById('locName').textContent = 'Школа №4 • Коридор';
       document.getElementById('clockPill').textContent = pState.dutyDone ? '14:55' : (pState.egorTalked ? '14:28' : '14:20');
       const obj = document.getElementById('objPill');
@@ -1565,7 +1806,7 @@
       else if (!pState.noteRead) obj.innerHTML = '<strong>Цель:</strong> Подойди к шкафчику №14 — в дверце торчит сложенная записка!';
       else obj.innerHTML = '<strong>Цель:</strong> Пора на старый причал к 18:00...';
     } else if (pState.act === 'path') {
-      bagBtn.textContent = '✉️ Записка (18:00)';
+      bagBtn.textContent = `✉️ Записка • 📋 ${qStP.doneCount}/${qStP.total}`;
       document.getElementById('locName').textContent = 'Тропа к Причалу-4';
       document.getElementById('clockPill').textContent = pState.blackoutTriggered ? '17:58' : '17:50';
       const obj = document.getElementById('objPill');
@@ -1574,7 +1815,7 @@
       else if (pState.blackoutTriggered) obj.innerHTML = '<strong style="color:#ff7b86">🏃 БЕГИ!</strong> Фонари гаснут и Тень за спиной — рвани к воротам Причала-4!';
       else obj.innerHTML = '<strong>Цель:</strong> Дойди до ворот старого Причала-4 в конце тропы';
     } else {
-      bagBtn.textContent = '📷 Полароид (Вспышка)';
+      bagBtn.textContent = `📷 Полароид • 📋 ${qStP.doneCount}/${qStP.total}`;
       document.getElementById('locName').textContent = 'Причал-4 • Шторм';
       document.getElementById('clockPill').textContent = pState.stormKatyaSms ? '20:40' : '20:35';
       document.getElementById('objPill').innerHTML = '<strong style="color:#8be8ff">📸 ШТОРМ 20:35:</strong> Прорвись на пирс за папиным браслетом! Ослепляй Тень вспышкой «Полароида» (📸)!';
@@ -1585,7 +1826,7 @@
   // 3. THREE.JS SCENE (ACT 1: SUNNY BEDROOM & ACT 2: SUNSET SCHOOL CORRIDOR)
   // =========================================================================
   const canvas = document.getElementById('glCanvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
@@ -1635,7 +1876,7 @@
 
   function applyGraphics() {
     const nativeDpr = window.devicePixelRatio || 1;
-    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 0.65) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 0.85) : Math.min(nativeDpr, 1.05));
+    const dpr = settings.graphics === 'low' ? Math.min(nativeDpr, 1.0) : (settings.graphics === 'medium' ? Math.min(nativeDpr, 1.35) : Math.min(nativeDpr, 1.75));
     renderer.setPixelRatio(dpr);
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
@@ -1658,7 +1899,7 @@
     const t = new THREE.CanvasTexture(c);
     t.encoding = THREE.sRGBEncoding;
     if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
-    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     return t;
   }
 
@@ -2296,22 +2537,122 @@
     dustArr[di * 3 + 1] = 0.4 + Math.random() * 2.3;
     dustArr[di * 3 + 2] = -4.8 + Math.random() * 6.2;
   }
+  const _pDotTex = makeTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+    gr.addColorStop(0, 'rgba(255,255,255,0.92)'); gr.addColorStop(0.45, 'rgba(255,255,255,0.32)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
   const dustGeo = new THREE.BufferGeometry();
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
-  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe4aa, size: 0.032, transparent: true, opacity: 0.55, depthWrite: false }));
+  const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe4aa, map: _pDotTex, size: 0.052, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
   homeGroup.add(dustPts);
-  // Nightmare Watcher figure standing beside mirror during false awakening!
+  // Nightmare Watcher figure (Upgraded: elongated dark arms + orbiting ice shards!)
   const nightmareWatcher = new THREE.Group();
   const nwMat = new THREE.MeshBasicMaterial({ color: 0x02050a });
-  const nwBody = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.30, 1.65, 10), nwMat); nwBody.position.y = 1.02; nightmareWatcher.add(nwBody);
-  const nwHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), nwMat); nwHead.position.y = 1.98; nightmareWatcher.add(nwHead);
-  const nwEyeM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
-  const nwEL = new THREE.Mesh(new THREE.SphereGeometry(0.026, 6, 6), nwEyeM); nwEL.position.set(-0.14, 2.00, -0.05); nightmareWatcher.add(nwEL);
-  const nwER = nwEL.clone(); nwER.position.z = 0.05; nightmareWatcher.add(nwER);
-  const nwGlow = new THREE.PointLight(0x4cc9f0, 2.2, 7.5, 1.4); nwGlow.position.set(-0.4, 1.7, 0); nightmareWatcher.add(nwGlow);
+  const nwBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.72, 12), nwMat); nwBody.position.y = 1.02; nightmareWatcher.add(nwBody);
+  const nwHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), nwMat); nwHead.position.y = 2.02; nightmareWatcher.add(nwHead);
+  const nwArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.028, 1.05, 8), nwMat);
+  nwArmL.position.set(-0.28, 1.42, 0.24); nwArmL.rotation.set(0.68, 0, 0.26); nightmareWatcher.add(nwArmL);
+  const nwArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.028, 1.05, 8), nwMat);
+  nwArmR.position.set( 0.28, 1.42, 0.24); nwArmR.rotation.set(0.68, 0, -0.26); nightmareWatcher.add(nwArmR);
+  const nwShardGeo = new THREE.OctahedronGeometry(0.09, 0);
+  const nwShardMat = new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.72 });
+  const nwShards = [];
+  for (let si = 0; si < 4; si++) {
+    const sh = new THREE.Mesh(nwShardGeo, nwShardMat);
+    sh.scale.set(0.55, 1.8, 0.55);
+    nightmareWatcher.add(sh);
+    nwShards.push(sh);
+  }
+  const nwEyeM = new THREE.MeshBasicMaterial({ color: 0x9bf0ff });
+  const nwEL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), nwEyeM); nwEL.position.set(-0.06, 2.04, 0.16); nightmareWatcher.add(nwEL);
+  const nwER = nwEL.clone(); nwER.position.x = 0.06; nightmareWatcher.add(nwER);
+  const nwGlow = new THREE.PointLight(0x4cc9f0, 2.5, 8.2, 1.4); nwGlow.position.set(0, 1.75, 0.35); nightmareWatcher.add(nwGlow);
   nightmareWatcher.position.set(3.85, 0.16, -2.05);
   nightmareWatcher.visible = false;
   homeGroup.add(nightmareWatcher);
+
+  // Act 0 Nightmare Exclusive Assets: Wall 03:17 Scratch, Carpet Wire Trap, Emergency Wall Switch & Icy Motes
+  const nmPropsGrp = new THREE.Group();
+  nmPropsGrp.visible = false;
+  const nmScratchTex = makeTex(256, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.shadowColor = '#58c7eb'; g.shadowBlur = 18;
+    g.fillStyle = 'rgba(180, 240, 255, 0.92)'; g.textAlign = 'center';
+    g.font = '900 72px monospace'; g.fillText('03:17', s/2, 132);
+    g.font = 'bold 24px sans-serif'; g.fillStyle = 'rgba(255, 145, 155, 0.88)'; g.fillText('НЕ ОГЛЯДЫВАЙСЯ', s/2, 188);
+  });
+  const nmScratchMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.75, 0.95),
+    new THREE.MeshBasicMaterial({ map: nmScratchTex, transparent: true, opacity: 0.92, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  nmScratchMesh.position.set(0.25, 1.84, -5.20); nmPropsGrp.add(nmScratchMesh);
+
+  // Exposed Sparking Carpet Wire Trap across center rug (0.2, 0.19, -1.65)
+  const nmWireTrap = new THREE.Group();
+  nmWireTrap.position.set(0.2, 0.19, -1.65);
+  const nmWireMat = _fastMat({ color: 0x151820, roughness: 0.85, metalness: 0.1 });
+  const nmW1 = addBox(1.85, 0.03, 0.04, nmWireMat, 0, 0.01, 0, nmWireTrap); nmW1.rotation.y = 0.28;
+  const nmW2 = addBox(1.55, 0.03, 0.04, nmWireMat, 0.15, 0.01, -0.12, nmWireTrap); nmW2.rotation.y = -0.34;
+  const nmIcePud = new THREE.Mesh(
+    new THREE.CircleGeometry(0.82, 18),
+    new THREE.MeshBasicMaterial({ map: _pDotTex, color: 0x58c7eb, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  nmIcePud.rotation.x = -Math.PI / 2; nmIcePud.position.y = 0.005; nmWireTrap.add(nmIcePud);
+  const nmSparkSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: _pDotTex, color: 0x9beeff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  nmSparkSprite.position.set(0, 0.22, 0); nmSparkSprite.scale.set(0.75, 0.75, 1); nmWireTrap.add(nmSparkSprite);
+  nmPropsGrp.add(nmWireTrap);
+
+  // Tactical Wall Light Switch near door (1.18, 1.32, 1.84) — stuns Watcher for 3.2s!
+  const nmSwitchGrp = new THREE.Group();
+  nmSwitchGrp.position.set(1.18, 1.32, 1.84);
+  addBox(0.16, 0.22, 0.05, _fastMat({ color: 0x262e3d, roughness: 0.6 }), 0, 0, 0, nmSwitchGrp);
+  const nmSwitchLedMat = new THREE.MeshBasicMaterial({ color: 0xff5266 });
+  addBox(0.06, 0.06, 0.03, nmSwitchLedMat, 0, 0.05, -0.03, nmSwitchGrp);
+  const nmSwitchGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: _pDotTex, color: 0xff7080, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }));
+  nmSwitchGlow.position.set(0, 0.04, -0.06); nmSwitchGlow.scale.set(0.42, 0.42, 1); nmSwitchGrp.add(nmSwitchGlow);
+  nmPropsGrp.add(nmSwitchGrp);
+  homeGroup.add(nmPropsGrp);
+
+  // Act 1 Extra Perimeter Bedroom Props (Matte PBR + Contact AO, zero walkway blocking!)
+  // 1) Cast-iron radiator under left window
+  const mHomeRad = _fastMat({ color: 0xb8bec7, roughness: 0.68, metalness: 0.25 });
+  addBox(0.14, 0.52, 1.35, mHomeRad, -4.72, 0.44, -2.0, homeGroup);
+  addAO(0.36, 1.48, -4.66, 0.166, -2.0, 0.56, homeGroup);
+  // 2) Standing corner floor lamp by bed (-4.45, 0.16, 1.52)
+  const hLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.024, 1.48, 10), mWoodDark);
+  hLampStem.position.set(-4.45, 0.90, 1.52); homeGroup.add(hLampStem);
+  const hLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.24, 14, 1, true), _fastMat({ color: 0xf4dca8, roughness: 0.88, side: THREE.DoubleSide }));
+  hLampShade.position.set(-4.45, 1.66, 1.52); homeGroup.add(hLampShade);
+  addAO(0.48, 0.48, -4.45, 0.166, 1.52, 0.52, homeGroup);
+  // 3) Stack of school notebooks & plush on round pouf (3.15, 0.16, 0.18)
+  const pNote1 = addBox(0.22, 0.03, 0.17, _fastMat({ color: 0x3b638c, roughness: 0.88 }), 3.10, 0.57, 0.16, homeGroup); pNote1.rotation.y = 0.24;
+  const pNote2 = addBox(0.20, 0.025, 0.15, _fastMat({ color: 0xb84a56, roughness: 0.88 }), 3.18, 0.60, 0.20, homeGroup); pNote2.rotation.y = -0.35;
+  // 4) Power strip with glowing red LED under desk
+  addBox(0.26, 0.035, 0.08, _fastMat({ color: 0xd0d6de, roughness: 0.72 }), -2.08, 0.18, -4.52, homeGroup);
+  addBox(0.025, 0.02, 0.025, new THREE.MeshBasicMaterial({ color: 0xe64553 }), -1.98, 0.20, -4.52, homeGroup);
+  // 5) Vinyl sleeve gallery & hanging Polaroids on right wall near mirror (x = 4.76)
+  [0x3b5978, 0x8f3f4a, 0x3f6e5b].forEach((vc, vi) => {
+    addBox(0.025, 0.36, 0.36, _fastMat({ color: vc, roughness: 0.86 }), 4.76, 1.92, -0.35 + vi * 0.44, homeGroup);
+  });
+  // 6) Interactive Wardrobe Box (drops onto floor when Alice opens wardrobe!)
+  const wardFallBox = addBox(0.46, 0.26, 0.36, _fastMat({ color: 0x8c6d4a, roughness: 0.90 }), 3.88, 2.42, 1.24, homeGroup);
+  // 7) Subtle Window Frost "03:17" Decal (revealed silently behind Alice's back during Living Room Shift!)
+  const homeWinFrostTex = makeTex(256, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    const rg = g.createRadialGradient(s/2, s/2, 16, s/2, s/2, s*0.56);
+    rg.addColorStop(0, 'rgba(190, 240, 255, 0.52)'); rg.addColorStop(1, 'rgba(130, 210, 255, 0.0)');
+    g.fillStyle = rg; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(215, 248, 255, 0.88)'; g.textAlign = 'center';
+    g.font = '900 54px monospace'; g.fillText('03:17', s/2, s*0.56);
+  });
+  const homeWinFrostMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.2, 1.32),
+    new THREE.MeshBasicMaterial({ map: homeWinFrostTex, transparent: true, opacity: 0.0, depthWrite: false })
+  );
+  homeWinFrostMesh.rotation.y = Math.PI / 2;
+  homeWinFrostMesh.position.set(-4.74, 1.68, -2.0);
+  homeGroup.add(homeWinFrostMesh);
 
   // --- ACT 2 GROUP: SUNSET SCHOOL CORRIDOR ---
   const schoolGroup = new THREE.Group();
@@ -2408,10 +2749,13 @@
   const lockerInfos = [];
   let locker14DoorPivot = null;
   let locker14OpenAngle = 0;
+  let locker16DoorPivot = null;
+  let locker16OpenAngle = 0;
   for (let i = 0; i < 8; i++) {
     const lz = -1.2 - i * 1.2;
     const num = 11 + i;
     const isAlice = num === 14;
+    const isLocker16 = num === 16;
     const lMat = _fastMat({ map: makeLockerTex(num, isAlice), roughness: 0.45, metalness: 0.35 });
     if (isAlice) {
       // Hollow Locker #14 body + real hinged door that swings open!
@@ -2420,11 +2764,52 @@
       locker14DoorPivot.position.set(-1.90, 0.96, lz - 0.54);
       addBox(0.05, 1.88, 1.08, lMat, 0, 0, 0.54, locker14DoorPivot);
       schoolGroup.add(locker14DoorPivot);
+    } else if (isLocker16) {
+      // Hollow Locker #16 body + hinged door that slams open during hallway scare!
+      addBox(0.52, 1.92, 1.12, _fastMat({ color: 0x111722, roughness: 0.85 }), -2.18, 0.96, lz, schoolGroup);
+      locker16DoorPivot = new THREE.Group();
+      locker16DoorPivot.position.set(-1.90, 0.96, lz - 0.54);
+      addBox(0.05, 1.88, 1.08, lMat, 0, 0, 0.54, locker16DoorPivot);
+      schoolGroup.add(locker16DoorPivot);
     } else {
       addBox(0.55, 1.92, 1.12, lMat, -2.14, 0.96, lz, schoolGroup);
     }
     lockerInfos.push({ num, lz, isAlice });
   }
+  // Crumpled Sketch that falls out of Locker #16 (z = -7.2 -> wait: i=5 -> -1.2 - 5*1.2 = -7.2)
+  const sketch16Mesh = addBox(0.24, 0.015, 0.28, new THREE.MeshBasicMaterial({ color: 0xf4ecd8 }), -1.42, 0.02, -7.2, schoolGroup);
+  sketch16Mesh.rotation.y = 0.42; sketch16Mesh.visible = false;
+
+  // Extra School Hallway Perimeter & Ceiling Props (Trophy Cabinet, Janitor Corner, Overhead Banners, Autumn Leaves)
+  const trophyCab = new THREE.Group(); trophyCab.position.set(1.88, 0, 2.72);
+  addBox(0.92, 0.78, 0.42, mWood, 0, 0.39, 0, trophyCab);
+  addBox(0.88, 1.15, 0.38, _fastMat({ color: 0x9ec5de, transparent: true, opacity: 0.28, roughness: 0.2 }), 0, 1.35, 0, trophyCab);
+  [-0.24, 0, 0.24].forEach((tx, ti) => {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.035, 0.20 + (ti%2)*0.06, 10), mBrass);
+    cup.position.set(tx, 0.92, 0); trophyCab.add(cup);
+  });
+  schoolGroup.add(trophyCab);
+  addAO(1.12, 0.62, 1.88, 0.008, 2.72, 0.58, schoolGroup);
+  // Janitor bucket + yellow caution cone in back-left corner (-1.62, 0, 2.55)
+  const jBucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.30, 12), _fastMat({ color: 0x3b638c, roughness: 0.7 }));
+  jBucket.position.set(-1.62, 0.15, 2.55); schoolGroup.add(jBucket);
+  const jCone = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.46, 8), _fastMat({ color: 0xe8a838, roughness: 0.65 }));
+  jCone.position.set(-1.26, 0.23, 2.62); schoolGroup.add(jCone);
+  // Overhead School Banners under ceiling beams (y = 2.86 — completely clear of eye height!)
+  const banTex1 = makeTex(256, (g, s) => {
+    g.fillStyle = '#1f3652'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#f0b14b'; g.lineWidth = 8; g.strokeRect(8, 8, s-16, s-16);
+    g.fillStyle = '#fff3d4'; g.font = '900 32px sans-serif'; g.textAlign = 'center'; g.fillText('ШКОЛА №4', s/2, 118);
+    g.fillStyle = '#8be2ff'; g.font = 'bold 22px monospace'; g.fillText('ОСЕНЬ • 10 «А»', s/2, 168);
+  });
+  addBox(1.85, 0.42, 0.04, _fastMat({ map: banTex1, roughness: 0.85 }), 0, 2.86, -3.2, schoolGroup);
+  addBox(1.85, 0.42, 0.04, _fastMat({ map: banTex1, roughness: 0.85 }), 0, 2.86, -9.2, schoolGroup);
+  // Scattered dry autumn leaves near sunset window
+  const leafCols = [0xc96428, 0xd4962a, 0x9e3b24];
+  [[-0.85, -11.9], [0.45, -12.3], [-0.22, -12.5], [1.10, -11.7], [-1.12, -12.4]].forEach(([lx, lz], li) => {
+    const lf = addBox(0.11, 0.008, 0.14, _fastMat({ color: leafCols[li%3], roughness: 0.9 }), lx, 0.008, lz, schoolGroup);
+    lf.rotation.y = li * 1.1;
+  });
   // White folded fake note sticking out of Locker #14 (appears after talking to Egor!)
   const fakeNoteMesh = addBox(0.18, 0.02, 0.14, new THREE.MeshBasicMaterial({ color: 0xfff8e6 }), -1.80, 1.18, -4.2, schoolGroup);
   fakeNoteMesh.rotation.z = -0.25; fakeNoteMesh.visible = false;
@@ -2558,7 +2943,7 @@
   }
   const sDustGeo = new THREE.BufferGeometry();
   sDustGeo.setAttribute('position', new THREE.BufferAttribute(sDustArr, 3));
-  const sDustPts = new THREE.Points(sDustGeo, new THREE.PointsMaterial({ color: 0xffd699, size: 0.036, transparent: true, opacity: 0.62, depthWrite: false }));
+  const sDustPts = new THREE.Points(sDustGeo, new THREE.PointsMaterial({ color: 0xffd699, map: _pDotTex, size: 0.055, transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending }));
   schoolGroup.add(sDustPts);
 
 
@@ -3343,7 +3728,7 @@
     g.fillStyle = '#6ed8ff'; g.font = '800 22px sans-serif';
     g.fillText('ОПАСНАЯ ЗОНА • ЗАКРЫТ С 1986', 256, 126);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     return t;
   })();
   addBox(1.92, 0.60, 0.08, _fastMat({ map: pierSignTex, roughness: 0.72 }), 0, 3.24, -18.06, pathGroup);
@@ -3414,7 +3799,7 @@
   }
   const ffGeo = new THREE.BufferGeometry();
   ffGeo.setAttribute('position', new THREE.BufferAttribute(ffArr, 3));
-  const pathFireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0x9be2ff, size: 0.042, transparent: true, opacity: 0.52, depthWrite: false }));
+  const pathFireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0x9be2ff, map: _pDotTex, size: 0.072, transparent: true, opacity: 0.48, depthWrite: false, blending: THREE.AdditiveBlending }));
   pathGroup.add(pathFireflies);
   // Volumetric Streetlamp Light Cone & Rolling Twilight Ground Mist!
   const lampConeMat = new THREE.MeshBasicMaterial({
@@ -3461,6 +3846,49 @@
   addAO(3.6, 0.95, 0, -0.285, 0, 0.75, fallenBranch);
   addAO(0.95, 0.95, -1.45, 0.034, -18.2, 0.75, pathGroup);
   addAO(0.95, 0.95,  1.45, 0.034, -18.2, 0.75, pathGroup);
+
+  // Acts 3 & 4 Extra Atmosphere + Active Floor Wire Traps + Katya's Ribbon!
+  // 1) Overturned weathered rowboat in fog on right roadside (outside walkable path)
+  const pathBoat = new THREE.Group();
+  pathBoat.position.set(2.65, 0.24, -14.8); pathBoat.rotation.set(Math.PI, 0.42, 0.14);
+  addBox(1.15, 0.36, 2.55, mWeatheredWood, 0, 0, 0, pathBoat);
+  pathGroup.add(pathBoat);
+  // 2) Rusted iron fence wings flanking the Pier-4 archway
+  [-2.75, 2.75].forEach(fx => {
+    addBox(2.35, 0.08, 0.08, poleMat, fx, 1.15, -18.2, pathGroup);
+    addBox(2.35, 0.08, 0.08, poleMat, fx, 0.45, -18.2, pathGroup);
+    for (let sx = -0.95; sx <= 0.95; sx += 0.38) addBox(0.05, 1.35, 0.05, poleMat, fx + sx, 0.72, -18.2, pathGroup);
+  });
+  // 3) Two Active Sparking Downed-Wire Traps on alternating edges of the trail!
+  const pathWireTraps = [
+    { x:  0.62, z: -9.8,  grp: null, sp: null },
+    { x: -0.58, z: -15.4, grp: null, sp: null }
+  ];
+  pathWireTraps.forEach(tr => {
+    const g = new THREE.Group();
+    g.position.set(tr.x, 0.04, tr.z);
+    const wLine = addBox(1.15, 0.035, 0.045, _fastMat({ color: 0x161b24, roughness: 0.85 }), 0, 0.02, 0, g);
+    wLine.rotation.y = tr.x > 0 ? -0.35 : 0.35;
+    const pool = new THREE.Mesh(
+      new THREE.CircleGeometry(0.66, 14),
+      new THREE.MeshBasicMaterial({ map: _pDotTex, color: 0x58c7eb, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending })
+    );
+    pool.rotation.x = -Math.PI / 2; pool.position.y = 0.01; g.add(pool);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: _pDotTex, color: 0xb8f2ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, 0.24, 0); sp.scale.set(0.65, 0.65, 1); g.add(sp);
+    g.visible = false;
+    pathGroup.add(g);
+    tr.grp = g; tr.sp = sp;
+  });
+  // 4) Katya's Burgundy Ribbon caught on roadside branch in Act 4 (instant Polaroid Flash recharge!)
+  const katyaRibbonGrp = new THREE.Group();
+  katyaRibbonGrp.position.set(-1.05, 0.88, -11.8);
+  const ribMesh = addBox(0.08, 0.36, 0.03, _fastMat({ color: 0x9e2b3b, emissive: 0x4a1019, emissiveIntensity: 0.65, roughness: 0.85 }), 0, 0, 0, katyaRibbonGrp);
+  ribMesh.rotation.z = 0.22;
+  const ribHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: _pDotTex, color: 0xff9ea8, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
+  ribHalo.scale.set(0.62, 0.62, 1); katyaRibbonGrp.add(ribHalo);
+  katyaRibbonGrp.visible = false;
+  pathGroup.add(katyaRibbonGrp);
   let pCamShake = 0;
 
   // =========================================================================
@@ -3786,6 +4214,23 @@
   function getTargets() {
     const list = [];
     if (pState.act === 'nightmare') {
+      if (!pState.nmSwitchUsed) {
+        list.push({
+          id: 'nm_wall_switch', label: '⚡ Искрящийся выключатель — Взорвать свет (оглушит Тень!)', btnText: '⚡ Взорвать свет!',
+          x: 1.18, y: 1.32, z: 1.84, r: 0.88,
+          act: () => {
+            pState.nmSwitchUsed = true;
+            nmStunTimer = 3.2;
+            nmSwitchLedMat.color.setHex(0x2ec4b6);
+            nmSwitchGlow.visible = false;
+            audio.sfx('spark'); audio.sfx('lamp_pop');
+            flashScreen('rgba(220, 248, 255, 0.94)', 260);
+            pCamShake = 0.45;
+            nightmareWatcher.position.set(3.95, 0.16, -2.05);
+            showToast('⚡ ВСПЫШКА ЛЮСТРЫ ОСЛЕПИЛА ТЕНЬ НА 3 СЕК! Быстро вырывай дверь!');
+          }
+        });
+      }
       list.push({
         id: 'nightmare_door', label: 'Заклинившая дверь — Вырвать защёлку!', btnText: '🚪 Вырвать дверь!',
         x: 0, y: 1.24, z: 1.88, r: 1.15,
@@ -3968,6 +4413,18 @@
         }
       });
       list.push({
+        id: 'home_radio', label: pState.radio1047Solved ? 'Старое радио (104.7 МГц — помехи)' : 'Старое радио на комоде — Покрутить волну',
+        btnText: '📻 Настроить',
+        x: 3.45, y: 1.02, z: -4.45, r: 0.62,
+        act: () => openHomeRadioPuzzle()
+      });
+      list.push({
+        id: 'home_wardrobe', label: pState.wardrobeOpened ? 'Шкаф (вырезка 1986 года осмотрена)' : 'Высокий шкаф — Заглянуть внутрь',
+        btnText: '🚪 Открыть шкаф',
+        x: 4.02, y: 1.18, z: 1.02, r: 0.78,
+        act: () => openHomeWardrobeEvent()
+      });
+      list.push({
         id: 'home_door', label: (pState.braceletTaken && pState.bagTaken) ? 'Выйти на завтрак с папой и в школу' : 'Дверь (сначала возьми браслет и рюкзак)',
         btnText: '🚪 Выйти', x: 0, y: 1.24, z: 1.88, r: 0.75,
         act: () => {
@@ -4002,6 +4459,14 @@
               id: 'locker14', label: 'Шкафчик Алисы №14 — Открыть замок', btnText: '🔐 Открыть №14',
               x: -1.88, y: 1.18, z: lk.lz, r: 0.42,
               act: () => openLockerPuzzle()
+            });
+          }
+        } else if (lk.num === 16 && pState.locker16ScareDone) {
+          if (pState.locker16SketchTaken) {
+            list.push({
+              id: 'locker_16_open', label: 'Шкафчик №16 (распахнут — внутри пусто)', btnText: '👁️ Осмотреть',
+              x: -1.88, y: 1.18, z: lk.lz, r: 0.36,
+              act: () => { audio.sfx('click'); showToast('Внутри шкафчика №16 пусто — только царапины 03:17 на металле.'); }
             });
           }
         } else {
@@ -4045,6 +4510,13 @@
           act: () => openRoom204DutyPuzzle()
         });
       }
+      if (pState.locker16ScareDone && !pState.locker16SketchTaken) {
+        list.push({
+          id: 'locker16_sketch', label: 'Выпавший рисунок у шкафчика №16 — Поднять', btnText: '📄 Поднять рисунок',
+          x: -1.42, y: 0.25, z: -7.2, r: 0.88,
+          act: () => openLocker16SketchModal()
+        });
+      }
       if (pState.dutyDone && !pState.noteRead) {
         list.push({
           id: 'fake_note', label: 'Сложенная записка в шкафчике №14 — Прочитать', btnText: '✉️ Прочитать',
@@ -4082,6 +4554,22 @@
         act: () => playPrologueEndingCutscene()
       });
     } else if (pState.act === 'storm_return') {
+      if (!pState.katyaRibbonTaken) {
+        list.push({
+          id: 'storm_ribbon', label: '🎀 Бордовая лента Кати на ветке — Забрать (+заряд вспышки!)', btnText: '🎀 Забрать ленту',
+          x: -1.05, y: 0.88, z: -11.8, r: 0.95,
+          act: () => {
+            pState.katyaRibbonTaken = true;
+            katyaRibbonGrp.visible = false;
+            polaroidCooldown = 0;
+            audio.sfx('pick'); audio.vibrate(45);
+            unlockProfileSecret('prologue_katya_ribbon', 'Лента Кати в ночном шторме');
+            showToast('🎀 Лента Кати! Вспышка «Полароида» мгновенно заряжена!');
+            setDialogue('АЛИСА', 'Бордовая лента Кати... Она зацепилась, когда мы убегали от башни. Вспышка снова готова!', 'alice', 'cyan');
+            savePrologueProgress();
+          }
+        });
+      }
       if (!pState.stormBraceletRecovered) {
         list.push({
           id: 'storm_bracelet', label: 'Папин браслет на мокрых досках пирса — Схватить!', btnText: '💫 Схватить браслет',
@@ -4127,6 +4615,125 @@
   // =========================================================================
   // 5. PUZZLES, MAP & STYLIZED ANIMATED CUTSCENES
   // =========================================================================
+  function openHomeRadioPuzzle() {
+    openModal('СТАРОЕ РАДИО ПАПЫ • ПОИСК ВОЛНЫ', body => {
+      const panel = document.createElement('div'); panel.className = 'p-radio-box';
+      const freqEl = document.createElement('div'); freqEl.className = 'p-radio-freq';
+      freqEl.textContent = pState.radio1047Solved ? '104.7 МГц' : '94.2 МГц';
+      const barsWrap = document.createElement('div'); barsWrap.className = 'p-radio-bars';
+      const bars = [];
+      for (let i = 0; i < 10; i++) {
+        const b = document.createElement('div'); b.className = 'p-rbar';
+        b.style.height = `${8 + i * 1.6}px`; barsWrap.appendChild(b); bars.push(b);
+      }
+      const slider = document.createElement('input');
+      slider.type = 'range'; slider.min = '880'; slider.max = '1080'; slider.step = '1';
+      slider.value = pState.radio1047Solved ? '1047' : '942';
+      slider.style.cssText = 'width:100%;accent-color:var(--amber);height:32px';
+      const log = document.createElement('div'); log.className = 'p-radio-log';
+      log.textContent = pState.radio1047Solved
+        ? '📡 104.7 МГц: «...не ходи на Причал-4 в шесть вечера... стекло уже проснулось...»'
+        : 'Покрути ползунок — где-то в диапазоне FM пробивается странный сигнал...';
+      panel.append(freqEl, barsWrap, slider, log);
+      body.appendChild(panel);
+      const closeB = document.createElement('button'); closeB.className = 'btn-sec'; closeB.textContent = 'Отойти от радио';
+      closeB.onclick = () => { audio.sfx('click'); closeModal(); };
+      body.appendChild(closeB);
+
+      let locked = pState.radio1047Solved;
+      const upd = () => {
+        const val = parseInt(slider.value, 10) / 10;
+        freqEl.textContent = `${val.toFixed(1)} МГц`;
+        const dist = Math.abs(val - 104.7);
+        const clarity = Math.max(0, 1 - dist / 4.2);
+        audio.startPrologueRadio(clarity);
+        const lit = Math.round(clarity * 10);
+        bars.forEach((b, i) => b.classList.toggle('lit', i < lit));
+        if (dist <= 0.15) {
+          log.innerHTML = '<strong style="color:#ff8a93">📡 ПЕРЕХВАТ 104.7 МГц:</strong><br>«...Алиса... не ходи сегодня в шесть к Причалу-4... оно ждёт за стеклом в 03:17...»';
+          if (!locked) {
+            locked = true;
+            pState.radio1047Solved = true;
+            audio.stopPrologueRadio();
+            const prevMode = audio.mode;
+            audio.mode = 'silence';
+            setTimeout(() => { if (pState.act === 'home') audio.mode = prevMode; }, 2800);
+            triggerScare(2, { sfx: 'frost_crack', flash: 'rgba(88,199,235,0.45)' });
+            unlockProfileSecret('prologue_radio_1047', 'Утренний перехват 104.7 МГц');
+            showToast('📻 104.7 МГц: ледяной шёпот назвал твоё имя!');
+            setDialogue('АЛИСА', 'Радио само поймало 104.7... Кто-то прошептал моё имя и сказал не ходить к Причалу-4 в шесть вечера!', 'alice', 'cyan');
+            savePrologueProgress();
+          }
+        } else {
+          log.textContent = dist < 1.8 ? '⚡ Сквозь треск слышен далёкий звон колокола...' : 'Шипение помех...';
+        }
+      };
+      slider.oninput = upd;
+      if (!pState.radio1047Solved) audio.startPrologueRadio(0.1); else upd();
+    });
+  }
+
+  function openHomeWardrobeEvent() {
+    const firstOpen = !pState.wardrobeOpened;
+    pState.wardrobeOpened = true;
+    if (firstOpen) {
+      wardFallBox.position.set(3.48, 0.30, 0.88);
+      wardFallBox.rotation.set(0.12, 0.45, -0.18);
+      triggerScare(2, { sfx: 'wardrobe_crash', flash: 'rgba(240,177,75,0.34)', shake: 0.44 });
+      unlockProfileSecret('prologue_1986_clipping', 'Газетная вырезка июля 1986');
+      savePrologueProgress();
+    } else {
+      audio.sfx('click');
+    }
+    openModal('ВЫРЕЗКА ИЗ СТАРОЙ ГАЗЕТЫ (УПАЛА СО ШКАФА)', body => {
+      body.innerHTML = `
+        <div class="paper-note">
+          <h4>«ОЗЁРНЫЙ ВЕСТНИК» • ИЮЛЬ 1986 ГОДА</h4>
+          <p><strong>ПРОИСШЕСТВИЕ НА ПРИЧАЛЕ-4:</strong><br>
+          «В ночь на 15 июля у лодочной башни Причала-4 бесследно исчез 14-летний подросток. Единственным свидетелем оказался его старший брат, прибежавший со смотрителем Павлом слишком поздно. Причал опечатан решением властей.»</p>
+        </div>
+        <button class="btn-main" id="wdClipOk">Убрать вырезку обратно</button>
+      `;
+      body.querySelector('#wdClipOk').onclick = () => { audio.sfx('click'); closeModal(); };
+    });
+    if (firstOpen) {
+      setDialogue('АЛИСА', 'Ай!! Коробка свалилась прямо со шкафа! Из неё выпала старая газета 1986 года про дядю Максима и Причал-4...', 'alice', 'crimson');
+    }
+  }
+
+  function openLocker16SketchModal() {
+    pState.locker16SketchTaken = true;
+    sketch16Mesh.visible = false;
+    audio.sfx('pick');
+    unlockProfileSecret('prologue_school_sketch', 'Рисунок Часовой башни из шкафчика №16');
+    savePrologueProgress();
+    openModal('СКОМКАННЫЙ РИСУНОК ИЗ ШКАФЧИКА №16', body => {
+      const c = document.createElement('canvas'); c.width = 360; c.height = 240;
+      c.style.cssText = 'width:100%;border-radius:10px;border:1.5px solid rgba(240,177,75,0.45);background:#e8dfcc;display:block';
+      const g = c.getContext('2d');
+      g.fillStyle = '#e8dfcc'; g.fillRect(0, 0, 360, 240);
+      g.strokeStyle = '#232833'; g.lineWidth = 2.4;
+      // Hand-drawn jagged pencil sketch of Clock Tower & Mirror
+      g.strokeRect(148, 36, 64, 152);
+      g.beginPath(); g.moveTo(138, 38); g.lineTo(180, 10); g.lineTo(222, 38); g.stroke();
+      g.beginPath(); g.arc(180, 76, 18, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = '#8c1d28'; g.font = '900 18px monospace'; g.textAlign = 'center';
+      g.fillText('03:17', 180, 134);
+      g.font = 'bold 14px Georgia, serif';
+      g.fillText('НЕ ВЕРЬ ЗАПИСКЕ • ОНО СМОТРИТ', 180, 214);
+      // Black scribbled eyes on sides
+      g.fillStyle = '#141820';
+      g.beginPath(); g.ellipse(62, 110, 20, 9, 0, 0, Math.PI * 2); g.ellipse(298, 110, 20, 9, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#58c7eb';
+      g.beginPath(); g.arc(62, 110, 4, 0, Math.PI * 2); g.arc(298, 110, 4, 0, Math.PI * 2); g.fill();
+      body.appendChild(c);
+      const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = 'Спрятать рисунок';
+      btn.onclick = () => { audio.sfx('click'); closeModal(); };
+      body.appendChild(btn);
+    });
+    setDialogue('АЛИСА', 'Кто подбросил этот рисунок в соседний шкафчик?! Часовая башня, 03:17 и подпись «Не верь записке»...', 'alice', 'crimson');
+  }
+
   function openBraceletBoxPuzzle() {
     openModal('ШКАТУЛКА АЛИСЫ • ДИСКИ ПАМЯТИ', body => {
       const syms = [
@@ -4523,6 +5130,7 @@
         },
         () => {
           audio.sfx('pick');
+          pState.noteBackSeen = true; savePrologueProgress(); updateHUD();
           unlockProfileSecret('prologue_note_back', 'Зачёркнутое «К + Е» на обороте записки');
           setDialogue('АЛИСА', 'Странно... На обороте записки след от синей ручки с маленьким сердечком — но Егор никогда так не пишет!', 'alice', 'cyan');
         }
@@ -5819,6 +6427,8 @@
     fade.classList.remove('hidden');
 
     setTimeout(() => {
+      clearScareOverlays();
+      nmPropsGrp.visible = false;
       pState.act = 'school';
       homeGroup.visible = false;
       schoolGroup.visible = true;
@@ -5855,6 +6465,8 @@
     fade.classList.remove('hidden');
 
     setTimeout(() => {
+      clearScareOverlays();
+      nmPropsGrp.visible = false;
       pState.act = 'path';
       homeGroup.visible = false;
       schoolGroup.visible = false;
@@ -6003,8 +6615,15 @@
     homeGroup.visible = true;
     schoolGroup.visible = false;
     pathGroup.visible = false;
+    clearScareOverlays();
+    pState.nmSwitchUsed = false;
+    nmStunTimer = 0; nmWireCd = 0;
+    nmPropsGrp.visible = true;
+    nmSwitchLedMat.color.setHex(0xff5266);
+    nmSwitchGlow.visible = true;
     nightmareWatcher.visible = true;
     nightmareWatcher.position.set(4.15, 0.16, -2.05);
+    const frNm = document.getElementById('frostOverlay'); if (frNm) frNm.classList.add('show');
     scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.068;
     hemiLight.color.setHex(0x1f456e); hemiLight.groundColor.setHex(0x050912); hemiLight.intensity = 0.36;
     sunLight.color.setHex(0x4cc9f0); sunLight.intensity = 0.45; sunLight.position.set(6, 4, -2);
@@ -6097,12 +6716,13 @@
     closeActionQTE();
     document.getElementById('vignette').classList.remove('danger');
     nightmareWatcher.visible = false;
-    audio.sfx('mirror_glitch'); audio.sfx('gasp_wake');
-    flashScreen('rgba(195, 244, 255, 0.96)', 480);
-    pCamShake = 0.72;
+    nmPropsGrp.visible = false;
+    triggerScare(3, { sfx: 'screamer_boom', dur: 0.56, flash: 'rgba(195, 244, 255, 0.96)' });
+    audio.sfx('gasp_wake');
     pState.nightmareDone = true;
 
     setTimeout(() => {
+      clearScareOverlays();
       // Restore sunny morning lighting for Act 1
       pState.act = 'home';
       scene.background.setHex(0x28354a); fog.color.setHex(0x28354a); fog.density = 0.020;
@@ -6184,8 +6804,11 @@
       homeGroup.visible = false;
       schoolGroup.visible = false;
       pathGroup.visible = true;
+      clearScareOverlays();
       fallenBranch.visible = false;
       pierBraceletGrp.visible = true;
+      katyaRibbonGrp.visible = !pState.katyaRibbonTaken;
+      pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
       stormRainLines.visible = true;
       extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true;
       scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.068;
@@ -6310,6 +6933,9 @@
     joyKnob.style.transform = 'translate(0px, 0px)';
     look.active = false; look.id = null;
     if (typeof keys !== 'undefined') keys.clear();
+    if (typeof moveVelX !== 'undefined') { moveVelX = 0; moveVelZ = 0; }
+    if (typeof targetHoldT !== 'undefined') { targetHoldT = 0; heldTarget = null; }
+    if (typeof clearScareOverlays === 'function') clearScareOverlays();
   }
   joyZone.addEventListener('pointerdown', e => {
     if (elModal.classList.contains('open') || cut.active) return;
@@ -6394,12 +7020,47 @@
   document.getElementById('btnMap').onclick = () => { audio.sfx('click'); openMapModal(); };
   document.getElementById('btnBag').onclick = () => {
     audio.sfx('click');
-    if (pState.noteRead) openFakeNoteModal();
-    else showToast(pState.act === 'home' ? `Собрано: ${pState.braceletTaken ? 'браслет ' : ''}${pState.bagTaken ? 'рюкзак' : (!pState.braceletTaken ? 'пока ничего' : '')}` : (pState.lockerOpen ? 'Тетрадь в рюкзаке' : 'Сначала открой шкафчик №14'));
+    let tab = 'quests';
+    openModal('ВЕЩИ И СЕКРЕТЫ ПРОЛОГА', body => {
+      const render = () => {
+        const qSt = getPrologueQuestStats();
+        body.innerHTML = `<div class="q-tabs">
+          <button class="q-tab ${tab === 'quests' ? 'active' : ''}" data-pt="quests">📋 Секреты (${qSt.doneCount}/${qSt.total})</button>
+          <button class="q-tab ${tab === 'bag' ? 'active' : ''}" data-pt="bag">🎒 Вещи Алисы</button>
+        </div>`;
+        body.querySelectorAll('[data-pt]').forEach(t => t.onclick = () => { audio.sfx('click'); tab = t.dataset.pt; render(); });
+        if (tab === 'quests') {
+          qSt.list.forEach(q => {
+            const r = document.createElement('div');
+            r.className = 'q-row' + (q.done ? ' done' : '');
+            r.innerHTML = `<div class="q-row-h"><span>${q.done ? '✅' : '⬜'} ${q.title}</span><span class="q-zone">${q.zone}</span></div><div style="color:var(--muted);font-size:11.2px">${q.hint}</div>`;
+            body.appendChild(r);
+          });
+        } else {
+          const items = [];
+          if (pState.braceletTaken) items.push('💎 <strong>Светящийся браслет:</strong> Подарок папы — помогает не бояться темноты.');
+          if (pState.bagTaken) items.push('🎒 <strong>Школьный рюкзак:</strong> Тетради, ключи и запасная кассета.');
+          if (pState.polaroidTaken || pState.lockerOpen) items.push('📷 <strong>«Полароид» Алисы:</strong> Проявляет то, что скрыто от глаз, и ослепляет Тень!');
+          if (pState.noteRead) items.push('✉️ <strong>Записка про Причал-4 (18:00):</strong> Подброшена в шкафчик №14.');
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px';
+          wrap.innerHTML = items.length ? items.map(x => `<div class="q-row done">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Пока в карманах пусто — собери браслет и рюкзак!</div>';
+          body.appendChild(wrap);
+          if (pState.noteRead) {
+            const nb = document.createElement('button');
+            nb.className = 'btn-main'; nb.textContent = '✉️ Осмотреть записку и оборот';
+            nb.onclick = () => { audio.sfx('click'); closeModal(); openFakeNoteModal(); };
+            body.appendChild(nb);
+          }
+        }
+      };
+      render();
+    });
   };
   document.getElementById('btnMusic').onclick = e => {
     audio.init(); audio.musicOn = !audio.musicOn;
     e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn);
+    if (!audio.musicOn && audio.ctx && audio.windGain) audio.windGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.1);
   };
   document.getElementById('btnSaveQuick').onclick = () => { audio.init(); savePrologueProgress(true); };
   function saveSharedSettings() {
@@ -6519,11 +7180,16 @@
     Object.assign(pState, saved);
     if (saved.cam) pState.cam = { ...pState.cam, ...saved.cam };
     camTarget.yaw = pState.cam.yaw; camTarget.pitch = pState.cam.pitch;
+    clearScareOverlays();
+    nmPropsGrp.visible = false;
     braceletMesh.visible = !pState.braceletTaken;
     bagGroup.visible = !pState.bagTaken;
     fallenBranch.visible = !pState.branchCleared;
+    if (pState.wardrobeOpened) { wardFallBox.position.set(3.48, 0.30, 0.88); wardFallBox.rotation.set(0.12, 0.45, -0.18); }
+    if (pState.roomShiftDone) { bChair.rotation.y = -1.45; bChair.position.set(-2.75, 0.16, -2.95); homeWinFrostMesh.material.opacity = 0.65; }
+    if (pState.locker16ScareDone && !pState.locker16SketchTaken) { sketch16Mesh.visible = true; }
     if (pState.lampFixed) relayLedMat.color.setHex(0x2ec4b6);
-    if (pState.blackoutTriggered) { extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true; }
+    if (pState.blackoutTriggered) { extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true; pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; }); }
     fakeNoteMesh.visible = pState.dutyDone && !pState.noteRead;
     katyaShadowNpc.visible = !pState.egorTalked && !pState.katyaSchoolTalked;
     egorNpc.visible = !pState.egorTalked;
@@ -6545,7 +7211,7 @@
       pathLampLight.intensity = 2.8; pierLight.intensity = 2.0;
       audio.mode = 'tense'; vg.classList.add('twilight');
     } else if (pState.act === 'storm_return') {
-      pathGroup.visible = true; fallenBranch.visible = false; pierBraceletGrp.visible = !pState.stormBraceletRecovered; stormRainLines.visible = true;
+      pathGroup.visible = true; fallenBranch.visible = false; pierBraceletGrp.visible = !pState.stormBraceletRecovered; katyaRibbonGrp.visible = !pState.katyaRibbonTaken; pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; }); stormRainLines.visible = true;
       extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true;
       scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.068;
       hemiLight.color.setHex(0x1f3d63); hemiLight.groundColor.setHex(0x04080f); hemiLight.intensity = 0.34;
@@ -6558,6 +7224,13 @@
 
   function startFreshPrologue() {
     clearPrologueSave();
+    clearScareOverlays();
+    bChair.position.set(-3.35, 0.16, -3.45); bChair.rotation.y = 0.32;
+    homeWinFrostMesh.material.opacity = 0.0;
+    wardFallBox.position.set(3.88, 2.42, 1.24); wardFallBox.rotation.set(0, 0, 0);
+    sketch16Mesh.visible = false;
+    katyaRibbonGrp.visible = false;
+    pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = false; });
     const fa = document.getElementById('fadeActions');
     fa.classList.remove('show'); fa.innerHTML = '';
     document.getElementById('fadeTime').textContent = '03:17 • ПРОЛОГ';
@@ -6776,6 +7449,26 @@
 
     for (let mi = 0; mi < pAnimMixers.length; mi++) pAnimMixers[mi].update(dt);
     braceletMesh.rotation.z = sec * 1.4;
+    // Decay 3-Level Screamer FX, FOV kick & Trap Timers
+    if (scareFovKick > 0.01) scareFovKick *= Math.exp(-7.5 * dt); else scareFovKick = 0;
+    if (wireSlowTimer > 0) wireSlowTimer = Math.max(0, wireSlowTimer - dt);
+    if (nmWireCd > 0) nmWireCd = Math.max(0, nmWireCd - dt);
+    if (pathTrapCd > 0) pathTrapCd = Math.max(0, pathTrapCd - dt);
+    if (glitchTimer > 0) {
+      glitchTimer = Math.max(0, glitchTimer - dt);
+      if (glitchTimer <= 0) { const gl = document.getElementById('glitchOverlay'); if (gl) gl.classList.remove('active'); }
+    }
+    if (scareOvTimer > 0) {
+      scareOvTimer = Math.max(0, scareOvTimer - dt);
+      if (scareOvTimer <= 0) { const sc = document.getElementById('scareOverlay'); if (sc) sc.classList.remove('active'); }
+    }
+    if (frostPulseTimer > 0) {
+      frostPulseTimer = Math.max(0, frostPulseTimer - dt);
+      if (frostPulseTimer <= 0 && pState.act !== 'nightmare') {
+        const fr = document.getElementById('frostOverlay'); if (fr) fr.classList.remove('show');
+      }
+    }
+
     if (pState.act === 'home') {
       const mDist = Math.hypot(4.73 - pState.cam.x, -2.1 - pState.cam.z);
       const inFront = pState.cam.x > 1.8 && Math.abs(pState.cam.z + 2.1) < 1.35;
@@ -6784,6 +7477,24 @@
       aliceReflMesh.visible = aliceReflMat.opacity > 0.015;
       // Subtle real-mirror horizontal parallax shift
       aliceReflMesh.position.z = -2.1 + Math.max(-0.18, Math.min(0.18, (pState.cam.z + 2.1) * 0.22));
+      // "Room That Lies": Behind-the-back camera dot-product check!
+      if (!pState.roomShiftDone && (pState.mirrorGlitchSeen || pState.braceletTaken) && !cut.active && !elModal.classList.contains('open')) {
+        const fwdX = Math.sin(pState.cam.yaw), fwdZ = -Math.cos(pState.cam.yaw);
+        const toChX = -3.35 - pState.cam.x, toChZ = -3.45 - pState.cam.z;
+        const chLen = Math.hypot(toChX, toChZ) || 1;
+        const lookDot = (fwdX * toChX + fwdZ * toChZ) / chLen;
+        if (lookDot < -0.25 && chLen > 1.6) {
+          pState.roomShiftDone = true;
+          bChair.rotation.y = -1.45;
+          bChair.position.set(-2.75, 0.16, -2.95);
+          homeWinFrostMesh.material.opacity = 0.68;
+          triggerScare(1, { sfx: 'frost_crack', frost: 1.8, shake: 0.20 });
+          setTimeout(() => audio.sfx('glass_knock'), 260);
+          showToast('❄️ За спиной скрипнул стул и стукнуло по окну!');
+          setDialogue('АЛИСА', 'Подожди... Стул у стола только что сам повернулся к зеркалу, а на стекле проступил иней 03:17?!', 'alice', 'cyan');
+          savePrologueProgress();
+        }
+      }
     }
     // Living idle animation (breathing, blinking, subtle head tracking) for Egor & Katya
     if (pState.act === 'school') {
@@ -6795,24 +7506,71 @@
         katyaFallback.userData.rig.update(sec, dt, 0.25);
       }
       sDustPts.position.y = Math.sin(sec * 0.45) * 0.08;
+      // Locker #16 Slam Screamer on walk back from Egor!
+      if (pState.egorTalked && !pState.locker16ScareDone && !cut.active && !elModal.classList.contains('open') && pState.cam.z > -8.5 && pState.cam.z < -5.8) {
+        pState.locker16ScareDone = true;
+        sketch16Mesh.visible = true;
+        triggerScare(2, { sfx: 'locker_slam', flash: 'rgba(255, 195, 110, 0.34)', shake: 0.50 });
+        showToast('💥 Шкафчик №16 с грохотом распахнулся! На пол выпал рисунок.');
+        setDialogue('АЛИСА', 'Ай!! Шкафчик №16 сам распахнулся! Из него выпал какой-то скомканный листок...', 'alice', 'crimson');
+        savePrologueProgress();
+      }
+      // Sunset Window Ghost Silhouette after Room 204 emergency!
+      if (pState.dutyDone && !pState.schoolGhostWindowDone && !cut.active && !elModal.classList.contains('open') && pState.cam.z > -9.2 && Math.cos(pState.cam.yaw) > 0.55) {
+        pState.schoolGhostWindowDone = true;
+        schoolGhostTimer = 0.85;
+        schoolWinShadow.visible = true;
+        triggerScare(1, { sfx: 'mirror_glitch', glitch: true, frost: 1.5, shake: 0.32 });
+        showToast('👁️ У закатного окна в конце коридора мелькнул силуэт!');
+        savePrologueProgress();
+      }
+      if (schoolGhostTimer > 0) {
+        schoolGhostTimer = Math.max(0, schoolGhostTimer - dt);
+        const flk = Math.sin(sec * 42) > 0;
+        lampPanelMat.color.setHex(flk ? 0x627a94 : 0xfff3d6);
+        schoolWinShadow.visible = schoolGhostTimer > 0 && flk;
+        if (schoolGhostTimer <= 0) { lampPanelMat.color.setHex(0xfff3d6); schoolWinShadow.visible = false; }
+      }
     } else if (pState.act === 'home') {
       dustPts.position.y = Math.sin(sec * 0.4) * 0.06;
     }
     if (pState.act === 'nightmare' && !cut.active && !nmEnding) {
-      // Live stalking Watcher coming from the mirror toward Alice!
+      // Orbiting ice shards & sparkling carpet wire trap
+      for (let si = 0; si < nwShards.length; si++) {
+        const a = sec * 2.8 + (si * Math.PI * 0.5);
+        nwShards[si].position.set(Math.cos(a) * 0.55, 1.35 + Math.sin(sec * 3.5 + si) * 0.28, Math.sin(a) * 0.55);
+        nwShards[si].rotation.y = a;
+      }
+      const spPulse = Math.sin(sec * 24) > 0.2 ? 0.92 : 0.28;
+      nmSparkSprite.material.opacity = spPulse;
+      nmSparkSprite.scale.setScalar(0.55 + spPulse * 0.38);
+      // Carpet Exposed Wire Trap check (avoid center rug!)
+      if (nmWireCd <= 0 && Math.hypot(pState.cam.x - 0.2, pState.cam.z - (-1.65)) < 0.85) {
+        nmWireCd = 2.6;
+        wireSlowTimer = 1.35;
+        triggerScare(2, { sfx: 'wire_zap', flash: 'rgba(120, 235, 255, 0.65)', shake: 0.52 });
+        showToast('⚡ ОГОЛЁННЫЙ ПРОВОД НА КОВРЕ! Огибай центр комнаты по краю!');
+      }
+      // Live stalking Watcher (pauses when stunned by wall switch!)
       const dxN = pState.cam.x - nightmareWatcher.position.x;
       const dzN = pState.cam.z - nightmareWatcher.position.z;
       const distN = Math.hypot(dxN, dzN);
-      if (distN > 0.2) {
-        const nmSpd = activeQte ? 1.15 : 1.48;
-        nightmareWatcher.position.x += (dxN / distN) * nmSpd * dt;
-        nightmareWatcher.position.z += (dzN / distN) * nmSpd * dt;
+      if (nmStunTimer > 0) {
+        nmStunTimer = Math.max(0, nmStunTimer - dt);
+        nightmareWatcher.visible = Math.sin(sec * 34) > 0.2;
+      } else {
+        nightmareWatcher.visible = true;
+        if (distN > 0.2) {
+          const nmSpd = activeQte ? 1.05 : 1.44;
+          nightmareWatcher.position.x += (dxN / distN) * nmSpd * dt;
+          nightmareWatcher.position.z += (dzN / distN) * nmSpd * dt;
+        }
       }
       nightmareWatcher.lookAt(pState.cam.x, 1.5, pState.cam.z);
       nightmareWatcher.rotation.z = Math.sin(sec * 16) * 0.04;
       const hbRate = Math.max(290, Math.min(720, distN * 115));
       if (nowMs - lastHeartMs > hbRate) { lastHeartMs = nowMs; audio.sfx('heartbeat'); }
-      if (distN < 1.12) {
+      if (nmStunTimer <= 0 && distN < 1.12) {
         finishNightmareAndWakeUp(false);
       }
     }
@@ -6847,8 +7605,9 @@
           extraLamp2.dead = true;
           audio.sfx('lamp_pop'); audio.sfx('thunder'); pCamShake = 0.48;
           fog.density = 0.068;
-          // Unleash real chase behind Alice!
+          // Unleash real chase behind Alice + activate sparking trail wire traps!
           pathChaseActive = true;
+          pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
           pathShadow.visible = true;
           pathShadow.position.set(pState.cam.x, 0, Math.min(-3.0, pState.cam.z + 7.2));
           document.getElementById('vignette').classList.add('danger');
@@ -6862,6 +7621,15 @@
         audio.sfx('heartbeat');
       }
       if (pathChaseActive && !cut.active) {
+        for (let ti = 0; ti < pathWireTraps.length; ti++) {
+          const tr = pathWireTraps[ti];
+          if (tr.sp) tr.sp.material.opacity = Math.sin(sec * 26 + ti) > 0.1 ? 0.92 : 0.25;
+          if (pathTrapCd <= 0 && Math.hypot(pState.cam.x - tr.x, pState.cam.z - tr.z) < 0.78) {
+            pathTrapCd = 2.4; wireSlowTimer = 1.25;
+            triggerScare(2, { sfx: 'wire_zap', flash: 'rgba(130, 235, 255, 0.58)', shake: 0.48 });
+            showToast('⚡ ОБОРВАННЫЙ ПРОВОД! Лавируй слева и справа от искр!');
+          }
+        }
         const dxC = pState.cam.x - pathShadow.position.x, dzC = pState.cam.z - pathShadow.position.z;
         const dC = Math.hypot(dxC, dzC);
         if (dC > 0.2) {
@@ -6968,6 +7736,17 @@
         fb.classList.remove('cooling'); fb.textContent = '📸 ВСПЫШКА';
       }
 
+      // Active trail wire traps & Katya's ribbon glow during Storm Return
+      for (let ti = 0; ti < pathWireTraps.length; ti++) {
+        const tr = pathWireTraps[ti];
+        if (tr.sp) tr.sp.material.opacity = Math.sin(sec * 28 + ti) > 0.1 ? 0.95 : 0.22;
+        if (!cut.active && pathTrapCd <= 0 && Math.hypot(pState.cam.x - tr.x, pState.cam.z - tr.z) < 0.78) {
+          pathTrapCd = 2.5; wireSlowTimer = 1.25;
+          triggerScare(2, { sfx: 'wire_zap', flash: 'rgba(130, 235, 255, 0.62)', shake: 0.52 });
+          showToast('⚡ ОБОРВАННЫЙ ПРОВОД В ЛУЖЕ! Оббегай искрящиеся участки!');
+        }
+      }
+      if (katyaRibbonGrp.visible) katyaRibbonGrp.rotation.y = Math.sin(sec * 3.0) * 0.35;
       // Pier & Bracelet animation
       pbRing.rotation.z = sec * 2.4;
       pierLanternPivot.rotation.z = Math.sin(sec * 2.6) * 0.16;
@@ -7006,8 +7785,7 @@
           sp.className = '';
         }
         if (dS < 1.25) {
-          audio.sfx('mirror_glitch'); audio.vibrate(140); pCamShake = 0.65;
-          flashScreen('rgba(230, 57, 70, 0.68)', 280);
+          triggerScare(3, { sfx: 'screamer_boom', dur: 0.54, flash: 'rgba(230, 57, 70, 0.72)' });
           // Knock Alice back slightly & push shadow back so player can immediately counter with Flash!
           pState.cam.z = Math.min(0.5, pState.cam.z + 2.6);
           pathShadow.position.z = Math.max(-22.5, pState.cam.z - 8.5);
@@ -7023,6 +7801,11 @@
       const targetA = (pState.lockerOpen && !pState.egorTalked) ? 1.45 : 0;
       locker14OpenAngle += (targetA - locker14OpenAngle) * (1 - Math.exp(-7 * dt));
       locker14DoorPivot.rotation.y = locker14OpenAngle;
+    }
+    if (locker16DoorPivot) {
+      const target16 = pState.locker16ScareDone ? 1.48 : 0;
+      locker16OpenAngle += (target16 - locker16OpenAngle) * (1 - Math.exp(-12 * dt));
+      locker16DoorPivot.rotation.y = locker16OpenAngle;
     }
 
     if (cut.active) {
@@ -7085,7 +7868,8 @@
 
       let tVx = 0, tVz = 0;
       if (mag > 0.06) {
-        const spd = (isCrouching ? 1.7 : (effSprint ? 4.45 : 3.05)) * Math.min(1, mag);
+        const slowMult = wireSlowTimer > 0 ? 0.52 : 1.0;
+        const spd = (isCrouching ? 1.7 : (effSprint ? 4.45 : 3.05)) * slowMult * Math.min(1, mag);
         const sY = Math.sin(pState.cam.yaw), cY = Math.cos(pState.cam.yaw);
         tVx = ((sY * fwd + cY * strafe) / Math.max(1, mag)) * spd;
         tVz = ((-cY * fwd + sY * strafe) / Math.max(1, mag)) * spd;
@@ -7125,7 +7909,7 @@
         }
       }
       // Subtle dynamic FOV boost while sprinting for real sense of speed
-      const wantFov = effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0);
+      const wantFov = (effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0)) + scareFovKick;
       if (Math.abs(wantFov - curFov) > 0.04) {
         curFov += (wantFov - curFov) * (1 - Math.exp(-7.5 * dt));
         camera.fov = curFov;

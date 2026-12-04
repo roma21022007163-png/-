@@ -328,8 +328,9 @@
     position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
     transform: translateX(-50%); z-index: 66;
     display: none; flex-direction: column; align-items: center; gap: 8px;
-    width: min(350px, 88vw); pointer-events: auto;
+    width: min(310px, 46vw); pointer-events: auto;
   }
+  @media (orientation: portrait) { #actionQteWrap { width: min(340px, 86vw); } }
   #actionQteWrap.show { display: flex; }
   #actionQteTitle { font-size: 11.2px; font-weight: 900; color: #ffe5a3; letter-spacing: 0.9px; text-shadow: 0 2px 8px #000; text-align: center; }
   #btnActionQte {
@@ -470,7 +471,7 @@
   .log-item { padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.045); border: 1px solid var(--border); font-size: 12px; line-height: 1.42; }
   .log-head { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; color: var(--cyan); margin-bottom: 3px; }
   .toast {
-    position: fixed; top: max(92px, calc(env(safe-area-inset-top) + 88px)); left: 50%; transform: translateX(-50%);
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
     z-index: 95; background: rgba(12, 16, 36, 0.96); border: 1px solid var(--cyan); color: #fff;
     padding: 8px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
     box-shadow: 0 8px 25px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
@@ -531,8 +532,9 @@
   /* Ending & Radio Cliffhanger Overlay */
   #endOverlay {
     position: fixed; inset: 0; z-index: 85; background: #03040c;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 18px; text-align: center; gap: 11px; overflow-y: auto;
+    display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    text-align: center; gap: 8px; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   #endOverlay.active { display: flex; }
   .radio-pill {
@@ -576,9 +578,78 @@
   #oblivDeathOv {
     position: fixed; inset: 0; z-index: 96;
     background: radial-gradient(circle at 50% 42%, rgba(160, 225, 255, 0.32) 0%, rgba(14, 18, 42, 0.95) 68%, #03040c 100%);
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 24px; text-align: center; gap: 13px;
+    display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+    text-align: center; gap: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
+
+  /* Chapter IV 4.0: Fullscreen Screamer, Cold/Anomaly Pill & Quest Mini-Games */
+  #scareOverlay {
+    position: fixed; inset: 0; z-index: 94; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, rgba(88, 36, 145, 0.40) 0%, rgba(4, 6, 16, 0.94) 68%, #020308 100%);
+    opacity: 0; transform: scale(0.86);
+    transition: opacity 0.09s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #scareOverlay.active { opacity: 1; transform: scale(1.06); animation: c4ScareShake 0.11s steps(2) infinite; }
+  @keyframes c4ScareShake {
+    0% { transform: scale(1.06) translate(-6px, 3px); }
+    50% { transform: scale(1.09) translate(7px, -4px); }
+    100% { transform: scale(1.05) translate(-4px, -2px); }
+  }
+  .c4-scare-fig {
+    position: relative; width: min(260px, 52vw); height: min(320px, 76vh);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .c4-scare-head {
+    width: 114px; height: 134px; border-radius: 50%;
+    background: #02040a; box-shadow: 0 0 46px rgba(168, 85, 247, 0.62); position: relative;
+  }
+  .c4-scare-eyes { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; }
+  .c4-scare-eye { width: 14px; height: 14px; border-radius: 50%; background: #e8faff; box-shadow: 0 0 22px #58d4ff, 0 0 40px #a855f7; }
+  .c4-scare-shoulders { width: 224px; height: 150px; margin-top: -16px; border-radius: 90px 90px 18px 18px; background: linear-gradient(180deg, #02040a 0%, rgba(2,4,10,0.3) 100%); }
+  .c4-scare-stamp { position: absolute; bottom: 12px; font-family: monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: rgba(215, 190, 255, 0.90); text-shadow: 0 0 18px #a855f7; }
+
+  #coldMeter {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.2px; font-weight: 900; font-family: monospace;
+    padding: 5px 7px; border-radius: 9px;
+    background: rgba(10, 14, 30, 0.88); border: 1px solid rgba(88,212,255,0.52);
+    color: #b4f2ff; box-shadow: 0 0 12px rgba(88,212,255,0.24);
+  }
+  #coldMeter.crit {
+    background: rgba(44, 10, 24, 0.92); border-color: #ff5c6c;
+    color: #ffb8c2; box-shadow: 0 0 16px rgba(230,57,70,0.58);
+  }
+  #coldMeter.warm {
+    background: rgba(34, 24, 10, 0.90); border-color: #ffd166;
+    color: #ffe8a8; box-shadow: 0 0 14px rgba(240,177,75,0.38);
+  }
+  .q-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .q-tab {
+    flex: 1; padding: 8px 6px; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11.2px; font-weight: 800; cursor: pointer;
+  }
+  .q-tab.active { border-color: var(--amber); background: rgba(240,177,75,0.18); color: #fff; }
+  .q-row {
+    padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); display: flex; flex-direction: column; gap: 3px; font-size: 11.8px; line-height: 1.38;
+  }
+  .q-row.done { border-color: rgba(46,196,182,0.55); background: rgba(46,196,182,0.09); }
+  .q-row-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; color: #fff; }
+  .q-zone { font-size: 9.5px; padding: 2px 7px; border-radius: 99px; background: rgba(88,212,255,0.16); color: var(--cyan); font-weight: 800; }
+  .quest-step {
+    padding: 10px 12px; border-radius: 11px; border: 1.5px solid rgba(240,177,75,0.45);
+    background: rgba(240,177,75,0.09); color: #eef4ff; font-size: 12px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .quest-step.done { border-color: var(--green); background: rgba(46,196,182,0.18); color: #aef5ea; }
+  .hg-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+  .hg-col {
+    background: rgba(10, 14, 30, 0.92); border: 1.5px solid rgba(88,212,255,0.45);
+    border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .hg-val { font-size: 24px; font-weight: 900; font-family: monospace; color: #b4f2ff; }
   #oblivDeathOv.active { display: flex; }
 
 </style>
@@ -593,6 +664,13 @@
   <div id="memoryShieldOv"></div>
   <div id="phantomEdge"></div>
   <div id="glitchOverlay"></div>
+  <div id="scareOverlay">
+    <div class="c4-scare-fig">
+      <div class="c4-scare-head"><div class="c4-scare-eyes"><div class="c4-scare-eye"></div><div class="c4-scare-eye"></div></div></div>
+      <div class="c4-scare-shoulders"></div>
+      <div class="c4-scare-stamp">03:17</div>
+    </div>
+  </div>
   <div id="phaseRipple"></div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
@@ -617,6 +695,7 @@
       </div>
       <div class="clock-pill" id="clockPill">03:13</div>
       <div class="phase-pill" id="phasePill">🪞 ЗАБВЕНИЕ</div>
+      <div id="coldMeter" title="Датчик аномалии Зазеркалья">❄️ -4°C</div>
     </div>
     <div class="hud-right">
       <button class="icon-btn active" id="btnCompass" title="Компас Осколков">🧭</button>
@@ -789,6 +868,8 @@
   const hadMomRing = (() => { try { return localStorage.getItem('svt_found_mom_ring') === '1'; } catch (_) { return false; } })();
   const hadElenaLocket = (() => { try { return localStorage.getItem('svt_ch3_locket') === '1'; } catch (_) { return false; } })();
   const ch3Choice = (() => { try { return localStorage.getItem('svt_ch3_choice') || 'save_both'; } catch (_) { return 'save_both'; } })();
+  const hadCh3Candles = (() => { try { return localStorage.getItem('svt_ch3_candles') === '1'; } catch (_) { return false; } })();
+  const hadCh3Morse   = (() => { try { return localStorage.getItem('svt_ch3_morse_sent') === '1'; } catch (_) { return false; } })();
 
   const st = {
     cam: { x: 0.0, y: 1.62, z: 3.6, yaw: 0.0, pitch: -0.02 },
@@ -812,7 +893,17 @@
     // Central Hub Finale
     riftOpened: false,
     finaleDone: false,
-    uvBonus: false
+    uvBonus: false,
+    // Chapter IV 4.0: 7 Side Quests & NEW GRAND TWIST (False Elena Mimic + Pavel's 1986 Secret!)
+    hourglassSynced: false,
+    portraitRestored: false,
+    musicBoxOpened: false,
+    warmthCharmReady: false,
+    schoolBoardSolved: false,
+    pavelDiaryFound: false,
+    lanternRelit: false,
+    mimicTwistDone: false,
+    pavelVerdict: 'understand' // 'understand' | 'confront'
   };
 
   let saveBadgeT = null;
@@ -1003,6 +1094,39 @@
         [261.63, 392.0, 523.25, 783.99].forEach((f, i) => setTimeout(() => this.note(f, 2.6, 'triangle', 0.07), i * 110));
         this.vibrate(160);
       }
+      else if (kind === 'screamer_boom') {
+        this.vibrate(220);
+        tone(84, 20, 0.96, 'sawtooth', 0.25);
+        tone(54, 18, 1.06, 'triangle', 0.23);
+        tone(1620, 360, 0.36, 'sawtooth', 0.12);
+        setTimeout(() => tone(860, 170, 0.46, 'square', 0.088), 55);
+      }
+      else if (kind === 'mimic_shriek') {
+        this.vibrate(240);
+        tone(1480, 290, 0.48, 'sawtooth', 0.16);
+        tone(96, 24, 1.10, 'sawtooth', 0.24);
+        setTimeout(() => tone(2150, 420, 0.38, 'square', 0.11), 90);
+        setTimeout(() => tone(310, 58, 0.85, 'triangle', 0.17), 220);
+      }
+      else if (kind === 'locker_slam') {
+        this.vibrate(175);
+        tone(145, 36, 0.26, 'sawtooth', 0.22);
+        tone(920, 210, 0.14, 'square', 0.12);
+        setTimeout(() => tone(110, 30, 0.22, 'triangle', 0.16), 95);
+      }
+      else if (kind === 'glass_chime_rise') {
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => setTimeout(() => tone(f, f * 1.03, 0.32, 'sine', 0.068), i * 75));
+        this.vibrate(45);
+      }
+      else if (kind === 'hourglass_tick') {
+        tone(940, 520, 0.06, 'triangle', 0.07);
+        this.vibrate(25);
+      }
+      else if (kind === 'memory_flame') {
+        this.vibrate(70);
+        tone(680, 1360, 0.16, 'sine', 0.075);
+        setTimeout(() => tone(440, 880, 0.36, 'triangle', 0.075), 90);
+      }
     }
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
     _initAtmosphereBus() {
@@ -1127,7 +1251,7 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"андрей ты наконец видишь меня восемь лет я звала тебя сквозь этот туман но зеркало стирало мой голос": ["ch4_001_elena", "normal"], "елена прости меня как я мог забыть твою улыбку я заберу и тебя и алису мы больше никогда не расстанемся": ["ch4_002_andrey", "normal"], "возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_003_elena", "normal"], "папа ты разбил лёд прости что залезла в подвал и сбежала без куртки я просто не могла позволить зеркалу забрать тебя": ["ch4_004_alice", "normal"], "всё хорошо родная и знаешь что мама тоже здесь она ждёт нас у алтаря в центре храма": ["ch4_005_andrey", "normal"], "мама мой полароид снова зарядился жми кнопку вспышка алисы я ослеплю любую тень и проявлю невидимый хрустальный мост на север к берегу 1986 года": ["ch4_006_alice", "normal"], "вспышка в упор пап смотри его ледяная маска раскололась но почему под ней твоё лицо": ["ch4_007_alice", "normal"], "боже хранитель тени это не демон и не максим это я сам в шестнадцать лет моя собственная паника и чувство вины сорок лет кормили это зеркало": ["ch4_008_andrey", "normal"], "я знал что ты не бросал меня брат я написал это в автобусе всё это время мы с еленой вдвоём сдерживали лёд изнутри как ты поступишь со своим прошлым андрей": ["ch4_009_maxim", "normal"], "спасибо брат теперь цепи 1986 года пали забирай 3 й якорь памяти беги к алтарю в храме и выводи елену и алису через золотой разлом": ["ch4_010_maxim", "normal"], "твоя ярость сокрушила двойника но будь осторожен снаружи забирай 3 й якорь и выводи семью через золотой разлом пока башня ещё держится": ["ch4_011_maxim", "normal"], "эта мелодия елена напевала её маленькой алисе подойду к алтарю на краю острова и сломаю иллюзию": ["ch4_012_andrey", "normal"], "алтарь держит замок иллюзии переключу фазу в истину и проверю что скрыто на кухонном столе": ["ch4_013_andrey", "normal"], "ледяной кокон не поддаётся переключу фазу в истину и проверю что на самом деле лежит на школьной парте": ["ch4_014_andrey", "normal"], "хранитель преграждает путь переключу фазу в истину и посмотрю на настоящие следы на песке": ["ch4_015_andrey", "normal"], "золотой разлом открылся но храм рушится андрей алиса бейте ледяной барьер вместе": ["ch4_016_elena", "normal"], "барьер рухнул елена алиса прыгайте в разлом первыми я держу его": ["ch4_017_andrey", "normal"], "на столе стоят только две кружки моя и алисы шёпот твердит что елена сама ушла но это ложь переключу фазу в истину": ["ch4_018_andrey", "normal"], "вот правда третья синяя кружка с верхней полки и наше обручальное кольцо елена не уходила она закрыла собой алису иду к алтарю слева": ["ch4_019_andrey", "normal"], "здесь только фальшивая записка кати про егора но почему алиса сбежала ночью без куртки переключу фазу в истину": ["ch4_020_andrey", "normal"], "господи на парте лежит моя папка 1986 года из подвала алиса пошла к зеркалу чтобы закрыть мой долг вместо меня бегу к её кокону": ["ch4_021_andrey", "normal"], "красные следы ведут прочь от башни мир хочет чтобы я поверил будто я трусливо бросил максима переключу фазу в истину": ["ch4_022_andrey", "normal"], "две цепочки следов к сторожке павла я не бросал брата я бежал за новым фонарём и помощью подойду к алтарю хранителя": ["ch4_023_andrey", "normal"], "я по ту сторону зеркала на западе наш перевёрнутый дом 2016 года переключай фазу чтобы ловить этот мир на лжи": ["ch4_024_andrey", "normal"], "пап когда дождь летит в небо совсем не страшно пока ты идёшь рядом мы вытащим маму правда": ["ch4_025_alice", "normal"], "капли дождя застыли в воздухе как стеклянные бусины сколько же лет елена ждала здесь пока я вспомню её имя": ["ch4_026_andrey", "normal"], "андрей сергеевич тень снаружи штурмует часовую башню мой оберег треснул если она разобьёт маяк 104 7 вы останетесь за стеклом навсегда": ["ch4_cliff_katya", "radio"], "андрей тень снаружи штурмует часовую башню я отбиваюсь как могу но если она разобьёт маяк разлом схлопнется навсегда": ["ch4_cliff_pavel", "radio"], "ты сохранил наше кольцо и медальон андрей их тепло усилило твой уф фонарь теперь он заряжается быстрее возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_027_elena", "normal"], "ты вспомнил мою синюю кружку и моё имя этого хватило чтобы лёд отпустил меня возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_028_elena", "normal"], "держись за мой голос андрей ты помнишь наше лето синюю кружку и смех алисы не отдавай нас забвению": ["ch4_029_elena", "whisper"], "пап сожми браслет крепче я рядом я слышу тебя сквозь туман": ["ch4_030_alice", "whisper"], "на мосту стоит барьер иллюзии переключу фазу в истину прямо на ходу чтобы пройти сквозь него": ["ch4_031_andrey", "normal"], "разлом слабеет не хватает тепла памяти андрей чтобы вытолкнуть нас с алисой придётся заплатить страшную цену": ["ch4_032_elena", "normal"]};
+      if (!this._vMap) this._vMap = {"андрей ты наконец видишь меня восемь лет я звала тебя сквозь этот туман но зеркало стирало мой голос": ["ch4_001_elena", "normal"], "елена прости меня как я мог забыть твою улыбку я заберу и тебя и алису мы больше никогда не расстанемся": ["ch4_002_andrey", "normal"], "возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_003_elena", "normal"], "папа ты разбил лёд прости что залезла в подвал и сбежала без куртки я просто не могла позволить зеркалу забрать тебя": ["ch4_004_alice", "normal"], "всё хорошо родная и знаешь что мама тоже здесь она ждёт нас у алтаря в центре храма": ["ch4_005_andrey", "normal"], "мама мой полароид снова зарядился жми кнопку вспышка алисы я ослеплю любую тень и проявлю невидимый хрустальный мост на север к берегу 1986 года": ["ch4_006_alice", "normal"], "вспышка в упор пап смотри его ледяная маска раскололась но почему под ней твоё лицо": ["ch4_007_alice", "normal"], "боже хранитель тени это не демон и не максим это я сам в шестнадцать лет моя собственная паника и чувство вины сорок лет кормили это зеркало": ["ch4_008_andrey", "normal"], "я знал что ты не бросал меня брат я написал это в автобусе всё это время мы с еленой вдвоём сдерживали лёд изнутри как ты поступишь со своим прошлым андрей": ["ch4_009_maxim", "normal"], "спасибо брат теперь цепи 1986 года пали забирай 3 й якорь памяти беги к алтарю в храме и выводи елену и алису через золотой разлом": ["ch4_010_maxim", "normal"], "твоя ярость сокрушила двойника но будь осторожен снаружи забирай 3 й якорь и выводи семью через золотой разлом пока башня ещё держится": ["ch4_011_maxim", "normal"], "эта мелодия елена напевала её маленькой алисе подойду к алтарю на краю острова и сломаю иллюзию": ["ch4_012_andrey", "normal"], "алтарь держит замок иллюзии переключу фазу в истину и проверю что скрыто на кухонном столе": ["ch4_013_andrey", "normal"], "ледяной кокон не поддаётся переключу фазу в истину и проверю что на самом деле лежит на школьной парте": ["ch4_014_andrey", "normal"], "хранитель преграждает путь переключу фазу в истину и посмотрю на настоящие следы на песке": ["ch4_015_andrey", "normal"], "золотой разлом открылся но храм рушится андрей алиса бейте ледяной барьер вместе": ["ch4_016_elena", "normal"], "барьер рухнул елена алиса прыгайте в разлом первыми я держу его": ["ch4_017_andrey", "normal"], "на столе стоят только две кружки моя и алисы шёпот твердит что елена сама ушла но это ложь переключу фазу в истину": ["ch4_018_andrey", "normal"], "вот правда третья синяя кружка с верхней полки и наше обручальное кольцо елена не уходила она закрыла собой алису иду к алтарю слева": ["ch4_019_andrey", "normal"], "здесь только фальшивая записка кати про егора но почему алиса сбежала ночью без куртки переключу фазу в истину": ["ch4_020_andrey", "normal"], "господи на парте лежит моя папка 1986 года из подвала алиса пошла к зеркалу чтобы закрыть мой долг вместо меня бегу к её кокону": ["ch4_021_andrey", "normal"], "красные следы ведут прочь от башни мир хочет чтобы я поверил будто я трусливо бросил максима переключу фазу в истину": ["ch4_022_andrey", "normal"], "две цепочки следов к сторожке павла я не бросал брата я бежал за новым фонарём и помощью подойду к алтарю хранителя": ["ch4_023_andrey", "normal"], "я по ту сторону зеркала на западе наш перевёрнутый дом 2016 года переключай фазу чтобы ловить этот мир на лжи": ["ch4_024_andrey", "normal"], "пап когда дождь летит в небо совсем не страшно пока ты идёшь рядом мы вытащим маму правда": ["ch4_025_alice", "normal"], "капли дождя застыли в воздухе как стеклянные бусины сколько же лет елена ждала здесь пока я вспомню её имя": ["ch4_026_andrey", "normal"], "андрей сергеевич тень снаружи штурмует часовую башню мой оберег треснул если она разобьёт маяк 104 7 вы останетесь за стеклом навсегда": ["ch4_cliff_katya", "radio"], "андрей тень снаружи штурмует часовую башню я отбиваюсь как могу но если она разобьёт маяк разлом схлопнется навсегда": ["ch4_cliff_pavel", "radio"], "ты сохранил наше кольцо и медальон андрей их тепло усилило твой уф фонарь теперь он заряжается быстрее возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_027_elena", "normal"], "ты вспомнил мою синюю кружку и моё имя этого хватило чтобы лёд отпустил меня возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_028_elena", "normal"], "держись за мой голос андрей ты помнишь наше лето синюю кружку и смех алисы не отдавай нас забвению": ["ch4_029_elena", "whisper"], "пап сожми браслет крепче я рядом я слышу тебя сквозь туман": ["ch4_030_alice", "whisper"], "на мосту стоит барьер иллюзии переключу фазу в истину прямо на ходу чтобы пройти сквозь него": ["ch4_031_andrey", "normal"], "разлом слабеет не хватает тепла памяти андрей чтобы вытолкнуть нас с алисой придётся заплатить страшную цену": ["ch4_032_elena", "normal"], "песок замер в золотом свете дышать в зазеркалье стало намного легче": ["ch4_033_andrey", "normal"], "я помню этот день елена тогда разбила синюю кружку и порезала левое запястье запомню эту примету": ["ch4_034_andrey", "normal"], "чёрт за шторами кто то прижался к стеклу зато тёплый талисман шкатулки теперь со мной": ["ch4_035_andrey", "normal"], "аргх тень пыталась схватить меня из шкафчика 0317 зато с этой плёнкой вспышка алисы станет вдвое мощнее": ["ch4_036_andrey", "normal"], "павел сам отвёз елену на причал в 2016 м что ещё старик недоговорил мне про ту ночь 1986 года": ["ch4_037_andrey", "normal"], "господи павел не опоздал в 1986 м он сам запер дверь на минуту чтобы зеркало не затянуло меня вслед за максимом": ["ch4_038_andrey", "normal"], "ты всё таки принёс фонарь брат теперь иди выводи их к свету": ["ch4_039_maxim", "whisper"], "не сдавайся андрей я держу тебя за руку": ["ch4_040_elena", "whisper"], "папа стой не отдавай ей якоря я навела полароид на женщину у алтаря в видоискателе она пустая это не мама": ["ch4_041_alice", "normal"], "глупая девчонка ещё один шаг и все три якоря были бы моими настоящая елена всё ещё замурована внутри разлома а ты андрей даже не отличишь собственную жену от отражения": ["ch4_042_elena", "glass"], "врёшь я больше не слепой я видел наш портрет 2014 года у настоящей елены тонкий шрам на левом запястье прямо сейчас я докажу что ты фальшивка и вытащу мою жену": ["ch4_043_andrey", "normal"], "врёшь я больше не слепой я помню настоящую елену её синюю кружку и наше кольцо прямо сейчас я докажу что ты фальшивка и вытащу мою жену": ["ch4_044_andrey", "normal"], "андрей алиса вы раскололи двойника цепи разлома лопнули я здесь я живая и я знаю что ты нашёл дневник павла из восемьдесят шестого скорее бейте барьер и выходим к башне": ["ch4_045_elena", "normal"], "андрей алиса вы раскололи двойника цепи разлома лопнули я здесь я живая скорее бейте барьер и выходим к башне": ["ch4_046_elena", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1159,10 +1283,24 @@
     }
     _startVoiceBed(fx) {
       this._stopVoiceBed();
-      if (fx !== 'radio' && fx !== 'tape') return;
+      if (fx !== 'radio' && fx !== 'tape' && fx !== 'glass' && fx !== 'whisper') return;
       try {
         this.init();
         if (!this.ctx || this.ctx.state !== 'running') return;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (fx === 'glass' || fx === 'whisper') {
+          const osc = this.ctx.createOscillator();
+          osc.type = fx === 'glass' ? 'sine' : 'triangle';
+          osc.frequency.value = fx === 'glass' ? 1318.5 : 196.0;
+          const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+          flt.frequency.value = fx === 'glass' ? 1400 : 420; flt.Q.value = 3.2;
+          const g = this.ctx.createGain();
+          g.gain.value = (fx === 'glass' ? 0.009 : 0.010) * vol;
+          osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+          osc.start();
+          this._voiceBedSrc = osc; this._voiceBedGain = g;
+          return;
+        }
         const sr = this.ctx.sampleRate;
         const buf = this.ctx.createBuffer(1, sr, sr);
         const d = buf.getChannelData(0);
@@ -1171,7 +1309,7 @@
         const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
         flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
         const g = this.ctx.createGain();
-        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * vol;
         src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
         src.start();
         this._voiceBedSrc = src; this._voiceBedGain = g;
@@ -1375,9 +1513,24 @@
 
   function anchorsCount() { return (st.anchor1 ? 1 : 0) + (st.anchor2 ? 1 : 0) + (st.anchor3 ? 1 : 0); }
 
+  function getCh4QuestStats() {
+    const list = [
+      { done: !!st.hourglassSynced,      zone: 'Храм Осколков', title: 'Обратные песочные часы 03:13',    hint: 'Выровняй 3 кольца времени у восточного края Храма (-35% скорости Забвения!).' },
+      { done: !!st.portraitRestored,     zone: 'Дом 2016',      title: 'Треснувший семейный портрет',     hint: 'Восстанови 4 фрагмента фото на стене дома (+2.5с Щиту памяти и улика о шраме Елены!).' },
+      { done: !!st.musicBoxOpened,       zone: 'Дом 2016',      title: 'Шкатулка у окна Пустоты',         hint: 'В 🪞 ИСТИНЕ открой шкатулку у западной шторы — даёт Осколок Тепла (защита от Забвения 100%)!' },
+      { done: st.lockersDone >= 3,       zone: 'Школа №4',      title: 'Школьные шкафчики 14-2045-0317',  hint: 'Открой 3 шкафчика по порядку — запасная плёнка Полароида (мост 13.5с, вспышка 2.4с!).' },
+      { done: !!st.schoolBoardSolved,    zone: 'Школа №4',      title: 'Доска объявлений (Ложь Кати)',    hint: 'В 🪞 ИСТИНЕ разоблачи подмену на южной доске (УФ оглушает Теней на 6.5с + след Павла!).' },
+      { done: !!st.pavelDiaryFound,      zone: 'Берег 1986',    title: 'Тайный дневник Павла у ПАЗ-672',  hint: 'В обломках автобуса раскрой, что Павел сделал у двери башни в 1986 году (+2.5с на финал)!' },
+      { done: !!st.lanternRelit,         zone: 'Берег 1986',    title: 'Искра Брата — фонарь 1986',       hint: 'Зажги разбитый фонарь на правом песке (+3.5с на финал и полная защита от Забвения на берегу)!' }
+    ];
+    return { list, doneCount: list.filter(q => q.done).length, total: list.length };
+  }
+
   function updateHUD() {
     const ac = anchorsCount();
-    document.getElementById('btnAnchors').textContent = `✨ Якоря памяти (${ac}/3)`;
+    const qSt = getCh4QuestStats();
+    document.getElementById('btnAnchors').textContent = `✨ Якоря (${ac}/3)`;
+    document.getElementById('btnClues').textContent = `📋 Квесты (${qSt.doneCount}/${qSt.total}) • 🔍`;
     document.getElementById('btnAliceFlash').classList.toggle('show', !!st.anchor2);
     const h = Math.floor(st.timeMin / 60) % 24, m = st.timeMin % 60;
     document.getElementById('clockPill').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
@@ -1409,7 +1562,7 @@
   // 3. THREE.JS SURREAL MIRROR REALM ("ЗАЗЕРКАЛЬЕ")
   // =========================================================================
   const canvas = document.getElementById('glCanvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.10;
@@ -1440,7 +1593,7 @@
 
   function applyGraphics() {
     const nd = window.devicePixelRatio || 1;
-    const dpr = settings.graphics === 'low' ? Math.min(nd, 0.65) : (settings.graphics === 'medium' ? Math.min(nd, 0.85) : Math.min(nd, 1.02));
+    const dpr = settings.graphics === 'low' ? Math.min(nd, 1.0) : (settings.graphics === 'medium' ? Math.min(nd, 1.35) : Math.min(nd, 1.75));
     renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / Math.max(1, window.innerHeight); camera.updateProjectionMatrix();
   }
@@ -1458,6 +1611,7 @@
     }
     drawFn(g, size);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
     return t;
   }
@@ -1568,9 +1722,24 @@
   const fBez = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.gold); fBez.rotation.x = Math.PI/2; fBez.position.z = -0.17; flashRig.add(fBez);
   const fLensMat = new THREE.MeshBasicMaterial({ color: 0xb8f0ff });
   const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
-  const coneMat = new THREE.MeshBasicMaterial({ color: 0x8be8ff, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
-  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
+  const _coneFadeTex = makeTex(64, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+    gr.addColorStop(0.32, 'rgba(255,255,255,0.22)');
+    gr.addColorStop(0.75, 'rgba(255,255,255,0.55)');
+    gr.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const _dustDotTex = makeTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+    gr.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+    gr.addColorStop(0.42, 'rgba(255,255,255,0.34)');
+    gr.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0x8be8ff, map: _coneFadeTex, transparent: true, opacity: 0.085, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.68, 3.0, 20, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.68; flashRig.add(flashCone);
   camera.add(flashRig);
 
   // Floating Resonant Memory Crystal held in Left Hand (brightens as Anchors are collected!)
@@ -1632,7 +1801,7 @@
     stPos[si*3 + 2] = 10 - Math.random() * 48;
   }
   const stGeo = new THREE.BufferGeometry(); stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
-  const astralDust = new THREE.Points(stGeo, new THREE.PointsMaterial({ color: 0xb8f0ff, size: 0.085, transparent: true, opacity: 0.68, depthWrite: false }));
+  const astralDust = new THREE.Points(stGeo, new THREE.PointsMaterial({ color: 0xb8f0ff, map: _dustDotTex, size: 0.13, transparent: true, opacity: 0.56, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(astralDust);
 
   // Orbiting Floating Mirror Shards in the Abyss!
@@ -1758,6 +1927,18 @@
     hubHalos.push({ orb, hl, ph: bi * 1.4 });
   });
 
+  // QUEST 1 (Hub): Reverse Sand Hourglass Pedestal at (3.8, 0, 2.2)
+  const hgGrp = new THREE.Group(); hgGrp.position.set(3.8, 0, 2.2); scene.add(hgGrp);
+  addBox(0.56, 1.05, 0.56, M.obsidian, 0, 0.52, 0, hgGrp);
+  addBox(0.64, 0.08, 0.64, M.gold, 0, 1.08, 0, hgGrp);
+  const hgBulbBot = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 12), M.cyanCrystal);
+  hgBulbBot.position.y = 1.24; hgGrp.add(hgBulbBot);
+  const hgBulbTop = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.28, 12), M.cyanCrystal);
+  hgBulbTop.rotation.z = Math.PI; hgBulbTop.position.y = 1.54; hgGrp.add(hgBulbTop);
+  const hgLedMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  addBox(0.12, 0.06, 0.04, hgLedMat, 0, 0.94, 0.29, hgGrp);
+  const hgLight = new THREE.PointLight(0x58d4ff, 1.3, 6.5, 1.5); hgLight.position.set(0, 1.5, 0); hgGrp.add(hgLight);
+
   // Ornate Crystal Archways framing the West & East Causeways + Swirling Golden Rift Rings!
   [[-6.3, 0, Math.PI/2], [6.3, 0, -Math.PI/2]].forEach(([ax, az, ry]) => {
     const ar = new THREE.Group(); ar.position.set(ax, 0, az); ar.rotation.y = ry;
@@ -1803,10 +1984,17 @@
   const trGlow1 = new THREE.PointLight(0x58d4ff, 1.8, 5.5, 1.4); trGlow1.position.set(-23.2, 1.5, -1.2); truthHomeGrp.add(trGlow1);
   scene.add(truthHomeGrp);
 
-  // Floating Acoustic Guitar at (-21.0, 0.9, 3.6) for Resonance Mini-Puzzle!
-  const gtrGrp = new THREE.Group(); gtrGrp.position.set(-21.0, 1.25, 3.6);
-  const gb1 = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.12, 14), M.wood); gb1.rotation.x = Math.PI/2; gtrGrp.add(gb1);
-  addBox(0.08, 0.72, 0.04, M.gold, 0, 0.52, 0, gtrGrp);
+  // Floating Acoustic Guitar at (-21.0, 1.25, 3.6) — Sculpted Dual-Bout Body, Soundhole & Neck!
+  const gtrGrp = new THREE.Group(); gtrGrp.position.set(-21.0, 1.25, 3.6); gtrGrp.rotation.y = 0.45;
+  const gBodyM = _fastMat({ color: 0x8f5228, roughness: 0.72, metalness: 0.05 });
+  const gRimM  = _fastMat({ color: 0x4f2c14, roughness: 0.80, metalness: 0.05 });
+  const gbLow = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.11, 20), gBodyM); gbLow.rotation.x = Math.PI/2; gbLow.position.y = -0.10; gtrGrp.add(gbLow);
+  const gbTop = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.11, 18), gBodyM); gbTop.rotation.x = Math.PI/2; gbTop.position.y = 0.15; gtrGrp.add(gbTop);
+  const gHole = new THREE.Mesh(new THREE.CircleGeometry(0.072, 16), new THREE.MeshBasicMaterial({ color: 0x120a05 })); gHole.position.set(0, 0.08, 0.058); gtrGrp.add(gHole);
+  addBox(0.14, 0.04, 0.02, gRimM, 0, -0.14, 0.06, gtrGrp); // Bridge
+  addBox(0.072, 0.62, 0.036, gRimM, 0, 0.56, 0.02, gtrGrp); // Fretboard neck
+  addBox(0.105, 0.14, 0.032, gRimM, 0, 0.92, 0.015, gtrGrp); // Headstock
+  [-0.02, 0, 0.02].forEach(sx => addBox(0.004, 0.96, 0.004, M.gold, sx, 0.36, 0.062, gtrGrp)); // Golden strings
   scene.add(gtrGrp);
 
   // Cozy Surreal Home Decor on Island I: Persian Rug, Kettle, Books, Fairy Lights, Window Curtains & Family Frame!
@@ -1838,6 +2026,12 @@
   const mCurt = _fastMat({ color: 0x2b3e5e, roughness: 0.9 });
   addBox(0.16, 2.2, 0.48, mCurt, -29.95, 1.85, -2.6);
   addBox(0.16, 2.2, 0.48, mCurt, -29.95, 1.85,  2.6);
+  // QUEST 3 (Island I): Floating Void-Window Music Box (-29.2, 1.10, -2.8)
+  const mbGrp = new THREE.Group(); mbGrp.position.set(-29.2, 0, -2.8); scene.add(mbGrp);
+  addBox(0.58, 0.92, 0.58, M.wood, 0, 0.46, 0, mbGrp);
+  const mbBox = addBox(0.32, 0.16, 0.24, _fastMat({ color: 0x3b628c, emissive: 0x1a385c, emissiveIntensity: 0.65, roughness: 0.4 }), 0, 1.00, 0, mbGrp);
+  const mbLidMat = new THREE.MeshBasicMaterial({ color: 0x58d4ff });
+  addBox(0.10, 0.05, 0.04, mbLidMat, 0.16, 1.02, 0, mbGrp);
 
   // Altar of Illusion I at (-27.8, 0, 0) + Volumetric Halo
   const altar1 = new THREE.Group(); altar1.position.set(-27.8, 0, 0);
@@ -1967,6 +2161,17 @@
   // Lantern Glow Halo on the 1986 Kerosene Lantern
   const lan86Halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldHaloTex, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
   lan86Halo.position.set(3.4, 0.35, -23.2); lan86Halo.scale.set(1.5, 1.5, 1); scene.add(lan86Halo);
+  const lan86Flame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 10), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.92 }));
+  lan86Flame.position.set(3.4, 0.54, -23.2); lan86Flame.visible = false; scene.add(lan86Flame);
+  const lan86Light = new THREE.PointLight(0xffb84c, 0.0, 14.0, 1.35);
+  lan86Light.position.set(3.4, 0.85, -23.2); scene.add(lan86Light);
+
+  // QUEST 6 (Island III): Pavel's Torn 1986 Watchman Lockbox beside PAZ Wreck (-3.35, 0, -22.2)
+  const pavelBoxGrp = new THREE.Group(); pavelBoxGrp.position.set(-3.35, 0, -22.2); pavelBoxGrp.rotation.y = 0.45; scene.add(pavelBoxGrp);
+  addBox(0.56, 0.30, 0.42, M.iron, 0, 0.15, 0, pavelBoxGrp);
+  addBox(0.32, 0.04, 0.24, _fastMat({ color: 0xebe2cc, emissive: 0x45351b, emissiveIntensity: 0.45 }), 0, 0.32, 0, pavelBoxGrp);
+  const pavelBoxLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.08, 0.05, 0.04, pavelBoxLedMat, 0, 0.24, 0.22, pavelBoxGrp);
 
   const altar3 = new THREE.Group(); altar3.position.set(0, 0, -29.8);
   addBox(1.2, 1.15, 1.2, M.obsidian, 0, 0.58, 0, altar3);
@@ -2051,8 +2256,8 @@
   // DISTINCT 3D MODEL 2: ELENA — MOM (Taller 1.73m, Long Royal-Blue Coat-Dress with Gold Belt & White Collar, Long Chestnut-Honey Hair!)
   function buildElena3D() {
     const g = new THREE.Group();
-    const skinM = _fastMat({ color: 0xdfb9a2, roughness: 0.68 });
-    const dressM = _fastMat({ color: 0x264e78, roughness: 0.72 });
+    const skinM = _fastMat({ color: 0xc99c84, roughness: 0.90, metalness: 0.0 });
+    const dressM = _fastMat({ color: 0x1c3d63, roughness: 0.90, metalness: 0.0 });
     const collarM = _fastMat({ color: 0xe6eef5, roughness: 0.75 });
     const hairM = _fastMat({ color: 0x452a1b, roughness: 0.62 });
     const bootM = _fastMat({ color: 0x241a18, roughness: 0.48 });
@@ -2076,7 +2281,7 @@
       hnd.position.set(s * 0.22, 0.79, 0.04); g.add(hnd);
     });
     const fTex = makeCharacterFaceTex('#452a1b', '#2c698d', '#9c4f55', false);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.116, 18, 14), _fastMat({ map: fTex, roughness: 0.66 }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.116, 18, 14), _fastMat({ map: fTex, roughness: 0.90, metalness: 0.0 }));
     head.scale.set(0.89, 1.14, 0.96); head.rotation.y = -Math.PI/2; head.position.y = 1.52; g.add(head);
     const hair = new THREE.Mesh(new THREE.SphereGeometry(0.122, 16, 12), hairM); hair.position.set(0, 1.55, -0.024); g.add(hair);
     // Update #2.5: Elena's signature adult Low Chignon Bun + delicate silver earrings (100% distinct from Alice!)
@@ -2095,7 +2300,7 @@
       new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
     );
     floorRing.rotation.x = -Math.PI/2; floorRing.position.y = 0.03; g.add(floorRing);
-    const footGlow = new THREE.PointLight(0xffd166, 0.6, 4.2, 1.7); footGlow.position.set(0, 0.45, 0.2); g.add(footGlow);
+    const footGlow = new THREE.PointLight(0xffcf70, 0.28, 3.2, 1.9); footGlow.position.set(0, 0.28, 0.25); g.add(footGlow);
     g.scale.setScalar(1.04);
     return g;
   }
@@ -2111,13 +2316,24 @@
   // Shard Shadows (Active & hunting in TRUTH phase!)
   function makeShardShadow() {
     const g = new THREE.Group();
-    const bm = new THREE.MeshBasicMaterial({ color: 0x050410, transparent: true, opacity: 0.92 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.82, 10), bm); body.position.y = 0.95; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), bm); head.position.y = 2.02; g.add(head);
+    const bm = new THREE.MeshBasicMaterial({ color: 0x050410, transparent: true, opacity: 0.94 });
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.82, 12), bm); body.position.y = 0.96; g.add(body);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), bm); head.position.y = 2.02; g.add(head);
+    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.12, 8), bm);
+    armL.position.set(-0.30, 1.44, 0.26); armL.rotation.set(0.72, 0, 0.24); g.add(armL);
+    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.12, 8), bm);
+    armR.position.set( 0.30, 1.44, 0.26); armR.rotation.set(0.72, 0, -0.24); g.add(armR);
+    g.userData.shards = [];
+    const shGeo = new THREE.OctahedronGeometry(0.09, 0);
+    const shMat = new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.78 });
+    for (let si = 0; si < 4; si++) {
+      const sh = new THREE.Mesh(shGeo, shMat); sh.scale.set(0.55, 1.8, 0.55);
+      g.add(sh); g.userData.shards.push(sh);
+    }
     const em = new THREE.MeshBasicMaterial({ color: 0x58d4ff });
-    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 6, 6), em); e1.position.set(-0.06, 2.05, 0.16); g.add(e1);
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), em); e1.position.set(-0.06, 2.05, 0.17); g.add(e1);
     const e2 = e1.clone(); e2.position.x = 0.06; g.add(e2);
-    const gl = new THREE.PointLight(0xa855f7, 1.8, 7.5, 1.4); gl.position.set(0, 1.8, 0.2); g.add(gl);
+    const gl = new THREE.PointLight(0xa855f7, 2.0, 8.0, 1.4); gl.position.set(0, 1.8, 0.2); g.add(gl);
     return g;
   }
   const schoolShadow = makeShardShadow(); schoolShadow.position.set(23.5, 0, -1.5); schoolShadow.visible = false; scene.add(schoolShadow);
@@ -2155,6 +2371,9 @@
   addCh4Shadow(2.2, 1.4, 22.2, 0.025, 2.2, 0.72);
   addCh4Shadow(2.0, 2.0, 0, 0.025, -29.8, 0.72);
   addCh4Shadow(3.6, 4.6, -4.6, 0.025, -24.2, 0.72);
+  addCh4Shadow(1.0, 1.0, 3.8, 0.015, 2.2, 0.70);
+  addCh4Shadow(0.95, 0.95, -29.2, 0.025, -2.8, 0.68);
+  addCh4Shadow(0.95, 0.85, -3.35, 0.025, -22.2, 0.68);
 
   // Floating 3D Proximity Markers
   const proxGroup = new THREE.Group(); scene.add(proxGroup);
@@ -2735,10 +2954,411 @@
   const elOblivDeathOv = document.getElementById('oblivDeathOv');
   const elMemBtn = document.getElementById('btnMemoryAnchor');
 
+  let scareFovKick = 0, scareOvTimer = 0;
+  const elScareOv = document.getElementById('scareOverlay');
+  const elColdMeter = document.getElementById('coldMeter');
+
+  function clearCh4ScareOverlays() {
+    scareOvTimer = 0; glitchTimer = 0; scareFovKick = 0;
+    if (elScareOv) elScareOv.classList.remove('active');
+    if (elGlitch) elGlitch.classList.remove('active');
+  }
+  function triggerCh4Scare(level, opts = {}) {
+    if (level === 1) {
+      if (opts.sfx) audio.sfx(opts.sfx);
+      camShake = Math.max(camShake, opts.shake || 0.28);
+      if (opts.glitch) triggerGlitch(0.28);
+    } else if (level === 2) {
+      audio.sfx(opts.sfx || 'locker_slam');
+      camShake = Math.max(camShake, opts.shake || 0.56);
+      scareFovKick = Math.max(scareFovKick, 7.8);
+      triggerGlitch(0.44);
+      flashScreen(opts.flash || 'rgba(168, 85, 247, 0.52)', 260);
+    } else {
+      audio.sfx(opts.sfx || 'screamer_boom');
+      camShake = Math.max(camShake, 0.94);
+      scareFovKick = Math.max(scareFovKick, 12.8);
+      triggerGlitch(0.72);
+      scareOvTimer = Math.max(scareOvTimer, opts.dur || 0.58);
+      if (elScareOv) elScareOv.classList.add('active');
+      flashScreen(opts.flash || 'rgba(230, 57, 70, 0.78)', 340);
+    }
+  }
+
+  // --- QUEST 1 (Hub): REVERSE HOURGLASS 03:13 ---
+  function openHubHourglassQuest() {
+    openModal('ОБРАТНЫЕ ПЕСОЧНЫЕ ЧАСЫ • 03:17', body => {
+      if (st.hourglassSynced) {
+        body.innerHTML = `<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">⏳ Песок времени стабилизирован! Скорость Забвения снижена на 35%!</div>`;
+        return;
+      }
+      const rings = [0, 5, 2]; // Target: 3 - 1 - 7
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
+            Песок сыпется вверх и ускоряет Забвение! Выстави на трёх кольцах роковую минуту <strong style="color:var(--cyan)">3 — 1 — 7</strong> (03:17), чтобы замедлить эрозию реальности на 35%:
+          </div>
+          <div class="hg-grid">
+            ${rings.map((v, i) => `
+              <div class="hg-col">
+                <div style="font-size:9.5px;color:var(--muted);font-weight:800">КОЛЬЦО ${i+1}</div>
+                <div class="hg-val">${v}</div>
+                <button class="btn-sec" style="width:100%;padding:6px 4px" data-hg="${i}">▲ +1</button>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn-main" id="btnHgLock">⏳ Стабилизировать время</button>
+        `;
+        body.querySelectorAll('[data-hg]').forEach(b => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.hg, 10);
+            rings[idx] = (rings[idx] + 1) % 10;
+            audio.sfx('hourglass_tick'); render();
+          };
+        });
+        body.querySelector('#btnHgLock').onclick = () => {
+          if (rings[0] === 3 && rings[1] === 1 && rings[2] === 7) {
+            st.hourglassSynced = true;
+            hgLedMat.color.setHex(0x2ec4b6);
+            hgBulbBot.material = M.gold; hgBulbTop.material = M.gold;
+            oblivionLvl = Math.max(0, oblivionLvl - 30);
+            unlockProfileSecret('ch4_hourglass', 'Повелитель песка (03:17)');
+            audio.sfx('glass_chime_rise'); flashScreen('rgba(88, 212, 255, 0.36)', 260);
+            saveCh4(); closeModal(); updateHUD();
+            showToast('⏳ Часы стабилизированы! Скорость накопления Забвения снижена на 35%!');
+            setDialogue('АНДРЕЙ', 'Песок замер в золотом свете... Дышать в Зазеркалье стало намного легче!', 'andrey', 'cyan');
+          } else {
+            audio.sfx('error');
+            showToast('❌ Песок снова пошёл вспять! Выставь код: 3 — 1 — 7');
+          }
+        };
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 2 (Island I): RESTORE CRACKED FAMILY PORTRAIT (FORESHADOWS MIMIC TWIST!) ---
+  function openHomePortraitQuest() {
+    openModal('РАМКА НА СТЕНЕ • СЕМЕЙНЫЙ ПОРТРЕТ 2014', body => {
+      if (st.portraitRestored) {
+        body.innerHTML = `<div style="text-align:center;color:#ffe5a3;font-weight:800;padding:12px">🖼️ Портрет собран! На фото виден тонкий шрам на левом запястье Елены от разбитой чашки. Щит памяти усилен (+2.5с)!</div>`;
+        return;
+      }
+      const steps = [false, false, false, false];
+      const names = [
+        '1. Берег озера летом 2014 года',
+        '2. Голубое платье Елены на ветру',
+        '3. Смеющаяся Алиса у неё на руках',
+        '4. Подпись на обороте: «Шрам на левом запястье — на счастье»'
+      ];
+      const render = () => {
+        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.42">Собери 4 треснувших осколка семейного портрета по порядку (1 → 4), чтобы усилить навык <strong>💫 ВСПОМНИТЬ</strong>:</div>`;
+        names.forEach((nm, i) => {
+          const b = document.createElement('button');
+          b.className = 'quest-step' + (steps[i] ? ' done' : '');
+          b.innerHTML = `<span>🖼️ ${nm}</span><span>${steps[i] ? '✓ НА МЕСТЕ' : 'Вставить'}</span>`;
+          b.onclick = () => {
+            if (steps[i]) return;
+            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Вставляй осколки по порядку (1 → 4)!'); return; }
+            steps[i] = true; audio.sfx('glass_chime_rise');
+            if (steps.every(Boolean)) {
+              st.portraitRestored = true;
+              unlockProfileSecret('ch4_portrait', 'Осколки счастливого лета (2014)');
+              saveCh4(); closeModal(); updateHUD();
+              flashScreen('rgba(255, 224, 145, 0.42)', 300);
+              showButterfly('Деталь о шраме Елены на запястье поможет разоблачить обман в Храме!');
+              showToast('🖼️ Портрет собран! Щит 💫 ВСПОМНИТЬ теперь держится 7 сек и быстрее заряжается!');
+              setDialogue('АНДРЕЙ', 'Я помню этот день! Елена тогда разбила синюю кружку и порезала левое запястье... Запомню эту примету!', 'andrey', 'gold');
+            } else render();
+          };
+          body.appendChild(b);
+        });
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 3 (Island I): MUSIC BOX AT VOID WINDOW ---
+  function openHomeMusicBoxQuest() {
+    if (st.phase !== 'truth' && !st.musicBoxOpened) {
+      audio.sfx('error');
+      showToast('🪞 Шкатулка затянута коркой Забвения — переключи ФАЗУ в «ИСТИНА»!');
+      return;
+    }
+    openModal('ШКАТУЛКА У ОКНА ПУСТОТЫ', body => {
+      if (st.musicBoxOpened) {
+        body.innerHTML = `<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">🎵 Шкатулка открыта! Осколок Тепла ${st.warmthCharmReady ? 'готов спасти тебя от 100% Забвения!' : 'уже спас тебя в пути'}.</div>`;
+        return;
+      }
+      let turns = 0;
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12.5px;color:var(--muted);line-height:1.45">
+            Заведи старую музыкальную шкатулку Елены <strong style="color:var(--cyan)">3 оборотами ключа</strong>, чтобы извлечь Осколок Тепла:
+          </div>
+          <div style="text-align:center;font-size:26px">${'🎵'.repeat(turns)}${'▫️'.repeat(3 - turns)}</div>
+          <button class="btn-main" id="btnMbWind">🔑 Повернуть ключ (${turns} / 3)</button>
+        `;
+        body.querySelector('#btnMbWind').onclick = () => {
+          turns++;
+          audio.sfx('glass_chime_rise');
+          if (turns >= 3) {
+            st.musicBoxOpened = true; st.warmthCharmReady = true;
+            mbLidMat.color.setHex(0xffd166);
+            unlockProfileSecret('ch4_musicbox', 'Колыбельная Пустоты');
+            saveCh4(); closeModal(); updateHUD();
+            triggerCh4Scare(2, { sfx: 'locker_slam', flash: 'rgba(130, 225, 255, 0.56)' });
+            showButterfly('Осколок Тепла автоматически спасёт тебя при 100% Забвения!');
+            showToast('👁️ ЗА ОКНОМ МЕЛЬКНУЛА ТЕНЬ! Но ты забрал «Осколок Тепла» (защита от эрозии)!');
+            setDialogue('АНДРЕЙ', 'Чёрт!! За шторами кто-то прижался к стеклу... Зато тёплый талисман шкатулки теперь со мной!', 'andrey', 'crimson');
+          } else render();
+        };
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 4 (Island II): SCHOOL LOCKERS 14 / 2045 / 0317 ---
+  function openSchoolLockersQuest() {
+    openModal('ШКОЛЬНЫЕ ШКАФЧИКИ • №14 / 2045 / 0317', body => {
+      if (st.lockersDone >= 3) {
+        body.innerHTML = `<div style="text-align:center;color:#aef5ea;font-weight:800;padding:12px">📸 Все 3 шкафчика открыты! Запасная плёнка «Полароида» продлевает мост Алисы до 13.5 сек!</div>`;
+        return;
+      }
+      const order = [
+        { code: '№14', label: 'Шкафчик №14 — Рисунок Алисы (2026)' },
+        { code: '2045', label: 'Шкафчик 2045 — Запасная кассета Полароида' },
+        { code: '0317', label: 'Шкафчик 0317 — Ледяной замок Зазеркалья' }
+      ];
+      let opened = st.lockersDone || 0;
+      const render = () => {
+        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">Открой школьные шкафчики строго по порядку событий (<strong style="color:var(--cyan)">№14 → 2045 → 0317</strong>), чтобы найти запасную плёнку для «Полароида» Алисы!</div>`;
+        order.forEach((lk, i) => {
+          const isDone = i < opened;
+          const b = document.createElement('button');
+          b.className = 'quest-step' + (isDone ? ' done' : '');
+          b.innerHTML = `<span>🚪 ${lk.label}</span><span>${isDone ? '✓ ОТКРЫТ' : 'Открыть'}</span>`;
+          b.onclick = () => {
+            if (isDone) return;
+            if (i !== opened) { audio.sfx('error'); showToast('Открывай шкафчики строго по порядку: №14 → 2045 → 0317!'); return; }
+            opened++;
+            st.lockersDone = opened;
+            if (opened >= 3) {
+              unlockProfileSecret('ch4_lockers', 'Тайна шкафчика 0317');
+              saveCh4(); closeModal(); updateHUD();
+              triggerCh4Scare(2, { sfx: 'locker_slam', flash: 'rgba(230, 57, 70, 0.58)' });
+              showToast('💥 ИЗ ШКАФЧИКА 0317 ВЫРВАЛАСЬ ЧЁРНАЯ РУКА! Но запасная плёнка Полароида у тебя (мост 13.5с)!');
+              setDialogue('АНДРЕЙ', 'Аргх!! Тень пыталась схватить меня из шкафчика 0317... Зато с этой плёнкой вспышка Алисы станет вдвое мощнее!', 'andrey', 'crimson');
+            } else {
+              audio.sfx('unlock'); saveCh4(); render();
+            }
+          };
+          body.appendChild(b);
+        });
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 5 (Island II): SCHOOL BULLETIN BOARD (FORESHADOWS PAVEL'S SECRET) ---
+  function openSchoolBoardQuest() {
+    if (st.phase !== 'truth' && !st.schoolBoardSolved) {
+      audio.sfx('error');
+      showToast('🪞 На доске только старое расписание... Переключи ФАЗУ в «ИСТИНА»!');
+      return;
+    }
+    openModal('ДОСКА ОБЪЯВЛЕНИЙ • ПРОПУСК 2016 ГОДА', body => {
+      if (st.schoolBoardSolved) {
+        body.innerHTML = `<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">📋 Подмена разоблачена! ⚡ ИМПУЛЬС УФ теперь оглушает Теней на 6.5 сек!</div>`;
+        return;
+      }
+      body.innerHTML = `
+        <div style="font-size:12.2px;color:#d6e6fa;line-height:1.45;background:rgba(88,212,255,0.09);border:1px solid rgba(88,212,255,0.38);border-radius:10px;padding:10px">
+          В фазе <strong>🪞 ИСТИНЫ</strong> на школьной доске проявилась выцветшая справка от <strong>14 октября 2016 года</strong>:<br><br>
+          <em>«Мать ученицы 2-го класса, Елена В., уехала к Причалу-4 на машине смотрителя Павла. Ключ от башни передан лично Павлом...»</em>
+        </div>
+        <div style="font-size:11.8px;color:var(--muted);text-align:center">Какая деталь доказывает, что Павел скрыл правду не только про 2016-й, но и про 1986-й?</div>
+        <button class="trial-opt" id="sbW1">1. Алиса забыла сменку в школе</button>
+        <button class="trial-opt" id="sbOk">2. Павел лично отдал Елене ключ от Часовой башни и знал, как работает засов</button>
+      `;
+      body.querySelector('#sbW1').onclick = () => { audio.sfx('error'); showToast('❌ Не то! Прочитай справку 2016 года внимательнее.'); };
+      body.querySelector('#sbOk').onclick = () => {
+        st.schoolBoardSolved = true;
+        unlockProfileSecret('ch4_school_board', 'След смотрителя Павла');
+        audio.sfx('unlock'); flashScreen('rgba(88, 212, 255, 0.36)', 260);
+        saveCh4(); closeModal(); updateHUD();
+        showButterfly('Улика о ключе Павла усилит ⚡ ИМПУЛЬС УФ (оглушение Теней 6.5с)!');
+        showToast('⚡ Разоблачено! Импульс УФ усилен до 6.5 сек! Проверь обломки ПАЗа на Берегу 1986!');
+        setDialogue('АНДРЕЙ', 'Павел сам отвёз Елену на причал в 2016-м?! Что ещё старик недоговорил мне про ту ночь 1986 года?!', 'andrey', 'cyan');
+      };
+    });
+  }
+
+  // --- QUEST 6 (Island III): PAVEL'S TORN 1986 DIARY IN PAZ WRECK ---
+  function openPavelDiaryQuest() {
+    openModal('ОБЛОМКИ ПАЗ-672 • ВЫРВАННЫЙ ЛИСТ ПАВЛА (1986)', body => {
+      if (st.pavelDiaryFound) {
+        body.innerHTML = `<div style="text-align:center;color:#ffe5a3;font-weight:800;padding:12px">📖 Тайна Павла (1986) раскрыта! Ты получил +2.5с запаса на финальную битву в Храме.</div>`;
+        return;
+      }
+      const steps = [false, false, false];
+      const lines = [
+        '1. Сорвать ржавую пломбу ящика лесничества 1986 года',
+        '2. Развернуть вырванную страницу: «03:16 — Я сам запер дверь башни снаружи...»',
+        '3. Прочитать признание: «Если бы я впустил Андрея обратно, зеркало забрало бы ОБОИХ мальчишек!»'
+      ];
+      const render = () => {
+        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">В обломках автобуса лежит железный пенал Павла из 1986 года. Прочитай признание смотрителя (1 → 3):</div>`;
+        lines.forEach((ln, i) => {
+          const b = document.createElement('button');
+          b.className = 'quest-step' + (steps[i] ? ' done' : '');
+          b.innerHTML = `<span>📄 ${ln}</span><span>${steps[i] ? '✓ ПРОЧИТАНО' : 'Открыть'}</span>`;
+          b.onclick = () => {
+            if (steps[i]) return;
+            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Читай по порядку (1 → 3)!'); return; }
+            steps[i] = true; audio.sfx('click');
+            if (steps.every(Boolean)) {
+              st.pavelDiaryFound = true;
+              pavelBoxLedMat.color.setHex(0x2ec4b6);
+              try { localStorage.setItem('svt_ch4_pavel_secret', '1'); } catch (_) {}
+              unlockProfileSecret('ch4_pavel_secret', 'Исповедь смотрителя (1986)');
+              audio.sfx('anchor_bloom'); flashScreen('rgba(255, 210, 120, 0.36)', 260);
+              saveCh4(); closeModal(); updateHUD();
+              showButterfly('Тайна Павла 1986 года раскрыта — откроет особую ветку в финале и Главе V!');
+              showToast('📖 Признание Павла найдено! +2.5с к таймерам финального прорыва в Храме!');
+              setDialogue('АНДРЕЙ', 'Господи... Павел не опоздал в 1986-м — он сам запер дверь на минуту, чтобы зеркало не затянуло меня вслед за Максимом!!', 'andrey', 'crimson');
+            } else render();
+          };
+          body.appendChild(b);
+        });
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 7 (Island III): RELIGHT 1986 KEROSENE LANTERN (BROTHER'S SPARK) ---
+  function openShoreLanternQuest() {
+    openModal('БЕРЕГ 1986 • РАЗБИТЫЙ КЕРОСИНОВЫЙ ФОНАРЬ', body => {
+      if (st.lanternRelit) {
+        body.innerHTML = `<div style="text-align:center;color:#ffe5a3;font-weight:800;padding:12px">🏮 Фонарь 1986 года горит золотым пламенем! Забвение на берегу остановлено (+3.5с на финал)!</div>`;
+        return;
+      }
+      let sparks = 0;
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12.5px;color:var(--muted);line-height:1.45">
+            Тот самый фонарь, за которым ты бежал в 1986-м. Зажги его <strong style="color:var(--amber)">3 искрами памяти</strong>, чтобы прогнать холод с берега Максима!
+          </div>
+          <div style="text-align:center;font-size:28px">${'🏮'.repeat(sparks)}${'▫️'.repeat(3 - sparks)}</div>
+          <button class="btn-main" id="btnLanSpark">🔥 Зажечь фонарь 1986 (${sparks} / 3)</button>
+        `;
+        body.querySelector('#btnLanSpark').onclick = () => {
+          sparks++;
+          audio.sfx(sparks >= 3 ? 'memory_flame' : 'hourglass_tick');
+          if (sparks >= 3) {
+            st.lanternRelit = true;
+            lan86Flame.visible = true; lan86Light.intensity = 3.2;
+            lan86Halo.scale.set(2.8, 2.8, 1);
+            oblivionLvl = Math.max(0, oblivionLvl - 45);
+            unlockProfileSecret('ch4_lantern_1986', 'Фонарь для Максима (1986)');
+            saveCh4(); closeModal(); updateHUD();
+            flashScreen('rgba(255, 200, 90, 0.45)', 300);
+            showToast('🏮 Фонарь 1986 года вспыхнул! Забвение на берегу погашено +3.5с к финалу Храма!');
+            setDialogue('МАКСИМ (ШЁПОТ В ПЛАМЕНИ)', '«Ты всё-таки принёс фонарь, брат... Теперь иди — выводи их к свету!»', 'maxim', 'gold');
+          } else render();
+        };
+      };
+      render();
+    });
+  }
+
+  // =========================================================================
+  // NEW SECOND GRAND PLOT TWIST: FALSE ELENA MIMIC AT THE HUB ALTAR!
+  // =========================================================================
+  function triggerHubMimicTwist() {
+    if (st.mimicTwistDone) { startHubRiftFinale(); return; }
+    // LEVEL 3 SCREAMER: Alice spots the reflectionless Mimic through her Polaroid right as Andrey approaches the Altar!
+    triggerCh4Scare(3, { sfx: 'mimic_shriek', dur: 0.62, flash: 'rgba(230, 57, 70, 0.80)' });
+    elenaNpc.visible = false; // The False Elena flickers and drops the disguise!
+    hubLight.color.setHex(0xe63946);
+    audio.mode = 'chase';
+
+    const pavelHint = st.pavelDiaryFound
+      ? ' И я знаю, что ты нашёл дневник Павла из восемьдесят шестого...'
+      : '';
+    const scarClue = st.portraitRestored
+      ? 'Я видел наш портрет 2014 года — у настоящей Елены тонкий шрам на левом запястье!'
+      : 'Я помню настоящую Елену — её синюю кружку и наше кольцо!';
+
+    runVN('⚡ ВТОРОЙ СЮЖЕТНЫЙ ПОВОРОТ • ПОДМЕНА У АЛТАРЯ!', 'crimson', 'cold', [
+      {
+        spk: 'АЛИСА', voice: 'alice', col: 'crimson', active: 'right',
+        left: { id: 'andrey', mood: 'scared' }, right: { id: 'alice', mood: 'scared' },
+        txt: '«ПАПА!! СТОЙ!! НЕ ОТДАВАЙ ЕЙ ЯКОРЯ!! Я навела Полароид на женщину у Алтаря — В ВИДОИСКАТЕЛЕ ОНА ПУСТАЯ!! ЭТО НЕ МАМА!!»'
+      },
+      {
+        spk: 'ЛОЖНАЯ ЕЛЕНА (МИМИК)', voice: 'elena', col: 'crimson', active: 'right',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'elena', mood: 'angry' },
+        txt: '«Глупая девчонка... Ещё один шаг — и все три Якоря были бы моими! Настоящая Елена всё ещё замурована внутри Разлома. А ты, Андрей, даже не отличишь собственную жену от отражения!»'
+      },
+      {
+        spk: 'АНДРЕЙ', voice: 'andrey', col: 'cyan', active: 'left',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'elena', mood: 'angry' },
+        txt: `«Врёшь!! Я больше не слепой! ${scarClue} Прямо сейчас я докажу, что ты фальшивка, и вытащу мою жену!»`,
+        choices: [
+          {
+            title: st.portraitRestored
+              ? '💍 «У моей Елены на левом запястье шрам от синей кружки 2014 года! А твои руки — ледяной фарфор! АЛИСА — ВСПЫШКУ!»'
+              : '💍 «У моей Елены была 3-я синяя кружка на верхней полке и кольцо "А + Е • 2006"! АЛИСА — ВСПЫШКУ В УПОР!»',
+            desc: 'Разоблачи Мимика истинной памятью — ослепит подмену и освободит настоящую Елену из Разлома!',
+            onPick: () => {
+              st.mimicTwistDone = true;
+              try { localStorage.setItem('svt_ch4_mimic_exposed', '1'); } catch (_) {}
+              unlockProfileSecret('ch4_mimic_exposed', 'Разоблачитель Зазеркалья (Подмена Елены)');
+            }
+          },
+          {
+            title: '📸 «Хватит болтать! Алиса, бей Полароидом на полную мощность — выжжем эту тварь светом!»',
+            desc: 'Мгновенный силовой удар вспышкой и УФ — расколет Мимика на осколки!',
+            onPick: () => {
+              st.mimicTwistDone = true;
+              try { localStorage.setItem('svt_ch4_mimic_exposed', '1'); } catch (_) {}
+              unlockProfileSecret('ch4_mimic_exposed', 'Разоблачитель Зазеркалья (Подмена Елены)');
+            }
+          }
+        ]
+      },
+      {
+        spk: 'НАСТОЯЩАЯ ЕЛЕНА (ИЗ РАЗЛОМА)', voice: 'elena', col: '', active: 'right',
+        left: { id: 'andrey', mood: 'happy' }, right: { id: 'elena', mood: 'happy' },
+        txt: () => `«АНДРЕЙ!! АЛИСА!! Вы раскололи двойника — цепи Разлома лопнули!! Я здесь, я живая!!${pavelHint} Скорее бейте барьер и выходим к башне!»`,
+        choices: st.pavelDiaryFound ? [
+          {
+            title: '🤝 «Я нашёл дневник Павла из 1986-го... Он запер дверь, чтобы спасти меня. Мы вытащим и тебя, и простим старика!»',
+            desc: 'Перенесёт примирение с Павлом в Гранд-финал (Глава V).',
+            onPick: () => { st.pavelVerdict = 'understand'; try { localStorage.setItem('svt_ch4_pavel_verdict', 'understand'); } catch (_) {} }
+          },
+          {
+            title: '🔥 «Павел 40 лет молчал о том, что сам запер башню! Снаружи я спрошу с него за всё!»',
+            desc: 'Перенесёт жёсткую конфронтацию с Павлом в Гранд-финал (Глава V).',
+            onPick: () => { st.pavelVerdict = 'confront'; try { localStorage.setItem('svt_ch4_pavel_verdict', 'confront'); } catch (_) {} }
+          }
+        ] : null,
+        doneLabel: '🔥 В БОЙ — ОТКРЫТЬ ЗОЛОТОЙ РАЗЛОМ!'
+      }
+    ], () => {
+      audio.sfx('polaroid_flash'); audio.sfx('ice_shatter');
+      elenaNpc.visible = true;
+      showButterfly('⚡ Подмена у Алтаря разоблачена! Настоящая Елена освобождена из Разлома!');
+      saveCh4();
+      startHubRiftFinale();
+    });
+  }
+
   function triggerMemoryAnchor() {
     if (memAnchorCooldown > 0 || oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
-    memAnchorCooldown = st.uvBonus ? 6.5 : 8.5;
-    memShieldTimer = 4.5;
+    memAnchorCooldown = Math.max(4.5, (st.uvBonus ? 6.5 : 8.5) - (st.portraitRestored ? 2.0 : 0));
+    memShieldTimer = st.portraitRestored ? 7.0 : 4.5;
     oblivionLvl = Math.max(0, oblivionLvl - 65);
     audio.sfx('anchor_bloom');
     flashScreen('rgba(255, 224, 145, 0.55)', 260);
@@ -2748,11 +3368,12 @@
     } else {
       setDialogue('ЭХО ПАМЯТИ (ЕЛЕНА)', 'Держись за мой голос, Андрей... Ты помнишь наше лето, синюю кружку и смех Алисы. Не отдавай нас Забвению!', 'elena', 'gold');
     }
-    showToast('💫 Тепло памяти разогнало Забвение (-65%) и создало Щит на 4.5с!');
+    showToast(`💫 Тепло памяти разогнало Забвение (-65%) и создало Щит на ${memShieldTimer.toFixed(1)}с!`);
   }
   elMemBtn.onclick = () => { audio.init(); triggerMemoryAnchor(); };
   document.getElementById('btnOblivRespawn').onclick = () => {
     audio.sfx('click');
+    clearCh4ScareOverlays();
     elOblivDeathOv.classList.remove('active');
     oblivCollapsed = false; oblivionLvl = 10; memShieldTimer = 3.0;
     st.phase = 'illusion'; applyPhaseVisuals(false);
@@ -2817,8 +3438,9 @@
     const d1 = Math.hypot(schoolShadow.position.x - st.cam.x, schoolShadow.position.z - st.cam.z);
     const d2 = Math.hypot(shoreShadow.position.x - st.cam.x, shoreShadow.position.z - st.cam.z);
     if ((schoolShadow.visible && d1 < 11) || (shoreShadow.visible && d2 < 11)) {
-      shadowStunTimer = 4.2;
-      showToast('⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ И РАЗОГНАЛ ЗАБВЕНИЕ!');
+      const stDur = st.schoolBoardSolved ? 6.5 : 4.2;
+      shadowStunTimer = stDur;
+      showToast(`⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ (${stDur.toFixed(1)}с) И РАЗОГНАЛ ЗАБВЕНИЕ!`);
     } else {
       showToast('⚡ Импульс УФ очистил разум от тумана Забвения!');
     }
@@ -2826,8 +3448,8 @@
 
   function fireAliceFlash() {
     if (!st.anchor2 || flashCooldown > 0 || elModal.classList.contains('open')) return;
-    flashCooldown = 3.8;
-    bridgeSolidTimer = 8.5;
+    flashCooldown = st.lockersDone >= 3 ? 2.4 : 3.8;
+    bridgeSolidTimer = st.lockersDone >= 3 ? 13.5 : 8.5;
     audio.sfx('polaroid_flash');
     flashScreen('rgba(255,246,210,0.82)', 220);
     camShake = 0.25;
@@ -2837,7 +3459,7 @@
       shadowStunTimer = 5.0;
       showToast('📸 ВСПЫШКА АЛИСЫ ОСЛЕПИЛА ТЕНЬ (5с) И ПРОЯВИЛА ХРУСТАЛЬНЫЙ МОСТ!');
     } else {
-      showToast('📸 Алиса щёлкнула «Полароидом»! Хрустальный мост на север проявлен на 8 секунд!');
+      showToast(`📸 Алиса щёлкнула «Полароидом»! Хрустальный мост на север проявлен на ${bridgeSolidTimer.toFixed(1)} сек!`);
     }
   }
 
@@ -2917,26 +3539,58 @@
       setDialogue('АНДРЕЙ', 'Алтарь держит Замок Иллюзии. Переключу ФАЗУ (🪞) в «Истину» и проверю, что скрыто на кухонном столе!', 'andrey', 'cyan');
       return;
     }
-    openModal('СУД НАД ПАМЯТЬЮ • ОСКОЛОК I (2016)', body => {
+    openModal('ФОКУСИРОВКА ПАМЯТИ • ОСКОЛОК I (2016)', body => {
+      const targetA = 74, targetB = 38;
+      let valA = 20, valB = 82;
       body.innerHTML = `
-        <div style="font-size:12.4px;color:var(--muted);line-height:1.48">
-          Зазеркалье шепчет: <em>«На столе всегда стояли две кружки. Елена просто бросила вас сама».</em><br><br>
-          <strong style="color:var(--cyan)">Докажи правду, сравнив обе фазы:</strong>
+        <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">
+          Иллюзия размывает образ <strong style="color:var(--amber)">синей кружки и кольца «А + Е»</strong>. Сведи два ползунка так, чтобы контуры совпали и память прояснилась!
         </div>
-        <button class="trial-opt" data-ans="wrong">1. «Она уехала в другой город и забыла про нас.»</button>
-        <button class="trial-opt" data-ans="right">2. «Это ложь! В Истине на столе стоит третья синяя кружка и кольцо "А + Е • 2006" — Елена закрыла собой 7-летнюю Алису от зеркала, отдав своё имя!»</button>
-        <button class="trial-opt" data-ans="wrong">3. «Кружки не имеют значения — зеркало появилось только сегодня.»</button>
+        <canvas id="focCvs" width="340" height="175" style="width:100%;max-width:340px;margin:0 auto;display:block;border-radius:11px;background:#070c18;border:1.5px solid rgba(88,212,255,0.42)"></canvas>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800"><span>🪞 Фаза Истины</span><span id="fPct" style="color:var(--cyan)">Чёткость: 0%</span></div>
+          <input type="range" id="fSlA" min="0" max="100" value="${valA}" style="width:100%;accent-color:var(--cyan)">
+          <div style="font-size:11px;font-weight:800">💛 Тепло памяти</div>
+          <input type="range" id="fSlB" min="0" max="100" value="${valB}" style="width:100%;accent-color:var(--amber)">
+        </div>
+        <button class="btn-main" id="fBreak" disabled style="opacity:0.45">✨ СВЕДИ КОНТУРЫ (ДО 90%)</button>
       `;
-      body.querySelectorAll('[data-ans]').forEach(btn => {
-        btn.onclick = () => {
-          if (btn.dataset.ans === 'right') {
-            closeModal();
-            completeIsland1();
-          } else {
-            audio.sfx('error'); showToast('❌ Иллюзия не дрогнула! Вспомни третью синюю кружку из Пролога и кольцо «А + Е».');
-          }
-        };
-      });
+      const cvs = body.querySelector('#focCvs'), g = cvs.getContext('2d');
+      const slA = body.querySelector('#fSlA'), slB = body.querySelector('#fSlB');
+      const pctEl = body.querySelector('#fPct'), btn = body.querySelector('#fBreak');
+      const drawGhost = (ox, oy, col, alpha) => {
+        g.save(); g.globalAlpha = alpha; g.translate(170 + ox, 88 + oy);
+        // Blue Mug silhouette
+        g.strokeStyle = col; g.lineWidth = 3.5;
+        g.strokeRect(-72, -30, 52, 62);
+        g.beginPath(); g.arc(-20, 0, 16, -Math.PI/2, Math.PI/2); g.stroke();
+        // Wedding Ring A + E
+        g.beginPath(); g.arc(48, 4, 30, 0, Math.PI * 2); g.stroke();
+        g.beginPath(); g.arc(48, 4, 21, 0, Math.PI * 2); g.stroke();
+        g.fillStyle = col; g.font = 'bold 14px Georgia, serif'; g.textAlign = 'center';
+        g.fillText('А + Е', 48, 9);
+        g.restore();
+      };
+      const render = () => {
+        const errA = (valA - targetA) * 0.9, errB = (valB - targetB) * 0.55;
+        const dist = Math.hypot(valA - targetA, valB - targetB);
+        const clarity = Math.max(0, Math.min(100, Math.round(100 - dist * 1.45)));
+        g.fillStyle = '#070c18'; g.fillRect(0, 0, 340, 175);
+        drawGhost(-errA, -errB, '#58d4ff', 0.65);
+        drawGhost( errA,  errB, '#ffd166', 0.65);
+        if (clarity >= 88) {
+          drawGhost(0, 0, '#ffffff', 0.95);
+          pctEl.textContent = `Чёткость: ${clarity}% ✓ ИСТИНА!`; pctEl.style.color = 'var(--green)';
+          btn.disabled = false; btn.style.opacity = '1'; btn.textContent = '💍 РАЗБИТЬ ИЛЛЮЗИЮ 2016!';
+        } else {
+          pctEl.textContent = `Чёткость: ${clarity}%`; pctEl.style.color = 'var(--cyan)';
+          btn.disabled = true; btn.style.opacity = '0.45'; btn.textContent = `✨ СВЕДИ КОНТУРЫ (${clarity}% / 90%)`;
+        }
+      };
+      slA.oninput = () => { valA = parseInt(slA.value, 10); render(); };
+      slB.oninput = () => { valB = parseInt(slB.value, 10); render(); };
+      btn.onclick = () => { closeModal(); completeIsland1(); };
+      render();
     });
   }
 
@@ -2976,6 +3630,7 @@
       }
     ], () => {
       audio.mode = 'mirror';
+      if (hadCh3Candles) showButterfly('4 свечи памяти из Главы III согрели Осколок I и замедлили Забвение!');
       showToast('✨ Получен 1-й Якорь памяти! Елена ждёт в центре Храма. Иди на Восток — в Школу №4!');
     });
   }
@@ -2989,26 +3644,78 @@
       setDialogue('АНДРЕЙ', 'Ледяной кокон не поддаётся. Переключу ФАЗУ (🪞) в «Истину» и проверю, что на самом деле лежит на школьной парте!', 'andrey', 'cyan');
       return;
     }
-    openModal('СУД НАД ПАМЯТЬЮ • ОСКОЛОК II (ШКОЛА №4)', body => {
-      body.innerHTML = `
-        <div style="font-size:12.4px;color:var(--muted);line-height:1.48">
-          Ледяной кокон шепчет голосом Алисы: <em>«Я сама виновата, просто повелась на записку Кати про Егора...»</em><br><br>
-          <strong style="color:var(--cyan)">Сломай иллюзию, доказав, зачем Алиса на самом деле убежала в шторм в 20:35:</strong>
-        </div>
-        <button class="trial-opt" data-ans="wrong">1. «Она просто поссорилась с Катей и убежала гулять.»</button>
-        <button class="trial-opt" data-ans="wrong">2. «Она забыла дома школьную тетрадь по физике.»</button>
-        <button class="trial-opt" data-ans="right">3. «В Истине на парте лежит папка "Максим • 1986" из нашего подвала! Алиса узнала про мой старый долг и пошла к зеркалу, чтобы закрыть его вместо меня!»</button>
-      `;
-      body.querySelectorAll('[data-ans]').forEach(btn => {
-        btn.onclick = () => {
-          if (btn.dataset.ans === 'right') {
-            closeModal();
-            completeIsland2();
-          } else {
-            audio.sfx('error'); showToast('❌ Неверно! Посмотри, что появилось на парте в фазе «ИСТИНА».');
+    openModal('ПРИЗМА КОКОНА • ОСКОЛОК II (ШКОЛА №4)', body => {
+      // 3x3 Mirror Beam Puzzle: Beam enters top of col 0 going DOWN (dir=2). Goal: hit Ice Lock exiting RIGHT of (2,2)!
+      // Mirror cell states: 0 = empty (pass through), 1 = '/' (0<->1, 2<->3), 2 = '\' (0<->3, 1<->2)
+      // Solvable mirrors on (2,0)='\', (2,1)=empty, (2,2)=empty OR via (1,0)='\', (1,2)='\', (2,2)='\'
+      const cells = [
+        { fixed: true,  m: 0 }, { fixed: false, m: 1 }, { fixed: false, m: 2 },
+        { fixed: false, m: 1 }, { fixed: false, m: 0 }, { fixed: false, m: 1 },
+        { fixed: false, m: 1 }, { fixed: false, m: 2 }, { fixed: false, m: 1 }
+      ];
+      // Directions: 0=Up, 1=Right, 2=Down, 3=Left
+      const dr = [-1, 0, 1, 0], dc = [0, 1, 0, -1];
+      const traceBeam = () => {
+        let r = 0, c = 0, dir = 2; // Starts at (0,0) heading DOWN
+        const segs = [];
+        const visited = new Set();
+        let won = false;
+        for (let step = 0; step < 20; step++) {
+          const key = `${r}_${c}_${dir}`;
+          if (visited.has(key)) break;
+          visited.add(key);
+          const idx = r * 3 + c;
+          const m = cells[idx].m;
+          let outDir = dir;
+          if (m === 1) { // '/' mirror: Down(2)->Left(3), Up(0)->Right(1), Right(1)->Up(0), Left(3)->Down(2)
+            outDir = [1, 0, 3, 2][dir];
+          } else if (m === 2) { // '\' mirror: Down(2)->Right(1), Right(1)->Down(2), Up(0)->Left(3), Left(3)->Up(0)
+            outDir = [3, 2, 1, 0][dir];
           }
-        };
-      });
+          segs.push({ idx, inDir: dir, outDir });
+          const nr = r + dr[outDir], nc = c + dc[outDir];
+          if (r === 2 && c === 2 && outDir === 1) { won = true; break; }
+          if (nr < 0 || nr > 2 || nc < 0 || nc > 2) break;
+          r = nr; c = nc; dir = outDir;
+        }
+        return { segs, won };
+      };
+      const render = () => {
+        const { segs, won } = traceBeam();
+        const litSet = new Set(segs.map(s => s.idx));
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+            Нажимай на ячейки, чтобы вращать кристаллы-зеркала (<strong style="color:var(--cyan)">/ , \ , пусто</strong>) и направить луч Истины сверху слева (<strong>⬇</strong>) в замок кокона справа снизу (<strong>❄️→</strong>)!
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-width:228px;margin:4px auto;width:100%">
+            ${cells.map((cl, i) => {
+              const isLit = litSet.has(i);
+              const sym = cl.m === 1 ? '╱' : (cl.m === 2 ? '╲' : '·');
+              return `<button data-c="${i}" style="aspect-ratio:1/1;border-radius:11px;border:1.5px solid ${isLit?'#ffd166':'rgba(155,185,240,0.30)'};background:${isLit?'rgba(255,209,102,0.18)':'rgba(10,15,30,0.92)'};color:${cl.m?'#8be8ff':'rgba(255,255,255,0.28)'};font-size:26px;font-weight:900;cursor:pointer;position:relative">
+                ${sym}
+                ${i===0?'<span style="position:absolute;top:2px;left:50%;transform:translateX(-50%);font-size:10px;color:#ffd166">⬇ ЛУЧ</span>':''}
+                ${i===8?'<span style="position:absolute;bottom:2px;right:4px;font-size:10px;color:#58d4ff">❄️→</span>':''}
+              </button>`;
+            }).join('')}
+          </div>
+          <div style="text-align:center;font-size:11px;color:var(--muted)">Папка «Максим • 1986» доказала: Алиса пришла спасти отца — прожги лёд лучом!</div>
+        `;
+        body.querySelectorAll('[data-c]').forEach(btn => {
+          btn.onclick = () => {
+            const idx = parseInt(btn.dataset.c, 10);
+            if (cells[idx].fixed) { audio.sfx('click'); return; }
+            cells[idx].m = (cells[idx].m + 1) % 3;
+            audio.sfx('click');
+            const chk = traceBeam();
+            if (chk.won) {
+              audio.sfx('ice_shatter'); closeModal(); completeIsland2();
+            } else {
+              render();
+            }
+          };
+        });
+      };
+      render();
     });
   }
 
@@ -3045,6 +3752,7 @@
       }
     ], () => {
       audio.mode = 'mirror';
+      if (hadCh3Morse) showButterfly('Твой сигнал SOS Морзе из Главы III услышали Алиса и Елена!');
       showToast('📸 АЛИСА ТЕПЕРЬ С ТОБОЙ! Жми «📸 ВСПЫШКА АЛИСЫ», чтобы проявить северный мост!');
     });
   }
@@ -3058,33 +3766,56 @@
       setDialogue('АНДРЕЙ', 'Хранитель преграждает путь! Переключу ФАЗУ (🪞) в «Истину» и посмотрю на настоящие следы на песке!', 'andrey', 'cyan');
       return;
     }
-    openModal('ГЛАВНАЯ ТАЙНА • БЕРЕГ 1986 ГОДА', body => {
-      body.innerHTML = `
-        <div style="font-size:12.4px;color:var(--muted);line-height:1.48">
-          Сорок лет Андрей винил себя: <em>«Я трусливо бросил Максима у башни и сбежал».</em><br><br>
-          <strong style="color:var(--cyan)">Что на самом деле показали следы на песке в фазе «ИСТИНА» (и надпись Максима в автобусе ПАЗ)?</strong>
-        </div>
-        <button class="trial-opt" data-ans="wrong">1. «Андрей действительно сбежал домой и никого не позвал.»</button>
-        <button class="trial-opt" data-ans="right">2. «На песке ДВЕ цепочки следов к сторожке! 16-летний Андрей не убегал от страха — он рванул за новым фонарём и Павлом, и просто опоздал на минуту до 03:17!»</button>
-        <button class="trial-opt" data-ans="wrong">3. «Максима вообще не было на этом берегу в 1986 году.»</button>
-      `;
-      body.querySelectorAll('[data-ans]').forEach(btn => {
-        btn.onclick = () => {
-          if (btn.dataset.ans === 'right') {
-            closeModal();
-            triggerGrandTwistIsland3();
-          } else {
-            audio.sfx('error'); showToast('❌ Нет! Вспомни две цепочки следов на песке и запись Максима в автобусе ПАЗ-672.');
-          }
-        };
-      });
+    openModal('ХРОНОЛОГИЯ НОЧИ • БЕРЕГ 1986 ГОДА', body => {
+      const cards = [
+        { step: 3, ico: '🏃', txt: 'Андрей рванул по берегу к сторожке Павла за новым фонарём и подмогой' },
+        { step: 1, ico: '🚌', txt: 'Автобус ПАЗ-672 заглох на лесной поляне — братья вышли к озеру' },
+        { step: 4, ico: '⏰', txt: 'Они прибежали обратно к башне, но опоздали на одну минуту до 03:17' },
+        { step: 2, ico: '🏮', txt: 'У башни Причала-4 разбился фонарь, и туман окружил Максима у зеркала' }
+      ];
+      let picked = [];
+      const render = () => {
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.42">
+            Восстанови истинный порядок событий июля 1986 года (нажимай карточки от <strong style="color:var(--cyan)">1-го к 4-му шагу</strong>), чтобы сорвать маску Хранителя!
+          </div>
+          <div style="display:flex;flex-direction:column;gap:7px">
+            ${cards.map((cd, i) => {
+              const ord = picked.indexOf(cd.step);
+              const done = ord !== -1;
+              return `<button class="trial-opt" data-st="${cd.step}" style="${done ? 'border-color:var(--green);background:rgba(46,196,182,0.18);color:#c4fff7' : ''}">
+                <strong>${done ? `✅ ШАГ ${ord + 1}: ` : `${cd.ico} `}</strong>${cd.txt}
+              </button>`;
+            }).join('')}
+          </div>
+        `;
+        body.querySelectorAll('[data-st]').forEach(btn => {
+          btn.onclick = () => {
+            const s = parseInt(btn.dataset.st, 10);
+            if (picked.includes(s)) return;
+            if (s === picked.length + 1) {
+              picked.push(s); audio.sfx('unlock'); audio.vibrate(35);
+              if (picked.length === 4) {
+                closeModal();
+                triggerGrandTwistIsland3();
+              } else {
+                render();
+              }
+            } else {
+              picked = []; audio.sfx('error');
+              showToast('❌ Неверный порядок! Вспомни, с чего началась та ночь (1: Автобус → 2: Фонарь → 3: За Павлом → 4: 03:17).');
+              render();
+            }
+          };
+        });
+      };
+      render();
     });
   }
 
   function triggerGrandTwistIsland3() {
     audio.sfx('polaroid_flash');
-    setTimeout(() => audio.sfx('ice_shatter'), 180);
-    flashScreen('rgba(215, 248, 255, 0.92)', 380);
+    triggerCh4Scare(2, { sfx: 'ice_shatter', flash: 'rgba(215, 248, 255, 0.92)' });
     shoreShadow.visible = false;
 
     runVN('ГЛАВНЫЙ ПОВОРОТ • МАСКА ХРАНИТЕЛЯ', 'crimson', 'cold', [
@@ -3150,7 +3881,8 @@
     setDialogue('ЕЛЕНА', 'Золотой Разлом открылся!! Но Храм рушится — Андрей, Алиса, бейте ледяной барьер вместе!!', 'elena', 'gold');
 
     // Phase 1 QTE: Combo Strike (UV + Polaroid Flash!)
-    startQTE('combo_strike', '⚡📸 ФАЗА 1: КОМБО-УДАР ОТЦА И ДОЧЕРИ ПО БАРЬЕРУ!', '⚡📸 УДАР (УФ + ВСПЫШКА)', 4, 7.0, '');
+    const qteBonus = (st.pavelDiaryFound ? 2.5 : 0) + (st.lanternRelit ? 3.5 : 0);
+    startQTE('combo_strike', '⚡📸 ФАЗА 1: КОМБО-УДАР ОТЦА И ДОЧЕРИ ПО БАРЬЕРУ!', '⚡📸 УДАР (УФ + ВСПЫШКА)', 4, 7.0 + qteBonus, '');
   }
 
   function startQTE(kind, title, label, goal, maxT, cls) {
@@ -3179,7 +3911,8 @@
       if (k === 'combo_strike') {
         audio.sfx('ice_shatter'); flashScreen('rgba(255,244,205,0.9)', 320);
         setDialogue('АНДРЕЙ', 'Барьер рухнул!! Елена, Алиса — прыгайте в Разлом первыми, я держу его!!', 'andrey', 'gold');
-        startQTE('hold_rift', '✋ ФАЗА 2: УДЕРЖИ ЗОЛОТОЙ РАЗЛОМ ДЛЯ СЕМЬИ!', '✋ УДЕРЖАТЬ РАЗЛОМ!', 5, 7.5, 'gold');
+        const qteBonus2 = (st.pavelDiaryFound ? 2.5 : 0) + (st.lanternRelit ? 3.5 : 0);
+        startQTE('hold_rift', '✋ ФАЗА 2: УДЕРЖИ ЗОЛОТОЙ РАЗЛОМ ДЛЯ СЕМЬИ!', '✋ УДЕРЖАТЬ РАЗЛОМ!', 5, 7.5 + qteBonus2, 'gold');
       } else {
         if (st.uvBonus) {
           ch4PriceChoice = 'protected';
@@ -3214,6 +3947,7 @@
   };
 
   function finishChapter4() {
+    clearCh4ScareOverlays();
     st.finaleDone = true;
     st.timeMin = 3 * 60 + 15;
     collapseActive = false;
@@ -3242,6 +3976,8 @@
         <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Осколок I (Дом 2016):</strong> Иллюзия сломана — Елена спасена! ${st.uvBonus ? '• ⚡ Бонус УФ за кольцо/медальон' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">📸</span><div><strong>Осколок II (Школа №4):</strong> Алиса освобождена из ледяного кокона — комбо «Отец + Дочь»!</div></div>
         <div class="conseq-row"><span class="conseq-ico">🪞</span><div><strong>Осколок III (Берег 1986):</strong> Маска Хранителя сорвана! ${ch4Lbl}</div></div>
+        <div class="conseq-row"><span class="conseq-ico">⚡</span><div><strong>Второй поворот (Храм):</strong> ${st.mimicTwistDone ? '✅ Ложная Елена-Мимик разоблачена вспышкой Алисы!' : 'Мимик побеждён'}${st.pavelDiaryFound ? ' • 📖 Раскрыта тайна Павла (1986)' : ''}</div></div>
+        <div class="conseq-row"><span class="conseq-ico">📋</span><div><strong>Квесты Зазеркалья:</strong> ${getCh4QuestStats().doneCount} / ${getCh4QuestStats().total}${st.hourglassSynced ? ' • ⏳ Часы' : ''}${st.portraitRestored ? ' • 🖼️ Портрет' : ''}${st.musicBoxOpened ? ' • 🎵 Шкатулка' : ''}${st.lockersDone >= 3 ? ' • 🚪 Шкафчики' : ''}${st.schoolBoardSolved ? ' • 📋 Доска' : ''}${st.pavelDiaryFound ? ' • 📖 Дневник' : ''}${st.lanternRelit ? ' • 🏮 Фонарь' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">⚖️</span><div><strong>Цена Разлома:</strong> ${ch4PriceChoice === 'protected' ? '💍 Кольцо и медальон Елены защитили Разлом без жертвы!' : (ch4PriceChoice === 'sacrifice_memories' ? '💛 Пожертвовал частью воспоминаний ради безопасности семьи' : '🔥 Сохранил память и пошёл на смертельный риск')}</div></div>
         <div class="conseq-row"><span class="conseq-ico">⏳</span><div><strong>До 03:17 осталось 2 минуты:</strong> Впереди <strong>Глава V: «03:17» (Гранд-финал с 4 концовками)</strong>!</div></div>
       `;
@@ -3267,13 +4003,36 @@
             audio.sfx('click');
             showToast(`Собрано Якорей: ${ac}/3. Сначала освободи все 3 Осколка памяти!`);
           } else {
-            startHubRiftFinale();
+            st.mimicTwistDone ? startHubRiftFinale() : triggerHubMimicTwist();
           }
         }
       });
     }
 
+    // Quest 1 (Hub): Reverse Sand Hourglass
+    list.push({
+      id: 'hub_hourglass',
+      label: st.hourglassSynced ? 'Обратные песочные часы 03:17 (стабилизированы ✓)' : '⏳ Обратные песочные часы — Замедлить Забвение (Квест)',
+      btnText: st.hourglassSynced ? '⏳ Стабильно ✓' : '⏳ Настроить часы',
+      x: 3.8, y: 1.25, z: 2.2, r: 1.15,
+      act: () => openHubHourglassQuest()
+    });
+
     // Island I Targets (West — House 2016)
+    list.push({
+      id: 'home_portrait_quest',
+      label: st.portraitRestored ? 'Семейный портрет 2014 (собран ✓)' : '🖼️ Треснувший семейный портрет на стене — Собрать (Квест)',
+      btnText: st.portraitRestored ? '🖼️ Собран ✓' : '🖼️ Собрать фото',
+      x: -23.2, y: 1.85, z: -5.25, r: 1.25,
+      act: () => openHomePortraitQuest()
+    });
+    list.push({
+      id: 'home_window_echo',
+      label: st.musicBoxOpened ? 'Шкатулка у окна Пустоты (открыта ✓)' : '🎵 Шкатулка Елены у западного окна — Открыть в 🪞 ИСТИНЕ (Квест)',
+      btnText: st.musicBoxOpened ? '🎵 Открыта ✓' : '🎵 Шкатулка',
+      x: -29.2, y: 1.05, z: -2.8, r: 1.15,
+      act: () => openHomeMusicBoxQuest()
+    });
     list.push({
       id: 'home_table',
       label: st.phase === 'truth' ? '🟣 Кухонный стол (ИСТИНА: 3-я синяя кружка и кольцо!) — Изучить' : 'Кухонный стол (Забвение: 2 кружки) — Осмотреть',
@@ -3305,6 +4064,20 @@
 
     // Island II Targets (East — School #4)
     list.push({
+      id: 'school_lockers_quest',
+      label: st.lockersDone >= 3 ? 'Школьные шкафчики 14-2045-0317 (открыты ✓)' : `🚪 Школьные шкафчики №14 / 2045 / 0317 (${st.lockersDone}/3) — Взломать (Квест)`,
+      btnText: st.lockersDone >= 3 ? '🚪 Открыты ✓' : '🚪 Шкафчики',
+      x: 22.0, y: 1.25, z: -4.25, r: 1.45,
+      act: () => openSchoolLockersQuest()
+    });
+    list.push({
+      id: 'school_board_quest',
+      label: st.schoolBoardSolved ? 'Доска объявлений Школы №4 (разоблачено ✓)' : '📋 Доска объявлений — Проверить в 🪞 ИСТИНЕ (Квест)',
+      btnText: st.schoolBoardSolved ? '📋 Проверено ✓' : '📋 Осмотреть доску',
+      x: 20.5, y: 1.65, z: 4.45, r: 1.35,
+      act: () => openSchoolBoardQuest()
+    });
+    list.push({
       id: 'school_desk',
       label: st.phase === 'truth' ? '🟣 Парта (ИСТИНА: папка «Максим • 1986»!) — Изучить' : 'Школьная парта (Забвение: записка Кати) — Осмотреть',
       btnText: st.phase === 'truth' ? '📁 Изучить папку' : '✉️ Осмотреть',
@@ -3328,6 +4101,20 @@
     }
 
     // Island III Targets (North — 1986 Shore)
+    list.push({
+      id: 'shore_paz_diary',
+      label: st.pavelDiaryFound ? 'Дневник Павла 1986 у ПАЗ-672 (прочитан ✓)' : '📖 Железный пенал Павла у обломков ПАЗ-672 — Открыть (Квест)',
+      btnText: st.pavelDiaryFound ? '📖 Прочитано ✓' : '📖 Пенал Павла',
+      x: -3.35, y: 0.45, z: -22.2, r: 1.35,
+      act: () => openPavelDiaryQuest()
+    });
+    list.push({
+      id: 'shore_lantern_quest',
+      label: st.lanternRelit ? 'Фонарь 1986 года (горит золотым огнём 🏮)' : '🏮 Разбитый фонарь 1986 года на песке — Зажечь (Квест)',
+      btnText: st.lanternRelit ? '🏮 Горит ✓' : '🏮 Зажечь фонарь',
+      x: 3.4, y: 0.45, z: -23.2, r: 1.30,
+      act: () => openShoreLanternQuest()
+    });
     list.push({
       id: 'shore_footprints',
       label: st.phase === 'truth' ? '🟣 Следы на песке (ИСТИНА: две цепочки к сторожке!) — Изучить' : 'Следы на песке 1986 (Забвение: бегство) — Осмотреть',
@@ -3413,6 +4200,9 @@
     joyKnob.style.transform = 'translate(0px, 0px)';
     look.active = false; look.id = null;
     if (typeof keys !== 'undefined') keys.clear();
+    if (typeof moveVelX !== 'undefined') { moveVelX = 0; moveVelZ = 0; }
+    if (typeof targetHoldT !== 'undefined') { targetHoldT = 0; heldTarget = null; }
+    if (typeof clearCh4ScareOverlays === 'function') clearCh4ScareOverlays();
   }
   joyZone.addEventListener('pointerdown', e => {
     if (oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
@@ -3505,15 +4295,41 @@
   };
   document.getElementById('btnClues').onclick = () => {
     audio.sfx('click');
-    openModal('УЛИКИ ЗАЗЕРКАЛЬЯ (ЛОЖЬ ↔ ИСТИНА)', b => {
-      const items = [];
-      if (st.homeTruthSeen) items.push('💍 <strong>Дом 2016:</strong> 3-я синяя кружка + кольцо «А + Е • 2006» — Елена отдала своё имя ради Алисы.');
-      if (st.schoolFolderSeenTruth) items.push('📁 <strong>Школа №4:</strong> Папка «Максим • 1986» — Алиса пошла к зеркалу закрыть долг отца.');
-      if (st.shoreTruthSeen) items.push('👣 <strong>Берег 1986:</strong> Две цепочки следов к сторожке — Андрей бежал за фонарём и Павлом.');
-      b.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Переключай 🪞 ФАЗУ на островах, чтобы разоблачить ложь Зазеркалья!</div>';
+    let tab = 'quests';
+    openModal('КВЕСТЫ И УЛИКИ ЗАЗЕРКАЛЬЯ', b => {
+      const render = () => {
+        const qSt = getCh4QuestStats();
+        b.innerHTML = `<div class="q-tabs">
+          <button class="q-tab ${tab === 'quests' ? 'active' : ''}" data-qt="quests">📋 Квесты (${qSt.doneCount}/${qSt.total})</button>
+          <button class="q-tab ${tab === 'clues' ? 'active' : ''}" data-qt="clues">🔍 Улики и Тайны</button>
+        </div>`;
+        b.querySelectorAll('[data-qt]').forEach(t => t.onclick = () => { audio.sfx('click'); tab = t.dataset.qt; render(); });
+        if (tab === 'quests') {
+          qSt.list.forEach(q => {
+            const r = document.createElement('div');
+            r.className = 'q-row' + (q.done ? ' done' : '');
+            r.innerHTML = `<div class="q-row-h"><span>${q.done ? '✅' : '⬜'} ${q.title}</span><span class="q-zone">${q.zone}</span></div><div style="color:var(--muted);font-size:11.2px">${q.hint}</div>`;
+            b.appendChild(r);
+          });
+        } else {
+          const items = [];
+          if (st.warmthCharmReady) items.push('🎵 <strong>Осколок Тепла (активен):</strong> Автоматически спасёт тебя при 100% Забвения!');
+          if (st.homeTruthSeen) items.push('💍 <strong>Дом 2016:</strong> 3-я синяя кружка + кольцо «А + Е • 2006» — Елена отдала своё имя ради Алисы.');
+          if (st.portraitRestored) items.push('🖼️ <strong>Примета Елены:</strong> Тонкий шрам на левом запястье от разбитой чашки 2014 года.');
+          if (st.schoolFolderSeenTruth) items.push('📁 <strong>Школа №4:</strong> Папка «Максим • 1986» — Алиса пошла к зеркалу закрыть долг отца.');
+          if (st.schoolBoardSolved) items.push('📋 <strong>Справка 2016:</strong> Смотритель Павел лично отвёз Елену на причал и отдал ей ключ.');
+          if (st.shoreTruthSeen) items.push('👣 <strong>Берег 1986:</strong> Две цепочки следов к сторожке — Андрей бежал за фонарём и Павлом.');
+          if (st.pavelDiaryFound) items.push('📖 <strong>Тайна Павла (1986):</strong> Старик сам запер дверь башни на минуту, чтобы спасти Андрея.');
+          if (st.mimicTwistDone) items.push('⚡ <strong>Подмена у Алтаря:</strong> Ложная Елена-Мимик разоблачена Полароидом Алисы!');
+          const wrap = document.createElement('div');
+          wrap.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Переключай 🪞 ФАЗУ на островах, чтобы разоблачить ложь Зазеркалья!</div>';
+          b.appendChild(wrap);
+        }
+      };
+      render();
     });
   };
-  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
+  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); if (!audio.musicOn && audio.ctx && audio.windGain) audio.windGain.gain.setTargetAtTime(0, audio.ctx.currentTime, 0.1); };
   document.getElementById('btnSaveQuick').onclick = () => { audio.init(); saveCh4(true); };
   function saveCh4Settings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
@@ -3610,6 +4426,11 @@
     if (st.anchor1) { isl1Light.color.setHex(0xffc966); isl1Light.intensity = 3.6; a1Crystal.material = M.gold; elenaNpc.visible = true; anchorGems[0].visible = true; }
     if (st.anchor2) { cocoonGrp.visible = false; isl2Light.color.setHex(0xffc966); isl2Light.intensity = 3.6; aliceNpc.visible = true; aliceNpc.position.set(st.cam.x + 1.0, 0, st.cam.z + 1.0); anchorGems[1].visible = true; }
     if (st.anchor3) { isl3Light.color.setHex(0xffc966); isl3Light.intensity = 3.8; a3Crystal.material = M.gold; anchorGems[2].visible = true; }
+    if (st.hourglassSynced) { hgLedMat.color.setHex(0x2ec4b6); hgBulbBot.material = M.gold; hgBulbTop.material = M.gold; }
+    if (st.musicBoxOpened) mbLidMat.color.setHex(0xffd166);
+    if (st.pavelDiaryFound) pavelBoxLedMat.color.setHex(0x2ec4b6);
+    if (st.lanternRelit) { lan86Flame.visible = true; lan86Light.intensity = 3.2; lan86Halo.scale.set(2.8, 2.8, 1); }
+    clearCh4ScareOverlays();
     applyPhaseVisuals(false);
     updateHUD();
   }
@@ -3652,7 +4473,7 @@
     elCompassBtn.classList.toggle('active', compassOn); elCompassBtn.classList.toggle('off', !compassOn);
     elCompassPill.classList.toggle('show', compassOn);
   };
-  function updateCh4Compass() {
+  function updateCh4Compass(sec) {
     if (!compassOn) { elCompassPill.classList.remove('show'); return; }
     let tx = 0, tz = -1.8, name = 'Алтарь Храма';
     if (!st.anchor1) { tx = st.homeTruthSeen ? -27.8 : -23.2; tz = st.homeTruthSeen ? 0 : -1.2; name = st.homeTruthSeen ? 'Алтарь Осколка I' : 'Осколок I • Дом 2016'; }
@@ -3770,7 +4591,28 @@
     renderer.toneMappingExposure = 1.10 + revealBloom * 0.25;
     const blocked = oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active') || document.getElementById('endOverlay').classList.contains('active');
 
-    // Cooldowns & Glitch
+    // Cooldowns, Screamer, Quest Props & Shadow Shards
+    if (scareFovKick > 0.01) scareFovKick *= Math.exp(-7.5 * dt); else scareFovKick = 0;
+    if (scareOvTimer > 0) {
+      scareOvTimer = Math.max(0, scareOvTimer - dt);
+      if (scareOvTimer <= 0 && elScareOv) elScareOv.classList.remove('active');
+    }
+    hgBulbTop.rotation.y = sec * (st.hourglassSynced ? 0.5 : -1.8);
+    hgBulbBot.rotation.y = -sec * (st.hourglassSynced ? 0.5 : -1.8);
+    if (st.lanternRelit) {
+      lan86Flame.scale.set(0.92 + Math.sin(sec * 14) * 0.1, 0.90 + Math.sin(sec * 18) * 0.16, 0.92 + Math.cos(sec * 12) * 0.1);
+      lan86Light.intensity = 2.9 + Math.sin(sec * 12) * 0.4;
+    }
+    [schoolShadow, shoreShadow].forEach((shObj, sIdx) => {
+      if (shObj.visible && shObj.userData.shards) {
+        const arr = shObj.userData.shards;
+        for (let si = 0; si < arr.length; si++) {
+          const a = sec * (2.6 + sIdx * 0.4) + si * Math.PI * 0.5;
+          arr[si].position.set(Math.cos(a) * 0.60, 1.42 + Math.sin(sec * 3.4 + si) * 0.28, Math.sin(a) * 0.60);
+          arr[si].rotation.y = a;
+        }
+      }
+    });
     if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
     if (uvCooldown > 0) uvCooldown = Math.max(0, uvCooldown - dt);
     if (flashCooldown > 0) flashCooldown = Math.max(0, flashCooldown - dt);
@@ -3927,26 +4769,24 @@
     pBarMat.opacity = 0.34 + Math.sin(sec * 5.2) * 0.12;
 
     // === STAGE 2: 3-STAGE REALITY EROSION (Помехи -> Стирание -> Поглощение) ===
+    const onShoreCalm = st.lanternRelit && st.cam.z < -17;
     const inUnfinishedTruth = isTruth && !blocked && (
-      (!st.anchor1 && st.cam.x < -14) || (!st.anchor2 && st.cam.x > 14) || (!st.anchor3 && st.cam.z < -17)
+      (!st.anchor1 && st.cam.x < -14) || (!st.anchor2 && st.cam.x > 14) || (!st.anchor3 && !onShoreCalm && st.cam.z < -17)
     );
+    const oblivMult = (st.hourglassSynced ? 0.65 : 1.0) * (hadCh3Candles ? 0.85 : 1.0);
     if (memShieldTimer > 0) {
       oblivionLvl = Math.max(0, oblivionLvl - dt * 34);
     } else if (nearShadow && !isCrouching) {
-      oblivionLvl = Math.min(100, oblivionLvl + dt * 21);
+      oblivionLvl = Math.min(100, oblivionLvl + dt * 21 * oblivMult);
       if (nowMs - lastBeat > 520) { lastBeat = nowMs; audio.sfx('heartbeat'); }
     } else if (inUnfinishedTruth) {
-      oblivionLvl = Math.min(100, oblivionLvl + dt * 3.8);
+      oblivionLvl = Math.min(100, oblivionLvl + dt * 3.8 * oblivMult);
     } else {
       oblivionLvl = Math.max(0, oblivionLvl - dt * (isTruth ? 6 : 20));
     }
 
-    // Stage 1 (20-50%): Breathing FOV + stereo whispers + glitching compass
-    const targetFov = 66 + (oblivionLvl > 20 ? ((oblivionLvl - 20) / 80) * 8.5 + Math.sin(sec * 2.6) * 1.4 : 0);
-    if (Math.abs(camera.fov - targetFov) > 0.08) {
-      camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-5 * dt));
-      camera.updateProjectionMatrix();
-    }
+    // Stage 1 (20-50%): Oblivion breathing FOV offset (merged cleanly with sprint/crouch FOV below)
+    const oblivFovAdd = oblivionLvl > 20 ? ((oblivionLvl - 20) / 80) * 7.0 + Math.sin(sec * 2.6) * 1.2 : 0;
     if (oblivionLvl >= 20 && !blocked) {
       erodeWhisperT -= dt;
       if (erodeWhisperT <= 0) {
@@ -3973,12 +4813,20 @@
       phantomEdgeT -= dt;
       if (phantomEdgeT <= 0) elPhantomEdge.classList.remove('show');
     }
-    // Stage 3 (100%): Reality Collapse!
+    // Stage 3 (100%): Warmth Charm Rescue OR Reality Collapse + Level 3 Screamer!
     if (oblivionLvl >= 100 && !oblivCollapsed) {
-      oblivCollapsed = true;
-      audio.sfx('error'); audio.vibrate(240);
-      flashScreen('rgba(215, 246, 255, 0.92)', 400);
-      elOblivDeathOv.classList.add('active');
+      if (st.warmthCharmReady) {
+        st.warmthCharmReady = false;
+        oblivionLvl = 25; memShieldTimer = 4.5;
+        audio.sfx('anchor_bloom'); flashScreen('rgba(255, 228, 150, 0.85)', 360);
+        saveCh4(); updateHUD();
+        showToast('🎵 ОСКОЛОК ТЕПЛА СПАС ТЕБЯ ОТ ЗАБВЕНИЯ! Включён Щит памяти (4.5с)!');
+        setDialogue('ЕЛЕНА (ЭХО ШКАТУЛКИ)', 'Не сдавайся, Андрей... Я держу тебя за руку!', 'elena', 'gold');
+      } else {
+        oblivCollapsed = true;
+        triggerCh4Scare(3, { sfx: 'screamer_boom', dur: 0.48, flash: 'rgba(215, 246, 255, 0.92)' });
+        elOblivDeathOv.classList.add('active');
+      }
     }
 
     elOblivWrap.classList.toggle('show', oblivionLvl > 4);
@@ -3992,12 +4840,12 @@
       if (nowMs - lastBeat > 420) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       if (activeQte.timer <= 0) {
         activeQte.timer = activeQte.maxT;
-        camShake = 0.6; audio.sfx('error'); flashScreen('rgba(230,57,70,0.65)', 220);
+        triggerCh4Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
         showToast('⚡ Не отпускай! Жми кнопку быстрее!');
       }
     }
 
-    updateCh4Compass();
+    updateCh4Compass(sec);
     // Location Name Update
     let loc = 'Храм Осколков';
     if (st.cam.x < -15) loc = 'Осколок I • Дом (2016)';
@@ -4067,9 +4915,18 @@
           }
         }
       }
-      const wantFov = effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0);
+      const wantFov = (effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0)) + oblivFovAdd + scareFovKick;
+      // Live Cold/Reality Anomaly Sensor HUD Pill
+      if (elColdMeter) {
+        const inWarmGold = (st.anchor1 && st.cam.x < -15) || (st.anchor2 && st.cam.x > 15) || ((st.anchor3 || st.lanternRelit) && st.cam.z < -18) || memShieldTimer > 0;
+        const baseT = inWarmGold ? 8 : (isTruth ? -10 : -3);
+        const tempC = Math.round(Math.max(-22, Math.min(12, baseT - oblivionLvl * 0.14 - (nearShadow ? 7 : 0))));
+        elColdMeter.textContent = (tempC >= 4 ? '✨ +' : (tempC <= -10 ? '🥶 ' : '❄️ ')) + (tempC > 0 && tempC < 4 ? '+' + tempC : tempC) + '°C';
+        elColdMeter.classList.toggle('crit', tempC <= -10 || nearShadow || collapseActive);
+        elColdMeter.classList.toggle('warm', tempC >= 4 && !collapseActive);
+      }
       if (Math.abs(wantFov - curFov) > 0.04) {
-        curFov += (wantFov - curFov) * (1 - Math.exp(-7.5 * dt));
+        curFov += (wantFov - curFov) * (1 - Math.exp(-7.0 * dt));
         camera.fov = curFov; camera.updateProjectionMatrix();
       }
 

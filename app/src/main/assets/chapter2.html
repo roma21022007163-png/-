@@ -381,9 +381,10 @@
   /* Update #2: Firewatch / Oxenfree Walk-and-Talk Radio Choices */
   #quickChoiceBar {
     display: none; flex-direction: column; gap: 5px;
-    width: min(520px, 94vw); pointer-events: auto;
+    width: min(390px, 54vw); pointer-events: auto;
     margin-bottom: 2px;
   }
+  @media (orientation: portrait) { #quickChoiceBar { width: min(440px, 92vw); } }
   #quickChoiceBar.show { display: flex; animation: subFadeIn 0.25s ease-out; }
   .qc-row { display: flex; gap: 7px; }
   .qc-btn {
@@ -403,8 +404,9 @@
     position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
     transform: translateX(-50%); z-index: 65;
     display: none; flex-direction: column; align-items: center; gap: 8px;
-    width: min(340px, 88vw); pointer-events: auto;
+    width: min(310px, 52vw); pointer-events: auto;
   }
+  @media (orientation: portrait) { #flareQteWrap { width: min(340px, 88vw); } }
   #flareQteWrap.show { display: flex; }
   #btnSiegeAction {
     width: 100%; padding: 14px 16px; border-radius: 16px;
@@ -429,11 +431,12 @@
   }
   .flare-timer-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffbe0b, #ff0033); transition: width 0.08s linear; }
 
-  /* Chapter II Ending Overlay */
+  /* Chapter II Ending Overlay — Scrollable & Landscape-Safe */
   #endOverlay {
     position: fixed; inset: 0; z-index: 85; background: #03050a;
-    display: none; flex-direction: column; align-items: center; justify-content: center;
-    padding: 20px; text-align: center; gap: 12px;
+    display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    text-align: center; gap: 8px; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
   #endOverlay.active { display: flex; }
   .end-card {
@@ -560,8 +563,79 @@
     position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
     transform: translateX(-50%); z-index: 66;
     display: none; flex-direction: column; align-items: center; gap: 8px;
-    width: min(340px, 88vw); pointer-events: auto;
+    width: min(310px, 52vw); pointer-events: auto;
   }
+  @media (orientation: portrait) { #bridgeQteWrap { width: min(340px, 88vw); } }
+
+  /* Chapter II 4.0: Fullscreen Screamer, Cold/EMF Pill & Quest Mini-Games */
+  #scareOverlay {
+    position: fixed; inset: 0; z-index: 94; pointer-events: none;
+    display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 42%, rgba(28, 72, 112, 0.36) 0%, rgba(4, 7, 14, 0.94) 68%, #020308 100%);
+    opacity: 0; transform: scale(0.86);
+    transition: opacity 0.09s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  #scareOverlay.active { opacity: 1; transform: scale(1.06); animation: c2ScareShake 0.11s steps(2) infinite; }
+  @keyframes c2ScareShake {
+    0% { transform: scale(1.06) translate(-6px, 3px); }
+    50% { transform: scale(1.09) translate(7px, -4px); }
+    100% { transform: scale(1.05) translate(-4px, -2px); }
+  }
+  .c2-scare-fig {
+    position: relative; width: min(260px, 52vw); height: min(320px, 76vh);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .c2-scare-head {
+    width: 114px; height: 134px; border-radius: 50%;
+    background: #02040a; box-shadow: 0 0 44px rgba(76,201,240,0.52); position: relative;
+  }
+  .c2-scare-eyes { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; }
+  .c2-scare-eye { width: 14px; height: 14px; border-radius: 50%; background: #d8f9ff; box-shadow: 0 0 22px #4cc9f0, 0 0 40px #e63946; }
+  .c2-scare-shoulders { width: 224px; height: 150px; margin-top: -16px; border-radius: 90px 90px 18px 18px; background: linear-gradient(180deg, #02040a 0%, rgba(2,4,10,0.3) 100%); }
+  .c2-scare-stamp { position: absolute; bottom: 12px; font-family: monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: rgba(155, 240, 255, 0.85); text-shadow: 0 0 18px #4cc9f0; }
+
+  #coldMeter {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10.5px; font-weight: 900; font-family: monospace;
+    padding: 5px 8px; border-radius: 9px;
+    background: rgba(8, 18, 32, 0.88); border: 1px solid rgba(76,201,240,0.55);
+    color: #9beeff; box-shadow: 0 0 12px rgba(76,201,240,0.28);
+  }
+  #coldMeter.crit {
+    background: rgba(42, 10, 18, 0.92); border-color: #ff5c6c;
+    color: #ffb8bf; box-shadow: 0 0 16px rgba(230,57,70,0.58);
+  }
+  .q-tabs { display: flex; gap: 6px; margin-bottom: 4px; }
+  .q-tab {
+    flex: 1; padding: 8px 6px; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); color: var(--muted); font-size: 11.2px; font-weight: 800; cursor: pointer;
+  }
+  .q-tab.active { border-color: var(--amber); background: rgba(232,168,56,0.18); color: #fff; }
+  .q-row {
+    padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.04); display: flex; flex-direction: column; gap: 3px; font-size: 11.8px; line-height: 1.38;
+  }
+  .q-row.done { border-color: rgba(46,196,182,0.55); background: rgba(46,196,182,0.09); }
+  .q-row-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; color: #fff; }
+  .q-zone { font-size: 9.5px; padding: 2px 7px; border-radius: 99px; background: rgba(76,201,240,0.16); color: var(--cyan); font-weight: 800; }
+  .relay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0; }
+  .relay-col {
+    background: rgba(8, 14, 26, 0.92); border: 1.5px solid rgba(76,201,240,0.45);
+    border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  }
+  .relay-val { font-size: 24px; font-weight: 900; font-family: monospace; color: #9beeff; }
+  .wire-step {
+    padding: 10px 12px; border-radius: 11px; border: 1.5px solid rgba(232,168,56,0.45);
+    background: rgba(232,168,56,0.09); color: #eef4ff; font-size: 12px; font-weight: 800;
+    cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+  }
+  .wire-step.done { border-color: var(--green); background: rgba(46,196,182,0.18); color: #aef5ea; }
+  .ch2-radio-box {
+    background: #080d18; border: 1.5px solid rgba(76,201,240,0.45); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .ch2-freq { font-size: 30px; font-weight: 900; font-family: monospace; color: var(--amber); }
+  .ch2-slider { width: 100%; accent-color: var(--cyan); height: 32px; }
   #bridgeQteWrap.show { display: flex; }
   #btnBridgeQte {
     width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid var(--cyan);
@@ -647,6 +721,13 @@
   <div id="uvVignette"></div>
   <div id="frostOverlay"></div>
   <div id="glitchOverlay"></div>
+  <div id="scareOverlay">
+    <div class="c2-scare-fig">
+      <div class="c2-scare-head"><div class="c2-scare-eyes"><div class="c2-scare-eye"></div><div class="c2-scare-eye"></div></div></div>
+      <div class="c2-scare-shoulders"></div>
+      <div class="c2-scare-stamp">03:17</div>
+    </div>
+  </div>
   <div id="fxFlash"></div>
   <div id="toast" class="toast"></div>
   <div id="butterflyBanner"><span class="bf-ico">🦋</span><div><div class="bf-tag">Эффект бабочки</div><div class="bf-txt" id="bfText"></div></div></div>
@@ -669,6 +750,7 @@
         <span class="loc-name" id="locName">КПП лесничества</span>
       </div>
       <div class="clock-pill" id="clockPill">22:10</div>
+      <div id="coldMeter" title="Датчик холода и аномалии">❄️ +6°C</div>
     </div>
     <div class="hud-right">
       <button class="icon-btn active" id="btnCompass" title="Компас цели">🧭</button>
@@ -877,7 +959,17 @@
     flareGun: false,
     ambushTriggered: false,
     ambushSurvived: false,
-    shadowHits: 0
+    shadowHits: 0,
+    // Chapter II 4.0 Side Quests & Tactical Upgrades
+    kppRelayFixed: false,
+    campChecked: false,
+    campfireLit: false,
+    fireShieldReady: false,
+    ravineBeaconRead: false,
+    busBatteryFixed: false,
+    hunterBoxOpened: false,
+    cabinShuttersLocked: false,
+    pavelRadioTuned: false
   };
 
   let ch2SaveBadgeT = null;
@@ -1118,6 +1210,53 @@
         setTimeout(() => tone(1350, 190, 0.12, 'sawtooth', 0.11), 190);
         this.vibrate(95);
       }
+      else if (kind === 'screamer_boom') {
+        this.vibrate(210);
+        tone(88, 22, 0.92, 'sawtooth', 0.24);
+        tone(58, 18, 1.02, 'triangle', 0.22);
+        tone(1520, 380, 0.34, 'sawtooth', 0.11);
+        setTimeout(() => tone(840, 180, 0.42, 'square', 0.085), 55);
+      }
+      else if (kind === 'wolf_howl') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'triangle';
+        o.frequency.setValueAtTime(260, now);
+        o.frequency.linearRampToValueAtTime(420, now + 0.55);
+        o.frequency.exponentialRampToValueAtTime(235, now + 1.85);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.068 * settings.musicVolume, now + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+        o.connect(g); g.connect(this.ctx.destination);
+        o.start(now); o.stop(now + 1.95);
+      }
+      else if (kind === 'wire_zap') {
+        this.vibrate(145);
+        tone(1950, 220, 0.12, 'sawtooth', 0.15);
+        tone(1100, 170, 0.15, 'square', 0.10);
+        setTimeout(() => tone(2400, 290, 0.11, 'sawtooth', 0.12), 75);
+      }
+      else if (kind === 'fire_ignite') {
+        this.vibrate(60);
+        tone(920, 1900, 0.08, 'square', 0.07);
+        const len = Math.floor(this.ctx.sampleRate * 0.65);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+        const src = this.ctx.createBufferSource(); src.buffer = buf;
+        const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass'; flt.frequency.value = 620;
+        const gn = this.ctx.createGain(); gn.gain.setValueAtTime(0.14, now); gn.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+        src.connect(flt); flt.connect(gn); gn.connect(this.ctx.destination); src.start(now);
+      }
+      else if (kind === 'relay_click') {
+        this.vibrate(30);
+        tone(760, 420, 0.06, 'square', 0.075);
+        setTimeout(() => tone(1020, 680, 0.06, 'triangle', 0.065), 45);
+      }
+      else if (kind === 'shutter_bolt') {
+        this.vibrate(55);
+        tone(190, 82, 0.14, 'triangle', 0.15);
+        setTimeout(() => tone(420, 240, 0.09, 'square', 0.09), 80);
+      }
     }
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
     _initAtmosphereBus() {
@@ -1242,7 +1381,7 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"ш ш ш андрей если ты меня слышишь не верь тишине в лесу держись света и не называй имя у зеркала я держу станцию но лёд ш ш ш": ["ch2_001_elena", "radio"], "стой кто это был этот голос почему у меня перехватило дыхание будто я знал её всю жизнь но в голове пусто": ["ch2_002_andrey", "normal"], "серебряный медальон на заднем сиденье внутри старый снимок женщина держит на руках маленькую алису но её лицо исцарапано и я не могу вспомнить кто она": ["ch2_003_andrey", "normal"], "андрей сергеевич а ведь алиса никогда не рассказывала о своей маме и дома у вас ни одной её фотографии как будто её стёрли надо спросить у павла": ["ch2_004_andrey", "normal"], "на обороте выгравирована одна буква е у меня раскалывается голова павел обязан знать что здесь произошло": ["ch2_005_andrey", "normal"], "андрей пробрались через овраг и тот проклятый автобус и девчонка с меткой с тобой садитесь к печке до трёх семнадцати туман сомкнётся": ["ch2_006_pavel", "normal"], "андрей пробрался один через овраг и автобус с моим радио значит поймал 104 7 времени мало до трёх семнадцати туман сомкнётся": ["ch2_007_pavel", "normal"], "спасибо сынок я ждал этого разговора всю жизнь забери ключ от лодочной и сигнальную ракетницу из моей железной шкатулки на столе взломай матрицу 3 3 и я прикрою тебя": ["ch2_008_pavel", "normal"], "она сама умоляла меня молчать андрей боялась что ты бросишься в зеркало за ней и оставишь маленькую алису сиротой забирай ключ и ракетницу из шкатулки на столе спаси их обеих": ["ch2_009_pavel", "normal"], "автобус паз на поляне тот самый из июля 1986 го надо будет осмотреть его внутри с уф светом": ["ch2_010_andrey", "normal"], "павел хранил эти снимки тридцать лет и запись про 2016 год он знал про елену с самого начала": ["ch2_011_andrey", "normal"], "ворота открыты впереди слышен шум чёрного ручья кажется старый мост через овраг обрушился": ["ch2_012_andrey", "normal"], "есть свет заработал теперь можно войти в сторожку и поговорить с павлом": ["ch2_013_andrey", "normal"], "ключ и ракетница у меня стой свет погас кто то рвёт входную дверь": ["ch2_014_andrey", "normal"], "чёрт мост ходит ходуном от грозы а на том берегу поднялась тень рву вперёд": ["ch2_015_andrey", "normal"], "успел перебрался на северный берег впереди в тумане тот самый автобус паз 672 из 1986 года": ["ch2_016_andrey", "normal"], "оно снаружи держите дверь андрей сергеевич задвигайте железный засов": ["ch2_017_katya", "normal"], "тварь на крыльце задвигай железный засов на двери быстро": ["ch2_018_pavel", "normal"], "засов сорвало взводю ракетницу жри свет тварь": ["ch2_019_andrey", "normal"], "она ослепла бежим на спринте налево за сторожку к синему маяку причала 4": ["ch2_020_katya", "normal"], "попал выбегай из сторожки и сразу налево за дом беги к арке причала 4 пока оно не поднялось": ["ch2_021_pavel", "normal"], "в уф свете проступили цифры 03 17 каждую 1 значит к каждой цифре времени 03 17 нужно прибавить единицу": ["ch2_022_andrey", "normal"], "на столбе выжжено к сторожке павла но поверхность странно поблёскивает надо посветить уф светом": ["ch2_023_andrey", "normal"], "все три доски собраны можно достроить настил через овраг и перейти на ту сторону": ["ch2_024_andrey", "normal"], "держит крепко переходим через овраг за туманом виден ржавый силуэт старого автобуса": ["ch2_025_andrey", "normal"], "сработало аварийка и гудок притянули тень к капоту быстро уходим через заднюю дверь на север": ["ch2_026_andrey", "normal"], "автобус встал на поляне андрей пошёл за фонарём с озера бьёт колокол 03 17 господи максим ждал меня прямо здесь": ["ch2_027_andrey", "normal"], "сквозь помехи пробивается далёкий маяк 104 7 строго на север за оврагом и поляной с автобусом": ["ch2_028_andrey", "radio"], "андрей сергеевич в старом кпп справа трещит рация и лежит журнал 1986 года а на столбе слева шифр посветите уф светом": ["ch2_029_katya", "normal"], "в старом кпп справа ловит какая то частота и лежит журнал проверю рацию и найду шифр от ворот лесничества": ["ch2_030_katya", "normal"], "стой на том берегу оврага в тумане только что блеснули чьи то глаза надо быстрее починить мост": ["ch2_031_andrey", "normal"], "оно за спиной бегу на спринте к огням сторожки павла": ["ch2_032_andrey", "normal"], "фух у двора сторожки тень отступила нужно заправить и запустить дизель генератор справа от двери": ["ch2_033_andrey", "normal"], "андрей сергеевич впереди старый автобус а рация в кармане затрещала мне страшно как мы пройдём мимо него": ["ch2_034_katya", "normal"], "андрей слышишь треск на 104 7 это тень у старого паза как ты там держишься": ["ch2_035_pavel", "radio"], "спасибо рядом с вами мне не так страшно проберёмся к кабине автобуса": ["ch2_036_katya", "normal"], "вот это настрой старина дави клаксон в автобусе и рви ко мне": ["ch2_037_pavel", "normal"], "поняла иду след в след если что мой оберег наготове": ["ch2_038_katya", "normal"], "умный ход приседай и гаси фонарь пока тень отвернулась": ["ch2_039_pavel", "normal"], "чёрт ещё одно касание и я не выберусь надо действовать хитрее": ["ch2_040_andrey", "normal"], "андрей сергеевич слышите как лес затихает перед громом спасибо что не бросили меня одну на крыльце": ["ch2_041_katya", "normal"], "эта тропа пахнет мокрой хвоей точно так же как в восемьдесят шестом пора закрыть этот долг": ["ch2_042_pavel", "normal"], "павел в том старом автобусе я нашёл серебряный медальон с буквой е и фотографией женщины с маленькой алисой почему я не помню её лица и кто звал меня по рации на 104 7": ["ch2_043_andrey", "normal"], "павел скажи мне честно почему зеркало взяло алису и почему на частоте 104 7 на кпп мне послышался живой женский голос": ["ch2_044_andrey", "normal"], "ты нашёл её медальон господи когда зеркало закрывается в 03 17 оно стирает память живых о тех кто остался по ту сторону но она жива и всё ещё глушит частоту на старой станции": ["ch2_045_pavel", "normal"], "в июле восемьдесят шестого зеркало в башне забрало максима не насовсем оно заморозило ту минуту и оно умеет стирать память о тех кто остался по ту сторону стекла": ["ch2_046_pavel", "normal"], "собрал звуковую приманку из обломков реле и гильзы брошу её в сторону чтобы отвлечь тень у автобуса": ["ch2_047_andrey", "normal"], "тихо не дышать пусть пройдёт мимо окна автобуса": ["ch2_048_andrey", "whisper"], "кха воздух кончился я выдал себя": ["ch2_049_andrey", "normal"]};
+      if (!this._vMap) this._vMap = {"ш ш ш андрей если ты меня слышишь не верь тишине в лесу держись света и не называй имя у зеркала я держу станцию но лёд ш ш ш": ["ch2_001_elena", "radio"], "стой кто это был этот голос почему у меня перехватило дыхание будто я знал её всю жизнь но в голове пусто": ["ch2_002_andrey", "normal"], "серебряный медальон на заднем сиденье внутри старый снимок женщина держит на руках маленькую алису но её лицо исцарапано и я не могу вспомнить кто она": ["ch2_003_andrey", "normal"], "андрей сергеевич а ведь алиса никогда не рассказывала о своей маме и дома у вас ни одной её фотографии как будто её стёрли надо спросить у павла": ["ch2_004_andrey", "normal"], "на обороте выгравирована одна буква е у меня раскалывается голова павел обязан знать что здесь произошло": ["ch2_005_andrey", "normal"], "андрей пробрались через овраг и тот проклятый автобус и девчонка с меткой с тобой садитесь к печке до трёх семнадцати туман сомкнётся": ["ch2_006_pavel", "normal"], "андрей пробрался один через овраг и автобус с моим радио значит поймал 104 7 времени мало до трёх семнадцати туман сомкнётся": ["ch2_007_pavel", "normal"], "спасибо сынок я ждал этого разговора всю жизнь забери ключ от лодочной и сигнальную ракетницу из моей железной шкатулки на столе взломай матрицу 3 3 и я прикрою тебя": ["ch2_008_pavel", "normal"], "она сама умоляла меня молчать андрей боялась что ты бросишься в зеркало за ней и оставишь маленькую алису сиротой забирай ключ и ракетницу из шкатулки на столе спаси их обеих": ["ch2_009_pavel", "normal"], "автобус паз на поляне тот самый из июля 1986 го надо будет осмотреть его внутри с уф светом": ["ch2_010_andrey", "normal"], "павел хранил эти снимки тридцать лет и запись про 2016 год он знал про елену с самого начала": ["ch2_011_andrey", "normal"], "ворота открыты впереди слышен шум чёрного ручья кажется старый мост через овраг обрушился": ["ch2_012_andrey", "normal"], "есть свет заработал теперь можно войти в сторожку и поговорить с павлом": ["ch2_013_andrey", "normal"], "ключ и ракетница у меня стой свет погас кто то рвёт входную дверь": ["ch2_014_andrey", "normal"], "чёрт мост ходит ходуном от грозы а на том берегу поднялась тень рву вперёд": ["ch2_015_andrey", "normal"], "успел перебрался на северный берег впереди в тумане тот самый автобус паз 672 из 1986 года": ["ch2_016_andrey", "normal"], "оно снаружи держите дверь андрей сергеевич задвигайте железный засов": ["ch2_017_katya", "normal"], "тварь на крыльце задвигай железный засов на двери быстро": ["ch2_018_pavel", "normal"], "засов сорвало взводю ракетницу жри свет тварь": ["ch2_019_andrey", "normal"], "она ослепла бежим на спринте налево за сторожку к синему маяку причала 4": ["ch2_020_katya", "normal"], "попал выбегай из сторожки и сразу налево за дом беги к арке причала 4 пока оно не поднялось": ["ch2_021_pavel", "normal"], "в уф свете проступили цифры 03 17 каждую 1 значит к каждой цифре времени 03 17 нужно прибавить единицу": ["ch2_022_andrey", "normal"], "на столбе выжжено к сторожке павла но поверхность странно поблёскивает надо посветить уф светом": ["ch2_023_andrey", "normal"], "все три доски собраны можно достроить настил через овраг и перейти на ту сторону": ["ch2_024_andrey", "normal"], "держит крепко переходим через овраг за туманом виден ржавый силуэт старого автобуса": ["ch2_025_andrey", "normal"], "сработало аварийка и гудок притянули тень к капоту быстро уходим через заднюю дверь на север": ["ch2_026_andrey", "normal"], "автобус встал на поляне андрей пошёл за фонарём с озера бьёт колокол 03 17 господи максим ждал меня прямо здесь": ["ch2_027_andrey", "normal"], "сквозь помехи пробивается далёкий маяк 104 7 строго на север за оврагом и поляной с автобусом": ["ch2_028_andrey", "radio"], "андрей сергеевич в старом кпп справа трещит рация и лежит журнал 1986 года а на столбе слева шифр посветите уф светом": ["ch2_029_katya", "normal"], "в старом кпп справа ловит какая то частота и лежит журнал проверю рацию и найду шифр от ворот лесничества": ["ch2_030_katya", "normal"], "стой на том берегу оврага в тумане только что блеснули чьи то глаза надо быстрее починить мост": ["ch2_031_andrey", "normal"], "оно за спиной бегу на спринте к огням сторожки павла": ["ch2_032_andrey", "normal"], "фух у двора сторожки тень отступила нужно заправить и запустить дизель генератор справа от двери": ["ch2_033_andrey", "normal"], "андрей сергеевич впереди старый автобус а рация в кармане затрещала мне страшно как мы пройдём мимо него": ["ch2_034_katya", "normal"], "андрей слышишь треск на 104 7 это тень у старого паза как ты там держишься": ["ch2_035_pavel", "radio"], "спасибо рядом с вами мне не так страшно проберёмся к кабине автобуса": ["ch2_036_katya", "normal"], "вот это настрой старина дави клаксон в автобусе и рви ко мне": ["ch2_037_pavel", "normal"], "поняла иду след в след если что мой оберег наготове": ["ch2_038_katya", "normal"], "умный ход приседай и гаси фонарь пока тень отвернулась": ["ch2_039_pavel", "normal"], "чёрт ещё одно касание и я не выберусь надо действовать хитрее": ["ch2_040_andrey", "normal"], "андрей сергеевич слышите как лес затихает перед громом спасибо что не бросили меня одну на крыльце": ["ch2_041_katya", "normal"], "эта тропа пахнет мокрой хвоей точно так же как в восемьдесят шестом пора закрыть этот долг": ["ch2_042_pavel", "normal"], "павел в том старом автобусе я нашёл серебряный медальон с буквой е и фотографией женщины с маленькой алисой почему я не помню её лица и кто звал меня по рации на 104 7": ["ch2_043_andrey", "normal"], "павел скажи мне честно почему зеркало взяло алису и почему на частоте 104 7 на кпп мне послышался живой женский голос": ["ch2_044_andrey", "normal"], "ты нашёл её медальон господи когда зеркало закрывается в 03 17 оно стирает память живых о тех кто остался по ту сторону но она жива и всё ещё глушит частоту на старой станции": ["ch2_045_pavel", "normal"], "в июле восемьдесят шестого зеркало в башне забрало максима не насовсем оно заморозило ту минуту и оно умеет стирать память о тех кто остался по ту сторону стекла": ["ch2_046_pavel", "normal"], "собрал звуковую приманку из обломков реле и гильзы брошу её в сторону чтобы отвлечь тень у автобуса": ["ch2_047_andrey", "normal"], "тихо не дышать пусть пройдёт мимо окна автобуса": ["ch2_048_andrey", "whisper"], "кха воздух кончился я выдал себя": ["ch2_049_andrey", "normal"], "папа я слышу треск кпп не оставляй доски на берегу и проверь старую палатку у оврага время тает": ["ch2_050_alice", "radio"], "палатка 1986 года геологи писали что живой огонь отгоняет тень разожгу кострище рядом может найду силы идти дальше": ["ch2_051_andrey", "normal"], "огонь разгорелся тепло прогнало озноб теперь даже если тень настигнет нас на поляне я выстою": ["ch2_052_andrey", "normal"], "чёрт в зеркале водителя на миг мелькнуло лицо тени зато фары и гудок теперь в полной силе": ["ch2_053_andrey", "normal"], "толково андрей дубовые ставни выдержат первый натиск теперь займёмся шкатулкой": ["ch2_054_pavel", "normal"], "стоп на буе свежая царапина елена 2016 значит она шла этой же тропой к причалу 4": ["ch2_055_andrey", "normal"], "павел спрятал здесь запасные заряды и батарею бегу к сторожке": ["ch2_056_andrey", "normal"], "тепло костра спасло меня от её хватки бегу дальше": ["ch2_057_andrey", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1276,10 +1415,24 @@
     }
     _startVoiceBed(fx) {
       this._stopVoiceBed();
-      if (fx !== 'radio' && fx !== 'tape') return;
+      if (fx !== 'radio' && fx !== 'tape' && fx !== 'glass' && fx !== 'whisper') return;
       try {
         this.init();
         if (!this.ctx || this.ctx.state !== 'running') return;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        if (fx === 'glass' || fx === 'whisper') {
+          const osc = this.ctx.createOscillator();
+          osc.type = fx === 'glass' ? 'sine' : 'triangle';
+          osc.frequency.value = fx === 'glass' ? 1318.5 : 196.0;
+          const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
+          flt.frequency.value = fx === 'glass' ? 1400 : 420; flt.Q.value = 3.2;
+          const g = this.ctx.createGain();
+          g.gain.value = (fx === 'glass' ? 0.009 : 0.010) * vol;
+          osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+          osc.start();
+          this._voiceBedSrc = osc; this._voiceBedGain = g;
+          return;
+        }
         const sr = this.ctx.sampleRate;
         const buf = this.ctx.createBuffer(1, sr, sr);
         const d = buf.getChannelData(0);
@@ -1288,7 +1441,7 @@
         const flt = this.ctx.createBiquadFilter(); flt.type = 'bandpass';
         flt.frequency.value = fx === 'radio' ? 1850 : 2800; flt.Q.value = fx === 'radio' ? 2.4 : 1.2;
         const g = this.ctx.createGain();
-        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * ((typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0);
+        g.gain.value = (fx === 'radio' ? 0.022 : 0.011) * vol;
         src.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
         src.start();
         this._voiceBedSrc = src; this._voiceBedGain = g;
@@ -1501,10 +1654,25 @@
     return st.planksFound.filter(Boolean).length - st.planksPlaced;
   }
 
+  function getSideQuestStats() {
+    const list = [
+      { done: !!st.kppRelayFixed,       zone: 'Зона 1 • КПП',     title: 'Подстанция связи 104.7',      hint: 'Почини реле на мачте слева от КПП (даст прожектор и приманку).' },
+      { done: !!st.campfireLit,         zone: 'Зона 2 • Овраг',   title: 'Лагерь 1986 и сигнальный костёр', hint: 'Осмотри палатку на левом берегу и разожги костёр (даёт Оберег огня!).' },
+      { done: !!st.ravineBeaconRead,    zone: 'Зона 2 • Север',   title: 'Радиомаяк-буй у обрыва',       hint: 'После моста проверь мигающий датчик справа на северном берегу.' },
+      { done: !!st.busBatteryFixed,     zone: 'Зона 3 • ПАЗ-672', title: 'Аккумулятор и дальний свет ПАЗа', hint: 'Внутри автобуса перемкни щиток реле (клаксон 18с + ускорение УФ!).' },
+      { done: !!st.hunterBoxOpened,     zone: 'Зона 4 • Бурелом', title: 'Охотничий схрон в буреломе',   hint: 'Слева у тропы за поляной найди зелёный армейский ящик Павла.' },
+      { done: !!st.cabinShuttersLocked, zone: 'Зона 5 • Сторожка',title: 'Укрепить ставни перед осадой', hint: 'Внутри сторожки задвинь засовы на окне (+3.5с к таймерам осады!).' },
+      { done: !!st.pavelRadioTuned,     zone: 'Зона 5 • Сторожка',title: 'Эфир 104.7 со стола Павла',    hint: 'Настрой ламповый приёмник рядом со шкатулкой на 104.7 МГц.' }
+    ];
+    return { list, doneCount: list.filter(q => q.done).length, total: list.length };
+  }
+
   function updateHUD() {
+    const qSt = getSideQuestStats();
     const invCnt = (st.fuelTaken ? 1 : 0) + (st.boathouseKey ? 1 : 0) + (st.flareGun ? 1 : 0)
-      + (hasBasementMap ? 1 : 0) + (st.locketFound ? 1 : 0) + (st.spareFlare ? 1 : 0) + Math.max(0, carriedPlanksCount());
-    document.getElementById('btnInv').textContent = `🎒 Предметы (${invCnt})`;
+      + (hasBasementMap ? 1 : 0) + (st.locketFound ? 1 : 0) + (st.spareFlare ? 1 : 0)
+      + (st.fireShieldReady ? 1 : 0) + Math.max(0, carriedPlanksCount());
+    document.getElementById('btnInv').textContent = `📋 Квесты (${qSt.doneCount}/${qSt.total}) • 🎒${invCnt}`;
     document.getElementById('btnRadar').textContent = withKatya ? '🤝 Катя (оберег)' : '📡 Радио 104.7';
     const obj = document.getElementById('objPill');
     if (!st.gateUnlocked) {
@@ -1535,7 +1703,7 @@
   // 4. THREE.JS WORLD: 5-ZONE FOREST EXPEDITION (~115m) + PAZ BUS + CABIN
   // =========================================================================
   const canvas = document.getElementById('glCanvas');
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 1.5, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
@@ -1566,7 +1734,7 @@
 
   function applyGraphics() {
     const nd = window.devicePixelRatio || 1;
-    const dpr = settings.graphics === 'low' ? Math.min(nd, 0.65) : (settings.graphics === 'medium' ? Math.min(nd, 0.85) : Math.min(nd, 1.02));
+    const dpr = settings.graphics === 'low' ? Math.min(nd, 1.0) : (settings.graphics === 'medium' ? Math.min(nd, 1.35) : Math.min(nd, 1.75));
     renderer.setPixelRatio(dpr); renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / Math.max(1, window.innerHeight); camera.updateProjectionMatrix();
   }
@@ -1584,6 +1752,7 @@
     }
     drawFn(g, size);
     const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
     if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
     return t;
   }
@@ -1717,21 +1886,36 @@
   const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.brass); fBezel.rotation.x = Math.PI/2; fBezel.position.z = -0.17; flashRig.add(fBezel);
   const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
   const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
-  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, transparent: true, opacity: 0.065, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.72, 3.2, 16, 1, true), coneMat);
-  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.78; flashRig.add(flashCone);
-  // Volumetric Floating Mist/Rain Motes inside Flashlight Beam!
-  const bDustPos = new Float32Array(36 * 3);
-  for (let i = 0; i < 36; i++) {
-    const t = 0.35 + Math.random() * 2.6;
-    const rad = t * 0.21 * Math.random();
+  const _coneFadeTex = makeTex(64, (g, s) => {
+    const gr = g.createLinearGradient(0, 0, 0, s);
+    gr.addColorStop(0.0, 'rgba(255,255,255,0.0)');
+    gr.addColorStop(0.32, 'rgba(255,255,255,0.22)');
+    gr.addColorStop(0.75, 'rgba(255,255,255,0.55)');
+    gr.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const _dustDotTex = makeTex(64, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+    gr.addColorStop(0.0, 'rgba(255,255,255,0.92)');
+    gr.addColorStop(0.42, 'rgba(255,255,255,0.34)');
+    gr.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  });
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xffefc2, map: _coneFadeTex, transparent: true, opacity: 0.085, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const flashCone = new THREE.Mesh(new THREE.ConeGeometry(0.68, 3.0, 20, 1, true), coneMat);
+  flashCone.rotation.x = Math.PI/2; flashCone.position.z = -1.68; flashRig.add(flashCone);
+  // Soft Circular Floating Dust Motes inside Flashlight Beam
+  const bDustPos = new Float32Array(26 * 3);
+  for (let i = 0; i < 26; i++) {
+    const t = 0.45 + Math.random() * 2.4;
+    const rad = t * 0.19 * Math.random();
     const ang = Math.random() * Math.PI * 2;
     bDustPos[i*3] = Math.cos(ang) * rad;
     bDustPos[i*3+1] = Math.sin(ang) * rad;
     bDustPos[i*3+2] = -t;
   }
   const bDustGeo = new THREE.BufferGeometry(); bDustGeo.setAttribute('position', new THREE.BufferAttribute(bDustPos, 3));
-  const bDustMat = new THREE.PointsMaterial({ color: 0xffefc2, size: 0.026, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending });
+  const bDustMat = new THREE.PointsMaterial({ color: 0xffefc2, map: _dustDotTex, size: 0.042, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending });
   const beamDust = new THREE.Points(bDustGeo, bDustMat);
   flashRig.add(beamDust);
   camera.add(flashRig);
@@ -1799,8 +1983,8 @@
   addBox(14.0, 0.03, 14.0, M.mud, 0, 0.012, -80.0); // Cabin yard clearing
 
   // Dense Stormy Forest Pines lining the 115-meter expedition!
-  const tTrunk = new THREE.CylinderGeometry(0.12, 0.20, 1, 7);
-  const tCone = new THREE.ConeGeometry(0.55, 1, 8);
+  const tTrunk = new THREE.CylinderGeometry(0.12, 0.20, 1, 10);
+  const tCone = new THREE.ConeGeometry(0.55, 1, 12);
   const pines = [];
   for (let pz = 17; pz >= -96; pz -= 3.2) {
     if (pz < -8.8 && pz > -16.2) continue; // Ravine stream channel
@@ -1815,8 +1999,9 @@
       grp.position.set(x, 0, pz);
       const h = 4.8 + ((Math.abs(pz * 13) + si) % 5) * 0.55;
       const tr = new THREE.Mesh(tTrunk, M.bark); tr.scale.set(1, h * 0.45, 1); tr.position.y = h * 0.22; grp.add(tr);
-      const c1 = new THREE.Mesh(tCone, M.pine); c1.scale.set(2.35, h * 0.42, 2.35); c1.position.y = h * 0.48; grp.add(c1);
-      const c2 = new THREE.Mesh(tCone, M.pine); c2.scale.set(1.65, h * 0.36, 1.65); c2.position.y = h * 0.78; grp.add(c2);
+      const c0 = new THREE.Mesh(tCone, M.pine); c0.scale.set(2.65, h * 0.34, 2.65); c0.position.y = h * 0.34; grp.add(c0);
+      const c1 = new THREE.Mesh(tCone, M.pine); c1.scale.set(2.05, h * 0.36, 2.05); c1.position.y = h * 0.58; grp.add(c1);
+      const c2 = new THREE.Mesh(tCone, M.pine); c2.scale.set(1.38, h * 0.32, 1.38); c2.position.y = h * 0.82; grp.add(c2);
       scene.add(grp);
       pines.push({ grp, phase: x + pz * 0.3 });
     });
@@ -1901,7 +2086,7 @@
     spArr[si*3 + 2] = 14 - Math.random() * 105;
   }
   const spGeo = new THREE.BufferGeometry(); spGeo.setAttribute('position', new THREE.BufferAttribute(spArr, 3));
-  const forestSpores = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0x9ce8ff, size: 0.048, transparent: true, opacity: 0.55, depthWrite: false }));
+  const forestSpores = new THREE.Points(spGeo, new THREE.PointsMaterial({ color: 0x9ce8ff, map: _dustDotTex, size: 0.075, transparent: true, opacity: 0.44, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(forestSpores);
 
   // =========================================================================
@@ -1959,6 +2144,20 @@
   const uvHintMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.40), uvHintMat);
   uvHintMesh.position.set(-1.75, 1.42, 7.72); scene.add(uvHintMesh);
 
+  // QUEST 1 (Zone 1): KPP Signal Relay Cabinet & Antenna Mast (x = -2.25, z = 11.2) + Gate Floodlight!
+  const kppRelayGrp = new THREE.Group(); kppRelayGrp.position.set(-2.25, 0, 11.2); scene.add(kppRelayGrp);
+  addBox(0.56, 1.28, 0.44, M.iron, 0, 0.64, 0, kppRelayGrp);
+  addBox(0.44, 0.56, 0.05, _fastMat({ color: 0x161d28, roughness: 0.78 }), 0.28, 0.88, 0, kppRelayGrp);
+  const kppRelayLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.06, 0.08, 0.14, kppRelayLedMat, 0.30, 1.06, 0, kppRelayGrp);
+  const relayMast = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.045, 3.6, 8), M.iron);
+  relayMast.position.set(-0.14, 2.35, 0); kppRelayGrp.add(relayMast);
+  addBox(0.68, 0.04, 0.04, M.iron, -0.14, 3.85, 0, kppRelayGrp);
+  const kppFloodLight = new THREE.PointLight(0xffcf78, 0.0, 16.0, 1.35);
+  kppFloodLight.position.set(0, 3.1, 4.6); scene.add(kppFloodLight);
+  const kppFloodHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  kppFloodHalo.position.set(0, 2.68, 4.18); kppFloodHalo.scale.set(3.2, 3.2, 1); scene.add(kppFloodHalo);
+
   // =========================================================================
   // 4C. ZONE 2 — COLLAPSED BRIDGE OVER BLACK RAVINE + 3 PLANKS + 1986 STASH
   // =========================================================================
@@ -2014,6 +2213,42 @@
   ravineEyes.position.set(1.6, 0, -17.2);
   ravineEyes.visible = false; scene.add(ravineEyes);
   let ravineEyesTimer = 0;
+
+  // QUEST 2 (Zone 2): 1986 Expedition A-Frame Tent (x=-3.25, z=-4.1) + Interactive Signal Campfire (x=-2.15, z=-3.55)!
+  const campTentGrp = new THREE.Group(); campTentGrp.position.set(-3.25, 0, -4.1); campTentGrp.rotation.y = 0.42; scene.add(campTentGrp);
+  const tentMat = _fastMat({ color: 0x3b4d38, roughness: 0.94, metalness: 0.0 });
+  const tSideL = addBox(0.08, 1.48, 2.15, tentMat, -0.52, 0.64, 0, campTentGrp); tSideL.rotation.z = -0.52;
+  const tSideR = addBox(0.08, 1.48, 2.15, tentMat,  0.52, 0.64, 0, campTentGrp); tSideR.rotation.z =  0.52;
+  addBox(1.55, 0.12, 2.1, M.woodDark, 0, 0.06, 0, campTentGrp);
+  const tentNote = addBox(0.28, 0.03, 0.22, _fastMat({ color: 0xede4cf, emissive: 0x2e2514, emissiveIntensity: 0.35, roughness: 0.88 }), 0.25, 0.14, 0.72, campTentGrp);
+  tentNote.rotation.y = 0.22;
+
+  const campfireGrp = new THREE.Group(); campfireGrp.position.set(-2.15, 0, -3.55); scene.add(campfireGrp);
+  for (let ci = 0; ci < 8; ci++) {
+    const a = (ci / 8) * Math.PI * 2;
+    const stn = new THREE.Mesh(new THREE.DodecahedronGeometry(0.12, 0), M.rock);
+    stn.position.set(Math.cos(a) * 0.42, 0.08, Math.sin(a) * 0.42); campfireGrp.add(stn);
+  }
+  const log1 = addBox(0.68, 0.09, 0.09, M.bark, 0, 0.08, 0, campfireGrp); log1.rotation.y = 0.5;
+  const log2 = addBox(0.68, 0.09, 0.09, M.bark, 0, 0.11, 0, campfireGrp); log2.rotation.y = -0.8;
+  const campFlameGrp = new THREE.Group(); campFlameGrp.visible = false; campfireGrp.add(campFlameGrp);
+  const flmOuter = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.66, 10), new THREE.MeshBasicMaterial({ color: 0xff6b24, transparent: true, opacity: 0.85 }));
+  flmOuter.position.y = 0.36; campFlameGrp.add(flmOuter);
+  const flmInner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.44, 8), new THREE.MeshBasicMaterial({ color: 0xffe078, transparent: true, opacity: 0.92 }));
+  flmInner.position.y = 0.28; campFlameGrp.add(flmInner);
+  const campFireLight = new THREE.PointLight(0xff8a30, 0.0, 14.0, 1.4);
+  campFireLight.position.set(0, 0.75, 0); campfireGrp.add(campFireLight);
+  const campFireHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  campFireHalo.position.set(0, 0.55, 0); campFireHalo.scale.set(2.4, 2.4, 1); campfireGrp.add(campFireHalo);
+
+  // North Bank Telemetry Radio Buoy (x = 2.15, z = -19.2)
+  const ravineBuoyGrp = new THREE.Group(); ravineBuoyGrp.position.set(2.15, 0, -19.2); scene.add(ravineBuoyGrp);
+  addBox(0.42, 0.58, 0.42, M.iron, 0, 0.29, 0, ravineBuoyGrp);
+  const buoyPole = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 1.1, 8), M.iron);
+  buoyPole.position.set(0, 1.05, 0); ravineBuoyGrp.add(buoyPole);
+  const buoyLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
+  const buoyLed = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), buoyLedMat);
+  buoyLed.position.set(0, 1.62, 0); ravineBuoyGrp.add(buoyLed);
 
   // =========================================================================
   // 4D. ZONE 3 — ABANDONED SOVIET PAZ-672 BUS STEALTH ARENA (Z: -24..-54)
@@ -2103,6 +2338,18 @@
   }
   addCh2Shadow(3.6, 8.6, 0, 0.025, 0, 0.78, bus);
   addCh2Shadow(1.6, 1.4, 2.25, 0.02, 8.0, 0.65);
+  addCh2Shadow(0.95, 0.85, -2.25, 0.02, 11.2, 0.68);
+  addCh2Shadow(2.2, 2.5, -3.25, 0.02, -4.1, 0.70);
+  addCh2Shadow(1.15, 1.15, -2.15, 0.02, -3.55, 0.64);
+  addCh2Shadow(0.85, 0.85, 2.15, 0.02, -19.2, 0.62);
+
+  // QUEST 3 (Zone 3): PAZ-672 High-Beam Battery Relay Box on inner right wall (world x=-0.18, y=1.30, z=-38.75)
+  const busBatGrp = new THREE.Group(); busBatGrp.position.set(1.02, 1.30, 0.25); bus.add(busBatGrp);
+  addBox(0.14, 0.42, 0.38, M.iron, 0, 0, 0, busBatGrp);
+  const busBatLedMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  addBox(0.04, 0.08, 0.14, busBatLedMat, -0.08, 0.10, 0, busBatGrp);
+  // Cracked driver rear-view mirror inside PAZ cab
+  addBox(0.38, 0.11, 0.03, _fastMat({ color: 0x72b6d4, roughness: 0.15, metalness: 0.8 }), -0.45, 2.38, 3.38, bus);
 
   const busInLight = new THREE.PointLight(0x4cc9f0, 0.7, 7.5, 1.6);
   busInLight.position.set(0, 2.35, 0); bus.add(busInLight);
@@ -2163,17 +2410,43 @@
   const sparkCableHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
   sparkCableHalo.position.set(1.25, 0.45, -67.8); sparkCableHalo.scale.set(2.2, 2.2, 1); scene.add(sparkCableHalo);
 
+  // QUEST 4 (Zone 4): Hunter Supply Cache in Stormy Windfall (left shoulder of trail at z=-58.2) + Live Sparking Puddle!
+  const HUNTER_X = trailCenterX(-58.2) - 2.20, HUNTER_Z = -58.2;
+  const hunterBoxGrp = new THREE.Group(); hunterBoxGrp.position.set(HUNTER_X, 0, HUNTER_Z); hunterBoxGrp.rotation.y = 0.32; scene.add(hunterBoxGrp);
+  addBox(0.68, 0.38, 0.46, _fastMat({ color: 0x2d4230, roughness: 0.84 }), 0, 0.19, 0, hunterBoxGrp);
+  const hunterLedMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  addBox(0.12, 0.05, 0.05, hunterLedMat, 0, 0.40, 0.18, hunterBoxGrp);
+  addCh2Shadow(0.95, 0.85, HUNTER_X, 0.02, HUNTER_Z, 0.66);
+
+  // Electrified sparking water puddle beneath the snapping cable at (1.25, -67.8)
+  const sparkPoolMesh = new THREE.Mesh(
+    new THREE.CircleGeometry(0.92, 16),
+    new THREE.MeshBasicMaterial({ map: _dustDotTex, color: 0x58d8ff, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending })
+  );
+  sparkPoolMesh.rotation.x = -Math.PI / 2; sparkPoolMesh.position.set(1.25, 0.032, -67.8); scene.add(sparkPoolMesh);
+
   // =========================================================================
-  // 4F. WATCHER (ХРАНИТЕЛЬ ТЕНИ) + NPC BUILDER (KATYA & PAVEL)
+  // 4F. WATCHER (ХРАНИТЕЛЬ ТЕНИ) — Upgraded with Reaching Claws & Orbiting Ice Shards!
   // =========================================================================
   const watcher = new THREE.Group();
-  const wMat = new THREE.MeshBasicMaterial({ color: 0x04070d, transparent: true, opacity: 0.92 });
-  const wBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.75, 10), wMat); wBody.position.y = 0.95; watcher.add(wBody);
-  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 10), wMat); wHead.position.y = 2.02; watcher.add(wHead);
+  const wMat = new THREE.MeshBasicMaterial({ color: 0x04070d, transparent: true, opacity: 0.94 });
+  const wBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 1.75, 12), wMat); wBody.position.y = 0.96; watcher.add(wBody);
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), wMat); wHead.position.y = 2.02; watcher.add(wHead);
+  const wArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.10, 8), wMat);
+  wArmL.position.set(-0.29, 1.44, 0.26); wArmL.rotation.set(0.72, 0, 0.24); watcher.add(wArmL);
+  const wArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.10, 8), wMat);
+  wArmR.position.set( 0.29, 1.44, 0.26); wArmR.rotation.set(0.72, 0, -0.24); watcher.add(wArmR);
+  const watcherShards = [];
+  const _wShardGeo = new THREE.OctahedronGeometry(0.09, 0);
+  const _wShardMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.72 });
+  for (let si = 0; si < 4; si++) {
+    const sh = new THREE.Mesh(_wShardGeo, _wShardMat); sh.scale.set(0.55, 1.8, 0.55);
+    watcher.add(sh); watcherShards.push(sh);
+  }
   const eyeM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
-  const wEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 6), eyeM); wEyeL.position.set(-0.06, 2.04, 0.16); watcher.add(wEyeL);
+  const wEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.030, 8, 8), eyeM); wEyeL.position.set(-0.06, 2.04, 0.17); watcher.add(wEyeL);
   const wEyeR = wEyeL.clone(); wEyeR.position.x = 0.06; watcher.add(wEyeR);
-  const watcherLight = new THREE.PointLight(0x4cc9f0, 1.5, 6.5, 1.6); watcherLight.position.y = 1.8; watcher.add(watcherLight);
+  const watcherLight = new THREE.PointLight(0x4cc9f0, 1.9, 7.4, 1.5); watcherLight.position.set(0, 1.8, 0.25); watcher.add(watcherLight);
   watcher.position.set(2.5, 0, -39.0);
   scene.add(watcher);
 
@@ -2303,8 +2576,8 @@
       ctx.fillStyle = 'rgba(0,0,0,0.24)';
       ctx.fillRect(cx - 56, s * 0.52, 34, 24); ctx.fillRect(cx + 22, s * 0.52, 34, 24);
     });
-    const skinM = _fastMat({ color: opts.skin || (isF ? 0xd9ae96 : 0xd2a489), roughness: 0.64 });
-    const coatM = _fastMat({ map: coatTex, roughness: isF ? 0.64 : 0.84 });
+    const skinM = _fastMat({ color: opts.skin || (isF ? 0xcfa28a : 0xc6987e), roughness: 0.90, metalness: 0.0 });
+    const coatM = _fastMat({ map: coatTex, roughness: 0.92, metalness: 0.0 });
     const pantsM = _fastMat({ color: opts.pants || 0x263f5e, roughness: 0.84 });
     const bootM = _fastMat({ color: 0x14171e, roughness: 0.40, metalness: 0.14 });
     const hairM = _fastMat({ color: opts.hair, roughness: 0.52, metalness: 0.06 });
@@ -2349,7 +2622,7 @@
 
     // Exact Chapter I 512x512 realistic face texture & proportions!
     const fTex = makeRealisticFaceTexCh2(opts.hairHex || '#141720', isF ? '#3e625c' : '#3c5a73', isF, !!opts.beard);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 20), _fastMat({ map: fTex, roughness: 0.62, metalness: 0.01 }));
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.114, 24, 20), _fastMat({ map: fTex, roughness: 0.90, metalness: 0.0 }));
     head.scale.set(0.90, 1.12, 0.96); head.rotation.y = -Math.PI * 0.5; headGrp.add(head);
 
     [-1, 1].forEach(s => {
@@ -2384,7 +2657,7 @@
 
   // Companion Katya (detailed 3D model!)
   const katyaNpc = buildNpc3D({ coat: 0x202736, scarf: 0x7d2c36, hair: 0x151822, hairHex: '#151822', female: true });
-  const kLan = new THREE.PointLight(0xffbe66, 0.9, 5.0, 1.6); kLan.position.set(0.2, 1.1, 0.2); katyaNpc.add(kLan);
+  const kLan = new THREE.PointLight(0xffb866, 0.32, 4.2, 1.8); kLan.position.set(0.32, 0.86, 0.32); katyaNpc.add(kLan);
   katyaNpc.position.set(0.95, 0, 14.2);
   katyaNpc.visible = withKatya;
   scene.add(katyaNpc);
@@ -2408,9 +2681,17 @@
   addBox(3.0, 3.0, 0.18, M.logWall, -2.18, 1.55, 3.55, cab);
   addBox(3.0, 3.0, 0.18, M.logWall,  2.18, 1.55, 3.55, cab);
   addBox(1.4, 0.78, 0.18, M.logWall, 0, 2.68, 3.55, cab);
-  // Framed Cabin Window + Warm Golden Light Beam Spilling into the Stormy Yard!
-  addBox(1.28, 1.08, 0.08, M.woodDark, -2.15, 1.65, 3.63, cab);
-  addBox(1.12, 0.92, 0.04, new THREE.MeshBasicMaterial({ color: 0xffbe62 }), -2.15, 1.65, 3.67, cab);
+  // Framed Cabin Window with Warm Textured Glass & Curtains
+  const cabWinTex = makeTex(256, (g, s) => {
+    const gr = g.createRadialGradient(s/2, s*0.58, 16, s/2, s/2, s*0.72);
+    gr.addColorStop(0, '#ffd07a'); gr.addColorStop(0.55, '#b87630'); gr.addColorStop(1, '#3d2410');
+    g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    g.fillStyle = 'rgba(32, 22, 18, 0.58)';
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(52, 0); g.quadraticCurveTo(34, s*0.55, 14, s); g.lineTo(0, s); g.closePath(); g.fill();
+    g.beginPath(); g.moveTo(s, 0); g.lineTo(s-52, 0); g.quadraticCurveTo(s-34, s*0.55, s-14, s); g.lineTo(s, s); g.closePath(); g.fill();
+  });
+  addBox(1.32, 1.12, 0.08, M.woodDark, -2.15, 1.65, 3.63, cab);
+  addBox(1.14, 0.94, 0.04, new THREE.MeshBasicMaterial({ map: cabWinTex }), -2.15, 1.65, 3.67, cab);
   const winSpill = new THREE.Mesh(
     new THREE.PlaneGeometry(3.4, 4.2),
     new THREE.MeshBasicMaterial({ map: amberHaloTex, transparent: true, opacity: 0.44, depthWrite: false, blending: THREE.AdditiveBlending })
@@ -2422,27 +2703,33 @@
   addBox(0.06, 0.96, 0.06, M.woodDark, -2.15, 1.65, 3.69, cab);
   addBox(1.16, 0.06, 0.06, M.woodDark, -2.15, 1.65, 3.69, cab);
   addBox(2.2, 0.14, 0.72, M.woodDark, 0, 0.07, 3.98, cab);
-  // Hinged Cabin Door
+  // Solid Timber Door Casing & Jambs (eliminates black gaps around door!)
+  addBox(0.16, 2.34, 0.24, M.woodDark, -0.70, 1.24, 3.56, cab);
+  addBox(0.16, 2.34, 0.24, M.woodDark,  0.70, 1.24, 3.56, cab);
+  addBox(1.56, 0.14, 0.24, M.woodDark,  0.00, 2.36, 3.56, cab);
+  // Hinged Cabin Door (rich dark oak so porch lantern doesn't bleach it!)
   const cabDoorPivot = new THREE.Group();
-  cabDoorPivot.position.set(-0.62, 0.16, 3.55);
-  addBox(1.24, 2.15, 0.08, M.wood, 0.62, 1.07, 0, cabDoorPivot);
-  addBox(0.06, 0.06, 0.16, M.brass, 1.08, 0.96, 0, cabDoorPivot);
+  cabDoorPivot.position.set(-0.64, 0.16, 3.56);
+  addBox(1.28, 2.18, 0.08, M.woodDark, 0.64, 1.09, 0, cabDoorPivot);
+  addBox(0.06, 0.06, 0.16, M.brass, 1.10, 0.96, 0, cabDoorPivot);
   cab.add(cabDoorPivot);
 
   const cabPorchLight = new THREE.PointLight(0xffaa44, 2.0, 32.0, 1.25);
   cabPorchLight.position.set(1.2, 2.4, 4.3); cab.add(cabPorchLight);
 
   // Tall Warm Trail-End Lantern Post & Wooden Signpost ("↑ СТОРОЖКА ПАВЛА") at Yard Entrance (z = -74.2) so Cabin is ALWAYS visible!
-  const yardSignTex = makeTex(256, (g, s) => {
-    g.fillStyle = '#2b1e14'; g.fillRect(0, 0, s, s);
-    g.strokeStyle = '#e8a838'; g.lineWidth = 8; g.strokeRect(8, 8, s-16, s-16);
-    g.fillStyle = '#ffe5a3'; g.font = '900 28px sans-serif'; g.textAlign = 'center'; g.fillText('СТОРОЖКА', s/2, 108);
-    g.fillStyle = '#fff'; g.font = 'bold 26px sans-serif'; g.fillText('ПАВЛА ↑', s/2, 164);
+  const yardSignTex = makeTex(512, (g, s) => {
+    g.fillStyle = '#1d140e'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#c48a32'; g.lineWidth = 14; g.strokeRect(14, 14, s-28, s-28);
+    g.fillStyle = '#ffd580'; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.fillText('СТОРОЖКА', s/2, 215);
+    g.fillStyle = '#ffffff'; g.font = '900 52px sans-serif'; g.fillText('ПАВЛА ↑', s/2, 320);
   });
   addBox(0.14, 3.6, 0.14, M.woodDark, 2.35, 1.8, -74.2);
-  addBox(1.15, 0.58, 0.08, _fastMat({ map: yardSignTex, roughness: 0.7 }), 2.35, 2.25, -74.12);
-  const yLanBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.08, 0.24, 6), new THREE.MeshBasicMaterial({ color: 0xffd275 }));
-  yLanBulb.position.set(2.05, 3.35, -74.2); scene.add(yLanBulb);
+  addBox(0.42, 0.08, 0.08, M.woodDark, 2.15, 3.52, -74.2);
+  // Mount sign cleanly in front of post (z = -74.02) so post NEVER pierces the lettering!
+  addBox(1.22, 0.62, 0.06, _fastMat({ map: yardSignTex, roughness: 0.92, metalness: 0.0 }), 2.35, 2.25, -74.02);
+  const yLanBulb = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.07, 0.22, 8), new THREE.MeshBasicMaterial({ color: 0xffcf70 }));
+  yLanBulb.position.set(1.98, 3.35, -74.2); scene.add(yLanBulb);
   const yLanLight = new THREE.PointLight(0xffb44c, 2.4, 22.0, 1.3);
   yLanLight.position.set(2.05, 3.30, -74.2); scene.add(yLanLight);
   const yLanHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2516,6 +2803,22 @@
   const cipherBoxMesh = addBox(0.46, 0.26, 0.36, M.iron, 1.85, 1.01, -2.40, cab);
   const cipherLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
   addBox(0.18, 0.06, 0.02, cipherLedMat, 1.85, 1.04, -2.21, cab);
+
+  // QUEST 5A (Zone 5): Reinforceable Wooden Storm Shutters on inside of Cabin Window (local -2.15, 1.65, 3.38)
+  const cabShutterGrp = new THREE.Group(); cabShutterGrp.position.set(-2.15, 1.65, 3.38); cab.add(cabShutterGrp);
+  const shutterPlank1 = addBox(1.22, 0.22, 0.05, M.wood, 0,  0.30, 0, cabShutterGrp);
+  const shutterPlank2 = addBox(1.22, 0.22, 0.05, M.wood, 0,  0.00, 0, cabShutterGrp);
+  const shutterPlank3 = addBox(1.22, 0.22, 0.05, M.wood, 0, -0.30, 0, cabShutterGrp);
+  const shutterBar = addBox(0.10, 0.96, 0.07, M.iron, 0, 0, -0.04, cabShutterGrp);
+  cabShutterGrp.visible = false;
+
+  // QUEST 5B (Zone 5): Pavel's Vintage Shortwave Radio on Left Half of Desk (local 1.05, 1.00, -2.45)
+  const pavelRadioGrp = new THREE.Group(); pavelRadioGrp.position.set(1.05, 0.88, -2.45); cab.add(pavelRadioGrp);
+  addBox(0.42, 0.26, 0.24, M.woodDark, 0, 0.13, 0, pavelRadioGrp);
+  const pRadioDialMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  addBox(0.24, 0.08, 0.02, pRadioDialMat, -0.04, 0.16, 0.125, pavelRadioGrp);
+  const pRadioAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 8), M.iron);
+  pRadioAnt.position.set(0.16, 0.44, -0.04); pavelRadioGrp.add(pRadioAnt);
 
   // Watchman Pavel NPC inside cabin
   const pavelNpc = buildNpc3D({ coat: 0x3b3228, pants: 0x26231f, hair: 0x8f96a0, hairHex: '#8f96a0', beard: true, cap: true, female: false });
@@ -3557,17 +3860,273 @@
 
   let glitchTimer = 0, uvPulseCooldown = 0, uvPulseVis = 0, uvWatcherStun = 0, cableSparkTimer = 0;
   let bridgeQteActive = false, bridgeTaps = 0, bridgeTimer = 5.5;
+  let scareFovKick = 0, scareOvTimer = 0, wireSlowTimer = 0, wireZapCd = 0;
+  const elScareOv = document.getElementById('scareOverlay');
+  const elColdMeter = document.getElementById('coldMeter');
+
+  function clearCh2ScareOverlays() {
+    scareOvTimer = 0; glitchTimer = 0; scareFovKick = 0; wireSlowTimer = 0;
+    if (elScareOv) elScareOv.classList.remove('active');
+    if (elGlitch) elGlitch.classList.remove('active');
+  }
+  function triggerCh2Scare(level, opts = {}) {
+    if (level === 1) {
+      if (opts.sfx) audio.sfx(opts.sfx);
+      camShake = Math.max(camShake, opts.shake || 0.28);
+      if (opts.glitch) triggerGlitch(0.28);
+    } else if (level === 2) {
+      audio.sfx(opts.sfx || 'mystic');
+      camShake = Math.max(camShake, opts.shake || 0.54);
+      scareFovKick = Math.max(scareFovKick, 7.8);
+      triggerGlitch(0.42);
+      flashScreen(opts.flash || 'rgba(130, 225, 255, 0.48)');
+    } else {
+      audio.sfx(opts.sfx || 'screamer_boom');
+      camShake = Math.max(camShake, 0.92);
+      scareFovKick = Math.max(scareFovKick, 12.8);
+      triggerGlitch(0.68);
+      scareOvTimer = Math.max(scareOvTimer, opts.dur || 0.56);
+      if (elScareOv) elScareOv.classList.add('active');
+      flashScreen(opts.flash || 'rgba(230, 57, 70, 0.72)');
+    }
+  }
 
   function triggerGlitch(dur = 0.42) {
     glitchTimer = Math.max(glitchTimer, dur);
     elGlitch.classList.add('active');
   }
 
+  // --- QUEST 1: KPP SIGNAL RELAY TOWER (104.7 MHz) ---
+  function openKppRelayPuzzle() {
+    openModal('ПОДСТАНЦИЯ СВЯЗИ КПП • ВЫШКА 104.7', body => {
+      if (st.kppRelayFixed) {
+        body.innerHTML = `<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">📡 Реле вышки синхронизировано (104.7 МГц). Прожектор у ворот активен!</div>`;
+        return;
+      }
+      const dials = [0, 7, 1]; // Target: [1, 0, 4] for 104(.7)
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
+            Выстави на трёх реле частоту маяка <strong style="color:var(--amber)">1 — 0 — 4</strong> (104.7 МГц), чтобы включить прожектор над воротами и перехватить сигнал с озера:
+          </div>
+          <div class="relay-grid">
+            ${dials.map((v, i) => `
+              <div class="relay-col">
+                <div style="font-size:9.5px;color:var(--muted);font-weight:800">КОНТУР ${i+1}</div>
+                <div class="relay-val">${v}</div>
+                <button class="btn-sec" style="width:100%;padding:6px 4px" data-rl="${i}">▲ +1</button>
+              </div>
+            `).join('')}
+          </div>
+          <button class="btn-main" id="btnRelayGo">⚡ Подать напряжение на мачту</button>
+        `;
+        body.querySelectorAll('[data-rl]').forEach(b => {
+          b.onclick = () => {
+            const idx = parseInt(b.dataset.rl, 10);
+            dials[idx] = (dials[idx] + 1) % 10;
+            audio.sfx('relay_click');
+            render();
+          };
+        });
+        body.querySelector('#btnRelayGo').onclick = () => {
+          if (dials[0] === 1 && dials[1] === 0 && dials[2] === 4) {
+            st.kppRelayFixed = true;
+            st.decoyCrafted = true;
+            st.decoyCharges = (st.decoyCharges || 0) + 1;
+            kppRelayLedMat.color.setHex(0x2ec4b6);
+            kppFloodLight.intensity = 3.2;
+            kppFloodHalo.material.opacity = 0.85;
+            unlockProfileSecret('ch2_kpp_relay', 'Радист КПП 104.7');
+            audio.sfx('unlock'); audio.sfx('radio_static');
+            flashScreen('rgba(255, 215, 130, 0.36)');
+            saveCh2(); closeModal(); updateHUD();
+            showToast('📡 Вышка 104.7 запущена! Прожектор зажёгся + получен 1 заряд звуковой приманки!');
+            setDialogue('АЛИСА (ЭФИР 104.7)', '«...Папа!! Я слышу треск КПП!! Не оставляй доски на берегу, и проверь старую палатку у оврага... время тает...»', 'alice', 'cyan');
+          } else {
+            audio.sfx('error');
+            showToast('❌ Помехи! Выставь на реле код частоты: 1 — 0 — 4');
+          }
+        };
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 2: 1986 EXPEDITION TENT & BRIDGE SIGNAL CAMPFIRE ---
+  function openCampTentNote() {
+    st.campChecked = true; saveCh2();
+    audio.sfx('click');
+    openModal('ПАЛАТКА ЭКСПЕДИЦИИ • ИЮЛЬ 1986', b => {
+      b.innerHTML = `<div class="paper-note"><h4>ПОЛЕВОЙ ДНЕВНИК ГЕОЛОГА (1986)</h4><p>«Ночь 17 июля. Туман с озера затопил овраг. Когда мы разожгли костёр у берега, Тень отступила в чащу — живой огонь сжигает её холод.<br><br>Мы оставили кресало прямо у каменного кострища. Если кто-то пойдёт к Причалу-4 ночью — зажгите огонь!»</p></div><button class="btn-main" id="ctOk">Понятно — разожгу костёр!</button>`;
+      b.querySelector('#ctOk').onclick = () => { audio.sfx('click'); closeModal(); };
+    });
+    setDialogue('АНДРЕЙ', 'Палатка 1986 года... Геологи писали, что живой огонь отгоняет Тень! Разожгу кострище рядом — может, найду силы идти дальше.', 'andrey', 'cyan');
+  }
+
+  function openCampfireQuest() {
+    openModal('КОСТРИЩЕ У ОВРАГА • РОЗЖИГ', body => {
+      if (st.campfireLit) {
+        body.innerHTML = `<div style="text-align:center;color:#ffe29e;font-weight:800;padding:12px">🔥 Сигнальный костёр горит! Оберег огня ${st.fireShieldReady ? 'активен (защитит от 1 удара Тени)' : 'уже спас тебя в пути'}.</div>`;
+        return;
+      }
+      let sparks = 0;
+      const render = () => {
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12.5px;color:var(--muted);line-height:1.45">
+            Дрова отсырели от ливня. Высеки <strong style="color:var(--amber)">3 искры</strong> старым кресалом, чтобы разжечь сигнальный костёр!
+          </div>
+          <div style="text-align:center;font-size:28px;font-weight:900;color:#ff9b3c">${'🔥'.repeat(sparks)}${'▫️'.repeat(3 - sparks)}</div>
+          <button class="btn-main" id="btnFlint">⚡ Высечь искру (${sparks} / 3)</button>
+        `;
+        body.querySelector('#btnFlint').onclick = () => {
+          sparks++;
+          audio.sfx(sparks >= 3 ? 'fire_ignite' : 'relay_click');
+          if (sparks >= 3) {
+            st.campfireLit = true;
+            st.fireShieldReady = true;
+            campFlameGrp.visible = true;
+            campFireLight.intensity = 3.2;
+            campFireHalo.material.opacity = 0.85;
+            unlockProfileSecret('ch2_camp_1986', 'Костёр в темноте (Лагерь 1986)');
+            saveCh2(); closeModal(); updateHUD();
+            flashScreen('rgba(255, 145, 50, 0.42)');
+            showButterfly('Оберег огня активен — защитит от одного удара Тени!');
+            showToast('🔥 Костёр вспыхнул! Получен «Оберег огня» (защита от 1 касания Тени)!');
+            setDialogue('АНДРЕЙ', 'Огонь разгорелся! Тепло прогнало озноб — теперь даже если Тень настигнет нас на поляне, я выстою.', 'andrey', 'cyan');
+          } else {
+            render();
+          }
+        };
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 3: PAZ-672 BUS BATTERY & HIGH-BEAM RELAY ---
+  function openBusBatteryPuzzle() {
+    openModal('АВТОБУС ПАЗ-672 • ЩИТОК РЕЛЕ ФАР', body => {
+      if (st.busBatteryFixed) {
+        body.innerHTML = `<div style="text-align:center;color:#aef5ea;font-weight:800;padding:12px">⚡ Дальний свет и УФ-батарея ПАЗ-672 подключены! Клаксон отвлекает Тень на 18 секунд!</div>`;
+        return;
+      }
+      const steps = [false, false, false, false];
+      const labels = [
+        '1. Подключить клемму +12В аккумулятора',
+        '2. Замкнуть реле дальнего света фар',
+        '3. Соединить цепь двойного клаксона',
+        '4. Снять запасную ячейку для УФ-фонаря'
+      ];
+      const render = () => {
+        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">Замкни цепь по порядку (1 → 4), чтобы усилить фары автобуса (18с отвлечения) и ускорить зарядку ⚡ УФ-импульса!</div>`;
+        labels.forEach((lbl, i) => {
+          const b = document.createElement('button');
+          b.className = 'wire-step' + (steps[i] ? ' done' : '');
+          b.innerHTML = `<span>${lbl}</span><span>${steps[i] ? '✓ ВКЛ' : '⚡ Замкнуть'}</span>`;
+          b.onclick = () => {
+            if (steps[i]) return;
+            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Замыкай клеммы строго по порядку (1 → 4)!'); return; }
+            steps[i] = true; audio.sfx('relay_click');
+            if (steps.every(Boolean)) {
+              st.busBatteryFixed = true;
+              busBatLedMat.color.setHex(0x2ec4b6);
+              unlockProfileSecret('ch2_paz_mechanic', 'Механик ПАЗ-672');
+              saveCh2(); closeModal(); updateHUD();
+              // Chilling Level-2 mirror apparition flash right after restoring bus power!
+              triggerCh2Scare(2, { sfx: 'wire_zap', flash: 'rgba(130, 225, 255, 0.56)' });
+              showToast('⚡ ПАЗ-672 усилен! Клаксон держит Тень 18с + ускорен заряд ⚡ УФ! Осторожно — силуэт в зеркале!');
+              setDialogue('АНДРЕЙ', 'Чёрт!! В зеркале водителя на миг мелькнуло лицо Тени... Зато фары и гудок теперь в полной силе!', 'andrey', 'crimson');
+            } else {
+              render();
+            }
+          };
+          body.appendChild(b);
+        });
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 5A: CABIN WINDOW BARRICADE BEFORE SIEGE ---
+  function openWindowBarricadeQuest() {
+    openModal('ОБОРОНА СТОРОЖКИ • УКРЕПЛЕНИЕ ОКНА', body => {
+      if (st.cabinShuttersLocked) {
+        body.innerHTML = `<div style="text-align:center;color:#aef5ea;font-weight:800;padding:12px">🛡️ Ставни окна намертво заколочены! Во время осады у тебя будет +3.5 сек запаса!</div>`;
+        return;
+      }
+      const bolts = [false, false, false];
+      const names = ['Верхний стальной засов', 'Центральная дубовая балка', 'Нижняя распорка рамы'];
+      const render = () => {
+        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.45">Тень скоро придёт к сторожке. Закрой все 3 засова на окне, чтобы выиграть время в осаде!</div>`;
+        names.forEach((nm, i) => {
+          const b = document.createElement('button');
+          b.className = 'wire-step' + (bolts[i] ? ' done' : '');
+          b.innerHTML = `<span>🪵 ${nm}</span><span>${bolts[i] ? '🔒 ЗАПЕРТО' : '🔨 Закрыть'}</span>`;
+          b.onclick = () => {
+            if (bolts[i]) return;
+            bolts[i] = true; audio.sfx('shutter_bolt');
+            if (bolts.every(Boolean)) {
+              st.cabinShuttersLocked = true;
+              cabShutterGrp.visible = true;
+              unlockProfileSecret('ch2_cabin_fort', 'Крепость смотрителя');
+              saveCh2(); closeModal(); updateHUD();
+              showButterfly('Укреплённые ставни дадут +3.5 сек на оборону в осаде!');
+              showToast('🛡️ Окно сторожки укреплено! Теперь Тень не прорвётся через стекло.');
+              setDialogue('ПАВЕЛ', 'Толково, Андрей! Дубовые ставни выдержат первый натиск — теперь займёмся шкатулкой.', 'pavel', 'cyan');
+            } else {
+              render();
+            }
+          };
+          body.appendChild(b);
+        });
+      };
+      render();
+    });
+  }
+
+  // --- QUEST 5B: PAVEL'S DESK SHORTWAVE RADIO (104.7 MHz) ---
+  function openPavelRadioPuzzle() {
+    openModal('ПРИЁМНИК ПАВЛА • ПЕРЕХВАТ С ПРИЧАЛА-4', body => {
+      const box = document.createElement('div'); box.className = 'ch2-radio-box';
+      const fEl = document.createElement('div'); fEl.className = 'ch2-freq';
+      fEl.textContent = st.pavelRadioTuned ? '104.7 МГц' : '94.2 МГц';
+      const sl = document.createElement('input');
+      sl.type = 'range'; sl.className = 'ch2-slider'; sl.min = '880'; sl.max = '1080'; sl.step = '1';
+      sl.value = st.pavelRadioTuned ? '1047' : '942';
+      const tr = document.createElement('div');
+      tr.style.cssText = 'font-size:12.2px;color:#bfe8ff;text-align:center;line-height:1.45;min-height:54px';
+      tr.textContent = st.pavelRadioTuned
+        ? '📡 «Андрей... мы видим тёплый свет в окне Павла! На пирсе ждёт ключ-отражение... успей до 03:17!»'
+        : 'Подкрути ручку частоты к 104.7 МГц, чтобы поймать живой эфир с Часовой башни.';
+      box.append(fEl, sl, tr); body.appendChild(box);
+      sl.oninput = () => {
+        const val = parseInt(sl.value, 10) / 10;
+        fEl.textContent = `${val.toFixed(1)} МГц`;
+        if (Math.abs(val - 104.7) <= 0.15) {
+          tr.innerHTML = '<strong style="color:#9beeff">📡 ЧИСТЫЙ ЭФИР (ЕЛЕНА И АЛИСА):</strong><br>«Андрей!! Мы видим свет в окне сторожки! Не бойся воды у лодочной — ищи три отражения до 03:17!»';
+          if (!st.pavelRadioTuned) {
+            st.pavelRadioTuned = true;
+            pRadioDialMat.color.setHex(0x4cc9f0);
+            try { localStorage.setItem('svt_ch2_radio_code', '1'); } catch (_) {}
+            unlockProfileSecret('ch2_pavel_radio', 'Голос с Причала-4 (104.7)');
+            audio.sfx('unlock'); audio.sfx('radio_static');
+            flashScreen('rgba(76,201,240,0.34)');
+            saveCh2(); updateHUD();
+            showButterfly('Послание Елены и Алисы с приёмника Павла перенесётся в Главу III!');
+            showToast('📻 Пойман живой эфир 104.7 с Причала-4!');
+          }
+        } else {
+          if (Math.random() < 0.25) audio.sfx('click');
+        }
+      };
+    });
+  }
+
   function startBridgeAmbushQTE() {
     if (bridgeQteActive || st.bridgeSwayDone) return;
     bridgeQteActive = true; bridgeTaps = 0; bridgeTimer = 5.5;
-    camShake = 0.60; lightning = 1.0; triggerGlitch(0.42);
-    audio.sfx('thunder'); audio.sfx('plank_place'); audio.sfx('mystic');
+    lightning = 1.0;
+    audio.sfx('thunder'); audio.sfx('plank_place');
+    triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.52, flash: 'rgba(130, 225, 255, 0.65)' });
     ravineEyes.visible = true; ravineEyes.position.set(0, 0, -16.8);
     elBridgeBtn.textContent = '🏃 ПРОСКОЧИТЬ МОСТ! (0 / 3)';
     elBridgeFill.style.width = '100%';
@@ -3596,7 +4155,9 @@
   function fireUvPulseCh2() {
     if (elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
     if (uvPulseCooldown > 0) { audio.sfx('click'); return; }
-    uvPulseCooldown = ch1UvUpgraded ? 2.8 : 5.0; uvPulseVis = 0.50; camShake = 0.32;
+    const baseCd = ch1UvUpgraded ? 2.8 : 5.0;
+    uvPulseCooldown = Math.max(1.8, baseCd - (st.busBatteryFixed ? 1.2 : 0));
+    uvPulseVis = 0.50; camShake = 0.32;
     audio.sfx('uv_burst'); flashScreen('rgba(168, 85, 247, 0.72)'); triggerGlitch(0.28);
     const d = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
     if (watcher.visible && d < 12.5) {
@@ -3616,7 +4177,7 @@
     if (st.ambushSurvived) return;
     st.ambushTriggered = true;
     siegePhase = 'bolt';
-    siegeTimer = 7.5;
+    siegeTimer = st.cabinShuttersLocked ? 11.0 : 7.5;
     boltTaps = 0;
     st.cabinDoorOpen = false;
     audio.sfx('door_slam'); audio.sfx('mystic'); audio.vibrate(180);
@@ -3643,11 +4204,10 @@
       if (boltTaps >= 4) {
         // Transition cleanly to Stage 2: Watcher breaks through window/door -> Fire Signal Flare!
         siegePhase = 'flare';
-        siegeTimer = 7.0;
+        siegeTimer = st.cabinShuttersLocked ? 10.5 : 7.0;
         st.cabinDoorOpen = true;
         audio.sfx('door_slam'); audio.sfx('thunder');
-        camShake = 0.65;
-        flashScreen('rgba(230,57,70,0.65)');
+        triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.55, flash: 'rgba(230,57,70,0.72)' });
         elSiegePrompt.textContent = '🔥 ЭТАП 2: ОНО ПРОБИЛО ПРОЛОМ! СТРЕЛЯЙ ИЗ РАКЕТНИЦЫ!';
         elSiegeBtn.className = '';
         elSiegeBtn.textContent = '🔥 ВЫСТРЕЛИТЬ В ПРОЛОМ!';
@@ -3686,8 +4246,10 @@
       <div class="conseq-row"><span class="conseq-ico">🚌</span><div><strong>Автобус ПАЗ-672 (1986):</strong> ✅ Мост и бурелом пройдены ${st.uvBusFound ? '• 🟣 УФ-послание Максима прочитано' : ''}</div></div>
       <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Тайна мамы (Елена):</strong> ${st.locketFound ? '✅ Найден медальон «Е.»' : '❌ Медальон пропущен'} ${st.kppRadioHeard ? '• 📡 Рация 104.7' : ''}</div></div>
       <div class="conseq-row"><span class="conseq-ico">👴</span><div><strong>Смотритель Павел:</strong> ${st.pavelTrust === 'forgive' ? '🤝 Примирение (поддержка в финале)' : '🔥 Жёсткая правда о клятве Елены'}</div></div>
-      <div class="conseq-row"><span class="conseq-ico">🗝️</span><div><strong>Снаряжение для Главы III:</strong> Ключ от лодочной + Ракетница${st.spareFlare ? ' + 🧨 Запасной заряд' : ''}</div></div>
+      <div class="conseq-row"><span class="conseq-ico">📋</span><div><strong>Выполнено квестов экспедиции:</strong> ${getSideQuestStats().doneCount} / ${getSideQuestStats().total}${st.kppRelayFixed ? ' • 📡 КПП' : ''}${st.campfireLit ? ' • 🔥 Костёр' : ''}${st.busBatteryFixed ? ' • ⚡ ПАЗ' : ''}${st.cabinShuttersLocked ? ' • 🛡️ Ставни' : ''}${st.pavelRadioTuned ? ' • 📻 Эфир' : ''}</div></div>
+      <div class="conseq-row"><span class="conseq-ico">🗝️</span><div><strong>Снаряжение для Главы III:</strong> Ключ от лодочной + Ракетница${st.spareFlare ? ' + 🧨 Запасной заряд' : ''}${st.pavelRadioTuned ? ' + 📻 Сигнал 104.7' : ''}</div></div>
     `;
+    clearCh2ScareOverlays();
     document.getElementById('endOverlay').classList.add('active');
   }
 
@@ -3696,7 +4258,15 @@
   // =========================================================================
   function getTargets() {
     const list = [];
-    // Zone 1: KPP Radio + Milepost + Gate
+    // Zone 1: KPP Signal Relay + Radio + Logbook + Milepost + Gate
+    list.push({
+      id: 'kpp_relay_box',
+      label: st.kppRelayFixed ? 'Подстанция связи КПП (104.7 МГц • ВКЛ)' : '📡 Щиток радиовышки КПП — Починить связь (Квест)',
+      btnText: st.kppRelayFixed ? '📡 Активно ✓' : '📡 Починить реле',
+      mystic: !st.kppRelayFixed,
+      x: -2.25, y: 1.05, z: 11.2, r: 1.05,
+      act: () => openKppRelayPuzzle()
+    });
     list.push({
       id: 'kpp_logbook',
       label: st.kppLogRead ? 'Журнал дежурств КПП 1986 (прочитан)' : 'Журнал дежурств КПП (1986) — Прочитать',
@@ -3780,6 +4350,46 @@
           }
         });
       }
+      // Quest 2: 1986 Expedition Tent & Signal Campfire on near riverbank + North Bank Radio Buoy
+      list.push({
+        id: 'camp_tent',
+        label: st.campChecked ? 'Палатка экспедиции 1986 (осмотрена)' : '⛺ Заброшенная палатка 1986 — Осмотреть дневник',
+        btnText: '⛺ Осмотреть',
+        mystic: !st.campChecked,
+        x: -3.05, y: 0.55, z: -3.85, r: 1.15,
+        act: () => openCampTentNote()
+      });
+      list.push({
+        id: 'camp_fire_quest',
+        label: st.campfireLit ? 'Сигнальный костёр (горит 🔥)' : '🔥 Потухшее кострище — Разжечь (Квест: Оберег огня!)',
+        btnText: st.campfireLit ? '🔥 Горит ✓' : '🔥 Разжечь костёр',
+        mystic: !st.campfireLit,
+        x: -2.15, y: 0.35, z: -3.55, r: 1.10,
+        act: () => openCampfireQuest()
+      });
+      if (st.planksPlaced >= 3) {
+        list.push({
+          id: 'ravine_beacon',
+          label: st.ravineBeaconRead ? 'Радиомаяк-буй 1986 (проверен)' : '📡 Мигающий радиомаяк на краю обрыва — Проверить',
+          btnText: '📡 Проверить буй',
+          mystic: !st.ravineBeaconRead,
+          x: 2.15, y: 0.85, z: -19.2, r: 1.10,
+          act: () => {
+            const first = !st.ravineBeaconRead;
+            st.ravineBeaconRead = true;
+            if (first) {
+              triggerCh2Scare(1, { sfx: 'wolf_howl', glitch: true, shake: 0.25 });
+              unlockProfileSecret('ch2_ravine_buoy', 'Радиомаяк у Чёрного оврага');
+              saveCh2(); updateHUD();
+              showToast('📡 На корпусе буя выцарапано: «ЕЛЕНА БЫЛА ЗДЕСЬ • ОСЕНЬ 2016»');
+              setDialogue('АНДРЕЙ', 'Стоп... На буе свежая царапина: «Елена • 2016». Значит, она шла этой же тропой к Причалу-4!', 'andrey', 'cyan');
+            } else {
+              audio.sfx('click');
+              showToast('Датчик оврага тихо мигает синим огнём.');
+            }
+          }
+        });
+      }
     }
 
     // Zone 3: Abandoned Soviet PAZ Bus (Horn/Hazard Distraction + Mom's Silver Locket)
@@ -3792,12 +4402,13 @@
         act: () => {
           if (busHornCooldown > 0) { audio.sfx('click'); showToast(`Аккумулятор заряжается (${Math.ceil(busHornCooldown)}с)...`); return; }
           st.busHornUsed = true;
-          busDistractTimer = 12.0;
-          busHornCooldown = 16.0;
+          const dSec = st.busBatteryFixed ? 18.0 : 12.0;
+          busDistractTimer = dSec;
+          busHornCooldown = st.busBatteryFixed ? 13.0 : 16.0;
           audio.sfx('bus_horn');
-          flashScreen('rgba(255, 185, 65, 0.24)');
+          flashScreen(st.busBatteryFixed ? 'rgba(180, 238, 255, 0.48)' : 'rgba(255, 185, 65, 0.24)');
           saveCh2();
-          showToast('📢 КЛАКСОН ЗАРЕВЕЛ! Тень бросилась к фарам — у тебя 12 секунд проскочить на север!');
+          showToast(`📢 КЛАКСОН ЗАРЕВЕЛ! Тень бросилась к фарам — у тебя ${Math.round(dSec)} секунд проскочить на север!`);
           setDialogue('АНДРЕЙ', 'Сработало!! Аварийка и гудок притянули Тень к капоту — быстро уходим через заднюю дверь на север!', 'andrey', 'cyan');
         }
       });
@@ -3816,6 +4427,14 @@
           }
         });
       }
+      list.push({
+        id: 'bus_battery_quest',
+        label: st.busBatteryFixed ? 'Щиток реле ПАЗ-672 (усилен ✓)' : '⚡ Щиток аккумулятора ПАЗ-672 — Починить (Квест: 18с + УФ)',
+        btnText: st.busBatteryFixed ? '⚡ Усилен ✓' : '⚡ Починить реле',
+        mystic: !st.busBatteryFixed,
+        x: -0.18, y: 1.30, z: -38.75, r: 1.10,
+        act: () => openBusBatteryPuzzle()
+      });
       if (!st.locketFound) {
         list.push({
           id: 'mom_locket',
@@ -3827,7 +4446,32 @@
       }
     }
 
-    // Zone 5: Cabin Yard, Fuel Can, Generator, Door, Pavel, 3x3 Box & Pier-4 Exit
+    // Zone 4: Stormy Windfall Hunter Cache
+    if (st.busZoneCleared && !st.hunterBoxOpened) {
+      list.push({
+        id: 'hunter_box',
+        label: '🧰 Охотничий схрон Павла в буреломе — Взломать (Квест)',
+        btnText: '🧰 Взломать ящик',
+        mystic: true,
+        x: HUNTER_X, y: 0.35, z: HUNTER_Z, r: 1.25,
+        act: () => {
+          st.hunterBoxOpened = true;
+          st.decoyCrafted = true;
+          st.decoyCharges = (st.decoyCharges || 0) + 2;
+          st.spareFlare = true;
+          uvPulseCooldown = 0;
+          hunterLedMat.color.setHex(0x2ec4b6);
+          unlockProfileSecret('ch2_windfall_cache', 'Сквозь бурелом (Схрон Павла)');
+          audio.sfx('unlock'); audio.vibrate(55);
+          saveCh2(); updateHUD();
+          flashScreen('rgba(232, 168, 56, 0.38)');
+          showToast('🧰 Схрон открыт! ⚡ УФ мгновенно заряжен + запасной заряд ракетницы + 2 приманки!');
+          setDialogue('АНДРЕЙ', 'Павел спрятал здесь запасные заряды и батарею! Бегу к сторожке!', 'andrey', 'cyan');
+        }
+      });
+    }
+
+    // Zone 5: Cabin Yard, Fuel Can, Generator, Door, Shutters, Radio, Pavel, 3x3 Box & Pier-4 Exit
     if (!st.fuelTaken) {
       list.push({ id: 'fuel_can', label: 'Красная канистра с топливом — Взять', btnText: '⛽ Взять топливо', x: -2.25, y: 0.35, z: CAB_Z + 4.75, r: 0.85, act: () => {
         st.fuelTaken = true; fuelCanMesh.visible = false; audio.sfx('unlock'); audio.vibrate(40); saveCh2(); updateHUD();
@@ -3839,6 +4483,8 @@
       st.cabinDoorOpen = !st.cabinDoorOpen; audio.sfx('door'); saveCh2();
     }});
     if (st.cabinDoorOpen || st.cam.z < CAB_Z + 3.8) {
+      list.push({ id: 'cabin_window_barricade', label: st.cabinShuttersLocked ? 'Ставни окна сторожки (заколочены ✓)' : '🛡️ Окно сторожки — Закрыть ставни перед осадой (Квест)', btnText: st.cabinShuttersLocked ? '🛡️ Укреплено ✓' : '🛡️ Закрыть ставни', mystic: !st.cabinShuttersLocked, x: -2.15, y: 1.55, z: CAB_Z + 3.25, r: 1.15, act: () => openWindowBarricadeQuest() });
+      list.push({ id: 'pavel_desk_radio', label: st.pavelRadioTuned ? 'Приёмник Павла (104.7 МГц • эфир пойман ✓)' : '📻 Ламповый приёмник на столе — Настроить 104.7 (Квест)', btnText: '📻 Приёмник 104.7', mystic: !st.pavelRadioTuned, x: 1.05, y: 1.04, z: CAB_Z - 2.45, r: 0.95, act: () => openPavelRadioPuzzle() });
       list.push({ id: 'pavel_photos', label: st.pavelPhotosSeen ? 'Доска снимков 1986 (осмотрена)' : 'Доска старых снимков на стене — Осмотреть', btnText: '🖼️ Снимки 1986', x: -3.45, y: 1.72, z: CAB_Z - 0.85, r: 1.05, act: () => openPavelPhotosModal() });
       list.push({ id: 'pavel_npc', label: 'Смотритель Павел — Поговорить', btnText: '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: CAB_Z - 1.65, r: 1.30, act: () => openPavelDialogue() });
       list.push({ id: 'cipher_box', label: st.matrixSolved ? 'Шкатулка Павла (открыта)' : 'Железная шкатулка — Взломать матрицу', btnText: '🧩 Матрица 3×3', mystic: st.pavelTalked && !st.matrixSolved, x: 1.85, y: 1.05, z: CAB_Z - 2.40, r: 1.05, act: () => {
@@ -3938,6 +4584,9 @@
     joyKnob.style.transform = 'translate(0px, 0px)';
     look.active = false; look.id = null;
     if (typeof keys !== 'undefined') keys.clear();
+    if (typeof moveVelX !== 'undefined') { moveVelX = 0; moveVelZ = 0; }
+    if (typeof targetHoldT !== 'undefined') { targetHoldT = 0; heldTarget = null; }
+    if (typeof clearCh2ScareOverlays === 'function') clearCh2ScareOverlays();
   }
   joyZone.addEventListener('pointerdown', e => {
     if (elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
@@ -4035,33 +4684,56 @@
   };
   document.getElementById('btnInv').onclick = () => {
     audio.sfx('click');
-    openModal('СНАРЯЖЕНИЕ АНДРЕЯ', b => {
-      const items = [];
-      if (hasBasementMap) items.push('🗺️ Схема Причала-4 (из подвала Главы I)');
-      const cPl = carriedPlanksCount();
-      if (cPl > 0) items.push(`🪵 Крепкие доски для моста (${cPl} шт.)`);
-      if (st.spareFlare) items.push('🧨 Запасной сигнальный заряд (из тайника 1986)');
-      if (st.locketFound) items.push('💍 Старый серебряный медальон («Е.»)');
-      if (st.fuelTaken) items.push('⛽ Канистра с дизелем');
-      if (st.boathouseKey) items.push('🗝️ Ключ от лодочной Причала-4');
-      if (st.flareGun) items.push('🔫 Сигнальная ракетница Павла');
-      if (st.decoyCharges > 0) items.push(`🔔 Самодельная звуковая приманка (${st.decoyCharges} шт.)`);
-      b.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Пока пусто.</div>';
-      if (st.locketFound) {
-        const lb = document.createElement('button'); lb.className = 'btn-sec'; lb.textContent = '💍 Осмотреть медальон «Е.» в 3D (360°)';
-        lb.onclick = () => { audio.sfx('click'); openLocket3DInspector(); };
-        b.appendChild(lb);
-      }
-      if (st.gateUnlocked && !st.decoyCrafted) {
-        const cb = document.createElement('button'); cb.className = 'btn-main'; cb.textContent = '🔧 Собрать звуковую приманку (отвлечь Тень у ПАЗа)';
-        cb.onclick = () => {
-          st.decoyCrafted = true; st.decoyCharges = 2; saveCh2(); closeModal();
-          audio.sfx('decoy_clatter');
-          showToast('🔔 Собрано 2 звуковые приманки! Используй их в зоне автобуса ПАЗ-672!');
-          setDialogue('АНДРЕЙ', 'Собрал звуковую приманку из обломков реле и гильзы! Брошу её в сторону, чтобы отвлечь Тень у автобуса!', 'andrey', 'cyan');
-        };
-        b.appendChild(cb);
-      }
+    let tab = 'quests';
+    openModal('КВЕСТЫ ЭКСПЕДИЦИИ И СНАРЯЖЕНИЕ', b => {
+      const render = () => {
+        const qSt = getSideQuestStats();
+        b.innerHTML = `<div class="q-tabs">
+          <button class="q-tab ${tab === 'quests' ? 'active' : ''}" data-qt="quests">📋 Квесты (${qSt.doneCount}/${qSt.total})</button>
+          <button class="q-tab ${tab === 'inv' ? 'active' : ''}" data-qt="inv">🎒 Снаряжение</button>
+        </div>`;
+        b.querySelectorAll('[data-qt]').forEach(t => t.onclick = () => { audio.sfx('click'); tab = t.dataset.qt; render(); });
+        if (tab === 'quests') {
+          qSt.list.forEach(q => {
+            const r = document.createElement('div');
+            r.className = 'q-row' + (q.done ? ' done' : '');
+            r.innerHTML = `<div class="q-row-h"><span>${q.done ? '✅' : '⬜'} ${q.title}</span><span class="q-zone">${q.zone}</span></div><div style="color:var(--muted);font-size:11.2px">${q.hint}</div>`;
+            b.appendChild(r);
+          });
+        } else {
+          const items = [];
+          if (hasBasementMap) items.push('🗺️ Схема Причала-4 (из подвала Главы I)');
+          const cPl = carriedPlanksCount();
+          if (cPl > 0) items.push(`🪵 Крепкие доски для моста (${cPl} шт.)`);
+          if (st.fireShieldReady) items.push('🔥 Оберег огня (поглотит 1 касание Тени!)');
+          if (st.spareFlare) items.push('🧨 Запасной сигнальный заряд');
+          if (st.locketFound) items.push('💍 Старый серебряный медальон («Е.»)');
+          if (st.busBatteryFixed) items.push('⚡ Запасная ячейка ПАЗ-672 (ускоренный УФ)');
+          if (st.fuelTaken) items.push('⛽ Канистра с дизелем');
+          if (st.boathouseKey) items.push('🗝️ Ключ от лодочной Причала-4');
+          if (st.flareGun) items.push('🔫 Сигнальная ракетница Павла');
+          if (st.decoyCharges > 0) items.push(`🔔 Самодельная звуковая приманка (${st.decoyCharges} шт.)`);
+          const wrap = document.createElement('div');
+          wrap.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Пока пусто.</div>';
+          b.appendChild(wrap);
+          if (st.locketFound) {
+            const lb = document.createElement('button'); lb.className = 'btn-sec'; lb.textContent = '💍 Осмотреть медальон «Е.» в 3D (360°)';
+            lb.onclick = () => { audio.sfx('click'); openLocket3DInspector(); };
+            b.appendChild(lb);
+          }
+          if (st.gateUnlocked && !st.decoyCrafted) {
+            const cb = document.createElement('button'); cb.className = 'btn-main'; cb.textContent = '🔧 Собрать звуковую приманку (отвлечь Тень у ПАЗа)';
+            cb.onclick = () => {
+              st.decoyCrafted = true; st.decoyCharges = (st.decoyCharges || 0) + 2; saveCh2(); closeModal(); updateHUD();
+              audio.sfx('decoy_clatter');
+              showToast('🔔 Собрано 2 звуковые приманки! Используй их в зоне автобуса ПАЗ-672!');
+              setDialogue('АНДРЕЙ', 'Собрал звуковую приманку из обломков реле и гильзы! Брошу её в сторону, чтобы отвлечь Тень у автобуса!', 'andrey', 'cyan');
+            };
+            b.appendChild(cb);
+          }
+        }
+      };
+      render();
     });
   };
   document.getElementById('btnRadar').onclick = () => {
@@ -4081,7 +4753,7 @@
       setDialogue('РАДИО 104.7', 'Сквозь помехи пробивается далёкий маяк 104.7 строго на север — за оврагом и поляной с автобусом.', 'andrey', 'cyan');
     }
   };
-  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
+  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); saveCh2Settings(); };
   document.getElementById('btnSaveQuick').onclick = () => { audio.init(); saveCh2(true); };
   function saveCh2Settings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {}
@@ -4237,6 +4909,13 @@
     if (st.genStarted) genLedMat.color.setHex(0x2ec4b6);
     if (st.matrixSolved) cipherLedMat.color.setHex(0x2ec4b6);
     if (st.ambushSurvived) pierBeaconCone.visible = true;
+    if (st.kppRelayFixed) { kppRelayLedMat.color.setHex(0x2ec4b6); kppFloodLight.intensity = 3.2; kppFloodHalo.material.opacity = 0.85; }
+    if (st.campfireLit) { campFlameGrp.visible = true; campFireLight.intensity = 3.2; campFireHalo.material.opacity = 0.85; }
+    if (st.busBatteryFixed) busBatLedMat.color.setHex(0x2ec4b6);
+    if (st.hunterBoxOpened) hunterLedMat.color.setHex(0x2ec4b6);
+    if (st.cabinShuttersLocked) cabShutterGrp.visible = true;
+    if (st.pavelRadioTuned) pRadioDialMat.color.setHex(0x4cc9f0);
+    clearCh2ScareOverlays();
     syncFlashUI(); advanceClock(0); updateHUD();
   }
 
@@ -4463,9 +5142,30 @@
     fog.color.copy(scene.background);
     moonL.intensity = 0.64 + lightning * 2.8;
 
-    // Glitch & Cooldown Updates
+    // Glitch, Screamer, Hazard & Cooldown Updates
+    if (scareFovKick > 0.01) scareFovKick *= Math.exp(-7.5 * dt); else scareFovKick = 0;
+    if (wireSlowTimer > 0) wireSlowTimer = Math.max(0, wireSlowTimer - dt);
+    if (wireZapCd > 0) wireZapCd = Math.max(0, wireZapCd - dt);
+    if (scareOvTimer > 0) {
+      scareOvTimer = Math.max(0, scareOvTimer - dt);
+      if (scareOvTimer <= 0 && elScareOv) elScareOv.classList.remove('active');
+    }
     if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
     if (uvPulseCooldown > 0) uvPulseCooldown = Math.max(0, uvPulseCooldown - dt);
+    // Animate Campfire flame & North Bank Buoy LED
+    if (st.campfireLit) {
+      campFlameGrp.scale.set(0.92 + Math.sin(sec * 13) * 0.10, 0.88 + Math.sin(sec * 17) * 0.16, 0.92 + Math.cos(sec * 11) * 0.10);
+      campFireLight.intensity = 2.9 + Math.sin(sec * 12) * 0.45;
+    }
+    buoyLedMat.color.setHex(Math.sin(sec * 5.2) > 0 ? (st.ravineBeaconRead ? 0x2ec4b6 : 0x4cc9f0) : 0x0b2234);
+    // Orbiting dark-ice shards around Watcher
+    if (watcher.visible) {
+      for (let si = 0; si < watcherShards.length; si++) {
+        const a = sec * 2.8 + si * Math.PI * 0.5;
+        watcherShards[si].position.set(Math.cos(a) * 0.58, 1.40 + Math.sin(sec * 3.4 + si) * 0.28, Math.sin(a) * 0.58);
+        watcherShards[si].rotation.y = a;
+      }
+    }
     if (uvPulseVis > 0) uvPulseVis = Math.max(0, uvPulseVis - dt);
     if (uvWatcherStun > 0) uvWatcherStun = Math.max(0, uvWatcherStun - dt);
 
@@ -4499,7 +5199,8 @@
       elBridgeFill.style.width = `${Math.max(0, (bridgeTimer / 5.5) * 100).toFixed(1)}%`;
       if (nowMs - lastBeat > 430) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       if (bridgeTimer <= 0) {
-        bridgeTimer = 5.5; camShake = 0.55; audio.sfx('plank_place'); flashScreen('rgba(230,57,70,0.6)');
+        bridgeTimer = 5.5;
+        triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
         showToast('⚡ НЕ СТОЙ! Жми кнопку быстрее, чтобы проскочить мост!');
       }
     }
@@ -4590,7 +5291,13 @@
       const spOn = Math.sin(sec * 38) > 0.2;
       sparkCableLight.intensity = spOn ? 5.5 : 0.2;
       sparkCableHalo.material.opacity = spOn ? 0.9 : 0.1;
-    } else { sparkCableLight.intensity = 0; sparkCableHalo.material.opacity = 0; }
+      sparkPoolMesh.material.opacity = spOn ? 0.58 : 0.16;
+      if (!blocked && wireZapCd <= 0 && Math.hypot(st.cam.x - 1.25, st.cam.z - (-67.8)) < 1.15) {
+        wireZapCd = 2.4; wireSlowTimer = 1.4;
+        triggerCh2Scare(2, { sfx: 'wire_zap', flash: 'rgba(110, 230, 255, 0.65)', shake: 0.55 });
+        showToast('⚡ УДАР ТОКОМ ОТ ПРОВОДА! Оббегай по левому краю тропы!');
+      }
+    } else { sparkCableLight.intensity = 0; sparkCableHalo.material.opacity = 0; sparkPoolMesh.material.opacity = 0; }
 
     if (st.busZoneCleared && !st.sprintSurvived && st.cam.z < -73.0) {
       st.sprintSurvived = true; saveCh2(); updateHUD();
@@ -4625,7 +5332,7 @@
     // Cabin Siege Timers & Escape Chase
     if (siegePhase === 'bolt' || siegePhase === 'flare') {
       siegeTimer -= dt;
-      const maxT = siegePhase === 'bolt' ? 7.5 : 7.0;
+      const maxT = siegePhase === 'bolt' ? (st.cabinShuttersLocked ? 11.0 : 7.5) : (st.cabinShuttersLocked ? 10.5 : 7.0);
       elFlareFill.style.width = `${Math.max(0, (siegeTimer / maxT) * 100).toFixed(1)}%`;
       if (nowMs - lastBeat > 440) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       cabInLight.intensity = Math.sin(sec * 42) > 0.3 ? 0.5 : 0.08;
@@ -4761,9 +5468,16 @@
             st.spareFlare = false; stunTimer = 10.0; flareFlash = 1.6;
             audio.sfx('flare_shot'); flashScreen('rgba(255,65,45,0.85)');
             showToast('🧨 Запасной заряд ракетницы спас тебя! Беги к синему маяку!');
+          } else if (st.fireShieldReady) {
+            st.fireShieldReady = false;
+            uvWatcherStun = 4.0;
+            audio.sfx('fire_ignite'); flashScreen('rgba(255, 145, 50, 0.72)'); camShake = 0.52;
+            saveCh2(); updateHUD();
+            showToast('🔥 ОБЕРЕГ ОГНЯ ОТБРОСИЛ ТЕНЬ НА 4 СЕК! Рви вперёд!');
+            setDialogue('АНДРЕЙ', 'Тепло костра спасло меня от её хватки!! Бегу дальше!', 'andrey', 'cyan');
           } else {
             st.shadowHits = (st.shadowHits || 0) + 1;
-            audio.sfx('mystic'); audio.vibrate(200); flashScreen('rgba(230,57,70,0.65)');
+            triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.55, flash: 'rgba(230,57,70,0.78)' });
             if (st.shadowHits >= 2) {
               try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {}
               openModal('ТЕНЬ НАСТИГЛА ТЕБЯ', b => {
@@ -4813,7 +5527,8 @@
 
       let tVx = 0, tVz = 0;
       if (mag > 0.06) {
-        const spd = (isCrouching ? 1.8 : (effSprint ? 4.85 : 3.25)) * Math.min(1, mag);
+        const slowM = wireSlowTimer > 0 ? 0.50 : 1.0;
+        const spd = (isCrouching ? 1.8 : (effSprint ? 4.85 : 3.25)) * slowM * Math.min(1, mag);
         const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
         tVx = ((sY*fwd + cY*strafe) / Math.max(1, mag)) * spd;
         tVz = ((-cY*fwd + sY*strafe) / Math.max(1, mag)) * spd;
@@ -4855,7 +5570,18 @@
           }
         }
       }
-      const wantFov = effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0);
+      const wantFov = (effSprint && curSpd > 2.2 ? 70.5 : (isCrouching ? 63.5 : 66.0)) + scareFovKick;
+      // Live Cold/EMF Anomaly Temperature Sensor HUD Pill
+      if (elColdMeter) {
+        let prox = 24;
+        if (watcher.visible) prox = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+        else if (siegePhase === 'bolt' || siegePhase === 'flare') prox = 1.5;
+        else if (ravineEyes.visible) prox = 4.0;
+        const warmBonus = (st.campfireLit && Math.hypot(st.cam.x - (-2.15), st.cam.z - (-3.55)) < 4.5) ? 10 : 0;
+        const tempC = Math.round(Math.max(-15, Math.min(14, (prox - 4.0) * 1.3 - 8 + warmBonus)));
+        elColdMeter.textContent = (tempC <= -4 ? '🥶 ' : '❄️ ') + (tempC > 0 ? '+' + tempC : tempC) + '°C';
+        elColdMeter.classList.toggle('crit', tempC <= -4 || threatLvl > 25 || siegePhase === 'bolt' || siegePhase === 'flare');
+      }
       if (Math.abs(wantFov - curFov) > 0.04) {
         curFov += (wantFov - curFov) * (1 - Math.exp(-7.5 * dt));
         camera.fov = curFov; camera.updateProjectionMatrix();
@@ -4870,11 +5596,12 @@
       if (!isSheltered && (nowMs - _lrLastMs > 55)) {
         _lrLastMs = nowMs;
         lrCtx.clearRect(0, 0, lensRainCvs.width, lensRainCvs.height);
-        lrCtx.fillStyle = 'rgba(185, 228, 255, 0.34)';
+        lrCtx.fillStyle = 'rgba(195, 232, 255, 0.22)';
         for (let i = 0; i < lensDrops.length; i++) {
-          const d = lensDrops[i]; d.y += d.spd * dt;
-          if (d.y > 1.05) { d.y = -0.05; d.x = Math.random(); }
-          lrCtx.beginPath(); lrCtx.ellipse(d.x * lensRainCvs.width, d.y * lensRainCvs.height, d.r * 0.65, d.r * 1.5, 0, 0, Math.PI*2); lrCtx.fill();
+          const d = lensDrops[i]; d.y += d.spd * 1.4 * dt;
+          if (d.y > 1.05) { d.y = -0.05; d.x = Math.random() < 0.5 ? Math.random() * 0.24 : 0.76 + Math.random() * 0.24; }
+          if (d.x > 0.26 && d.x < 0.74) d.x = d.x < 0.5 ? d.x * 0.45 : 0.76 + (d.x - 0.5) * 0.45;
+          lrCtx.beginPath(); lrCtx.ellipse(d.x * lensRainCvs.width, d.y * lensRainCvs.height, d.r * 0.32, d.r * 1.05, 0, 0, Math.PI*2); lrCtx.fill();
         }
       }
 
