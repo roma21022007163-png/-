@@ -1,0 +1,25 @@
+name: Install JS Graphics Core
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  install-js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Unpack JS graphics core
+        run: python3 install_js_core.py
+      - name: Commit JS modules
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A app/src/main/assets/js/
+          git diff --cached --quiet || git commit -m "Install SVT JS graphics core (shaders, textures, props)"
+          git push
