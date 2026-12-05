@@ -1,0 +1,2728 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#070a14">
+<title>СЛЕД В ТИШИНЕ — Глава V: Станция 104.7 (Последний рубеж)</title>
+<style>
+  :root {
+    --bg: #060912;
+    --bg2: #0d1424;
+    --border: rgba(155, 190, 240, 0.28);
+    --amber: #f0b654;
+    --cyan: #58d4ff;
+    --green: #2ec4b6;
+    --crimson: #e63946;
+    --text: #eef4ff;
+    --muted: #98adc9;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden; touch-action: none;
+  }
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+  #glCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; transition: filter 0.38s ease; }
+  body.vn-blur-3d #glCanvas { filter: brightness(0.60) contrast(1.08); }
+  body.vn-blur-3d .top-hud, body.vn-blur-3d .obj-wrap, body.vn-blur-3d #crosshair, body.vn-blur-3d #targetLabel,
+  body.vn-blur-3d #joyZone, body.vn-blur-3d .right-pad, body.vn-blur-3d .bottom-dock {
+    opacity: 0 !important; pointer-events: none !important;
+  }
+
+  /* Atmospheric Overlays (Zero CSS blur over WebGL!) */
+  #vignette {
+    position: fixed; inset: 0; z-index: 10; pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 48%, rgba(4,6,14,0.72) 100%);
+    transition: background 0.35s ease;
+  }
+  #vignette.warm { background: radial-gradient(circle at 50% 50%, rgba(255,195,95,0.03) 44%, rgba(34,18,6,0.62) 100%); }
+  #vignette.danger { background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 32%, rgba(165,18,34,0.78) 100%); }
+  #rainEdges {
+    position: fixed; inset: 0; z-index: 11; pointer-events: none; opacity: 0.22;
+    background: linear-gradient(90deg, rgba(145,195,245,0.22) 0%, transparent 22%, transparent 78%, rgba(145,195,245,0.22) 100%);
+    transition: opacity 0.4s ease;
+  }
+  #fxFlash { position: fixed; inset: 0; z-index: 90; pointer-events: none; opacity: 0; transition: opacity 0.28s ease; }
+
+  /* Scene Curtain */
+  #sceneFade {
+    position: fixed; inset: 0; z-index: 98;
+    background: radial-gradient(circle at 50% 42%, rgba(240,182,84,0.28) 0%, rgba(42,74,118,0.22) 38%, rgba(8,12,24,0.96) 74%, #03050a 100%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 11px; text-align: center; padding: 24px; opacity: 1; pointer-events: auto;
+    transition: opacity 0.9s ease;
+  }
+  #sceneFade.hidden { opacity: 0; pointer-events: none; }
+  .fade-time { font-family: monospace; font-size: 13.5px; font-weight: 900; color: var(--amber); letter-spacing: 2.6px; }
+  .fade-title { font-size: clamp(22px, 5vw, 34px); font-weight: 900; letter-spacing: 2.8px; color: #fff; text-shadow: 0 0 26px rgba(240,182,84,0.52); }
+  .fade-line { width: 136px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, transparent, var(--amber), #fff, var(--cyan), transparent); }
+  .fade-sub { font-size: 13px; color: #d0dcf2; max-width: 440px; line-height: 1.5; }
+  .fade-actions { display: none; gap: 10px; margin-top: 10px; width: min(340px, 90vw); }
+  .fade-actions.show { display: flex; }
+  .fade-actions button { flex: 1; }
+
+  /* Top HUD */
+  .top-hud {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+    padding: max(8px, env(safe-area-inset-top)) 10px 8px;
+    background: linear-gradient(180deg, rgba(5,8,16,0.92) 0%, rgba(5,8,16,0) 100%);
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; pointer-events: none;
+  }
+  .hud-left, .hud-right { pointer-events: auto; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .loc-badge { background: rgba(10,16,30,0.90); border: 1px solid var(--border); border-radius: 10px; padding: 5px 10px; }
+  .loc-ch { display: block; font-size: 8.5px; letter-spacing: 1px; color: var(--amber); font-weight: 900; text-transform: uppercase; }
+  .loc-name { font-size: 12px; font-weight: 700; color: #fff; }
+  .pill {
+    font-size: 10.5px; font-weight: 900; padding: 6px 8px; border-radius: 9px;
+    background: rgba(10,16,30,0.90); border: 1px solid rgba(88,212,255,0.45); color: var(--cyan);
+  }
+  .pill.amber { border-color: rgba(240,182,84,0.58); color: #ffe3a3; }
+  .pill.green { border-color: rgba(46,196,182,0.58); color: #9bf5eb; }
+  .icon-btn {
+    width: 34px; height: 34px; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(10,16,30,0.90); color: var(--text); font-size: 15px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .icon-btn.active { border-color: var(--cyan); color: var(--cyan); background: rgba(88,212,255,0.16); }
+  .icon-btn.off { opacity: 0.45; }
+
+  /* Objective + Compass + Siege Bar (Separated Lanes!) */
+  .obj-wrap {
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top) + 50px)); left: 12px; right: 12px;
+    z-index: 15; pointer-events: none; display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+  }
+  .obj-pill {
+    background: linear-gradient(90deg, rgba(8,13,26,0.88) 0%, rgba(8,13,26,0.34) 100%);
+    border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0;
+    padding: 4px 10px; font-size: 11px; color: #ebf3ff; max-width: min(410px, 82%);
+  }
+  .obj-pill strong { color: var(--amber); }
+  #compassPill {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(8,16,28,0.86); border: 1px solid rgba(88,212,255,0.48);
+    border-radius: 99px; padding: 3px 10px; font-size: 10.6px; font-weight: 800; color: #c7f2ff;
+  }
+  #compassPill.hidden { display: none; }
+  #siegeHud {
+    display: none; align-items: center; gap: 9px;
+    background: rgba(42,10,18,0.94); border: 1.5px solid var(--crimson);
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 900; color: #ffd4da;
+    box-shadow: 0 0 20px rgba(230,57,70,0.55);
+  }
+  #siegeHud.show { display: inline-flex; }
+  .siege-track { width: 92px; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; }
+  .siege-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff7a5c, #ffd166); transition: width 0.12s linear; }
+
+  /* Notification Lanes */
+  .toast {
+    position: fixed; top: max(12px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+    z-index: 95; background: rgba(12,18,36,0.96); border: 1px solid var(--cyan); color: #fff;
+    padding: 7px 14px; border-radius: 10px; font-size: 12px; font-weight: 700;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.75); opacity: 0; pointer-events: none; transition: opacity 0.25s;
+    text-align: center; max-width: min(380px, 84vw);
+  }
+  .toast.show { opacity: 1; }
+  #butterflyBanner {
+    position: fixed; top: max(92px, calc(env(safe-area-inset-top) + 88px)); left: 12px;
+    z-index: 62; max-width: min(330px, 84vw); pointer-events: none;
+    background: linear-gradient(135deg, rgba(10,18,34,0.95), rgba(24,17,36,0.95));
+    border: 1.5px solid rgba(240,182,84,0.75); border-left: 4px solid var(--cyan);
+    border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 9px;
+    opacity: 0; transform: translateX(-18px); transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  #butterflyBanner.show { opacity: 1; transform: translateX(0); }
+  .bf-tag { font-size: 9px; font-weight: 900; letter-spacing: 1.2px; color: #ffd17a; text-transform: uppercase; }
+  .bf-txt { font-size: 11.4px; color: #eef5ff; line-height: 1.32; font-weight: 600; margin-top: 1px; }
+  #saveBadge {
+    position: fixed; top: max(50px, calc(env(safe-area-inset-top) + 46px)); right: 12px; z-index: 25; pointer-events: none;
+    background: rgba(10,26,24,0.94); border: 1px solid var(--green); color: #9bf5eb;
+    font-size: 10px; font-weight: 800; padding: 4px 10px; border-radius: 99px; opacity: 0; transition: opacity 0.25s;
+  }
+  #saveBadge.show { opacity: 1; }
+
+  /* Crosshair & Target */
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.78);
+    box-shadow: 0 0 6px #000; z-index: 12; pointer-events: none; transition: all 0.14s;
+  }
+  #crosshair.target { width: 22px; height: 22px; background: rgba(240,182,84,0.18); border: 2px solid var(--amber); box-shadow: 0 0 16px rgba(240,182,84,0.85); }
+  #targetLabel {
+    position: fixed; left: 50%; top: calc(50% - 36px); transform: translateX(-50%);
+    z-index: 12; pointer-events: none; background: rgba(6,10,22,0.92); border: 1px solid rgba(240,182,84,0.62);
+    color: #ffe9b8; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 8px;
+    white-space: nowrap; opacity: 0; transition: opacity 0.15s;
+  }
+  #targetLabel.show { opacity: 1; }
+
+  /* Floating Left Thumbstick & Right Action Pad */
+  #joyZone {
+    position: fixed; left: 0; bottom: max(70px, calc(env(safe-area-inset-bottom) + 64px));
+    width: min(40vw, 205px); height: min(42vh, 200px); z-index: 18; touch-action: none;
+    display: flex; align-items: flex-end; justify-content: flex-start; padding: 0 0 16px 18px;
+  }
+  #joyBase {
+    width: 102px; height: 102px; border-radius: 50%;
+    background: rgba(10,16,28,0.44); border: 1.5px solid rgba(165,200,245,0.32);
+    display: flex; align-items: center; justify-content: center; opacity: 0.78; will-change: transform;
+  }
+  #joyZone.active #joyBase { opacity: 1; border-color: rgba(240,182,84,0.75); }
+  #joyKnob {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffe099, #8c5a18);
+    border: 1.5px solid rgba(255,255,255,0.72); box-shadow: 0 4px 12px rgba(0,0,0,0.65); will-change: transform;
+  }
+  .right-pad {
+    position: fixed; right: 12px; bottom: max(78px, calc(env(safe-area-inset-bottom) + 72px));
+    z-index: 18; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  }
+  .pad-row { display: flex; gap: 6px; align-items: center; }
+  .mini-btn {
+    width: 38px; height: 38px; border-radius: 11px; border: 1.5px solid var(--border);
+    background: rgba(10,15,30,0.88); color: var(--text); font-size: 16px;
+    display: flex; align-items: center; justify-content: center; cursor: pointer;
+  }
+  .mini-btn.on { border-color: var(--amber); background: rgba(240,182,84,0.24); }
+  .skill-btn {
+    min-width: 106px; height: 38px; padding: 0 10px; border-radius: 11px;
+    color: #fff; font-size: 11px; font-weight: 900; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
+  }
+  .skill-btn:active { transform: scale(0.95); }
+  .skill-btn.cooling { opacity: 0.45; box-shadow: none !important; }
+  #btnUv { border: 2px solid var(--cyan); background: linear-gradient(135deg, rgba(88,212,255,0.44), rgba(32,74,132,0.72)); }
+  #btnUv.off { border-color: var(--border); background: rgba(12,18,32,0.86); color: var(--muted); }
+  #btnAliceFlash { border: 2px solid #ffd166; background: linear-gradient(135deg, rgba(255,209,102,0.52), rgba(45,125,180,0.74)); }
+  #btnSquadVolley {
+    display: none; border: 2px solid #fff0b5;
+    background: linear-gradient(135deg, rgba(240,182,84,0.88), rgba(46,196,182,0.78)); color: #050a14;
+    box-shadow: 0 0 22px rgba(240,182,84,0.75);
+  }
+  #btnSquadVolley.show { display: flex; }
+  #btnInteract {
+    min-width: 124px; height: 44px; padding: 0 13px; border-radius: 13px;
+    border: 1.5px solid rgba(255,255,255,0.22); background: rgba(10,16,30,0.90);
+    color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+  #btnInteract.ready {
+    border-color: var(--amber); color: #fff;
+    background: linear-gradient(135deg, rgba(240,182,84,0.40), rgba(88,212,255,0.22));
+    box-shadow: 0 0 20px rgba(240,182,84,0.45);
+  }
+
+  /* QTE Bar (Landscape safe center-bottom) */
+  #actionQteWrap {
+    position: fixed; left: 50%; bottom: max(106px, calc(env(safe-area-inset-bottom) + 100px));
+    transform: translateX(-50%); z-index: 66; display: none; flex-direction: column;
+    align-items: center; gap: 7px; width: min(320px, 50vw); pointer-events: auto;
+  }
+  @media (orientation: portrait) { #actionQteWrap { width: min(340px, 86vw); } }
+  #actionQteWrap.show { display: flex; }
+  #actionQteTitle { font-size: 11px; font-weight: 900; color: #ffe5a3; text-shadow: 0 2px 8px #000; text-align: center; }
+  #btnActionQte {
+    width: 100%; padding: 13px 16px; border-radius: 15px; border: 2px solid #ffd166;
+    background: linear-gradient(135deg, rgba(255,209,102,0.95), rgba(196,118,22,0.95));
+    color: #080c14; font-size: 13.5px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 0 28px rgba(255,209,102,0.85);
+  }
+  .qte-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
+  .qte-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffd166, #58d4ff); }
+
+  /* Bottom Dock */
+  .bottom-dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+    background: linear-gradient(180deg, rgba(4,6,14,0) 0%, rgba(4,6,14,0.78) 44%, rgba(4,6,14,0.96) 100%);
+    padding: 7px 12px max(8px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
+  }
+  .sub-row {
+    display: flex; align-items: center; gap: 9px; width: min(520px, 94vw); min-height: 35px;
+    padding: 6px 11px; border-radius: 12px; background: rgba(10,15,28,0.90);
+    border: 1px solid rgba(155,190,240,0.25); border-left: 3px solid var(--amber); text-align: left;
+  }
+  .sub-row.cyan-line { border-left-color: var(--cyan); }
+  .sub-row.crimson-line { border-left-color: var(--crimson); }
+  .spk {
+    font-size: 9.6px; font-weight: 900; color: #05080e; background: var(--amber);
+    padding: 2px 7px; border-radius: 6px; text-transform: uppercase; flex-shrink: 0;
+  }
+  .spk.cyan { background: var(--cyan); }
+  .spk.crimson { background: var(--crimson); color: #fff; }
+  .sub-text { font-size: 12.2px; line-height: 1.36; color: #f2f7fd; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .dock-btns { display: flex; gap: 8px; pointer-events: auto; width: min(390px, 100%); }
+  .dock-btn {
+    flex: 1; padding: 6px 8px; border-radius: 99px; border: 1px solid rgba(155,190,240,0.34);
+    background: rgba(10,16,30,0.86); color: var(--text); font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .dock-btn.amber { border-color: rgba(240,182,84,0.58); color: #ffe3a3; }
+
+  /* VN-Stage v3.5 */
+  #vnOverlay {
+    position: fixed; inset: 0; z-index: 70; display: none; pointer-events: auto;
+    background: radial-gradient(circle at 50% 42%, rgba(8,14,28,0.16) 0%, rgba(3,5,12,0.74) 100%);
+  }
+  #vnOverlay.active { display: block; }
+  .vn-top-bar {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+    background: linear-gradient(180deg, rgba(3,5,12,0.88) 0%, rgba(3,5,12,0) 100%);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .vn-badge {
+    font-size: 10.5px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
+    padding: 4px 10px; border-radius: 8px;
+    background: rgba(240,182,84,0.18); border: 1px solid rgba(240,182,84,0.58); color: var(--amber);
+  }
+  .vn-badge.cyan { background: rgba(88,212,255,0.18); border-color: rgba(88,212,255,0.62); color: var(--cyan); }
+  .vn-badge.crimson { background: rgba(230,57,70,0.22); border-color: rgba(230,57,70,0.68); color: #ff9ca4; }
+  .vn-stage {
+    position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    display: flex; align-items: flex-end; justify-content: space-between;
+    padding: 0 clamp(2px, 1.5vw, 24px) clamp(82px, 22vh, 128px); overflow: hidden;
+  }
+  .vn-slot {
+    height: min(68vh, 360px); aspect-ratio: 420 / 520;
+    display: flex; align-items: flex-end; justify-content: center;
+    opacity: 0; transform: translateY(18px) scale(0.94);
+    transition: opacity 0.34s ease, transform 0.36s cubic-bezier(0.22,1,0.36,1), filter 0.3s ease;
+  }
+  .vn-slot.show { opacity: 1; transform: translateY(0) scale(0.96); }
+  .vn-slot.active { opacity: 1; transform: translateY(-4px) scale(1.04); filter: brightness(1.06) drop-shadow(0 8px 26px rgba(0,0,0,0.68)); z-index: 2; }
+  .vn-slot.dim { opacity: 0.90; transform: translateY(6px) scale(0.93); filter: brightness(0.46) saturate(0.72); z-index: 1; }
+  .vn-slot canvas { height: 100%; width: auto; display: block; animation: vnBreathe 4.2s ease-in-out infinite; }
+  .vn-slot.left canvas { animation: vnBreatheFlip 4.2s ease-in-out infinite; }
+  @keyframes vnBreathe { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+  @keyframes vnBreatheFlip { 0%, 100% { transform: scaleX(-1) translateY(0); } 50% { transform: scaleX(-1) translateY(-3px); } }
+  .vn-choices {
+    position: absolute; left: 50%; top: 39%; transform: translate(-50%, -50%); z-index: 12;
+    width: min(350px, 48vw); display: none; flex-direction: column; gap: 8px;
+  }
+  @media (orientation: portrait) { .vn-choices { width: min(350px, 84vw); top: 45%; } }
+  .vn-choices.show { display: flex; }
+  .vn-choice-btn {
+    padding: 11px 14px; border-radius: 13px; border: 1.5px solid rgba(240,182,84,0.72);
+    background: rgba(8,12,24,0.94); color: #fff; font-size: 12px; font-weight: 700; text-align: left; cursor: pointer;
+  }
+  .vn-choice-btn h4 { font-size: 12.6px; color: var(--amber); margin-bottom: 2px; }
+  .vn-choice-btn p { font-size: 11px; color: #cbd8ec; font-weight: 500; line-height: 1.35; }
+  .vn-bottom {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 10;
+    padding: 18px 16px max(10px, env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(3,5,12,0) 0%, rgba(3,5,12,0.68) 38%, rgba(3,5,12,0.96) 100%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .vn-card {
+    position: relative; max-width: 680px; width: 100%; text-align: left;
+    padding: 15px 18px 13px; border-radius: 15px; background: rgba(10,14,26,0.94);
+    border: 1.5px solid rgba(240,182,84,0.42); border-left: 4px solid var(--amber); cursor: pointer;
+  }
+  .vn-card.cyan { border-left-color: var(--cyan); border-color: rgba(88,212,255,0.44); }
+  .vn-card.crimson { border-left-color: var(--crimson); border-color: rgba(230,57,70,0.48); }
+  .vn-nameplate {
+    position: absolute; top: -13px; left: 16px; font-size: 10.5px; font-weight: 900; letter-spacing: 1.2px;
+    text-transform: uppercase; color: #05080e; background: linear-gradient(135deg, #ffd17a, #e89b2d);
+    padding: 3px 12px; border-radius: 7px;
+  }
+  .vn-nameplate.cyan { background: linear-gradient(135deg, #8ae6ff, #38b2db); color: #04101a; }
+  .vn-nameplate.crimson { background: linear-gradient(135deg, #ff6b78, #c92638); color: #fff; }
+  .vn-line { font-size: clamp(12.5px, 2.3vw, 14.8px); line-height: 1.46; color: #f4f7fc; font-weight: 500; min-height: 2.6em; }
+  .vn-ctrl-row { max-width: 680px; width: 100%; display: flex; justify-content: flex-end; gap: 10px; }
+
+  /* Modals (Landscape-Safe Flex Puzzles!) */
+  .modal-backdrop {
+    position: fixed; inset: 0; z-index: 80; background: rgba(4,6,14,0.88);
+    display: none; align-items: center; justify-content: center; padding: 10px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: min(500px, 95vw); max-height: 90vh; background: var(--bg2);
+    border: 1px solid rgba(155,190,240,0.38); border-radius: 15px;
+    overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 22px 60px rgba(0,0,0,0.88);
+  }
+  .modal-head { padding: 11px 14px; background: rgba(255,255,255,0.03); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .modal-head h3 { font-size: 13px; font-weight: 800; color: var(--amber); letter-spacing: 0.6px; text-transform: uppercase; }
+  .close-x { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.06); color: #fff; font-size: 16px; cursor: pointer; }
+  .modal-body { padding: 13px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+
+  .btn-main {
+    padding: 10px 14px; border-radius: 11px; border: 1px solid var(--amber);
+    background: linear-gradient(135deg, rgba(240,182,84,0.44), rgba(168,108,24,0.30));
+    color: #fff; font-size: 12.6px; font-weight: 800; cursor: pointer;
+  }
+  .btn-sec {
+    padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.05); color: var(--text); font-size: 11.6px; font-weight: 700; cursor: pointer;
+  }
+  .btn-sec.active { border-color: var(--cyan); background: rgba(88,212,255,0.20); color: #fff; }
+  .puzzle-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+  .puzzle-canvas { border-radius: 11px; border: 1.5px solid rgba(240,182,84,0.48); background: #060b16; touch-action: none; display: block; max-height: min(162px, 42vh); width: auto; max-width: 100%; }
+  .puzzle-side { flex: 1 1 160px; display: flex; flex-direction: column; gap: 7px; min-width: 155px; }
+  .chord-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .chord-btn {
+    padding: 12px 6px; border-radius: 11px; border: 1.5px solid rgba(240,182,84,0.52);
+    background: rgba(240,182,84,0.14); color: #ffe5a3; font-size: 12.5px; font-weight: 900; cursor: pointer;
+  }
+  .chord-btn.lit { background: var(--amber); color: #05080e; box-shadow: 0 0 18px var(--amber); }
+  .q-row { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); font-size: 11.8px; line-height: 1.38; }
+  .q-row.done { border-color: rgba(46,196,182,0.58); background: rgba(46,196,182,0.10); }
+  .role-card { padding: 9px 11px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); display: flex; flex-direction: column; gap: 6px; }
+  .role-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+  .role-opts button { flex: 1 1 110px; }
+
+  /* End Overlay (Scrollable Landscape-Safe) */
+  #endOverlay {
+    position: fixed; inset: 0; z-index: 86; background: radial-gradient(ellipse at top, #182236 0%, #070a14 70%, #03050a 100%);
+    display: none; flex-direction: column; align-items: center; justify-content: flex-start;
+    padding: max(14px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+    text-align: center; gap: 9px; overflow-y: auto; -webkit-overflow-scrolling: touch;
+  }
+  #endOverlay.active { display: flex; }
+  .end-card {
+    max-width: 490px; width: 100%; background: rgba(12,18,34,0.95);
+    border: 1px solid rgba(240,182,84,0.45); border-radius: 14px; padding: 14px; text-align: left; font-size: 12px; color: var(--muted); line-height: 1.48;
+  }
+  .conseq-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.045); border: 1px solid rgba(155,190,240,0.22); margin-top: 6px; color: #e2ecfa; }
+</style>
+<script src="libs/three.min.js"></script>
+</head>
+<body>
+<div id="app">
+  <canvas id="glCanvas"></canvas>
+  <div id="vignette"></div>
+  <div id="rainEdges"></div>
+  <div id="fxFlash"></div>
+  <div id="toast" class="toast"></div>
+  <div id="butterflyBanner"><span style="font-size:20px">🦋</span><div><div class="bf-tag">Эффект бабочки</div><div class="bf-txt" id="bfText"></div></div></div>
+  <div id="saveBadge">💾 СОХРАНЕНО</div>
+
+  <!-- Curtain -->
+  <div id="sceneFade">
+    <div class="fade-time" id="fadeTime">03:15 • ГЛАВА V • КОМАНДНЫЙ РУБЕЖ</div>
+    <div class="fade-title" id="fadeTitle">СТАНЦИЯ 104.7</div>
+    <div class="fade-line"></div>
+    <div class="fade-sub" id="fadeSub">Последний привал на утёсе над Чёрным озером. Семья и спасённые союзники впервые вместе — впереди костёр памяти, антенное поле, бункер с Алисой и оборона от волны Забвения...</div>
+    <div class="fade-actions" id="fadeActions"></div>
+  </div>
+
+  <!-- Top HUD -->
+  <div class="top-hud">
+    <div class="hud-left">
+      <div class="loc-badge">
+        <span class="loc-ch">ГЛАВА V • ПОСЛЕДНИЙ РУБЕЖ</span>
+        <span class="loc-name" id="locName">Костровой привал на утёсе</span>
+      </div>
+      <div class="pill" id="clockPill">03:15</div>
+      <div class="pill amber" id="moralePill">❤️ Дух отряда: 60%</div>
+    </div>
+    <div class="hud-right">
+      <button class="icon-btn active" id="btnCompass" title="Компас">🧭</button>
+      <button class="icon-btn" id="btnLog" title="Журнал">📜</button>
+      <button class="icon-btn active" id="btnSaveQuick" title="Сохранить">💾</button>
+      <button class="icon-btn active" id="btnMusic" title="Музыка">🎵</button>
+      <button class="icon-btn active" id="btnMenu" title="Меню">⚙️</button>
+    </div>
+  </div>
+
+  <div class="obj-wrap">
+    <div class="obj-pill" id="objPill"><strong>Цель:</strong> Поговори с семьёй и союзниками у костра, настрой 3 антенны с Еленой (Восток) и запусти бункер с Алисой (Запад)!</div>
+    <div id="compassPill">🧭 ...</div>
+    <div id="siegeHud">
+      <span id="siegeLabel">🔥 ВОЛНА 1/3 • ЩИТ СТАНЦИИ:</span>
+      <div class="siege-track"><div class="siege-fill" id="siegeFill"></div></div>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="targetLabel"></div>
+
+  <div id="joyZone"><div id="joyBase"><div id="joyKnob"></div></div></div>
+
+  <div class="right-pad">
+    <div class="pad-row">
+      <button class="mini-btn" id="btnSprint" title="Бег">🏃</button>
+      <button class="skill-btn" id="btnSquadVolley">🤝 ЗАЛП ОТРЯДА</button>
+    </div>
+    <div class="pad-row">
+      <button class="skill-btn" id="btnAliceFlash">📸 ВСПЫШКА</button>
+      <button class="skill-btn" id="btnUv">🔦 УФ-ЛУЧ</button>
+    </div>
+    <div class="pad-row">
+      <button id="btnInteract">👁️ Осмотреть</button>
+    </div>
+  </div>
+
+  <div id="actionQteWrap">
+    <div id="actionQteTitle">⚡ ПРОРЫВ СТАБИЛИЗАТОРА!</div>
+    <button id="btnActionQte">⚡ ПУСК СТАНЦИИ 104.7!</button>
+    <div class="qte-track"><div class="qte-fill" id="actionQteFill"></div></div>
+  </div>
+
+  <div class="bottom-dock">
+    <div class="sub-row">
+      <span class="spk" id="speakerTag">АНДРЕЙ</span>
+      <span class="sub-text" id="dlgText">Ветер с Чёрного озера... Станция 104.7 держится. Надо подготовить команду до того, как волна Забвения доберётся до утёса.</span>
+    </div>
+    <div class="dock-btns">
+      <button class="dock-btn amber" id="btnQuests">📋 Рубеж (0/5)</button>
+      <button class="dock-btn" id="btnTeam">🤝 Состав отряда</button>
+    </div>
+  </div>
+
+  <!-- VN-Stage v3.5 -->
+  <div id="vnOverlay">
+    <div class="vn-top-bar">
+      <span class="vn-badge" id="vnTopBadge">СТАНЦИЯ 104.7</span>
+      <button class="btn-sec" id="vnSkipBtn" style="padding:5px 11px;font-size:11px">Пропустить ⏭</button>
+    </div>
+    <div class="vn-stage">
+      <div class="vn-slot left" id="vnSlotL"><canvas id="vnCvsL" width="420" height="520"></canvas></div>
+      <div class="vn-slot right" id="vnSlotR"><canvas id="vnCvsR" width="420" height="520"></canvas></div>
+    </div>
+    <div class="vn-choices" id="vnChoices"></div>
+    <div class="vn-bottom">
+      <div class="vn-card" id="vnCard">
+        <span class="vn-nameplate" id="vnSpk">АНДРЕЙ</span>
+        <div class="vn-line" id="vnLine"></div>
+      </div>
+      <div class="vn-ctrl-row">
+        <button class="btn-main" id="vnNextBtn" style="padding:8px 18px">▶ Далее</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- End Screen -->
+  <div id="endOverlay">
+    <div class="pill green" style="font-family:monospace;letter-spacing:1.8px">📡 03:16 • СТАНЦИЯ 104.7 ВЫСТОЯЛА</div>
+    <div style="font-size:clamp(22px,5vw,32px);font-weight:900;letter-spacing:2px;color:#fff">ДОРОГА К ШВУ ВРЕМЁН ОТКРЫТА</div>
+    <div style="max-width:480px;font-size:13px;color:#ffe6b5;line-height:1.48">
+      Семья и союзники прошли последний рубеж плечом к плечу. Внизу, на Причале-4, разгорается Золотой Разлом — впереди Гранд-финал!
+    </div>
+    <div class="end-card" id="endSummary"></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;width:min(440px,94vw)">
+      <button class="btn-main" id="btnToGrandFinale" style="flex:1 1 100%">▶ ГРАНД-ФИНАЛ: ШОВ ВРЕМЁН (03:17)</button>
+      <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
+      <button class="btn-sec" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
+    </div>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="modalTitle">ОСМОТР</h3>
+        <button class="close-x" id="modalClose">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  if (typeof THREE === 'undefined') {
+    document.getElementById('fadeTitle').textContent = 'НЕТ THREE.JS';
+    document.getElementById('fadeSub').textContent = 'Не найден локальный файл libs/three.min.js';
+    return;
+  }
+
+  // =========================================================================
+  // 1. UNIFIED svt_* STORAGE, BUTTERFLY FLAGS & PROFILE TROPHIES
+  // =========================================================================
+  const SETTINGS_KEY = 'svt_settings_v2';
+  const VOICE_PREFS_KEY = 'svt_voice_prefs_v2';
+  const CHAPTERS_KEY = 'svt_chapters_meta_v1';
+  const PROFILE_KEY = 'svt_profile_v1';
+  const SAVE_KEY = 'svt_station1047_save_v1';
+
+  let settings = { sensitivity: 1.0, invertY: false, graphics: 'medium', musicVolume: 1.0, voiceSpeed: 1.15 };
+  try { const r = localStorage.getItem(SETTINGS_KEY); if (r) settings = { ...settings, ...JSON.parse(r) }; } catch (_) {}
+  function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (_) {} }
+
+  let voicePrefs = { voiceEnabled: true };
+  try { const r = localStorage.getItem(VOICE_PREFS_KEY); if (r) voicePrefs = { ...voicePrefs, ...JSON.parse(r) }; } catch (_) {}
+  function saveVoicePrefs() { try { localStorage.setItem(VOICE_PREFS_KEY, JSON.stringify(voicePrefs)); } catch (_) {} }
+
+  let chaptersMeta = { prologueCompleted: false, ch1Completed: false, ch1Choice: 'with_katya', ch2Completed: false, ch3Completed: false, ch4Completed: false, stationCompleted: false, ch5Completed: false };
+  try { const r = localStorage.getItem(CHAPTERS_KEY); if (r) chaptersMeta = { ...chaptersMeta, ...JSON.parse(r) }; } catch (_) {}
+  function saveChaptersMeta() { try { localStorage.setItem(CHAPTERS_KEY, JSON.stringify(chaptersMeta)); } catch (_) {} }
+
+  function getProfile() {
+    try {
+      const r = localStorage.getItem(PROFILE_KEY);
+      if (r) { const p = JSON.parse(r); return { secrets: p.secrets || {}, endings: p.endings || {} }; }
+    } catch (_) {}
+    return { secrets: {}, endings: {} };
+  }
+  function unlockProfileSecret(key, title) {
+    try {
+      const p = getProfile();
+      const isNew = !p.secrets[key];
+      p.secrets[key] = true;
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(p));
+      if (isNew && title) setTimeout(() => showToast('🏆 Трофей: ' + title), 800);
+    } catch (_) {}
+  }
+
+  // Carry-over from Prologue + Chapters I-IV!
+  const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const carry = {
+    katyaAlive: chaptersMeta.ch1Choice !== 'alone_radio',
+    pavelTrust: ls('svt_ch2_pavel_trust') !== 'angry',
+    victorSaved: ls('svt_ch2_victor_saved') === '1',
+    unityKey: ls('svt_ch4_unity_key') === '1',
+    pavelSecret: ls('svt_ch4_pavel_secret') === '1'
+  };
+
+  const st = {
+    cam: { x: 0, y: 1.62, z: 7.4, yaw: 0, pitch: -0.02 },
+    morale: 60 + (carry.katyaAlive ? 8 : 0) + (carry.victorSaved ? 8 : 0) + (carry.unityKey ? 10 : 0),
+    lullabyDone: false,
+    elenaTalkDone: false,
+    alliesPeaceDone: false,
+    egorRadioDone: false,
+    teaDrunk: false,
+    binocularsUsed: false,
+    mastsDone: [false, false, false],
+    bunkerSolved: false,
+    rolesAssigned: false,
+    roles: { flood: carry.victorSaved ? 'viktor' : 'pavel', console: carry.katyaAlive ? 'katya' : 'elena', flank: 'alice' },
+    siegeStarted: false,
+    siegeWon: false
+  };
+
+  function saveState(manual = false) {
+    try {
+      const d = new Date();
+      st.savedAt = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+      localStorage.setItem(SAVE_KEY, JSON.stringify(st));
+      if (manual) {
+        audio.sfx('unlock');
+        showToast(`💾 Станция 104.7 сохранена (${st.savedAt})`);
+        const b = document.getElementById('saveBadge');
+        b.textContent = `💾 СОХРАНЕНО ${st.savedAt}`; b.classList.add('show');
+        setTimeout(() => b.classList.remove('show'), 2400);
+      }
+    } catch (_) {}
+  }
+  function loadState() {
+    try {
+      const r = localStorage.getItem(SAVE_KEY);
+      if (r) { const p = JSON.parse(r); Object.assign(st, p); if (p.cam) st.cam = { ...st.cam, ...p.cam }; return true; }
+    } catch (_) {}
+    return false;
+  }
+
+  // =========================================================================
+  // 2. WEB AUDIO ENGINE (Rain + Indoor Muffle + Campfire + Voice Ducking + Echo)
+  // =========================================================================
+  const _vMap = {"st_001_andrey": {"src": "voices/st_001_andrey.mp3", "role": "andrey", "fx": "normal", "text": "Мы вырвались из Зазеркалья... Холодный ветер настоящий! Над Причалом-4 возвышается старая радиостанция сто четыре и семь."}, "st_002_elena": {"src": "voices/st_002_elena.mp3", "role": "elena", "fx": "normal", "text": "Добро пожаловать в моё убежище, Андрей. Десять лет я посылала отсюда сигналы в туман. Подойди к костру — нам всем нужно выдохнуть перед 03:17."}, "st_003_alice": {"src": "voices/st_003_alice.mp3", "role": "alice", "fx": "normal", "text": "Пап, посмотри на озеро внизу! Весь Причал светится золотом... И здесь так тепло у костра! Поговори со всеми, ладно?"}, "st_004_andrey": {"src": "voices/st_004_andrey.mp3", "role": "andrey", "fx": "normal", "text": "Горячий облепиховый чай... Кажется, впервые за много лет руки перестали дрожать."}, "st_005_alice": {"src": "voices/st_005_alice.mp3", "role": "alice", "fx": "normal", "text": "Мам, я нашла твою старую гитару у костра! Помнишь колыбельную, которую ты пела мне до 2016 года? Сыграем её вместе?"}, "st_006_elena": {"src": "voices/st_006_elena.mp3", "role": "elena", "fx": "normal", "text": "Я думала, ты забыла эту мелодию, солнышко... Андрей, подыграй нам. Пусть зеркало услышит, что мы ничего не забыли!"}, "st_007_elena": {"src": "voices/st_007_elena.mp3", "role": "elena", "fx": "normal", "text": "Вот так... Нота за нотой. Десять потерянных лет только что растаяли, родные мои."}, "st_008_alice": {"src": "voices/st_008_alice.mp3", "role": "alice", "fx": "normal", "text": "Я больше никогда не отпущу вашу руку. Ни в 1986-м, ни здесь!"}, "st_009_elena": {"src": "voices/st_009_elena.mp3", "role": "elena", "fx": "normal", "text": "Я осталась на станции в шестнадцатом, потому что зеркало забрало моё имя — стоило мне спуститься в посёлок, и люди просто переставали меня видеть."}, "st_010_andrey": {"src": "voices/st_010_andrey.mp3", "role": "andrey", "fx": "normal", "text": "А Павел всё это время привозил тебе батареи и молчал, потому что ты сама взяла с него клятву... Прости, что так долго не видел правды."}, "st_011_elena": {"src": "voices/st_011_elena.mp3", "role": "elena", "fx": "normal", "text": "Возьми мой серебряный камертон. Он усилит твой УФ-фонарь и удержит нас, когда Хранитель пойдёт на штурм."}, "st_012_pavel": {"src": "voices/st_012_pavel.mp3", "role": "pavel", "fx": "normal", "text": "Ну здравствуй, егерь. Тридцать лет по разным тропам ходили, а сошлись у одного костра в 03:16."}, "st_013_viktor": {"src": "voices/st_013_viktor.mp3", "role": "viktor", "fx": "normal", "text": "Если бы Андрей не вытащил меня из того бурелома, я бы здесь не стоял. Прошлого не вернуть, Павел — но сегодня мы прикроем их семью плечом к плечу."}, "st_014_katya": {"src": "voices/st_014_katya.mp3", "role": "katya", "fx": "normal", "text": "Андрей Сергеевич, оберег на запястье больше не жжёт! Если мы переживём эту ночь — завтра я точно никуда не убегу из школы."}, "st_015_egor": {"src": "voices/st_015_egor.mp3", "role": "egor", "fx": "radio", "text": "Алиса?! Андрей Сергеевич?! Это Егор из посёлка! У нас все часы встали на 03:15, но радио 104.7 ловит чисто! Держитесь там, мы зажгли фары у трассы — ориентир виден с утёса!"}, "st_016_alice": {"src": "voices/st_016_alice.mp3", "role": "alice", "fx": "normal", "text": "Егор!! Спасибо тебе!! Слышишь, пап — даже из посёлка нам светят!"}, "st_017_elena": {"src": "voices/st_017_elena.mp3", "role": "elena", "fx": "radio", "text": "Андрей, я за пультом в аппаратной! На восточном хребте три антенные мачты сбились от бури. Выравнивай их фазу — я диктую сигнал по рации!"}, "st_018_andrey": {"src": "voices/st_018_andrey.mp3", "role": "andrey", "fx": "normal", "text": "Антенная мачта выровнена! Чистый несущий сигнал 104.7 пошёл вверх!"}, "st_019_elena": {"src": "voices/st_019_elena.mp3", "role": "elena", "fx": "radio", "text": "Все три мачты в идеальном резонансе!! Щит антенного поля запущен — теперь спускайся в западный бункер, там нужна помощь Алисы!"}, "st_020_alice": {"src": "voices/st_020_alice.mp3", "role": "alice", "fx": "normal", "text": "Дверь в бункер заклинило, но я пролезу через вентиляцию с браслетом! Пап, ты крути задвижки пара на панели снаружи и свети мне путь!"}, "st_021_alice": {"src": "voices/st_021_alice.mp3", "role": "alice", "fx": "radio", "text": "Я в техканале, пап! Вижу пар впереди — перекрывай заслонки, и я доберусь до рычага реактора!"}, "st_022_alice": {"src": "voices/st_022_alice.mp3", "role": "alice", "fx": "normal", "text": "Есть!! Я дёрнула аварийный рычаг изнутри — ядро стабилизатора запитано! Классная мы команда, пап!"}, "st_023_andrey": {"src": "voices/st_023_andrey.mp3", "role": "andrey", "fx": "normal", "text": "В бинокль виден весь Причал-4... Чёрная волна уже поднимается от воды к нашему утёсу. Надо срочно распределить посты за тактическим столом!"}, "st_024_elena": {"src": "voices/st_024_elena.mp3", "role": "elena", "fx": "normal", "text": "Антенны и бункер готовы! Подойди к тактическому столу в аппаратной — распределим, кто держит прожектор, кто пульт 104.7, а кто идёт с тобой в прорыв!"}, "st_025_andrey": {"src": "voices/st_025_andrey.mp3", "role": "andrey", "fx": "normal", "text": "План утверждён! Все по позициям — волна Забвения уже бьётся о край утёса!"}, "st_026_viktor": {"src": "voices/st_026_viktor.mp3", "role": "viktor", "fx": "radio", "text": "Первая волна теней лезет со скалы! Встречаем их огнём и светом — держи центр, Андрей!"}, "st_027_katya": {"src": "voices/st_027_katya.mp3", "role": "katya", "fx": "radio", "text": "Частота 104.7 держится! Жми Залп Отряда, когда накопится заряд — мы ударим все вместе!"}, "st_028_pavel": {"src": "voices/st_028_pavel.mp3", "role": "pavel", "fx": "radio", "text": "Прожектор на полную мощность! Не дайте этим тварям дойти до костра и антенн!"}, "st_029_andrey": {"src": "voices/st_029_andrey.mp3", "role": "andrey", "fx": "normal", "text": "ЗАЛП ОТРЯДА!! Вся станция 104.7 бьёт одним светом!!"}, "st_030_alice": {"src": "voices/st_030_alice.mp3", "role": "alice", "fx": "normal", "text": "Последняя волна сломлена!! Пап, жми стабилизатор на полную — мы пробиваем дорогу вниз к Шву Времён!"}, "st_031_elena": {"src": "voices/st_031_elena.mp3", "role": "elena", "fx": "normal", "text": "Мы выстояли! Никто не дрогнул, никто не остался один. Внизу ждёт Причал-4 и последняя минута до 03:17..."}, "st_032_andrey": {"src": "voices/st_032_andrey.mp3", "role": "andrey", "fx": "normal", "text": "Вместе мы дойдём до рассвета. Вперёд — к Шву Времён!"}};
+
+  class AudioStation {
+    constructor() {
+      this.ctx = null; this.musicOn = true; this.voiceOn = voicePrefs.voiceEnabled !== false;
+      this.noiseBuf = null; this.master = null; this.rainGain = null; this.rainFlt = null;
+      this.windGain = null; this.windFlt = null; this.echoIn = null;
+      this._duck = 1.0; this._curAudio = null; this._voiceBed = null; this._stepFoot = 1;
+      this._mode = 'campfire'; this._step = 0; this._timer = null;
+    }
+    init() {
+      if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ctx = new AC();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = this.musicOn ? 0.72 * settings.musicVolume : 0;
+      this.master.connect(this.ctx.destination);
+
+      const nLen = this.ctx.sampleRate * 2;
+      this.noiseBuf = this.ctx.createBuffer(1, nLen, this.ctx.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < nLen; i++) d[i] = Math.random() * 2 - 1;
+
+      // Echo Send Bus
+      this.echoIn = this.ctx.createGain();
+      const dly = this.ctx.createDelay(1.0); dly.delayTime.value = 0.35;
+      const eFlt = this.ctx.createBiquadFilter(); eFlt.type = 'lowpass'; eFlt.frequency.value = 1350;
+      const fb = this.ctx.createGain(); fb.gain.value = 0.40;
+      const eOut = this.ctx.createGain(); eOut.gain.value = 0.55;
+      this.echoIn.connect(dly); dly.connect(eFlt); eFlt.connect(fb); fb.connect(dly);
+      eFlt.connect(eOut); eOut.connect(this.master);
+
+      // Rain Bed
+      const rSrc = this.ctx.createBufferSource(); rSrc.buffer = this.noiseBuf; rSrc.loop = true;
+      this.rainFlt = this.ctx.createBiquadFilter(); this.rainFlt.type = 'bandpass'; this.rainFlt.frequency.value = 1150; this.rainFlt.Q.value = 0.8;
+      this.rainGain = this.ctx.createGain(); this.rainGain.gain.value = 0.08;
+      rSrc.connect(this.rainFlt).connect(this.rainGain).connect(this.master); rSrc.start();
+
+      // Breathing Storm Wind Bed
+      const wSrc = this.ctx.createBufferSource(); wSrc.buffer = this.noiseBuf; wSrc.loop = true;
+      this.windFlt = this.ctx.createBiquadFilter(); this.windFlt.type = 'bandpass'; this.windFlt.frequency.value = 320; this.windFlt.Q.value = 2.8;
+      this.windGain = this.ctx.createGain(); this.windGain.gain.value = 0.035;
+      wSrc.connect(this.windFlt).connect(this.windGain).connect(this.master); wSrc.start();
+
+      this._timer = setInterval(() => this._tick(), 1120);
+    }
+    applyVol() {
+      if (!this.ctx || !this.master) return;
+      this.master.gain.setTargetAtTime(this.musicOn ? 0.72 * settings.musicVolume : 0, this.ctx.currentTime, 0.14);
+    }
+    updateAmbience(sec, indoor) {
+      if (!this.ctx || !this.rainGain || !this.windGain) return;
+      const t = this.ctx.currentTime;
+      const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.44 + Math.sin(sec * 0.19) * 1.5), 1.6);
+      this.rainFlt.frequency.setTargetAtTime(indoor ? 480 : 1220, t, 0.28);
+      this.rainGain.gain.setTargetAtTime((indoor ? 0.032 : 0.095) * this._duck, t, 0.25);
+      this.windGain.gain.setTargetAtTime((indoor ? 0.015 : 0.052) * gust * this._duck, t, 0.25);
+      this.windFlt.frequency.setTargetAtTime(210 + gust * 360, t, 0.25);
+    }
+    _tick() {
+      if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
+      this._step++;
+      const seq = this._mode === 'siege'
+        ? [82.41, 0, 82.41, 73.42, 98.0, 0, 65.41, 0]
+        : [196.0, 246.94, 293.66, 0, 220.0, 261.63, 329.63, 0];
+      const f = seq[this._step % seq.length];
+      if (!f) return;
+      this.note(f, this._mode === 'siege' ? 0.65 : 2.3, this._mode === 'siege' ? 'sawtooth' : 'triangle', this._mode === 'siege' ? 0.042 : 0.034);
+    }
+    note(freq, dur, tp = 'triangle', vol = 0.05) {
+      if (!this.ctx || !this.musicOn) return;
+      const t = this.ctx.currentTime;
+      const o = this.ctx.createOscillator(), fl = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      o.type = tp; o.frequency.setValueAtTime(freq, t);
+      fl.type = 'lowpass'; fl.frequency.value = tp === 'sawtooth' ? 760 : 1480;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(vol * this._duck, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(fl).connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.05);
+    }
+    playStep(surf) {
+      if (!this.ctx || !this.musicOn || !this.noiseBuf) return;
+      const t = this.ctx.currentTime;
+      this._stepFoot *= -1;
+      const jit = 0.9 + Math.random() * 0.2;
+      const ns = this.ctx.createBufferSource(); ns.buffer = this.noiseBuf;
+      const fl = this.ctx.createBiquadFilter(); fl.type = 'bandpass';
+      const g = this.ctx.createGain();
+      const freq = surf === 'metal' ? 1420 : (surf === 'wood' ? 520 : 880);
+      fl.frequency.setValueAtTime(freq * jit, t); fl.Q.value = surf === 'metal' ? 3.0 : 1.3;
+      g.gain.setValueAtTime(0.055, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      if (this.ctx.createStereoPanner) {
+        const pn = this.ctx.createStereoPanner(); pn.pan.value = this._stepFoot * 0.15;
+        ns.connect(fl).connect(g).connect(pn).connect(this.master);
+      } else ns.connect(fl).connect(g).connect(this.master);
+      ns.start(t, Math.random() * 0.6, 0.10);
+    }
+    sfx(kind) {
+      this.init(); if (!this.ctx || !this.musicOn) return;
+      const t = this.ctx.currentTime;
+      const tone = (f1, f2, dur, tp, v) => {
+        const o = this.ctx.createOscillator(), fl = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+        o.type = tp; o.frequency.setValueAtTime(f1, t);
+        if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+        fl.type = 'lowpass'; fl.frequency.value = 2100;
+        g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(fl).connect(g).connect(this.master); o.start(t); o.stop(t + dur + 0.04);
+      };
+      if (kind === 'click') tone(560, 340, 0.05, 'sine', 0.06);
+      else if (kind === 'error') tone(175, 105, 0.22, 'sawtooth', 0.10);
+      else if (kind === 'unlock') { tone(523, 659, 0.12, 'triangle', 0.10); setTimeout(() => tone(784, 1046, 0.24, 'triangle', 0.11), 110); this.vibrate(40); }
+      else if (kind === 'flash') { tone(1950, 380, 0.22, 'square', 0.11); setTimeout(() => tone(540, 1180, 0.30, 'triangle', 0.08), 55); this.vibrate(85); }
+      else if (kind === 'volley') { [293.66, 369.99, 440, 587.33, 739.99].forEach((f, i) => setTimeout(() => this.note(f, 1.6, 'triangle', 0.085), i * 65)); this.vibrate(140); }
+      else if (kind === 'heartbeat') { tone(64, 34, 0.15, 'sine', 0.18); setTimeout(() => tone(54, 30, 0.16, 'sine', 0.13), 210); }
+      else if (kind === 'bell') { tone(240, 232, 1.8, 'sine', 0.08); }
+      else if (kind === 'jolt') { tone(95, 26, 0.65, 'sawtooth', 0.18); this.vibrate(170); }
+    }
+    vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
+    _startBed(fx) {
+      this._stopBed();
+      if (!this.ctx || !this.musicOn || fx !== 'radio' || !this.noiseBuf) return;
+      const src = this.ctx.createBufferSource(); src.buffer = this.noiseBuf; src.loop = true;
+      const fl = this.ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.value = 1850; fl.Q.value = 2.4;
+      const g = this.ctx.createGain(); g.gain.value = 0.018;
+      src.connect(fl).connect(g).connect(this.master); src.start();
+      this._voiceBed = src;
+    }
+    _stopBed() { if (this._voiceBed) { try { this._voiceBed.stop(); } catch (_) {} this._voiceBed = null; } }
+    _tts(text, role) {
+      if (!this.voiceOn || !this.musicOn || !text) { this._duck = 1.0; return; }
+      const clean = text.replace(/[«»*"'•→]/g, ' ').trim();
+      let pitch = 0.80, rate = 0.94, r = 'male';
+      if (role === 'alice') { r = 'female'; pitch = 1.22; rate = 0.96; }
+      else if (role === 'elena') { r = 'female'; pitch = 1.02; rate = 0.90; }
+      else if (role === 'katya') { r = 'female'; pitch = 1.12; rate = 1.02; }
+      else if (role === 'pavel') { r = 'male'; pitch = 0.64; rate = 0.86; }
+      else if (role === 'viktor') { r = 'male'; pitch = 0.72; rate = 0.90; }
+      else if (role === 'egor') { r = 'male'; pitch = 0.96; rate = 1.02; }
+      try {
+        if (window.AndroidNative && window.AndroidNative.speakWithRole) {
+          window.AndroidNative.speakWithRole(clean, pitch, rate, r);
+          setTimeout(() => { this._duck = 1.0; this._stopBed(); }, Math.min(6000, Math.max(2200, clean.length * 55)));
+          return;
+        }
+        if ('speechSynthesis' in window) {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean); u.lang = 'ru-RU'; u.pitch = pitch; u.rate = rate;
+          u.onend = () => { this._duck = 1.0; this._stopBed(); };
+          u.onerror = () => { this._duck = 1.0; this._stopBed(); };
+          window.speechSynthesis.speak(u); return;
+        }
+      } catch (_) {}
+      this._duck = 1.0; this._stopBed();
+    }
+    stopVoice() {
+      this._duck = 1.0; this._stopBed();
+      if (this._curAudio) { try { this._curAudio.pause(); this._curAudio.currentTime = 0; } catch (_) {} this._curAudio = null; }
+      try { if (window.AndroidNative && window.AndroidNative.stopSpeak) window.AndroidNative.stopSpeak(); } catch (_) {}
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    playVoice(key, fallbackTxt, fallbackRole = 'andrey') {
+      const e = _vMap[key];
+      const txt = fallbackTxt || (e ? e.text : '');
+      const role = e ? e.role : fallbackRole;
+      const fx = e ? e.fx : 'normal';
+      this.stopVoice();
+      if (!this.voiceOn || !this.musicOn || !e) return;
+      this._duck = 0.36; this._startBed(fx);
+      let fb = false;
+      const a = new Audio(e.src);
+      a.volume = 0.96; a.playbackRate = settings.voiceSpeed || 1.15;
+      this._curAudio = a;
+      const end = () => { if (this._curAudio === a) { this._curAudio = null; this._duck = 1.0; this._stopBed(); } };
+      const fail = () => { if (!fb && this._curAudio === a) { fb = true; this._curAudio = null; this._stopBed(); this._tts(txt, role); } };
+      a.onended = end; a.onerror = fail;
+      const pr = a.play(); if (pr && pr.catch) pr.catch(fail);
+    }
+  }
+  const audio = new AudioStation();
+
+  // =========================================================================
+  // 3. UI HELPERS, MODALS & QUEST PROGRESS
+  // =========================================================================
+  let toastT = null, bfT = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), 3300);
+  }
+  function showButterfly(msg) {
+    document.getElementById('bfText').textContent = msg;
+    const b = document.getElementById('butterflyBanner'); b.classList.add('show');
+    audio.sfx('unlock'); clearTimeout(bfT); bfT = setTimeout(() => b.classList.remove('show'), 4600);
+  }
+  function flashScreen(col, ms = 260) {
+    const f = document.getElementById('fxFlash'); f.style.background = col; f.style.opacity = '1';
+    setTimeout(() => f.style.opacity = '0', ms);
+  }
+
+  const dlgLog = [];
+  function setDialogue(spk, txt, voiceKey = null, col = '') {
+    const last = dlgLog[dlgLog.length - 1];
+    if (!last || last.txt !== txt) { dlgLog.push({ spk, txt, time: document.getElementById('clockPill').textContent }); if (dlgLog.length > 40) dlgLog.shift(); }
+    const tag = document.getElementById('speakerTag');
+    tag.textContent = spk; tag.className = 'spk ' + col;
+    const row = tag.parentElement;
+    row.classList.remove('cyan-line', 'crimson-line');
+    if (col === 'cyan') row.classList.add('cyan-line');
+    else if (col === 'crimson') row.classList.add('crimson-line');
+    document.getElementById('dlgText').textContent = txt;
+    if (voiceKey) audio.playVoice(voiceKey, txt);
+  }
+
+  const elModal = document.getElementById('modalBackdrop');
+  let modalIvs = [];
+  function regModalIv(id) { modalIvs.push(id); return id; }
+  function clearModalIvs() { while (modalIvs.length) clearInterval(modalIvs.pop()); }
+  function openModal(title, fn) {
+    resetInputs(); clearModalIvs();
+    document.getElementById('modalTitle').textContent = title;
+    const b = document.getElementById('modalBody'); b.innerHTML = '';
+    elModal.classList.add('open');
+    fn(b);
+  }
+  function closeModal() { clearModalIvs(); elModal.classList.remove('open'); }
+  document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
+  elModal.addEventListener('click', e => { if (e.target === elModal) { audio.sfx('click'); closeModal(); } });
+
+  function getQuestStats() {
+    const mastsCnt = st.mastsDone.filter(Boolean).length;
+    const list = [
+      { done: st.lullabyDone, zone: 'Костёр', title: 'Колыбельная 2016 года (Елена + Алиса)', hint: 'Сыграй семейную мелодию на гитаре у костра (+15% Духа отряда и бонус в финале!).' },
+      { done: st.elenaTalkDone, zone: 'Аппаратная', title: 'Тайна 10 лет Елены (Камертон)', hint: 'Поговори с Еленой у стола карт в Аппаратной (получишь Серебряный камертон для УФ!).' },
+      { done: st.alliesPeaceDone, zone: 'Костёр', title: 'Примирение союзников и Егор на 104.7', hint: 'Поговори с Павлом/Виктором у костра и выйди на связь с Егором в Аппаратной.' },
+      { done: mastsCnt >= 3, zone: 'Восточный хребет', title: `Два берега эфира: Антенны (${mastsCnt}/3)`, hint: 'Настрой 3 антенные мачты в буре по подсказкам Елены — поднимет щит станции!' },
+      { done: st.bunkerSolved, zone: 'Западный бункер', title: 'Вентиляция бункера (Андрей + Алиса)', hint: 'Проведи Алису через техканал на панели бункера, чтобы запустить ядро стабилизатора!' }
+    ];
+    return { list, doneCount: list.filter(q => q.done).length, total: list.length };
+  }
+
+  function isReadyForCouncil() { return st.mastsDone.every(Boolean) && st.bunkerSolved; }
+
+  function updateHUD() {
+    st.morale = clamp(st.morale, 20, 100);
+    document.getElementById('moralePill').textContent = `❤️ Дух отряда: ${Math.round(st.morale)}%`;
+    const qs = getQuestStats();
+    document.getElementById('btnQuests').textContent = `📋 Рубеж (${qs.doneCount}/${qs.total})`;
+    const obj = document.getElementById('objPill');
+    if (st.siegeWon) {
+      obj.innerHTML = '<strong style="color:#9bf5eb">✨ ПРОРЫВ!</strong> Станция 104.7 выстояла — спускайся к Шву Времён!';
+    } else if (st.siegeStarted) {
+      obj.innerHTML = '<strong style="color:#ff8a93">🔥 ОБОРОНА СТАНЦИИ 104.7!</strong> Жги теней УФ-лучом, бей 📸 Вспышкой Алисы и жми 🤝 ЗАЛП ОТРЯДА!';
+    } else if (isReadyForCouncil()) {
+      obj.innerHTML = '<strong style="color:#ffd166">🎯 ТАКТИЧЕСКИЙ СОВЕТ ГОТОВ!</strong> Подойди к Тактическому столу в Аппаратной и распредели посты отряда!';
+    } else {
+      const mCnt = st.mastsDone.filter(Boolean).length;
+      obj.innerHTML = `<strong>Подготовка к 03:17:</strong> Настрой 3 антенны на Востоке (${mCnt}/3), запусти Западный бункер с Алисой ${st.bunkerSolved ? '✓' : ''} и пообщайся с командой у костра!`;
+    }
+  }
+
+  // =========================================================================
+  // 4. THREE.JS 3D WORLD: CLIFFTOP STATION 104.7 (4 RICH WEATHERED ZONES!)
+  // =========================================================================
+  const canvas = document.getElementById('glCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+
+  function _fastMat(opts) {
+    if (!opts) return new THREE.MeshPhongMaterial();
+    const p = Object.assign({}, opts);
+    const r = (typeof p.roughness === 'number') ? p.roughness : 0.86;
+    const m = (typeof p.metalness === 'number') ? p.metalness : 0.0;
+    delete p.roughness; delete p.metalness;
+    const invR = 1 - clamp(r, 0, 1);
+    const glossy = Math.pow(invR, 1.85);
+    p.shininess = Math.round(Math.max(10, 14 + glossy * 76 + m * 22));
+    const sp = (r >= 0.78 && m < 0.15) ? Math.min(18, Math.round(3 + glossy * 12)) : Math.round(10 + m * 90 + glossy * 46);
+    p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 4) << 8) | Math.min(255, sp + 8));
+    return new THREE.MeshPhongMaterial(p);
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x070d1a);
+  scene.fog = new THREE.FogExp2(0x070d1a, 0.025);
+  const camera = new THREE.PerspectiveCamera(68, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 160);
+  scene.add(camera);
+
+  function applyGraphics() {
+    const dpr = window.devicePixelRatio || 1;
+    const cap = settings.graphics === 'low' ? 1.0 : (settings.graphics === 'high' ? 1.75 : 1.35);
+    renderer.setPixelRatio(Math.min(dpr, cap));
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', applyGraphics); applyGraphics();
+
+  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  function makeTex(w, h, fn, rx = 1, ry = 1) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d'); fn(g, w, h);
+    const t = new THREE.CanvasTexture(c); t.encoding = THREE.sRGBEncoding;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = maxAniso;
+    if (rx > 1 || ry > 1) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); }
+    return t;
+  }
+  function makeBump(srcTex, strength = 1.3) {
+    const img = srcTex && srcTex.image; if (!img) return null;
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const id = g.getImageData(0, 0, c.width, c.height), px = id.data;
+    for (let i = 0; i < px.length; i += 4) {
+      const v = Math.min(255, Math.max(0, (px[i]*0.3 + px[i+1]*0.59 + px[i+2]*0.11) * strength));
+      px[i] = px[i+1] = px[i+2] = v;
+    }
+    g.putImageData(id, 0, 0);
+    const bt = new THREE.CanvasTexture(c);
+    bt.wrapS = srcTex.wrapS; bt.wrapT = srcTex.wrapT; bt.repeat.copy(srcTex.repeat);
+    return bt;
+  }
+
+  // 4-Layer Weathered Procedural Textures
+  const TEX = {
+    ground: makeTex(256, 256, (g, s) => {
+      g.fillStyle = '#1b2228'; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 650; i++) {
+        const c = i % 3 === 0 ? '#27332e' : (i % 3 === 1 ? '#171c22' : '#2a2722');
+        g.fillStyle = c; g.fillRect(Math.random()*s, Math.random()*s, 5 + Math.random()*8, 4 + Math.random()*7);
+      }
+      for (let w = 0; w < 14; w++) {
+        const x = Math.random()*s, y = Math.random()*s, r = 18 + Math.random()*28;
+        const gr = g.createRadialGradient(x, y, 2, x, y, r);
+        gr.addColorStop(0, 'rgba(10,14,18,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x-r, y-r, r*2, r*2);
+      }
+    }, 8, 8),
+    wood: makeTex(256, 256, (g, s) => {
+      g.fillStyle = '#483322'; g.fillRect(0, 0, s, s);
+      for (let r = 0; r < 8; r++) {
+        const sh = (r%2 ? 6 : -6);
+        g.fillStyle = `rgb(${76+sh},${54+sh*0.7},${36+sh*0.5})`; g.fillRect(0, r*32+1, s, 30);
+        g.fillStyle = 'rgba(0,0,0,0.48)'; g.fillRect(0, r*32, s, 2);
+      }
+      for (let i = 0; i < 300; i++) { g.fillStyle = 'rgba(16,10,5,0.16)'; g.fillRect(Math.random()*s, Math.random()*s, 24, 1.5); }
+    }, 3, 3),
+    concrete: makeTex(256, 256, (g, s) => {
+      g.fillStyle = '#2d3542'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 64) { g.fillStyle = 'rgba(0,0,0,0.36)'; g.fillRect(0, y, s, 2); }
+      for (let i = 0; i < 420; i++) { const v = 40 + Math.floor(Math.random()*22); g.fillStyle = `rgba(${v},${v+5},${v+12},0.4)`; g.fillRect(Math.random()*s, Math.random()*s, 4, 4); }
+      for (let w = 0; w < 12; w++) {
+        const x = Math.random()*s, y = Math.random()*s, r = 20 + Math.random()*26;
+        const gr = g.createRadialGradient(x, y, 2, x, y, r);
+        gr.addColorStop(0, 'rgba(8,12,20,0.32)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = gr; g.fillRect(x-r, y-r, r*2, r*2);
+      }
+    }, 4, 2),
+    metal: makeTex(256, 256, (g, s) => {
+      g.fillStyle = '#343c48'; g.fillRect(0, 0, s, s);
+      for (let y = 0; y < s; y += 64) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, y, s, 2); }
+      for (let i = 0; i < 200; i++) { g.fillStyle = i%3===0 ? 'rgba(125,60,26,0.32)' : 'rgba(18,22,28,0.22)'; g.fillRect(Math.random()*s, Math.random()*s, 18, 5); }
+    }),
+    sign1047: makeTex(512, 160, (g, w, h) => {
+      g.fillStyle = '#121a28'; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#f0b654'; g.lineWidth = 8; g.strokeRect(8, 8, w-16, h-16);
+      g.fillStyle = '#fff5dc'; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.fillText('СТАНЦИЯ 104.7', w/2, 82);
+      g.fillStyle = '#58d4ff'; g.font = '800 22px monospace'; g.fillText('МЕТЕО-РАДИОПОСТ «ОЗЁРНЫЙ» • 1986–2026', w/2, 126);
+    }),
+    mapBoard: makeTex(512, 320, (g, w, h) => {
+      g.fillStyle = '#3b291a'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#6b4e32'; g.fillRect(14, 14, w-28, h-28);
+      g.fillStyle = '#f0e7d2'; g.fillRect(36, 36, 120, 96); g.fillRect(194, 42, 130, 90); g.fillRect(356, 40, 118, 100);
+      g.fillStyle = '#dcecf7'; g.fillRect(120, 168, 270, 114);
+      g.strokeStyle = '#e63946'; g.lineWidth = 4;
+      g.beginPath(); g.moveTo(96, 84); g.lineTo(256, 86); g.lineTo(410, 90); g.lineTo(255, 224); g.closePath(); g.stroke();
+      g.fillStyle = '#141822'; g.font = '900 22px monospace'; g.textAlign = 'center';
+      g.fillText('1986', 96, 92); g.fillText('2016', 258, 92); g.fillText('03:17', 415, 96);
+      g.fillStyle = '#182436'; g.font = 'bold 20px sans-serif'; g.fillText('КАРТА ЕЛЕНЫ • 10 ЛЕТ В ЭФИРЕ', 255, 230);
+    }),
+    bokeh: makeTex(128, 128, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
+      gr.addColorStop(0, 'rgba(255,244,205,1)'); gr.addColorStop(0.4, 'rgba(245,168,68,0.68)'); gr.addColorStop(1, 'rgba(245,140,40,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }),
+    cyanHalo: makeTex(128, 128, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 3, s/2, s/2, s/2);
+      gr.addColorStop(0, 'rgba(155,240,255,0.95)'); gr.addColorStop(0.45, 'rgba(65,185,245,0.34)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }),
+    shadow: makeTex(128, 128, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 8, s/2, s/2, s/2);
+      gr.addColorStop(0, 'rgba(2,4,10,0.74)'); gr.addColorStop(0.62, 'rgba(2,4,10,0.28)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    }),
+    beam: makeTex(64, 128, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(140,215,255,0)'); gr.addColorStop(0.28, 'rgba(140,215,255,0.28)');
+      gr.addColorStop(0.75, 'rgba(140,215,255,0.10)'); gr.addColorStop(1, 'rgba(140,215,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    })
+  };
+
+  const M = {
+    ground: _fastMat({ map: TEX.ground, bumpMap: makeBump(TEX.ground, 1.35), bumpScale: 0.036, roughness: 0.92 }),
+    wood: _fastMat({ map: TEX.wood, bumpMap: makeBump(TEX.wood, 1.3), bumpScale: 0.028, roughness: 0.88 }),
+    concrete: _fastMat({ map: TEX.concrete, bumpMap: makeBump(TEX.concrete, 1.2), bumpScale: 0.026, roughness: 0.90 }),
+    metal: _fastMat({ map: TEX.metal, bumpMap: makeBump(TEX.metal, 1.3), bumpScale: 0.026, roughness: 0.65, metalness: 0.35 }),
+    gold: _fastMat({ color: 0xf0b654, emissive: 0x7a4e10, emissiveIntensity: 0.35, roughness: 0.36, metalness: 0.68 }),
+    pine: _fastMat({ color: 0x1a3626, roughness: 0.92 }),
+    bark: _fastMat({ map: TEX.wood, color: 0x453224, roughness: 0.94 }),
+    rock: _fastMat({ color: 0x2e3642, roughness: 0.92 }),
+    cyanGlow: _fastMat({ color: 0x58d4ff, emissive: 0x1b74a6, emissiveIntensity: 0.72, roughness: 0.25 }),
+    shadow: new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.74 })
+  };
+
+  const UNIT_BOX = new THREE.BoxGeometry(1, 1, 1);
+  const UNIT_CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 12);
+  const UNIT_SPHERE = new THREE.SphereGeometry(0.5, 14, 12);
+  const UNIT_PLANE = new THREE.PlaneGeometry(1, 1);
+  function addBox(w, h, d, mat, x, y, z, par = scene) {
+    const m = new THREE.Mesh(UNIT_BOX, mat); m.scale.set(w, h, d); m.position.set(x, y, z); par.add(m); return m;
+  }
+  function addShadow(x, z, r = 0.9, y = 0.02, par = scene) {
+    const m = new THREE.Mesh(UNIT_PLANE, M.shadow); m.rotation.x = -Math.PI/2; m.position.set(x, y, z); m.scale.set(r*2, r*2, 1); par.add(m); return m;
+  }
+
+  // Lighting + 4-GPU Virtual PointLight Pool!
+  const hemi = new THREE.HemisphereLight(0x5274a8, 0x171b24, 0.68); scene.add(hemi);
+  const moonDir = new THREE.DirectionalLight(0x94bce8, 0.62); moonDir.position.set(-18, 28, 22); scene.add(moonDir);
+  const GPU_POOL = Array.from({ length: 4 }, () => { const p = new THREE.PointLight(0xffffff, 0, 18, 1.5); scene.add(p); return p; });
+  const vLights = [];
+  function regVLight(pos, color, intensity, distance, priority = 1) {
+    const vl = { pos, color, intensity, distance, priority }; vLights.push(vl); return vl;
+  }
+
+  // Handheld UV Flashlight Rig (Feathered Cone!)
+  const flashRig = new THREE.Group(); flashRig.position.set(0.24, -0.22, -0.44); flashRig.rotation.set(0.04, 0.12, -0.05);
+  const fBody = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.018, 0.22, 12), M.metal); fBody.rotation.x = Math.PI/2; flashRig.add(fBody);
+  const fBez = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.024, 14), M.gold); fBez.rotation.x = Math.PI/2; fBez.position.z = -0.12; flashRig.add(fBez);
+  const coneGeo = new THREE.ConeGeometry(1.15, 6.4, 16, 1, true); coneGeo.translate(0, -3.2, 0); coneGeo.rotateX(Math.PI/2);
+  const uvCone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ map: TEX.beam, color: 0x78c8ff, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+  uvCone.position.z = -0.14; flashRig.add(uvCone); camera.add(flashRig);
+  const playerLightPos = new THREE.Vector3();
+  const playerVLight = regVLight(playerLightPos, 0x7cc7ff, 1.9, 18, 5);
+
+  // Stormy Aurora Sky Dome + Distant Lake & Clocktower Silhouette Below Cliff!
+  const skyTex = makeTex(512, 256, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h);
+    gr.addColorStop(0, '#040814'); gr.addColorStop(0.48, '#0c1b33'); gr.addColorStop(0.75, '#191f38'); gr.addColorStop(1, '#050810');
+    g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    // Subtle golden-violet rift glow on southern horizon
+    const rg = g.createRadialGradient(w*0.5, h*0.66, 8, w*0.5, h*0.66, w*0.35);
+    rg.addColorStop(0, 'rgba(240,182,84,0.34)'); rg.addColorStop(0.5, 'rgba(130,85,220,0.16)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 190; i++) { g.fillStyle = `rgba(220,238,255,${0.25 + Math.random()*0.65})`; g.fillRect(Math.random()*w, Math.random()*h*0.56, 1.8, 1.8); }
+  });
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(135, 22, 14), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(2.5, 16, 14), new THREE.MeshBasicMaterial({ color: 0xe6f2ff, fog: false }));
+  moon.position.set(-28, 32, -85); scene.add(moon);
+
+  // Black Lake below cliff (Y = -9.5) + Glowing Distant Clocktower of Pier-4 to the South (Z = +62)
+  const lakePlane = new THREE.Mesh(UNIT_PLANE, _fastMat({ color: 0x0a1a2e, roughness: 0.25, metalness: 0.35 }));
+  lakePlane.rotation.x = -Math.PI/2; lakePlane.position.set(0, -9.5, 42); lakePlane.scale.set(220, 140, 1); scene.add(lakePlane);
+  addBox(4.2, 18, 4.2, M.concrete, 0, -1.5, 68);
+  const distTowerGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.bokeh, color: 0xf0b654, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  distTowerGlow.position.set(0, 8.2, 66); distTowerGlow.scale.set(12, 12, 1); scene.add(distTowerGlow);
+
+  // --- ZONE 1: CENTRAL CAMPFIRE COURTYARD & CLIFF OVERLOOK (X: -12..+12, Z: -10..+12) ---
+  addBox(26, 0.4, 24, M.ground, 0, -0.2, 1.0);
+  // Cliff South Guardrail & Overlook Terrace (Z = +12)
+  addBox(22, 0.12, 0.12, M.wood, 0, 1.02, 11.8);
+  for (let gx = -10; gx <= 10; gx += 2.5) addBox(0.14, 1.05, 0.14, M.wood, gx, 0.52, 11.8);
+  // Binocular Stand at Overlook (2.2, 0, 11.1)
+  addBox(0.14, 1.35, 0.14, M.metal, 2.2, 0.68, 11.1);
+  addBox(0.32, 0.16, 0.38, M.metal, 2.2, 1.40, 11.1);
+  addShadow(2.2, 11.1, 0.45);
+
+  // Crackling Last Bonfire at (0, 0, 2.0) + Stone Ring + Sitting Logs + Tea Thermos + Guitar!
+  const fireGrp = new THREE.Group(); fireGrp.position.set(0, 0, 2.0); scene.add(fireGrp);
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), M.rock);
+    rk.position.set(Math.cos(a)*0.82, 0.14, Math.sin(a)*0.82); rk.scale.set(1.2, 0.75, 1.0); fireGrp.add(rk);
+  }
+  const fireCone1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.05, 10), new THREE.MeshBasicMaterial({ color: 0xff8c2b, transparent: true, opacity: 0.90 }));
+  fireCone1.position.y = 0.52; fireGrp.add(fireCone1);
+  const fireCone2 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 10), new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.94 }));
+  fireCone2.position.y = 0.42; fireGrp.add(fireCone2);
+  const fireHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.bokeh, color: 0xffae42, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
+  fireHalo.position.y = 0.95; fireHalo.scale.set(4.6, 4.6, 1); fireGrp.add(fireHalo);
+  const fireVLight = regVLight(new THREE.Vector3(0, 1.5, 2.0), 0xffa642, 2.6, 18, 4);
+
+  // Wooden Sitting Logs around Fire
+  [[-2.2, 2.2, 0.3], [2.2, 2.2, -0.3], [0, 4.5, 0]].forEach(([lx, lz, ry]) => {
+    const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 2.1, 12), M.bark);
+    lg.rotation.z = Math.PI/2; lg.rotation.y = ry; lg.position.set(lx, 0.22, lz); scene.add(lg);
+    addShadow(lx, lz, 1.05);
+  });
+  // Cozy Tea Table & Thermos at (-2.4, 0, 4.4)
+  addBox(0.95, 0.55, 0.65, M.wood, -2.4, 0.28, 4.4);
+  const thermos = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.32, 12), M.metal); thermos.position.set(-2.4, 0.72, 4.4); scene.add(thermos);
+  addShadow(-2.4, 4.4, 0.75);
+  // Acoustic Guitar resting by the log (2.3, 0.45, 3.3)
+  const guitarGrp = new THREE.Group(); guitarGrp.position.set(2.3, 0.48, 3.3); guitarGrp.rotation.set(-0.22, -0.5, 0.14);
+  const gLow = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.10, 18), M.wood); gLow.rotation.x = Math.PI/2; guitarGrp.add(gLow);
+  const gTop = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.10, 16), M.wood); gTop.rotation.x = Math.PI/2; gTop.position.y = 0.22; guitarGrp.add(gTop);
+  addBox(0.06, 0.58, 0.03, M.bark, 0, 0.58, 0, guitarGrp);
+  scene.add(guitarGrp);
+
+  // Multi-tiered Smooth Pine Trees framing the Summit!
+  function addPine(x, z, h = 6.2) {
+    const g = new THREE.Group(); g.position.set(x, 0, z);
+    const tr = new THREE.Mesh(UNIT_CYL, M.bark); tr.position.y = h*0.26; tr.scale.set(0.34, h*0.52, 0.34); g.add(tr);
+    for (let t = 0; t < 4; t++) {
+      const cn = new THREE.Mesh(new THREE.ConeGeometry(1.75 - t*0.36, 2.2, 12), M.pine);
+      cn.position.y = h*0.36 + t*1.05; cn.rotation.y = t*0.8; g.add(cn);
+    }
+    addShadow(0, 0, 1.4, 0.02, g); scene.add(g);
+  }
+  [[-10.5, 9.5], [10.5, 9.5], [-11.5, -6.5], [11.5, -6.5], [16.5, -7.5], [26.5, 7.5], [-17.0, 7.2]].forEach(([px, pz], i) => addPine(px, pz, 5.8 + (i%3)*0.9));
+
+  // --- ZONE 2: MAIN RADIO STATION 104.7 BUILDING (NORTH: X -8..+8, Z -10..-23) ---
+  addBox(16.4, 0.32, 13.4, M.wood, 0, -0.14, -16.5);
+  addBox(16.6, 0.32, 13.6, M.metal, 0, 4.05, -16.5);
+  // Sealed North, West, East Walls + South Wall with 3.2m Wide Framed Doorway!
+  addBox(16.4, 4.1, 0.32, M.concrete, 0, 2.0, -23.0);
+  addBox(0.32, 4.1, 13.2, M.concrete, -8.1, 2.0, -16.5);
+  addBox(0.32, 4.1, 13.2, M.concrete,  8.1, 2.0, -16.5);
+  addBox(6.4, 4.1, 0.32, M.concrete, -4.9, 2.0, -9.9);
+  addBox(6.4, 4.1, 0.32, M.concrete,  4.9, 2.0, -9.9);
+  addBox(3.4, 1.35, 0.34, M.concrete, 0, 3.38, -9.9);
+  // Door jamb trim & Iconic "СТАНЦИЯ 104.7" Sign above entrance!
+  addBox(0.18, 2.75, 0.42, M.wood, -1.68, 1.38, -9.9);
+  addBox(0.18, 2.75, 0.42, M.wood,  1.68, 1.38, -9.9);
+  addBox(3.55, 0.18, 0.42, M.wood,  0, 2.72, -9.9);
+  const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshBasicMaterial({ map: TEX.sign1047 }));
+  signMesh.position.set(0, 3.42, -9.71); scene.add(signMesh);
+  regVLight(new THREE.Vector3(0, 3.2, -16.2), 0xffcf88, 1.85, 16, 3);
+
+  // Inside Station: Radio 104.7 Desk (North Wall), Elena's 10-Year Corkboard (West Wall), Tactical Table (Center)!
+  addBox(4.8, 0.92, 1.15, M.wood, 0, 0.46, -21.6);
+  addBox(1.8, 0.56, 0.55, M.metal, 0, 1.20, -21.7);
+  const radioOscLed = new THREE.MeshBasicMaterial({ color: 0x2ec4b6 });
+  addBox(0.55, 0.24, 0.06, radioOscLed, 0, 1.24, -21.40);
+  addShadow(0, -21.6, 2.1);
+
+  const boardMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 2.0), new THREE.MeshBasicMaterial({ map: TEX.mapBoard }));
+  boardMesh.rotation.y = Math.PI/2; boardMesh.position.set(-7.90, 1.85, -16.8); scene.add(boardMesh);
+
+  // Tactical Defense Table at Center of Station (0, 0, -15.6)
+  addBox(2.8, 0.12, 1.7, M.wood, 0, 0.88, -15.6);
+  [[-1.2,-16.3],[1.2,-16.3],[-1.2,-14.9],[1.2,-14.9]].forEach(([lx, lz]) => addBox(0.12, 0.88, 0.12, M.metal, lx, 0.44, lz));
+  const tacHolMat = new THREE.MeshBasicMaterial({ color: 0x58d4ff, transparent: true, opacity: 0.78 });
+  const tacHolo = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), tacHolMat);
+  tacHolo.position.set(0, 1.38, -15.6); scene.add(tacHolo);
+  addShadow(0, -15.6, 1.65);
+
+  // --- ZONE 3: EAST ANTENNA RIDGE (X: +11 .. +31, Z: -8 .. +8) ---
+  addBox(21, 0.4, 17, M.ground, 21.0, -0.2, 0);
+  const mastCoords = [[17.5, -4.8], [24.0, 4.6], [28.2, -1.2]];
+  const mastBeacons = [];
+  const mastDishes = [];
+  mastCoords.forEach(([mx, mz], idx) => {
+    const g = new THREE.Group(); g.position.set(mx, 0, mz);
+    [[-0.45,-0.45],[0.45,-0.45],[-0.45,0.45],[0.45,0.45]].forEach(([cx, cz]) => addBox(0.12, 7.5, 0.12, M.metal, cx, 3.75, cz, g));
+    [1.6, 3.6, 5.6].forEach(cy => addBox(1.1, 0.10, 1.1, M.metal, 0, cy, 0, g));
+    const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.20, 0.35, 14), M.metal);
+    dish.rotation.z = Math.PI/2; dish.position.set(0, 5.2, 0); g.add(dish); mastDishes.push(dish);
+    const bm = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+    const beacon = new THREE.Mesh(UNIT_SPHERE, bm); beacon.scale.setScalar(0.32); beacon.position.y = 7.75; g.add(beacon);
+    mastBeacons.push(bm);
+    addBox(0.55, 1.05, 0.42, M.metal, -0.85, 0.52, 0, g);
+    addShadow(0, 0, 1.35, 0.02, g); scene.add(g);
+  });
+  regVLight(new THREE.Vector3(23.5, 4.2, 0), 0x58d4ff, 1.6, 22, 2);
+
+  // --- ZONE 4: WEST GENERATOR BUNKER (X: -11 .. -30, Z: -7 .. +7) ---
+  addBox(20, 0.4, 14.4, M.concrete, -20.5, -0.2, 0);
+  addBox(16, 4.0, 0.32, M.concrete, -22.5, 2.0, -7.0);
+  addBox(16, 4.0, 0.32, M.concrete, -22.5, 2.0,  7.0);
+  addBox(0.32, 4.0, 14.4, M.concrete, -30.2, 2.0, 0);
+  addBox(16.4, 0.32, 14.6, M.metal, -22.5, 4.05, 0);
+  // Bunker Stabilizer Core & Alice Vent Panel at (-26.5, 0, 0)
+  const bunkerCoreGrp = new THREE.Group(); bunkerCoreGrp.position.set(-27.6, 0, 0);
+  const coreCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.2, 16), M.metal); coreCyl.position.y = 1.6; bunkerCoreGrp.add(coreCyl);
+  const coreRingMat = new THREE.MeshBasicMaterial({ color: 0xf0b654 });
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 10, 24), coreRingMat); coreRing.rotation.x = Math.PI/2; coreRing.position.y = 1.8; bunkerCoreGrp.add(coreRing);
+  scene.add(bunkerCoreGrp);
+  // Vent Coordination Console at (-23.2, 0, -3.2)
+  addBox(1.2, 1.05, 0.65, M.metal, -23.2, 0.52, -3.2);
+  const ventLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.38, 0.22, 0.06, ventLedMat, -23.2, 0.92, -2.85);
+  addShadow(-23.2, -3.2, 0.95);
+  regVLight(new THREE.Vector3(-25.2, 3.0, 0), 0x2ec4b6, 1.75, 18, 2);
+
+  // =========================================================================
+  // 5. SCULPTED 3D HEROES AT CAMPFIRE + RAIN + FIRE EMBERS + SIEGE SHADOWS!
+  // =========================================================================
+  function makeFaceTex(hairHex, eyeHex, isFemale) {
+    return makeTex(256, 256, (g, s) => {
+      g.fillStyle = isFemale ? '#dcb7a0' : '#cfa48a'; g.fillRect(0, 0, s, s);
+      g.fillStyle = hairHex; g.fillRect(0, 0, s, 74); g.fillRect(0, 70, 66, s-70); g.fillRect(190, 70, 66, s-70);
+      [110, 146].forEach(ex => {
+        g.fillStyle = '#edf1f5'; g.beginPath(); g.ellipse(ex, 128, 10, isFemale ? 7.5 : 6.5, 0, 0, Math.PI*2); g.fill();
+        g.fillStyle = eyeHex; g.beginPath(); g.arc(ex, 128, 4.8, 0, Math.PI*2); g.fill();
+        g.fillStyle = '#080c12'; g.beginPath(); g.arc(ex, 128, 2.2, 0, Math.PI*2); g.fill();
+      });
+      g.strokeStyle = isFemale ? '#a85d60' : '#8e5a52'; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(128, 154, 10, 0.16, Math.PI - 0.16); g.stroke();
+    });
+  }
+  const npcs3D = [];
+  function buildHero3D(opts) {
+    const g = new THREE.Group();
+    const isF = !!opts.isFemale;
+    const coatM = _fastMat({ color: opts.coat, roughness: 0.90 });
+    const pantsM = _fastMat({ color: 0x222c3c, roughness: 0.90 });
+    const skinM = _fastMat({ color: isF ? 0xd9ae96 : 0xcfa288, roughness: 0.90 });
+    const hairM = _fastMat({ color: opts.hair, roughness: 0.85 });
+    [-0.09, 0.09].forEach(lx => {
+      const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.045, 0.68, 10), pantsM); lg.position.set(lx, 0.34, 0); g.add(lg);
+    });
+    const pts = isF
+      ? [new THREE.Vector2(0.22, 0.66), new THREE.Vector2(0.17, 0.94), new THREE.Vector2(0.18, 1.22), new THREE.Vector2(0.07, 1.35)]
+      : [new THREE.Vector2(0.18, 0.72), new THREE.Vector2(0.20, 1.00), new THREE.Vector2(0.23, 1.25), new THREE.Vector2(0.08, 1.36)];
+    const torso = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), coatM); torso.scale.set(1.04, 1.0, 0.74); g.add(torso);
+    [-1, 1].forEach(s => {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.034, 0.50, 10), coatM);
+      arm.position.set(s * (isF ? 0.19 : 0.23), 1.04, 0.02); arm.rotation.z = s * 0.08; g.add(arm);
+    });
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 12), _fastMat({ map: makeFaceTex(opts.hairHex, opts.eyeHex, isF), roughness: 0.88 }));
+    head.scale.set(0.90, 1.12, 0.96); head.rotation.y = -Math.PI/2; head.position.y = 1.50; g.add(head);
+    const cr = new THREE.Mesh(new THREE.SphereGeometry(0.120, 14, 10), hairM); cr.position.set(0, 1.53, -0.02); g.add(cr);
+    g.scale.setScalar(opts.scale || 1.0);
+    addShadow(0, 0, 0.65, 0.02, g);
+    g.position.set(opts.x, 0, opts.z); g.rotation.y = opts.ry || 0;
+    scene.add(g);
+    npcs3D.push({ g, baseY: 0, ph: Math.random() * 5 });
+    return g;
+  }
+
+  const npcElena  = buildHero3D({ x: -3.2, z: -16.8, ry: 0.8, coat: 0x24466b, hair: 0x472b1a, hairHex: '#472b1a', eyeHex: '#346a91', isFemale: true, scale: 1.01 });
+  const npcAlice  = buildHero3D({ x:  1.7, z:   3.2, ry: -0.7, coat: 0xb87428, hair: 0xd9b86c, hairHex: '#c7a25c', eyeHex: '#2b6496', isFemale: true, scale: 0.86 });
+  const npcKatya  = buildHero3D({ x: -3.5, z:  -7.2, ry: 0.4, coat: 0x232d3d, hair: 0x151822, hairHex: '#151822', eyeHex: '#335c56', isFemale: true, scale: 0.96 });
+  npcKatya.visible = carry.katyaAlive;
+  const npcPavel  = buildHero3D({ x: -2.5, z:   1.5, ry: 1.2, coat: 0x453b2e, hair: 0x9aa3b0, hairHex: '#8d96a3', eyeHex: '#3f5a6b', isFemale: false, scale: 1.03 });
+  npcPavel.visible = carry.pavelTrust;
+  const npcViktor = buildHero3D({ x: -1.4, z:   0.2, ry: 2.3, coat: 0x2d4530, hair: 0x4a3828, hairHex: '#4a3828', eyeHex: '#3b5946', isFemale: false, scale: 1.06 });
+  npcViktor.visible = carry.victorSaved;
+
+  // Batched Slanting 3D Rain + Warm Campfire Ember Sparks (Circular Bokeh!)
+  const RAIN_N = 150;
+  const rainData = Array.from({ length: RAIN_N }, () => ({ x: (Math.random()-0.5)*36, y: Math.random()*16, z: (Math.random()-0.5)*36, spd: 12 + Math.random()*5 }));
+  const rainArr = new Float32Array(RAIN_N * 6);
+  const rainGeo = new THREE.BufferGeometry(); const rainAttr = new THREE.BufferAttribute(rainArr, 3); rainAttr.setUsage(THREE.DynamicDrawUsage); rainGeo.setAttribute('position', rainAttr);
+  const rainLines = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0x9ac8ee, transparent: true, opacity: 0.36 }));
+  rainLines.frustumCulled = false; scene.add(rainLines);
+
+  const EMBER_N = 55;
+  const emPos = new Float32Array(EMBER_N * 3);
+  for (let i = 0; i < EMBER_N; i++) { emPos[i*3] = (Math.random()-0.5)*1.6; emPos[i*3+1] = Math.random()*5.5; emPos[i*3+2] = 2.0 + (Math.random()-0.5)*1.6; }
+  const emGeo = new THREE.BufferGeometry(); emGeo.setAttribute('position', new THREE.BufferAttribute(emPos, 3));
+  const emberPts = new THREE.Points(emGeo, new THREE.PointsMaterial({ map: TEX.bokeh, size: 0.24, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  scene.add(emberPts);
+
+  // Siege Shadow Enemies (Up to 5 active during 3-Wave Climax Defense!)
+  const siegeEnemies = [];
+  function buildShadowEnemy() {
+    const g = new THREE.Group();
+    const bm = new THREE.MeshBasicMaterial({ color: 0x06040e, transparent: true, opacity: 0.94 });
+    const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 1.85, 10), bm); bd.position.y = 0.95; g.add(bd);
+    const hd = new THREE.Mesh(UNIT_SPHERE, bm); hd.scale.setScalar(0.36); hd.position.y = 2.05; g.add(hd);
+    const em = new THREE.MeshBasicMaterial({ color: 0xff5c6c });
+    [-0.06, 0.06].forEach(ex => { const e = new THREE.Mesh(UNIT_SPHERE, em); e.scale.setScalar(0.07); e.position.set(ex, 2.07, 0.16); g.add(e); });
+    addShadow(0, 0, 0.72, 0.02, g); g.visible = false; scene.add(g);
+    return { g, hp: 1.0, active: false, spd: 2.0 };
+  }
+  for (let i = 0; i < 5; i++) siegeEnemies.push(buildShadowEnemy());
+
+  // Squad Defense Searchlight Beams (Flash during Volley!)
+  const volleyBeams = [[-8, 3.2, -9, 0x2ec4b6], [8, 3.2, -9, 0xf0b654], [0, 4.5, -10, 0x58d4ff]].map(([ox, oy, oz, col]) => {
+    const bg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ox, oy, oz), new THREE.Vector3(0, 1.2, 4)]);
+    const ln = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
+    ln.visible = false; scene.add(ln); return ln;
+  });
+
+  // =========================================================================
+  // 6. VN-STAGE v3.5 ENGINE (SHARED PORTRAIT SYSTEM — ALL 9 CHARACTERS!)
+  // =========================================================================
+  const VN_PNG_CACHE = {};
+  function renderVNCharacter(canvasEl, charId, mood = 'calm', tone = 'warm') {
+    if (!canvasEl || !charId) return;
+    const W = canvasEl.width || 420, H = canvasEl.height || 520;
+    const g = canvasEl.getContext('2d');
+    if (!g.roundRect) {
+      g.roundRect = function(x, y, w, h, r) {
+        r = Math.min(r, w / 2, h / 2); this.beginPath(); this.moveTo(x + r, y);
+        this.arcTo(x + w, y, x + w, y + h, r); this.arcTo(x + w, y + h, x, y + h, r);
+        this.arcTo(x, y + h, x, y, r); this.arcTo(x, y, x + w, y, r); this.closePath();
+      };
+    }
+
+    const keyM = `${charId}_${mood}`, keyB = `${charId}`;
+    const drawImgCover = (img) => {
+      g.clearRect(0, 0, W, H);
+      const s = Math.min(W / img.width, H / img.height);
+      const dw = img.width * s, dh = img.height * s;
+      g.drawImage(img, (W - dw) * 0.5, H - dh, dw, dh);
+    };
+    if (VN_PNG_CACHE[keyM] && VN_PNG_CACHE[keyM] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyM]); return; }
+    if (VN_PNG_CACHE[keyB] && VN_PNG_CACHE[keyB] !== 'miss') { drawImgCover(VN_PNG_CACHE[keyB]); return; }
+
+    if (!VN_PNG_CACHE[keyM]) {
+      VN_PNG_CACHE[keyM] = 'miss';
+      const im = new Image();
+      im.onload = () => { VN_PNG_CACHE[keyM] = im; if (canvasEl.dataset.vnKey === keyM) drawImgCover(im); };
+      im.src = `portraits/${keyM}.png`;
+    }
+    if (!VN_PNG_CACHE[keyB]) {
+      VN_PNG_CACHE[keyB] = 'miss';
+      const im2 = new Image();
+      im2.onload = () => { VN_PNG_CACHE[keyB] = im2; if (canvasEl.dataset.vnChar === charId && VN_PNG_CACHE[keyM] === 'miss') drawImgCover(im2); };
+      im2.src = `portraits/${keyB}.png`;
+    }
+    canvasEl.dataset.vnKey = keyM;
+    canvasEl.dataset.vnChar = charId;
+
+    g.clearRect(0, 0, W, H);
+    const cx = W * 0.5;
+    const cy = H * 0.345;
+
+    const rimCol = tone === 'cold' ? 'rgba(105, 220, 255, 0.56)'
+      : (tone === 'fire' ? 'rgba(255, 175, 92, 0.52)'
+      : (tone === 'noir' ? 'rgba(125, 175, 235, 0.48)' : 'rgba(255, 214, 148, 0.46)'));
+
+    // Update #2.5: Mature Graphic-Novel Noir Palette & Distinct Age Silhouettes!
+    const CFG = {
+      alice:  { female: true,  skin1:'#ecd2c0', skin2:'#d2ae96', skin3:'#9e745e', hair1:'#dfc488', hair2:'#b58f4c', hair3:'#705124', eye1:'#143456', eye2:'#2b6496', eye3:'#6ca8cf', coat1:'#b07228', coat2:'#824d16', coat3:'#472608', scarf:'#242936', brow:'#6b4d2a', lip:'#a65d60', longHair:true,  age:0, jawSharp:0.45 },
+      katya:  { female: true,  skin1:'#e4c9b7', skin2:'#c8a088', skin3:'#916854', hair1:'#232938', hair2:'#121621', hair3:'#080a10', eye1:'#142b28', eye2:'#335c56', eye3:'#64918a', coat1:'#222c3d', coat2:'#151c29', coat3:'#0b0f17', scarf:'#6e2330', brow:'#151922', lip:'#8f4a4f', bobHair:true,   age:0, jawSharp:0.65 },
+      elena:  { female: true,  skin1:'#e8cdbc', skin2:'#cca38b', skin3:'#966c56', hair1:'#6e4930', hair2:'#472b1a', hair3:'#24140b', eye1:'#173752', eye2:'#346a91', eye3:'#6ea4c4', coat1:'#224263', coat2:'#162e47', coat3:'#0b1929', scarf:'#c8ced8', brow:'#4a2f1e', lip:'#994e54', lowBun:true,    earrings:true, brooch:true, age:1, jawSharp:0.85 },
+      andrey: { female: false, skin1:'#d9b8a1', skin2:'#b88d72', skin3:'#7d5640', hair1:'#363230', hair2:'#1f1c1b', hair3:'#0f0d0d', eye1:'#162534', eye2:'#36546e', eye3:'#60829e', coat1:'#2f3a4a', coat2:'#1e2632', coat3:'#10151d', scarf:'#3b3530', brow:'#221f1e', lip:'#875750', stubble:true,   age:2, jawSharp:1.0  },
+      egor:   { female: false, skin1:'#e0c2ae', skin2:'#c4987d', skin3:'#8f654e', hair1:'#4f3929', hair2:'#302116', hair3:'#180f0a', eye1:'#182d42', eye2:'#365d82', eye3:'#6993ba', coat1:'#243a54', coat2:'#17273a', coat3:'#0d1622', hood:'#6d7785',  brow:'#322217', lip:'#946058', messyHair:true, age:0, jawSharp:0.8  },
+      pavel:  { female: false, skin1:'#d2b39c', skin2:'#ae8165', skin3:'#75503a', hair1:'#adb5c2', hair2:'#7b8390', hair3:'#474e59', eye1:'#17242e', eye2:'#3f5a6b', eye3:'#6f8d9e', coat1:'#42392d', coat2:'#2a241c', coat3:'#16120e', scarf:'#241e19', brow:'#848c98', lip:'#82524a', beard:true, cap:true, age:2, jawSharp:1.0 },
+      maxim:  { female: false, skin1:'#d5dfe8', skin2:'#aebfce', skin3:'#70869c', hair1:'#40342e', hair2:'#241c19', hair3:'#110d0b', eye1:'#10273d', eye2:'#346a94', eye3:'#78b8db', coat1:'#26384a', coat2:'#172433', coat3:'#0c131c', stripe:true,   brow:'#28201c', lip:'#785c66', messyHair:true, age:0, jawSharp:0.7  },
+      viktor: { female: false, skin1:'#d4b299', skin2:'#b28568', skin3:'#7a533c', hair1:'#594534', hair2:'#382a1e', hair3:'#1d150f', eye1:'#1c2b22', eye2:'#3b5946', eye3:'#6b8f78', coat1:'#354a36', coat2:'#223024', coat3:'#121a13', scarf:'#593822', brow:'#382a1e', lip:'#85544c', stubble:true, cap:true, age:2, jawSharp:0.95 },
+      keeper: { female: false, skin1:'#9bb4c9', skin2:'#68839c', skin3:'#2e3f54', hair1:'#1d2433', hair2:'#0e121c', hair3:'#05070c', eye1:'#3a0e18', eye2:'#b82538', eye3:'#ff6b78', coat1:'#151926', coat2:'#0b0e17', coat3:'#04050a', scarf:'#2c1220', brow:'#121622', lip:'#4a3846', messyHair:true, age:1, jawSharp:1.0  }
+    };
+    const c = CFG[charId] || CFG.andrey;
+
+    // Subtle noir atmospheric rim halo
+    const aura = g.createRadialGradient(cx, cy + 28, 16, cx, cy + 28, 200);
+    aura.addColorStop(0, rimCol.replace(/0\.\d+\)/, '0.16)'));
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = aura; g.fillRect(0, 0, W, H);
+
+    const hairGrad = g.createLinearGradient(cx - 95, cy - 115, cx + 95, cy + 195);
+    hairGrad.addColorStop(0, c.hair1); hairGrad.addColorStop(0.52, c.hair2); hairGrad.addColorStop(1, c.hair3);
+
+    // 1. BACK HAIR SILHOUETTE (Elena's Low Bun is instantly distinct from Alice's layered hair!)
+    if (c.lowBun) {
+      // Elena (~38): Refined low chignon bun resting at nape + subtle pinned volume
+      g.fillStyle = c.hair3;
+      g.beginPath(); g.ellipse(cx + 34, cy + 56, 38, 30, 0.22, 0, Math.PI * 2); g.fill();
+      g.fillStyle = hairGrad;
+      g.beginPath(); g.ellipse(cx + 30, cy + 52, 34, 26, 0.18, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(215, 195, 165, 0.42)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx + 12, cy + 36); g.quadraticCurveTo(cx + 36, cy + 44, cx + 52, cy + 62); g.stroke();
+      // Back crown contour
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.arc(cx, cy - 26, 76, Math.PI * 0.96, Math.PI * 2.04);
+      g.quadraticCurveTo(cx + 76, cy + 38, cx + 48, cy + 68);
+      g.lineTo(cx - 52, cy + 62);
+      g.quadraticCurveTo(cx - 76, cy + 30, cx - 76, cy - 26);
+      g.closePath(); g.fill();
+    } else if (c.longHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 26);
+      g.bezierCurveTo(cx - 100, cy + 48, cx - 96, cy + 158, cx - 76, H - 14);
+      g.quadraticCurveTo(cx, H + 6, cx + 76, H - 14);
+      g.bezierCurveTo(cx + 96, cy + 158, cx + 100, cy + 48, cx + 74, cy - 26);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(24, 14, 6, 0.28)'; g.lineWidth = 2.6;
+      [-68, -50, 50, 68].forEach(ox => {
+        g.beginPath(); g.moveTo(cx + ox, cy + 18); g.quadraticCurveTo(cx + ox * 1.06, cy + 118, cx + ox * 0.90, H - 28); g.stroke();
+      });
+    } else if (c.bobHair) {
+      g.fillStyle = hairGrad;
+      g.beginPath();
+      g.moveTo(cx - 74, cy - 24);
+      g.bezierCurveTo(cx - 90, cy + 42, cx - 80, cy + 98, cx - 54, cy + 116);
+      g.lineTo(cx + 54, cy + 116);
+      g.bezierCurveTo(cx + 80, cy + 98, cx + 90, cy + 42, cx + 74, cy - 24);
+      g.arc(cx, cy - 26, 76, 0, Math.PI, true);
+      g.closePath(); g.fill();
+    }
+
+    // 2. STRUCTURED SHOULDERS, COAT & COLLAR
+    const shW = c.female ? (charId === 'elena' ? 128 : 118) : 158;
+    const coatG = g.createLinearGradient(cx - shW, cy + 116, cx + shW, H);
+    coatG.addColorStop(0, c.coat1); coatG.addColorStop(0.54, c.coat2); coatG.addColorStop(1, c.coat3);
+    g.fillStyle = coatG;
+    g.beginPath();
+    g.moveTo(cx - shW - 14, H + 6);
+    g.bezierCurveTo(cx - shW + 2, cy + 156, cx - 68, cy + 124, cx - 34, cy + 116);
+    g.lineTo(cx + 34, cy + 116);
+    g.bezierCurveTo(cx + 68, cy + 124, cx + shW - 2, cy + 156, cx + shW + 14, H + 6);
+    g.closePath(); g.fill();
+
+    // Noir shadow on right shoulder & crisp rim-light on left shoulder
+    const coatSh = g.createLinearGradient(cx + 12, cy + 120, cx + shW, cy + 200);
+    coatSh.addColorStop(0, 'rgba(0,0,0,0)'); coatSh.addColorStop(1, 'rgba(2,4,10,0.44)');
+    g.save(); g.clip(); g.fillStyle = coatSh; g.fillRect(cx, cy + 110, shW + 20, H); g.restore();
+
+    g.strokeStyle = 'rgba(0,0,0,0.28)'; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(cx - shW + 34, cy + 148); g.quadraticCurveTo(cx - shW + 52, cy + 215, cx - shW + 44, H); g.stroke();
+    g.beginPath(); g.moveTo(cx + shW - 34, cy + 148); g.quadraticCurveTo(cx + shW - 52, cy + 215, cx + shW - 44, H); g.stroke();
+
+    g.strokeStyle = rimCol; g.lineWidth = 2.8;
+    g.beginPath();
+    g.moveTo(cx - shW - 4, H - 12);
+    g.bezierCurveTo(cx - shW + 6, cy + 156, cx - 66, cy + 124, cx - 34, cy + 116);
+    g.stroke();
+
+    if (c.hood) {
+      g.fillStyle = c.hood;
+      g.beginPath(); g.moveTo(cx - 46, cy + 116); g.quadraticCurveTo(cx, cy + 158, cx + 46, cy + 116);
+      g.lineTo(cx + 34, H); g.lineTo(cx - 34, H); g.closePath(); g.fill();
+      g.strokeStyle = '#cfd8e3'; g.lineWidth = 2.8; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 17, cy + 148); g.lineTo(cx - 21, cy + 225); g.moveTo(cx + 17, cy + 148); g.lineTo(cx + 21, cy + 225); g.stroke();
+    } else if (c.stripe) {
+      g.fillStyle = '#c8d2dc';
+      g.beginPath(); g.moveTo(cx - 40, cy + 118); g.lineTo(cx + 40, cy + 118); g.lineTo(cx + 30, H); g.lineTo(cx - 30, H); g.closePath(); g.fill();
+      g.fillStyle = '#203247';
+      for (let sy = cy + 146; sy < H; sy += 22) g.fillRect(cx - 34, sy, 68, 9);
+    } else if (charId === 'elena') {
+      // Elena: Tailored high-collar trench coat + ivory silk blouse + antique gold brooch!
+      g.fillStyle = '#dce3eb';
+      g.beginPath(); g.moveTo(cx - 30, cy + 116); g.lineTo(cx, cy + 196); g.lineTo(cx + 30, cy + 116); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.lineTo(cx - 8, cy + 212); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.lineTo(cx + 8, cy + 212); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 225, 248, 0.25)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 36, cy + 106); g.lineTo(cx - 68, cy + 186); g.moveTo(cx + 36, cy + 106); g.lineTo(cx + 68, cy + 186); g.stroke();
+      // Gold brooch clasp
+      g.fillStyle = '#e6bc58'; g.beginPath(); g.ellipse(cx, cy + 186, 8, 10, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#6e4e18'; g.lineWidth = 1.6; g.stroke();
+    } else if (charId === 'alice') {
+      // Alice: Dark knit turtleneck under structured camel field jacket
+      g.fillStyle = '#1e2430';
+      g.beginPath(); g.moveTo(cx - 32, cy + 114); g.lineTo(cx + 32, cy + 114); g.lineTo(cx + 26, H); g.lineTo(cx - 26, H); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 36, cy + 116); g.lineTo(cx - 60, cy + 176); g.lineTo(cx - 22, cy + 216); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 36, cy + 116); g.lineTo(cx + 60, cy + 176); g.lineTo(cx + 22, cy + 216); g.closePath(); g.fill();
+    } else {
+      // Trench / detective coat lapels
+      g.fillStyle = 'rgba(0,0,0,0.42)';
+      g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx, cy + 224); g.lineTo(cx + 44, cy + 116); g.closePath(); g.fill();
+      g.fillStyle = c.coat1;
+      g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,0.12)'; g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(cx - 44, cy + 116); g.lineTo(cx - 72, cy + 186); g.lineTo(cx - 12, cy + 222);
+      g.moveTo(cx + 44, cy + 116); g.lineTo(cx + 72, cy + 186); g.lineTo(cx + 12, cy + 222); g.stroke();
+    }
+
+    // 3. NECK WITH DEEP CHIN CAST SHADOW
+    const nW = c.female ? 19 : 27;
+    const neckG = g.createLinearGradient(cx, cy + 68, cx, cy + 144);
+    neckG.addColorStop(0, '#4f3327'); neckG.addColorStop(0.32, c.skin3); neckG.addColorStop(0.70, c.skin2); neckG.addColorStop(1, c.skin1);
+    g.fillStyle = neckG;
+    g.beginPath(); g.roundRect(cx - nW, cy + 68, nW * 2, 70, 12); g.fill();
+
+    if (c.scarf && charId !== 'elena' && charId !== 'alice') {
+      const scG = g.createLinearGradient(cx - 56, cy + 106, cx + 56, cy + 150);
+      scG.addColorStop(0, c.scarf); scG.addColorStop(1, '#141014');
+      g.fillStyle = scG;
+      g.beginPath(); g.roundRect(cx - (nW + 22), cy + 108, (nW + 22) * 2, 36, 16); g.fill();
+      g.strokeStyle = 'rgba(0,0,0,0.38)'; g.lineWidth = 2.2;
+      g.beginPath(); g.moveTo(cx - nW - 12, cy + 122); g.quadraticCurveTo(cx, cy + 136, cx + nW + 12, cy + 122); g.stroke();
+      if (charId === 'katya') {
+        g.fillStyle = '#5c1a24';
+        g.beginPath(); g.roundRect(cx + 14, cy + 138, 28, 82, 7); g.fill();
+      }
+    }
+
+    // 4. MATURE SCULPTED FACE CONTOUR & NOIR CHIAROSCURO SHADING
+    const fW = c.female ? (charId === 'elena' ? 56 : 55) : 64;
+    const fH = c.female ? (charId === 'elena' ? 88 : 84) : 92;
+    g.fillStyle = c.skin2;
+    [-1, 1].forEach(s => {
+      g.beginPath(); g.ellipse(cx + s * (fW - 1), cy + 10, 8, 15.5, s * 0.10, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(72,44,34,0.34)'; g.lineWidth = 1.4;
+      g.beginPath(); g.arc(cx + s * (fW - 2), cy + 11, 4.6, 0.5, Math.PI - 0.5); g.stroke();
+      if (c.earrings) {
+        // Elena's delicate silver drop earrings
+        g.fillStyle = '#dce8f5'; g.beginPath(); g.arc(cx + s * (fW + 1), cy + 25, 3.2, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = '#9bb6cf'; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(cx + s * (fW + 1), cy + 25); g.lineTo(cx + s * (fW + 1), cy + 35); g.stroke();
+        g.fillStyle = '#e8f4ff'; g.beginPath(); g.ellipse(cx + s * (fW + 1), cy + 37, 2.8, 4.2, 0, 0, Math.PI * 2); g.fill();
+      }
+    });
+
+    const skinG = g.createRadialGradient(cx - 22, cy - 22, 8, cx + 6, cy + 10, 112);
+    skinG.addColorStop(0, c.skin1); skinG.addColorStop(0.56, c.skin2); skinG.addColorStop(1, c.skin3);
+    g.fillStyle = skinG;
+    g.beginPath();
+    if (c.female) {
+      // Sculpted cheekbones & defined adult chin (no puffy round cheeks!)
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 18, cx - fW + 5, cy + 44, cx - 30, cy + fH - 16);
+      g.quadraticCurveTo(cx, cy + fH + 2, cx + 30, cy + fH - 16);
+      g.bezierCurveTo(cx + fW - 5, cy + 44, cx + fW, cy + 18, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 82, cx - fW, cy - 82, cx - fW, cy - 22);
+    } else {
+      g.moveTo(cx - fW, cy - 22);
+      g.bezierCurveTo(cx - fW, cy + 26, cx - fW + 6, cy + 56, cx - 36, cy + fH - 11);
+      g.quadraticCurveTo(cx, cy + fH + 3, cx + 36, cy + fH - 11);
+      g.bezierCurveTo(cx + fW - 6, cy + 56, cx + fW, cy + 26, cx + fW, cy - 22);
+      g.bezierCurveTo(cx + fW, cy - 84, cx - fW, cy - 84, cx - fW, cy - 22);
+    }
+    g.closePath(); g.fill();
+
+    // Dramatic Graphic-Novel Half-Face Shadow & Cheekbone Hollow
+    g.save(); g.clip();
+    const noirSh = g.createLinearGradient(cx - 4, cy - 20, cx + fW + 6, cy + 25);
+    noirSh.addColorStop(0, 'rgba(18, 12, 22, 0)');
+    noirSh.addColorStop(0.45, 'rgba(24, 14, 22, 0.16)');
+    noirSh.addColorStop(1, 'rgba(14, 8, 16, 0.42)');
+    g.fillStyle = noirSh; g.fillRect(cx - 10, cy - 95, fW + 20, 200);
+
+    // Subtle cheekbone sculpt (especially Elena, Andrey, Katya)
+    if (c.jawSharp >= 0.6) {
+      g.fillStyle = 'rgba(72, 42, 34, 0.16)';
+      g.beginPath(); g.ellipse(cx + 38, cy + 36, 14, 24, 0.35, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx - 38, cy + 36, 12, 20, -0.35, 0, Math.PI * 2); g.fill();
+    }
+    // Warm skin undertone (NO cartoon pink blush circles!)
+    if (mood === 'shy') {
+      [-31, 31].forEach(bx => {
+        const bl = g.createRadialGradient(cx + bx, cy + 22, 2, cx + bx, cy + 22, 18);
+        bl.addColorStop(0, 'rgba(195, 92, 92, 0.18)'); bl.addColorStop(1, 'rgba(195, 92, 92, 0)');
+        g.fillStyle = bl; g.beginPath(); g.arc(cx + bx, cy + 22, 18, 0, Math.PI * 2); g.fill();
+      });
+    }
+    // Age lines / subtle fatigue shadows for Elena (~38), Andrey (~40) & Pavel (~62)
+    if (c.age >= 1) {
+      [-25, 25].forEach(ex => {
+        const uEye = g.createRadialGradient(cx + ex, cy + 14, 2, cx + ex, cy + 14, 15);
+        uEye.addColorStop(0, c.age >= 2 ? 'rgba(58, 36, 32, 0.28)' : 'rgba(68, 44, 38, 0.18)');
+        uEye.addColorStop(1, 'rgba(68, 44, 38, 0)');
+        g.fillStyle = uEye; g.beginPath(); g.arc(cx + ex, cy + 14, 15, 0, Math.PI * 2); g.fill();
+      });
+      // Subtle nasolabial contour for authentic adult expression
+      g.strokeStyle = c.age >= 2 ? 'rgba(74, 44, 34, 0.28)' : 'rgba(84, 52, 42, 0.16)';
+      g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(cx - 18, cy + 34); g.quadraticCurveTo(cx - 24, cy + 48, cx - 22, cy + 56); g.stroke();
+      g.beginPath(); g.moveTo(cx + 18, cy + 34); g.quadraticCurveTo(cx + 24, cy + 48, cx + 22, cy + 56); g.stroke();
+    }
+    if (c.stubble) {
+      const stG = g.createRadialGradient(cx, cy + 68, 8, cx, cy + 66, 56);
+      stG.addColorStop(0, 'rgba(22, 20, 24, 0.34)'); stG.addColorStop(0.7, 'rgba(22, 20, 24, 0.16)'); stG.addColorStop(1, 'rgba(22, 20, 24, 0)');
+      g.fillStyle = stG; g.beginPath(); g.ellipse(cx, cy + 68, 52, 34, 0, 0, Math.PI * 2); g.fill();
+    }
+    // Left cheek rim highlight
+    g.strokeStyle = rimCol; g.lineWidth = 2.4;
+    g.beginPath(); g.moveTo(cx - fW + 2, cy - 12); g.quadraticCurveTo(cx - fW + 5, cy + 42, cx - 28, cy + fH - 16); g.stroke();
+    g.restore();
+
+    // 5. MATURE REALISTIC EYES (Slimmer aperture, hooded lid shadow, single crisp glint!)
+    const isAngry = mood === 'angry';
+    const isSad = mood === 'sad' || mood === 'worried';
+    const isScared = mood === 'scared' || mood === 'nervous';
+    const isHappy = mood === 'happy';
+    const eyeY = cy + 2;
+    const baseH = c.female ? (charId === 'elena' ? 8.8 : 9.6) : 8.2;
+    const eyeH = isScared ? baseH + 2.4 : (isAngry ? baseH - 1.8 : baseH);
+    const pupilR = isScared ? 2.5 : 3.4;
+
+    const drawEye = (ex, side) => {
+      // Deep realistic eye-socket shadow
+      const sock = g.createRadialGradient(ex, eyeY - 3, 3, ex, eyeY - 1, 21);
+      sock.addColorStop(0, 'rgba(64, 38, 30, 0.32)'); sock.addColorStop(1, 'rgba(64, 38, 30, 0)');
+      g.fillStyle = sock; g.beginPath(); g.arc(ex, eyeY - 1, 21, 0, Math.PI * 2); g.fill();
+      g.save();
+      g.beginPath();
+      g.moveTo(ex - 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY - eyeH, ex + 16.5, eyeY + 1);
+      g.quadraticCurveTo(ex, eyeY + (c.female ? 6.8 : 5.6), ex - 16.5, eyeY + 1);
+      g.closePath();
+      g.fillStyle = '#dfe4ec'; g.fill(); g.clip();
+      const irR = c.female ? 7.6 : 7.0;
+      const ir = g.createLinearGradient(ex, eyeY - irR, ex, eyeY + irR);
+      ir.addColorStop(0, c.eye1); ir.addColorStop(0.58, c.eye2); ir.addColorStop(1, c.eye3);
+      g.fillStyle = ir; g.beginPath(); g.arc(ex, eyeY + 0.5, irR, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#070a10'; g.beginPath(); g.arc(ex, eyeY + 0.5, pupilR, 0, Math.PI * 2); g.fill();
+      // Heavy realistic upper eyelid shadow across top of iris
+      g.fillStyle = 'rgba(10, 12, 20, 0.42)'; g.fillRect(ex - 18, eyeY - 14, 36, 11);
+      // Single restrained crisp specular glint (no anime sparkles!)
+      g.fillStyle = 'rgba(245,250,255,0.88)'; g.beginPath(); g.arc(ex - 2.6, eyeY - 1.8, 1.7, 0, Math.PI * 2); g.fill();
+      g.restore();
+      // Sharp upper lash line + subtle lower rim
+      g.strokeStyle = '#151218'; g.lineWidth = c.female ? 2.6 : 2.1; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(ex - 17, eyeY + 1); g.quadraticCurveTo(ex, eyeY - eyeH, ex + 17, eyeY + 1); g.stroke();
+      g.strokeStyle = 'rgba(65, 38, 30, 0.36)'; g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(ex - 12, eyeY + (c.female ? 6.8 : 5.6)); g.quadraticCurveTo(ex, eyeY + (c.female ? 8.2 : 6.8), ex + 12, eyeY + (c.female ? 6.8 : 5.6)); g.stroke();
+      // Eyelid crease
+      g.strokeStyle = 'rgba(72, 44, 34, 0.46)'; g.lineWidth = 1.3;
+      g.beginPath(); g.moveTo(ex - 12, eyeY - eyeH - 2.5); g.quadraticCurveTo(ex, eyeY - eyeH - 6.5, ex + 12, eyeY - eyeH - 2.5); g.stroke();
+      if ((mood === 'scared' || mood === 'sad') && (charId === 'katya' || charId === 'alice' || charId === 'maxim' || charId === 'elena')) {
+        g.strokeStyle = 'rgba(155, 220, 250, 0.58)'; g.lineWidth = 1.8; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(ex + side * 5, eyeY + 8); g.quadraticCurveTo(ex + side * 6.5, eyeY + 20, ex + side * 4, eyeY + 28); g.stroke();
+      }
+    };
+    drawEye(cx - 25, -1);
+    drawEye(cx + 25,  1);
+
+    // Expressive grounded eyebrows + brow-furrow lines for adults/anger
+    g.strokeStyle = c.brow; g.lineWidth = c.female ? 2.8 : 4.2; g.lineCap = 'round';
+    const bInnerY = isAngry ? eyeY - 10 : (isSad || isScared ? eyeY - 21 : eyeY - 16);
+    const bOuterY = isAngry ? eyeY - 19 : (isSad || isScared ? eyeY - 13 : eyeY - 15);
+    g.beginPath(); g.moveTo(cx - 42, bOuterY); g.quadraticCurveTo(cx - 25, Math.min(bInnerY, bOuterY) - 3.5, cx - 9, bInnerY); g.stroke();
+    g.beginPath(); g.moveTo(cx + 42, bOuterY); g.quadraticCurveTo(cx + 25, Math.min(bInnerY, bOuterY) - 3.5, cx + 9, bInnerY); g.stroke();
+    if (isAngry || c.age >= 2) {
+      g.strokeStyle = 'rgba(66, 38, 30, 0.42)'; g.lineWidth = 1.4;
+      g.beginPath(); g.moveTo(cx - 4, eyeY - 18); g.lineTo(cx - 4, eyeY - 9); g.moveTo(cx + 4, eyeY - 18); g.lineTo(cx + 4, eyeY - 9); g.stroke();
+    }
+
+    // Defined Noir Nose Bridge & Cast Side-Shadow
+    g.fillStyle = 'rgba(255, 236, 222, 0.22)';
+    g.beginPath(); g.ellipse(cx - 2, cy + 16, 2.8, 17, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(56, 32, 24, 0.24)';
+    g.beginPath(); g.moveTo(cx + 2, cy + 2); g.lineTo(cx + 9, cy + 29); g.lineTo(cx + 1, cy + 32); g.closePath(); g.fill();
+    g.strokeStyle = 'rgba(84, 48, 36, 0.56)'; g.lineWidth = 1.7; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(cx + 3, cy + 28); g.quadraticCurveTo(cx, cy + 33.5, cx - 5, cy + 31.5); g.stroke();
+
+    // 6. REALISTIC LIPS OR WEATHERED BEARD
+    if (c.beard) {
+      const bG = g.createLinearGradient(cx, cy + 40, cx, cy + 122);
+      bG.addColorStop(0, '#a8b0bc'); bG.addColorStop(0.55, '#78808c'); bG.addColorStop(1, '#48505c');
+      g.fillStyle = bG;
+      g.beginPath();
+      g.moveTo(cx - 50, cy + 30);
+      g.bezierCurveTo(cx - 52, cy + 86, cx - 24, cy + 116, cx, cy + 122);
+      g.bezierCurveTo(cx + 24, cy + 116, cx + 52, cy + 86, cx + 50, cy + 30);
+      g.quadraticCurveTo(cx + 30, cy + 54, cx, cy + 50);
+      g.quadraticCurveTo(cx - 30, cy + 54, cx - 50, cy + 30);
+      g.closePath(); g.fill();
+      g.fillStyle = '#bac2cc';
+      g.beginPath(); g.moveTo(cx - 28, cy + 52); g.quadraticCurveTo(cx, cy + 38, cx + 28, cy + 52); g.quadraticCurveTo(cx, cy + 56, cx - 28, cy + 52); g.fill();
+      g.strokeStyle = '#4e322d'; g.lineWidth = 2.0;
+      g.beginPath(); g.moveTo(cx - 12, cy + 57); g.lineTo(cx + 12, cy + 57); g.stroke();
+    } else {
+      const my = cy + 54;
+      g.strokeStyle = c.lip; g.fillStyle = c.lip; g.lineWidth = 2.1; g.lineCap = 'round';
+      if (isHappy) {
+        g.beginPath(); g.moveTo(cx - 16, my - 1); g.quadraticCurveTo(cx, my + 9, cx + 16, my - 1); g.stroke();
+        g.fillStyle = 'rgba(235, 228, 224, 0.72)';
+        g.beginPath(); g.moveTo(cx - 11, my + 0.5); g.quadraticCurveTo(cx, my + 6, cx + 11, my + 0.5); g.closePath(); g.fill();
+      } else if (isScared) {
+        g.fillStyle = '#3d191f';
+        g.beginPath(); g.ellipse(cx, my + 2.5, 8, 5.6, 0, 0, Math.PI * 2); g.fill();
+        g.strokeStyle = c.lip; g.lineWidth = 1.8; g.stroke();
+      } else if (isAngry) {
+        g.beginPath(); g.moveTo(cx - 15, my + 2.5); g.quadraticCurveTo(cx, my - 3, cx + 15, my + 2.5); g.stroke();
+      } else if (isSad) {
+        g.beginPath(); g.moveTo(cx - 14, my + 3.5); g.quadraticCurveTo(cx, my - 2, cx + 14, my + 3.5); g.stroke();
+      } else {
+        g.fillStyle = c.lip;
+        g.beginPath(); g.moveTo(cx - 15.5, my); g.quadraticCurveTo(cx - 5, my - 4.2, cx, my - 1.8); g.quadraticCurveTo(cx + 5, my - 4.2, cx + 15.5, my); g.quadraticCurveTo(cx, my + 1.8, cx - 15.5, my); g.fill();
+        g.fillStyle = c.female ? 'rgba(185, 102, 108, 0.62)' : 'rgba(150, 96, 90, 0.48)';
+        g.beginPath(); g.moveTo(cx - 13, my + 0.5); g.quadraticCurveTo(cx, my + 7.5, cx + 13, my + 0.5); g.closePath(); g.fill();
+      }
+      g.fillStyle = 'rgba(64, 36, 28, 0.26)';
+      g.beginPath(); g.ellipse(cx, my + 12, 9, 2.4, 0, 0, Math.PI * 2); g.fill();
+    }
+
+    // 7. MATURE FRONT HAIR (Swept-back adult parting for Elena, layered fringe for Alice, sleek bob for Katya)
+    g.fillStyle = hairGrad;
+    if (c.lowBun) {
+      // Elena (~38): Smooth side-parted swept-back hairline exposing forehead + 2 wispy loose tendrils!
+      g.beginPath();
+      g.moveTo(cx - 64, cy + 6);
+      g.bezierCurveTo(cx - 72, cy - 82, cx - 18, cy - 102, cx + 14, cy - 100);
+      g.bezierCurveTo(cx + 62, cy - 96, cx + 74, cy - 46, cx + 64, cy + 6);
+      g.quadraticCurveTo(cx + 54, cy - 52, cx + 18, cy - 72);
+      g.quadraticCurveTo(cx - 16, cy - 66, cx - 50, cy - 42);
+      g.quadraticCurveTo(cx - 60, cy - 22, cx - 64, cy + 6);
+      g.closePath(); g.fill();
+      // Delicate loose strands framing cheekbones
+      g.strokeStyle = c.hair2; g.lineWidth = 4.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 56, cy - 36); g.bezierCurveTo(cx - 64, cy + 8, cx - 54, cy + 44, cx - 44, cy + 66); g.stroke();
+      g.beginPath(); g.moveTo(cx + 54, cy - 38); g.bezierCurveTo(cx + 64, cy + 6, cx + 56, cy + 38, cx + 48, cy + 56); g.stroke();
+      g.strokeStyle = 'rgba(215, 195, 170, 0.24)'; g.lineWidth = 2.6;
+      g.beginPath(); g.arc(cx - 6, cy - 48, 48, Math.PI * 1.18, Math.PI * 1.72); g.stroke();
+    } else if (c.longHair) {
+      // Alice: Natural layered side-swept ash-blonde hair (restrained sheen)
+      g.beginPath();
+      g.moveTo(cx - 68, cy + 16);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 22, cy - 102, cx + 6, cy - 100);
+      g.bezierCurveTo(cx + 56, cy - 96, cx + 76, cy - 50, cx + 68, cy + 16);
+      g.quadraticCurveTo(cx + 54, cy - 48, cx + 20, cy - 66);
+      g.quadraticCurveTo(cx - 4, cy - 38, cx - 28, cy - 60);
+      g.quadraticCurveTo(cx - 54, cy - 38, cx - 68, cy + 16);
+      g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx - 68, cy - 28); g.quadraticCurveTo(cx - 62, cy + 42, cx - 46, cy + 88); g.quadraticCurveTo(cx - 56, cy + 38, cx - 54, cy - 24); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(cx + 68, cy - 28); g.quadraticCurveTo(cx + 62, cy + 42, cx + 46, cy + 88); g.quadraticCurveTo(cx + 56, cy + 38, cx + 54, cy - 24); g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(245, 232, 198, 0.28)'; g.lineWidth = 3; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx - 4, cy - 46, 50, Math.PI * 1.15, Math.PI * 1.68); g.stroke();
+    } else if (c.bobHair) {
+      g.beginPath();
+      g.moveTo(cx - 70, cy + 24);
+      g.bezierCurveTo(cx - 76, cy - 86, cx - 20, cy - 100, cx, cy - 98);
+      g.bezierCurveTo(cx + 20, cy - 100, cx + 76, cy - 86, cx + 70, cy + 24);
+      g.quadraticCurveTo(cx + 56, cy - 46, cx + 8, cy - 64);
+      g.quadraticCurveTo(cx, cy - 48, cx - 8, cy - 64);
+      g.quadraticCurveTo(cx - 56, cy - 46, cx - 70, cy + 24);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(130, 175, 235, 0.22)'; g.lineWidth = 2.8; g.lineCap = 'round';
+      g.beginPath(); g.arc(cx, cy - 45, 50, Math.PI * 1.18, Math.PI * 1.80); g.stroke();
+    } else if (c.messyHair) {
+      g.beginPath();
+      g.moveTo(cx - 68, cy - 4);
+      g.bezierCurveTo(cx - 80, cy - 90, cx - 18, cy - 106, cx + 8, cy - 102);
+      g.bezierCurveTo(cx + 74, cy - 94, cx + 78, cy - 46, cx + 68, cy - 4);
+      g.lineTo(cx + 52, cy - 46); g.lineTo(cx + 30, cy - 32); g.lineTo(cx + 10, cy - 54);
+      g.lineTo(cx - 10, cy - 30); g.lineTo(cx - 34, cy - 50); g.lineTo(cx - 54, cy - 34);
+      g.closePath(); g.fill();
+    } else {
+      g.beginPath();
+      g.moveTo(cx - 66, cy - 4);
+      g.bezierCurveTo(cx - 76, cy - 60, cx - 56, cy - 102, cx - 8, cy - 104);
+      g.bezierCurveTo(cx + 46, cy - 106, cx + 76, cy - 70, cx + 66, cy - 4);
+      g.quadraticCurveTo(cx + 56, cy - 52, cx + 26, cy - 62);
+      g.quadraticCurveTo(cx + 2, cy - 72, cx - 22, cy - 56);
+      g.quadraticCurveTo(cx - 54, cy - 56, cx - 66, cy - 4);
+      g.closePath(); g.fill();
+      g.strokeStyle = 'rgba(205, 215, 230, 0.20)'; g.lineWidth = 2.2; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(cx - 32, cy - 86); g.quadraticCurveTo(cx + 6, cy - 94, cx + 40, cy - 78); g.stroke();
+      if (charId === 'andrey') {
+        g.fillStyle = 'rgba(190, 200, 215, 0.48)';
+        g.beginPath(); g.ellipse(cx - 63, cy - 22, 6.5, 16, 0.15, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.ellipse(cx + 63, cy - 22, 6.5, 16, -0.15, 0, Math.PI * 2); g.fill();
+      }
+    }
+
+    if (c.cap) {
+      g.fillStyle = '#1b2432';
+      g.beginPath(); g.moveTo(cx - 74, cy - 52); g.quadraticCurveTo(cx, cy - 114, cx + 74, cy - 52); g.closePath(); g.fill();
+      g.fillStyle = '#0d121a';
+      g.beginPath(); g.ellipse(cx, cy - 48, 80, 14, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#d4aa4c';
+      g.beginPath(); g.roundRect(cx - 12, cy - 80, 24, 16, 4); g.fill();
+      g.strokeStyle = '#634614'; g.lineWidth = 2; g.strokeRect(cx - 12, cy - 80, 24, 16);
+    }
+
+    if (tone === 'mirror_ice') {
+      const ice = g.createLinearGradient(0, 0, W, H);
+      ice.addColorStop(0, 'rgba(130, 225, 255, 0.22)'); ice.addColorStop(0.5, 'rgba(30, 120, 175, 0.12)'); ice.addColorStop(1, 'rgba(170, 240, 255, 0.26)');
+      g.fillStyle = ice; g.fillRect(0, 0, W, H);
+      g.strokeStyle = 'rgba(205, 245, 255, 0.55)'; g.lineWidth = 2;
+      g.beginPath(); g.moveTo(W * 0.12, H * 0.14); g.lineTo(W * 0.34, H * 0.32); g.lineTo(W * 0.22, H * 0.54); g.stroke();
+    }
+  }
+
+  let vnActive = false, vnTypeIv = null;
+  function runVN(badge, badgeCol, tone, slides, onDone) {
+    resetInputs(); vnActive = true;
+    const ov = document.getElementById('vnOverlay');
+    const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
+    const cL = document.getElementById('vnCvsL'), cR = document.getElementById('vnCvsR');
+    const spkEl = document.getElementById('vnSpk'), cardEl = document.getElementById('vnCard'), lineEl = document.getElementById('vnLine');
+    const nextBtn = document.getElementById('vnNextBtn'), chBox = document.getElementById('vnChoices');
+    document.getElementById('vnTopBadge').textContent = badge;
+    document.getElementById('vnTopBadge').className = 'vn-badge ' + (badgeCol || '');
+    document.body.classList.add('vn-blur-3d'); ov.classList.add('active');
+    let idx = 0, typed = false;
+    const finish = () => {
+      clearInterval(vnTypeIv); audio.stopVoice();
+      ov.classList.remove('active'); document.body.classList.remove('vn-blur-3d');
+      chBox.classList.remove('show'); chBox.innerHTML = '';
+      sL.className = 'vn-slot left'; sR.className = 'vn-slot right';
+      vnActive = false; if (onDone) onDone();
+    };
+    const show = () => {
+      clearInterval(vnTypeIv);
+      if (idx >= slides.length) { finish(); return; }
+      const cur = slides[idx];
+      const txtStr = typeof cur.txt === 'function' ? cur.txt() : cur.txt;
+      setDialogue(cur.spk, txtStr, cur.voiceKey || null, cur.col || '');
+      if (cur.left) { renderVNCharacter(cL, cur.left.id, cur.left.mood || 'calm', cur.tone || tone); sL.className = 'vn-slot left show ' + (cur.active === 'left' || cur.active === 'both' ? 'active' : 'dim'); } else sL.className = 'vn-slot left';
+      if (cur.right) { renderVNCharacter(cR, cur.right.id, cur.right.mood || 'calm', cur.tone || tone); sR.className = 'vn-slot right show ' + (cur.active === 'right' || cur.active === 'both' ? 'active' : 'dim'); } else sR.className = 'vn-slot right';
+      spkEl.textContent = cur.spk; spkEl.className = 'vn-nameplate ' + (cur.col || '');
+      cardEl.className = 'vn-card ' + (cur.col || '');
+      nextBtn.textContent = idx < slides.length - 1 ? '▶ Далее' : (cur.doneLabel || '✓ Продолжить');
+      chBox.innerHTML = '';
+      if (cur.choices && cur.choices.length) {
+        nextBtn.style.display = 'none'; chBox.classList.add('show');
+        cur.choices.forEach(ch => {
+          const b = document.createElement('button'); b.className = 'vn-choice-btn';
+          b.innerHTML = `<h4>${ch.title}</h4><p>${ch.desc}</p>`;
+          b.onclick = () => { audio.sfx('click'); if (ch.onPick) ch.onPick(); idx++; show(); };
+          chBox.appendChild(b);
+        });
+      } else { chBox.classList.remove('show'); nextBtn.style.display = 'inline-block'; }
+      typed = false; let pos = 0; lineEl.textContent = '';
+      vnTypeIv = setInterval(() => { pos += 2; if (pos >= txtStr.length) { lineEl.textContent = txtStr; clearInterval(vnTypeIv); typed = true; } else lineEl.textContent = txtStr.slice(0, pos); }, 22);
+    };
+    const adv = () => {
+      if (slides[idx] && slides[idx].choices && slides[idx].choices.length) return;
+      audio.sfx('click');
+      if (!typed && slides[idx]) { clearInterval(vnTypeIv); lineEl.textContent = typeof slides[idx].txt === 'function' ? slides[idx].txt() : slides[idx].txt; typed = true; return; }
+      idx++; show();
+    };
+    nextBtn.onclick = adv; cardEl.onclick = adv;
+    document.getElementById('vnSkipBtn').onclick = () => { audio.sfx('click'); finish(); };
+    show();
+  }
+
+  // =========================================================================
+  // 7. CHARACTER HEART-TO-HEARTS, COZY DETAILS & TEAM CO-OP PUZZLES!
+  // =========================================================================
+
+  // HEART-TO-HEART #1 + INTERACTIVE LULLABY GUITAR MINI-GAME (Elena + Alice!)
+  function openLullabyQuest() {
+    if (st.lullabyDone) {
+      showToast('🎸 Семейная колыбельная уже сыграна! Тепло костра с вами.');
+      return;
+    }
+    runVN('🎸 КОСТЁР НА УТЁСЕ • КОЛЫБЕЛЬНАЯ 2016', '', 'warm', [
+      { spk: 'АЛИСА', voiceKey: 'st_005_alice', col: 'cyan', active: 'right', left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Мам, я нашла твою старую гитару у костра! Помнишь колыбельную, которую ты пела мне до 2016 года? Сыграем её вместе?»' },
+      { spk: 'ЕЛЕНА', voiceKey: 'st_006_elena', col: '', active: 'left', left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Я думала, ты забыла эту мелодию, солнышко... Андрей, подыграй нам. Пусть зеркало услышит, что мы ничего не забыли!»', doneLabel: '🎸 Сыграть колыбельную!' }
+    ], () => {
+      openModal('АКУСТИЧЕСКАЯ ГИТАРА • КОЛЫБЕЛЬНАЯ СЕМЬИ', body => {
+        const chords = [{ n: 'Ми', f: 164.81 }, { n: 'Соль', f: 196.0 }, { n: 'Си', f: 246.94 }, { n: 'Ми+', f: 329.63 }];
+        const seq = [0, 1, 2, 3, 2, 0];
+        let step = 0;
+        body.innerHTML = `
+          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
+            Сыграй 6 нот семейной колыбельной вместе с Еленой и Алисой:<br>
+            <strong style="color:var(--amber)">Ми → Соль → Си → Ми+ → Си → Ми</strong>
+          </div>
+          <button class="btn-sec" id="lulDemo">🔊 Послушать напев Елены</button>
+          <div class="chord-row">${chords.map((c, i) => `<button class="chord-btn" data-ch="${i}">🎸<br>${c.n}</button>`).join('')}</div>
+          <div id="lulProg" style="text-align:center;font-size:12px;font-weight:900;color:var(--cyan)">Сыграно нот: 0 / 6</div>
+        `;
+        const btns = body.querySelectorAll('[data-ch]');
+        const hit = i => { audio.note(chords[i].f, 1.25, 'triangle', 0.09); btns[i].classList.add('lit'); setTimeout(() => btns[i].classList.remove('lit'), 260); };
+        body.querySelector('#lulDemo').onclick = () => seq.forEach((ni, k) => setTimeout(() => hit(ni), k * 380));
+        btns.forEach(b => b.onclick = () => {
+          const i = parseInt(b.dataset.ch, 10); hit(i);
+          if (i === seq[step]) {
+            step++; body.querySelector('#lulProg').textContent = `Сыграно нот: ${step} / 6`;
+            if (step >= seq.length) {
+              st.lullabyDone = true; st.morale += 15;
+              try { localStorage.setItem('svt_st_lullaby_done', '1'); } catch (_) {}
+              unlockProfileSecret('st_lullaby', 'Колыбельная на утёсе 104.7');
+              saveState(); closeModal(); updateHUD();
+              flashScreen('rgba(255,224,145,0.45)', 320);
+              runVN('💛 ДЕВЯТЬ ЛЕТ СПУСТЯ • СЕМЬЯ ВМЕСТЕ', '', 'warm', [
+                { spk: 'ЕЛЕНА', voiceKey: 'st_007_elena', col: '', active: 'left', left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Вот так... Нота за нотой. Десять потерянных лет только что растаяли, родные мои.»' },
+                { spk: 'АЛИСА', voiceKey: 'st_008_alice', col: 'cyan', active: 'right', left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Я больше никогда не отпущу вашу руку. Ни в 1986-м, ни здесь!»' }
+              ], () => showButterfly('Семейная колыбельная подняла Дух отряда (+15%) и усилит Гранд-финал!'));
+            }
+          } else { step = 0; audio.sfx('error'); body.querySelector('#lulProg').textContent = '❌ Сбился аккорд! Попробуй снова: Ми → Соль → Си → Ми+ → Си → Ми'; }
+        });
+      });
+    });
+  }
+
+  // HEART-TO-HEART #2 (Elena's 10-Year Secret in the Station Room -> Silver Tuning Fork!)
+  function openElenaHeartToHeart() {
+    if (st.elenaTalkDone) {
+      showToast('💛 Елена держит связь на 104.7! Серебряный камертон усиливает твой УФ.');
+      return;
+    }
+    runVN('💛 ЧЕСТНЫЙ РАЗГОВОР • 10 ЛЕТ В ЭФИРЕ', '', 'warm', [
+      { spk: 'ЕЛЕНА', voiceKey: 'st_009_elena', col: '', active: 'right', left: { id: 'andrey', mood: 'sad' }, right: { id: 'elena', mood: 'worried' }, txt: '«Я осталась на станции в шестнадцатом, потому что зеркало забрало моё имя — стоило мне спуститься в посёлок, и люди просто переставали меня видеть.»' },
+      { spk: 'АНДРЕЙ', voiceKey: 'st_010_andrey', col: 'cyan', active: 'left', left: { id: 'andrey', mood: 'sad' }, right: { id: 'elena', mood: 'calm' }, txt: '«А Павел всё это время привозил тебе батареи и молчал, потому что ты сама взяла с него клятву... Прости, что так долго не видел правды.»' },
+      { spk: 'ЕЛЕНА', voiceKey: 'st_011_elena', col: '', active: 'right', left: { id: 'andrey', mood: 'happy' }, right: { id: 'elena', mood: 'happy' }, txt: '«Возьми мой серебряный камертон. Он усилит твой УФ-фонарь и удержит нас, когда Хранитель пойдёт на штурм.»', doneLabel: '✨ Принять камертон Елены' }
+    ], () => {
+      st.elenaTalkDone = true; st.morale += 12;
+      unlockProfileSecret('st_elena_fork', 'Серебряный камертон 104.7');
+      saveState(); updateHUD();
+      showButterfly('Серебряный камертон Елены усилил твой УФ-луч на 50%!');
+    });
+  }
+
+  // HEART-TO-HEART #3 (Pavel + Viktor + Katya Campfire Reconciliation!)
+  function openAlliesCampfireVN() {
+    if (st.alliesPeaceDone) { showToast('🤝 Союзники готовы к обороне Станции 104.7!'); return; }
+    const slides = [];
+    if (carry.pavelTrust && carry.victorSaved) {
+      slides.push({ spk: 'ПАВЕЛ', voiceKey: 'st_012_pavel', col: '', active: 'left', left: { id: 'pavel', mood: 'calm' }, right: { id: 'viktor', mood: 'calm' }, txt: '«Ну здравствуй, егерь. Тридцать лет по разным тропам ходили, а сошлись у одного костра в 03:16.»' });
+      slides.push({ spk: 'ЕГЕРЬ ВИКТОР', voiceKey: 'st_013_viktor', col: '', active: 'right', left: { id: 'pavel', mood: 'happy' }, right: { id: 'viktor', mood: 'happy' }, txt: '«Если бы Андрей не вытащил меня из того бурелома, я бы здесь не стоял. Прошлого не вернуть, Павел — но сегодня мы прикроем их семью плечом к плечу.»' });
+    }
+    if (carry.katyaAlive) {
+      slides.push({ spk: 'КАТЯ', voiceKey: 'st_014_katya', col: 'cyan', active: 'right', left: { id: 'andrey', mood: 'happy' }, right: { id: 'katya', mood: 'happy' }, txt: '«Андрей Сергеевич, оберег на запястье больше не жжёт! Если мы переживём эту ночь — завтра я точно никуда не убегу из школы.»' });
+    }
+    if (!slides.length) {
+      slides.push({ spk: 'АНДРЕЙ', voiceKey: 'st_001_andrey', col: 'cyan', active: 'left', left: { id: 'andrey', mood: 'calm' }, right: { id: 'alice', mood: 'happy' }, txt: '«Пусть нас здесь меньше, чем могло быть — но мы дойдём до конца вместе!»' });
+    }
+    runVN('🔥 ПРИВАЛ СОЮЗНИКОВ • БРАТСТВО 104.7', 'cyan', 'warm', slides, () => {
+      st.alliesPeaceDone = true; st.morale += 14;
+      try { localStorage.setItem('svt_st_pavel_viktor_peace', '1'); } catch (_) {}
+      unlockProfileSecret('st_brotherhood', 'Братство Станции 104.7');
+      saveState(); updateHUD();
+      showButterfly('Павел, Виктор и Катя объединились у костра (+14% Духа отряда)!');
+    });
+  }
+
+  // COZY DETAIL #1: Call Egor from the Village on 104.7 Console!
+  function openEgorRadioScene() {
+    if (st.egorRadioDone) { showToast('📡 Егор держит фары у трассы — ориентир виден с утёса!'); return; }
+    runVN('📡 ЭФИР 104.7 • ГОЛОС ИЗ ПОСЁЛКА', 'cyan', 'cold', [
+      { spk: 'ЕГОР (ИЗ ПОСЁЛКА)', voiceKey: 'st_015_egor', col: 'cyan', active: 'right', left: { id: 'alice', mood: 'happy' }, right: { id: 'egor', mood: 'happy' }, txt: '«Алиса?! Андрей Сергеевич?! Это Егор из посёлка! У нас все часы встали на 03:15, но радио 104.7 ловит чисто! Держитесь там, мы зажгли фары у трассы — ориентир виден с утёса!»' },
+      { spk: 'АЛИСА', voiceKey: 'st_016_alice', col: 'cyan', active: 'left', left: { id: 'alice', mood: 'happy' }, right: { id: 'egor', mood: 'happy' }, txt: '«Егор!! Спасибо тебе!! Слышишь, пап — даже из посёлка нам светят!»' }
+    ], () => {
+      st.egorRadioDone = true; st.morale += 8; saveState(); updateHUD();
+      showToast('📡 Связь с Егором из Пролога установлена! Дух отряда +8%!');
+    });
+  }
+
+  // COZY DETAIL #2: Overlook Cliff Binoculars (Interactive Live Canvas View of Black Lake & Pier-4!)
+  function openBinocularsModal() {
+    openModal('БИНОКЛЬ НА УТЁСЕ • ОБЗОР ЧЁРНОГО ОЗЕРА', body => {
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 260; c.height = 152; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      side.innerHTML = `<div style="font-size:11.8px;color:var(--muted);line-height:1.4">Далеко внизу мерцают огни <strong style="color:var(--amber)">Причала-4</strong> и Часовой башни. Чёрный туман собирается в волну прямо у подножия скалы...</div>`;
+      const btn = document.createElement('button'); btn.className = 'btn-sec'; btn.textContent = '✓ Опустить бинокль';
+      btn.onclick = () => closeModal();
+      side.appendChild(btn); row.append(c, side); body.appendChild(row);
+      const g = c.getContext('2d'); let t = 0;
+      const draw = () => {
+        if (!elModal.classList.contains('open')) return;
+        t += 0.06;
+        g.fillStyle = '#050b16'; g.fillRect(0, 0, 260, 152);
+        // Lake horizon & distant clocktower
+        g.fillStyle = '#0c1b30'; g.fillRect(0, 82, 260, 70);
+        g.fillStyle = '#1b2638'; g.fillRect(118, 36, 24, 54);
+        const pulse = 0.65 + Math.sin(t * 2.4) * 0.35;
+        g.fillStyle = `rgba(240,182,84,${pulse.toFixed(2)})`;
+        g.beginPath(); g.arc(130, 48, 7, 0, Math.PI*2); g.fill();
+        // Village headlights from Egor on left shore
+        if (st.egorRadioDone) {
+          g.fillStyle = '#9beeff'; g.fillRect(28, 78, 5, 3); g.fillRect(38, 78, 5, 3);
+        }
+        // Twin binocular vignette mask + reticle
+        g.strokeStyle = 'rgba(88,212,255,0.55)'; g.lineWidth = 1.5;
+        g.beginPath(); g.moveTo(130, 10); g.lineTo(130, 142); g.moveTo(10, 76); g.lineTo(250, 76); g.stroke();
+        g.fillStyle = '#ffd166'; g.font = '900 10px monospace'; g.fillText('ПРИЧАЛ-4 • 03:16 • 640м', 14, 18);
+      };
+      regModalIv(setInterval(draw, 45)); draw();
+      if (!st.binocularsUsed) {
+        st.binocularsUsed = true; saveState();
+        setDialogue('АНДРЕЙ', 'В бинокль виден весь Причал-4... Чёрная волна уже поднимается от воды к нашему утёсу. Надо срочно распределить посты за тактическим столом!', 'st_023_andrey', 'cyan');
+      }
+    });
+  }
+
+  // TEAM CO-OP TRIAL #1 (East Ridge): Align 3 Storm Radio Masts guided by Elena!
+  function openMastAlignGame(idx) {
+    if (st.mastsDone[idx]) { showToast(`📡 Мачта #${idx+1} уже в идеальном резонансе!`); return; }
+    const names = ['МАЧТА АЛЬФА (СЕВЕР)', 'МАЧТА БЕТА (ЮГ)', 'МАЧТА ГАММА (ПИК)'];
+    const targets = [68, 215, 310];
+    const targetDeg = targets[idx];
+    let curDeg = (targetDeg + 135) % 360;
+    if (idx === 0 && !st.mastsDone.some(Boolean)) {
+      setDialogue('ЕЛЕНА (104.7)', 'Андрей, я за пультом в аппаратной! На восточном хребте три антенные мачты сбились от бури. Выравнивай их фазу — я диктую сигнал по рации!', 'st_017_elena', 'cyan');
+    }
+    openModal(`АНТЕННОЕ ПОЛЕ • ${names[idx]}`, body => {
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 172; c.height = 152; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const hint = document.createElement('div');
+      hint.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.35';
+      hint.innerHTML = `Елена по рации: <strong style="color:var(--cyan)">«Крути отражатель до азимута ${targetDeg}° — поймай чистый золотой сигнал!»</strong>`;
+      const sl = document.createElement('input'); sl.type = 'range'; sl.min = '0'; sl.max = '359'; sl.value = String(curDeg);
+      sl.style.cssText = 'width:100%;accent-color:var(--amber);height:28px';
+      const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = '📡 ЗАФИКСИРОВАТЬ ФАЗУ';
+      side.append(hint, sl, btn); row.append(c, side); body.appendChild(row);
+      const g = c.getContext('2d');
+      const angDiff = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+      const draw = () => {
+        curDeg = parseInt(sl.value, 10);
+        const diff = angDiff(curDeg, targetDeg), ok = diff <= 12;
+        g.fillStyle = '#060b16'; g.fillRect(0, 0, 172, 152);
+        const cx = 86, cy = 76;
+        g.strokeStyle = 'rgba(155,190,240,0.3)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI*2); g.stroke();
+        // Target sector
+        const ta = (targetDeg - 90) * Math.PI / 180;
+        g.fillStyle = 'rgba(46,196,182,0.32)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 56, ta - 0.22, ta + 0.22); g.closePath(); g.fill();
+        // Dish arrow
+        const ca = (curDeg - 90) * Math.PI / 180;
+        g.strokeStyle = ok ? '#2ec4b6' : '#f0b654'; g.lineWidth = 5; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ca)*50, cy + Math.sin(ca)*50); g.stroke();
+        g.fillStyle = ok ? '#aef5ea' : '#fff'; g.font = '900 13px monospace'; g.textAlign = 'center';
+        g.fillText(`${curDeg}°`, cx, 146);
+      };
+      sl.oninput = draw; draw();
+      btn.onclick = () => {
+        if (angDiff(curDeg, targetDeg) <= 13) {
+          st.mastsDone[idx] = true;
+          mastBeacons[idx].color.setHex(0x2ec4b6);
+          audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
+          if (st.mastsDone.every(Boolean)) {
+            st.morale += 10;
+            unlockProfileSecret('st_antennas', 'Повелитель эфира 104.7');
+            flashScreen('rgba(88,212,255,0.45)', 300);
+            setDialogue('ЕЛЕНА (104.7)', 'Все три мачты в идеальном резонансе!! Щит антенного поля запущен — теперь спускайся в западный бункер, там нужна помощь Алисы!', 'st_019_elena', 'cyan');
+            showButterfly('Все 3 антенные мачты запущены — частота 104.7 прикроет команду в бою!');
+          } else {
+            setDialogue('АНДРЕЙ', 'Антенная мачта выровнена! Чистый несущий сигнал 104.7 пошёл вверх!', 'st_018_andrey', 'cyan');
+            showToast(`📡 Мачта #${idx+1} настроена (${st.mastsDone.filter(Boolean).length}/3)!`);
+          }
+        } else { audio.sfx('error'); showToast(`❌ Подведи луч ближе к ${targetDeg}° (зелёный сектор)!`); }
+      };
+    });
+  }
+
+  // TEAM CO-OP TRIAL #2 (West Bunker): Guide Alice through the Steam Air-Duct!
+  function openBunkerCoopGame() {
+    if (st.bunkerSolved) { showToast('⚡ Ядро стабилизатора в бункере уже работает на 100%!'); return; }
+    runVN('🔧 ЗАПАДНЫЙ БУНКЕР • ПРОРЫВ С АЛИСОЙ', 'cyan', 'cold', [
+      { spk: 'АЛИСА', voiceKey: 'st_020_alice', col: 'cyan', active: 'right', left: { id: 'andrey', mood: 'calm' }, right: { id: 'alice', mood: 'happy' }, txt: '«Дверь в бункер заклинило, но я пролезу через вентиляцию с браслетом! Пап, ты крути задвижки пара на панели снаружи и свети мне путь!»', doneLabel: '🔧 К пульту вентиляции!' }
+    ], () => {
+      openModal('ВЕНТИЛЯЦИЯ БУНКЕРА • КООРДИНАЦИЯ С АЛИСОЙ', body => {
+        const row = document.createElement('div'); row.className = 'puzzle-row';
+        const c = document.createElement('canvas'); c.width = 232; c.height = 152; c.className = 'puzzle-canvas';
+        const side = document.createElement('div'); side.className = 'puzzle-side';
+        const desc = document.createElement('div');
+        desc.style.cssText = 'font-size:11.4px;color:var(--muted);line-height:1.35';
+        desc.innerHTML = 'Перекрывай <strong style="color:var(--cyan)">3 задвижки пара</strong> (A, B, C), чтобы открыть путь Алисе, и жми <strong style="color:var(--amber)">«Вперёд, Алиса!»</strong>';
+        const valves = [true, true, true]; // true = steam blocking!
+        let aliceStep = 0; // 0 -> 1 -> 2 -> 3 (Core Lever!)
+        const vRow = document.createElement('div'); vRow.style.cssText = 'display:flex;gap:5px';
+        const vBtns = ['A', 'B', 'C'].map((nm, i) => {
+          const b = document.createElement('button'); b.className = 'btn-sec'; b.style.flex = '1';
+          b.textContent = `💨 ${nm}`;
+          b.onclick = () => {
+            valves[i] = !valves[i]; audio.sfx('click');
+            b.classList.toggle('active', !valves[i]);
+            b.textContent = valves[i] ? `💨 ${nm}` : `✓ ${nm}`;
+            draw();
+          };
+          vRow.appendChild(b); return b;
+        });
+        const goBtn = document.createElement('button'); goBtn.className = 'btn-main';
+        goBtn.textContent = '👧 ВПЕРЁД, АЛИСА! (0/3)';
+        side.append(desc, vRow, goBtn); row.append(c, side); body.appendChild(row);
+        const g = c.getContext('2d');
+        const draw = () => {
+          g.fillStyle = '#060c18'; g.fillRect(0, 0, 232, 152);
+          // Duct corridor
+          g.fillStyle = '#182438'; g.fillRect(14, 52, 204, 48);
+          g.strokeStyle = '#58d4ff'; g.lineWidth = 2; g.strokeRect(14, 52, 204, 48);
+          // 3 Steam gates
+          [72, 122, 172].forEach((gx, i) => {
+            if (valves[i]) {
+              g.fillStyle = 'rgba(230,57,70,0.68)'; g.fillRect(gx - 8, 54, 16, 44);
+              g.fillStyle = '#fff'; g.font = '900 11px monospace'; g.textAlign = 'center'; g.fillText(['A','B','C'][i], gx, 80);
+            } else {
+              g.fillStyle = 'rgba(46,196,182,0.32)'; g.fillRect(gx - 6, 54, 12, 44);
+            }
+          });
+          // Core goal on right
+          g.fillStyle = '#ffd166'; g.beginPath(); g.arc(204, 76, 10, 0, Math.PI*2); g.fill();
+          // Alice glowing cyan icon
+          const ax = [36, 96, 146, 202][aliceStep];
+          g.fillStyle = '#58d4ff'; g.beginPath(); g.arc(ax, 76, 11, 0, Math.PI*2); g.fill();
+          g.fillStyle = '#05080e'; g.font = '900 10px sans-serif'; g.textAlign = 'center'; g.fillText('А', ax, 80);
+          g.fillStyle = '#9bf5eb'; g.font = 'bold 10px monospace'; g.fillText('ТЕХКАНАЛ БУНКЕРА -> ЯДРО', 116, 134);
+        };
+        goBtn.onclick = () => {
+          if (valves[aliceStep]) {
+            audio.sfx('error');
+            showToast(`💨 Пар в секции ${['A','B','C'][aliceStep]} мешает Алисе! Сначала перекрой задвижку!`);
+            return;
+          }
+          aliceStep++; audio.sfx('unlock');
+          goBtn.textContent = `👧 ВПЕРЁД, АЛИСА! (${aliceStep}/3)`;
+          draw();
+          if (aliceStep >= 3) {
+            st.bunkerSolved = true; st.morale += 12;
+            ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6);
+            unlockProfileSecret('st_bunker_coop', 'Дуэт отца и дочери (Бункер)');
+            saveState(); closeModal(); updateHUD();
+            flashScreen('rgba(46,196,182,0.48)', 320);
+            setDialogue('АЛИСА', 'Есть!! Я дёрнула аварийный рычаг изнутри — ядро стабилизатора запитано! Классная мы команда, пап!', 'st_022_alice', 'cyan');
+            showButterfly('Ядро бункера запущено совместно с Алисой — Залп Отряда заряжен!');
+          }
+        };
+        draw();
+      });
+    });
+  }
+
+  // =========================================================================
+  // 8. TACTICAL SQUAD COUNCIL + LIVE 3-WAVE 3D SIEGE OF STATION 104.7!
+  // =========================================================================
+  let siegeWave = 0, siegeShield = 100, siegeLeft = 0, uvOn = true, flashCd = 0, volleyCd = 0, volleyBeamT = 0;
+  let camShake = 0, activeQte = null;
+
+  function openTacticalCouncilModal() {
+    if (st.siegeWon) { showToast('✨ Станция 104.7 уже отбита! Спускайся к Шву Времён!'); return; }
+    if (!isReadyForCouncil()) {
+      audio.sfx('error');
+      showToast('⚡ Сначала настрой 3 антенны на Востоке и запусти Западный бункер с Алисой!');
+      setDialogue('ЕЛЕНА', 'Антенны и бункер готовы? Настрой 3 мачты на Востоке и запусти ядро в Западном бункере — тогда начнём совет отряда!', null, 'cyan');
+      return;
+    }
+    openModal('ТАКТИЧЕСКИЙ СОВЕТ • ОБОРОНА СТАНЦИИ 104.7', body => {
+      const render = () => {
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--muted);line-height:1.4">
+            Волна Забвения поднимается с Чёрного озера! Распредели <strong style="color:var(--amber)">роли отряда</strong> перед штурмом (твои союзники реально выйдут на посты в 3D!):
+          </div>
+          <div class="role-card">
+            <div style="font-size:11.5px;font-weight:900;color:var(--amber)">1. Прожектор утёса (Огневая поддержка)</div>
+            <div class="role-opts">
+              ${carry.victorSaved ? `<button class="btn-sec ${st.roles.flood==='viktor'?'active':''}" data-r="flood:viktor">🔥 Егерь Виктор (+урон)</button>` : ''}
+              ${carry.pavelTrust ? `<button class="btn-sec ${st.roles.flood==='pavel'?'active':''}" data-r="flood:pavel">🔦 Смотритель Павел (+щит)</button>` : ''}
+              <button class="btn-sec ${st.roles.flood==='auto'?'active':''}" data-r="flood:auto">⚙️ Автоматика</button>
+            </div>
+          </div>
+          <div class="role-card">
+            <div style="font-size:11.5px;font-weight:900;color:var(--cyan)">2. Пульт 104.7 (Перезарядка Залпа Отряда)</div>
+            <div class="role-opts">
+              ${carry.katyaAlive ? `<button class="btn-sec ${st.roles.console==='katya'?'active':''}" data-r="console:katya">📡 Катя (быстрый залп)</button>` : ''}
+              <button class="btn-sec ${st.roles.console==='elena'?'active':''}" data-r="console:elena">💛 Елена (реген щита)</button>
+            </div>
+          </div>
+          <div class="role-card">
+            <div style="font-size:11.5px;font-weight:900;color:var(--green)">3. Напарник в центре рядом с Андреем</div>
+            <div class="role-opts">
+              <button class="btn-sec ${st.roles.flank==='alice'?'active':''}" data-r="flank:alice">📸 Алиса (быстрая Вспышка)</button>
+              <button class="btn-sec ${st.roles.flank==='elena'?'active':''}" data-r="flank:elena">✨ Елена (мощный УФ)</button>
+            </div>
+          </div>
+          <button class="btn-main" id="btnLaunchSiege">🔥 УТВЕРДИТЬ ПЛАН — НАЧАТЬ ОБОРОНУ!</button>
+        `;
+        body.querySelectorAll('[data-r]').forEach(b => b.onclick = () => {
+          const [k, v] = b.dataset.r.split(':'); st.roles[k] = v; audio.sfx('click'); render();
+        });
+        body.querySelector('#btnLaunchSiege').onclick = () => {
+          st.rolesAssigned = true; closeModal(); startSiegeClimax();
+        };
+      };
+      render();
+    });
+  }
+
+  function spawnSiegeWave(wNum) {
+    siegeWave = wNum;
+    const count = wNum === 1 ? 3 : (wNum === 2 ? 4 : 5);
+    siegeLeft = count;
+    for (let i = 0; i < siegeEnemies.length; i++) {
+      const e = siegeEnemies[i];
+      if (i < count) {
+        const ang = -0.9 + (i / Math.max(1, count - 1)) * 1.8;
+        e.g.position.set(Math.sin(ang) * 11.2, 0, 2.0 + Math.cos(ang) * 9.8);
+        e.g.visible = true; e.active = true; e.hp = 1.0 + wNum * 0.22; e.spd = 1.35 + wNum * 0.22;
+      } else { e.g.visible = false; e.active = false; }
+    }
+    document.getElementById('siegeLabel').textContent = `🔥 ВОЛНА ${wNum}/3 • ЩИТ СТАНЦИИ:`;
+    if (wNum === 1) setDialogue('ЕГЕРЬ ВИКТОР (104.7)', 'Первая волна теней лезет со скалы! Встречаем их огнём и светом — держи центр, Андрей!', 'st_026_viktor', 'crimson');
+    else if (wNum === 2) setDialogue('КАТЯ (104.7)', 'Частота 104.7 держится! Жми Залп Отряда, когда накопится заряд — мы ударим все вместе!', 'st_027_katya', 'cyan');
+    else setDialogue('ПАВЕЛ (104.7)', 'Прожектор на полную мощность! Не дайте этим тварям дойти до костра и антенн!', 'st_028_pavel', 'crimson');
+  }
+
+  function startSiegeClimax() {
+    st.siegeStarted = true; siegeShield = 100;
+    audio._mode = 'siege'; audio.sfx('jolt');
+    // Teleport Andrey to the courtyard bonfire perimeter facing the cliff!
+    st.cam = { x: 0, y: 1.62, z: -1.5, yaw: Math.PI, pitch: -0.02 };
+    camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
+    npcElena.position.set(-2.4, 0, -4.5); npcAlice.position.set(2.2, 0, -3.5);
+    document.getElementById('siegeHud').classList.add('show');
+    document.getElementById('btnSquadVolley').classList.add('show');
+    document.getElementById('vignette').classList.add('danger');
+    setDialogue('АНДРЕЙ', 'План утверждён! Все по позициям — волна Забвения уже бьётся о край утёса!', 'st_025_andrey', 'crimson');
+    updateHUD();
+    spawnSiegeWave(1);
+  }
+
+  function fireAliceFlash() {
+    if (flashCd > 0) return;
+    flashCd = st.roles.flank === 'alice' ? 3.2 : 4.8;
+    audio.sfx('flash'); flashScreen('rgba(255,244,200,0.82)', 240); camShake = 0.28;
+    let hits = 0;
+    siegeEnemies.forEach(e => {
+      if (e.active) {
+        e.hp -= 0.72;
+        e.g.position.z += 2.2;
+        if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; hits++; }
+      }
+    });
+    showToast(hits > 0 ? `📸 Вспышка Алисы смела теней (${hits})!` : '📸 Вспышка Алисы ослепила и отбросила теней!');
+    checkWaveCleared();
+  }
+
+  function fireSquadVolley() {
+    if (!st.siegeStarted || volleyCd > 0) return;
+    volleyCd = st.roles.console === 'katya' ? 5.5 : 7.5;
+    volleyBeamT = 1.4;
+    siegeShield = Math.min(100, siegeShield + (st.roles.flood === 'pavel' ? 18 : 10));
+    audio.sfx('volley'); flashScreen('rgba(255,228,150,0.75)', 300); camShake = 0.48;
+    setDialogue('АНДРЕЙ', 'ЗАЛП ОТРЯДА!! Вся станция 104.7 бьёт одним светом!!', 'st_029_andrey', '');
+    siegeEnemies.forEach(e => {
+      if (e.active) {
+        e.hp -= (st.roles.flood === 'viktor' ? 1.55 : 1.15);
+        if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; }
+      }
+    });
+    checkWaveCleared();
+  }
+
+  function checkWaveCleared() {
+    if (!st.siegeStarted || activeQte) return;
+    const alive = siegeEnemies.filter(e => e.active).length;
+    if (alive <= 0) {
+      if (siegeWave < 3) {
+        audio.sfx('unlock'); showToast(`✅ Волна ${siegeWave}/3 отбита! Готовься к следующей!`);
+        setTimeout(() => spawnSiegeWave(siegeWave + 1), 1600);
+      } else {
+        // Final Stabilizer Pulse QTE!
+        setDialogue('АЛИСА', 'Последняя волна сломлена!! Пап, жми стабилизатор на полную — мы пробиваем дорогу вниз к Шву Времён!', 'st_030_alice', 'cyan');
+        activeQte = { taps: 0, goal: 5, timer: 8.0, maxT: 8.0 };
+        document.getElementById('actionQteTitle').textContent = '⚡ ФИНАЛЬНЫЙ ИМПУЛЬС СТАНЦИИ 104.7 (0 / 5)';
+        document.getElementById('actionQteWrap').classList.add('show');
+      }
+    }
+  }
+
+  document.getElementById('btnActionQte').onclick = () => {
+    if (!activeQte) return;
+    activeQte.taps++; audio.sfx('volley'); camShake = 0.42;
+    document.getElementById('actionQteTitle').textContent = `⚡ ФИНАЛЬНЫЙ ИМПУЛЬС СТАНЦИИ 104.7 (${activeQte.taps} / ${activeQte.goal})`;
+    if (activeQte.taps >= activeQte.goal) {
+      activeQte = null;
+      document.getElementById('actionQteWrap').classList.remove('show');
+      finishStationChapter();
+    }
+  };
+
+  function finishStationChapter() {
+    st.siegeWon = true; st.siegeStarted = false; audio._mode = 'campfire';
+    document.getElementById('siegeHud').classList.remove('show');
+    document.getElementById('btnSquadVolley').classList.remove('show');
+    document.getElementById('vignette').classList.remove('danger');
+    document.getElementById('vignette').classList.add('warm');
+    chaptersMeta.stationCompleted = true; saveChaptersMeta();
+    try {
+      localStorage.setItem('svt_st_squad_ready', '1');
+      localStorage.setItem('svt_st_morale', String(Math.round(st.morale)));
+      localStorage.removeItem(SAVE_KEY);
+    } catch (_) {}
+    unlockProfileSecret('st_defense_won', 'Защитник Станции 104.7');
+    flashScreen('rgba(255,244,205,0.96)', 460);
+
+    runVN('✨ ПОСЛЕДНИЙ РУБЕЖ ПРОЙДЕН • 03:16', '', 'warm', [
+      { spk: 'ЕЛЕНА', voiceKey: 'st_031_elena', col: '', active: 'left', left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Мы выстояли! Никто не дрогнул, никто не остался один. Внизу ждёт Причал-4 и последняя минута до 03:17...»' },
+      { spk: 'АНДРЕЙ', voiceKey: 'st_032_andrey', col: 'cyan', active: 'left', left: { id: 'andrey', mood: 'happy' }, right: { id: 'elena', mood: 'happy' }, txt: '«Вместе мы дойдём до рассвета. Вперёд — к Шву Времён!»', doneLabel: '▶ Итоги Рубежа' }
+    ], () => {
+      const qs = getQuestStats();
+      document.getElementById('endSummary').innerHTML = `
+        <div style="font-size:11px;font-weight:900;color:var(--amber);letter-spacing:1px;margin-bottom:6px">🔥 ИТОГИ ГЛАВЫ V • ПЕРЕНОС В ГРАНД-ФИНАЛ «ШОВ ВРЕМЁН»</div>
+        <div class="conseq-row"><span>❤️</span><div><strong>Дух отряда:</strong> ${Math.round(st.morale)}% • Бонус стойкости перенесён в Гранд-финал!</div></div>
+        <div class="conseq-row"><span>🎸</span><div><strong>Колыбельная у костра:</strong> ${st.lullabyDone ? '✅ Сыграна с Еленой и Алисой (+улика памяти для Истинного финала!)' : 'Не сыграна'}</div></div>
+        <div class="conseq-row"><span>🤝</span><div><strong>Братство 104.7:</strong> ${st.alliesPeaceDone ? '✅ Союзники сплочены у костра' : 'Союзники держали периметр'} ${st.egorRadioDone ? '• 📡 Егор зажёг ориентир в посёлке' : ''}</div></div>
+        <div class="conseq-row"><span>📋</span><div><strong>Испытания Рубежа:</strong> ${qs.doneCount} / ${qs.total} (Антенны 104.7 + Кооп-бункер с Алисой + Оборона 3 волн)</div></div>
+      `;
+      document.getElementById('endOverlay').classList.add('active');
+    });
+  }
+
+  // =========================================================================
+  // 9. INTERACTIVE TARGETS & COLLISIONS
+  // =========================================================================
+  function getTargets() {
+    if (st.siegeStarted) return [];
+    const list = [];
+    // Cozy Campfire & Courtyard Props
+    list.push({ id: 'guitar_camp', label: st.lullabyDone ? '🎸 Гитара у костра (колыбельная звучит в памяти ✓)' : '🎸 Акустическая гитара — Сыграть колыбельную с Еленой и Алисой!', btnText: '🎸 Сыграть', x: 2.3, y: 0.65, z: 3.3, r: 1.05, act: openLullabyQuest });
+    list.push({ id: 'tea_camp', label: '🫖 Термос с горячим облепиховым чаем — Согреться у костра', btnText: '🫖 Выпить чай', x: -2.4, y: 0.72, z: 4.4, r: 0.95, act: () => {
+      audio.sfx('unlock'); flashScreen('rgba(255,195,95,0.28)', 240);
+      if (!st.teaDrunk) { st.teaDrunk = true; st.morale += 5; saveState(); updateHUD(); }
+      setDialogue('АНДРЕЙ', 'Горячий облепиховый чай... Кажется, впервые за много лет руки перестали дрожать.', 'st_004_andrey', '');
+      showToast('🫖 Тёплый чай согрел семью (+5% Духа отряда)!');
+    } });
+    list.push({ id: 'cliff_binoc', label: '🔭 Бинокль на утёсе — Осмотреть Чёрное озеро и Причал-4', btnText: '🔭 В бинокль', x: 2.2, y: 1.35, z: 11.1, r: 1.0, act: openBinocularsModal });
+    if (carry.pavelTrust || carry.victorSaved || carry.katyaAlive) {
+      list.push({ id: 'allies_fire', label: st.alliesPeaceDone ? '🤝 Союзники у костра (готовы к бою ✓)' : '🔥 Союзники у костра (Павел / Виктор / Катя) — Поговорить', btnText: '🤝 Поговорить', x: -2.0, y: 1.3, z: 0.9, r: 1.35, act: openAlliesCampfireVN });
+    }
+    // Station 104.7 Interior
+    list.push({ id: 'elena_inside', label: st.elenaTalkDone ? '💛 Елена в Аппаратной (Камертон у тебя ✓)' : '💛 Елена у карты 10 лет — Поговорить по душам', btnText: '💛 К Елене', x: -3.2, y: 1.35, z: -16.8, r: 1.25, act: openElenaHeartToHeart });
+    list.push({ id: 'radio_1047', label: st.egorRadioDone ? '📡 Радиопульт 104.7 (Егор на связи ✓)' : '📡 Радиопульт 104.7 — Выйти на связь с Егором из посёлка', btnText: '📡 В эфир', x: 0, y: 1.15, z: -21.2, r: 1.3, act: openEgorRadioScene });
+    list.push({ id: 'tactical_table', label: isReadyForCouncil() ? '🎯 ТАКТИЧЕСКИЙ СОВЕТ — Распределить посты и принять бой!' : '🗺️ Тактический стол (сначала настрой Антенны и Бункер)', btnText: isReadyForCouncil() ? '🔥 Совет отряда!' : '🗺️ План обороны', x: 0, y: 1.1, z: -15.6, r: 1.45, act: openTacticalCouncilModal });
+    // East Antenna Ridge (3 Masts)
+    mastCoords.forEach(([mx, mz], i) => {
+      list.push({ id: 'mast_' + i, label: st.mastsDone[i] ? `📡 Антенная мачта #${i+1} (настроена ✓)` : `📡 Антенная мачта #${i+1} — Выровнять фазу с Еленой`, btnText: st.mastsDone[i] ? '📡 Готова ✓' : '📡 Настроить', x: mx - 0.85, y: 1.0, z: mz, r: 1.3, act: () => openMastAlignGame(i) });
+    });
+    // West Generator Bunker Co-op Panel
+    list.push({ id: 'bunker_vent', label: st.bunkerSolved ? '⚡ Ядро бункера (запитано с Алисой ✓)' : '🔧 Панель вентиляции бункера — Провести Алису к ядру!', btnText: st.bunkerSolved ? '⚡ Работает ✓' : '🔧 Кооп с Алисой', x: -23.2, y: 1.0, z: -3.2, r: 1.35, act: openBunkerCoopGame });
+    return list;
+  }
+
+  function hitsWall(nx, nz) {
+    // 1) Central Campfire Courtyard & Overlook: X [-11.5..11.5], Z [-9.6..11.3]
+    const inCourt = (nx >= -11.5 && nx <= 11.5 && nz >= -9.6 && nz <= 11.3);
+    // 2) Station 104.7 Doorway + Interior: X [-7.6..7.6], Z [-22.4..-10.2] + Doorway X [-1.45..1.45], Z [-10.4..-9.4]
+    const inDoor = (nx >= -1.45 && nx <= 1.45 && nz >= -10.5 && nz <= -9.3);
+    const inStation = (nx >= -7.5 && nx <= 7.5 && nz >= -22.2 && nz <= -10.3);
+    // 3) East Antenna Ridge: X [11.0..30.6], Z [-7.6..7.6]
+    const inEast = (nx >= 11.0 && nx <= 30.6 && nz >= -7.6 && nz <= 7.6);
+    // 4) West Generator Bunker: X [-29.4..-11.0], Z [-6.4..6.4]
+    const inWest = (nx >= -29.4 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4);
+    if (!(inCourt || inDoor || inStation || inEast || inWest)) return true;
+    // Campfire pit collider (so player doesn't stand inside flames)
+    if (Math.hypot(nx - 0, nz - 2.0) < 1.08) return true;
+    return false;
+  }
+
+  // =========================================================================
+  // 10. TOUCH ERGONOMICS, CONTROLS & MENUS
+  // =========================================================================
+  const joy = { active: false, id: null, dx: 0, dy: 0, maxR: 38, ox: 0, oy: 0 };
+  const joyZone = document.getElementById('joyZone'), joyBase = document.getElementById('joyBase'), joyKnob = document.getElementById('joyKnob');
+  const look = { active: false, id: null, lx: 0, ly: 0, ms: 0, mv: 0 };
+  const camTarget = { yaw: 0, pitch: -0.02 };
+  const keys = new Set();
+  let moveVX = 0, moveVZ = 0, isSprinting = false, compassOn = true, currentTarget = null, lastKey = '';
+
+  function resetInputs() {
+    joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+    joyZone.classList.remove('active'); joyBase.style.transform = ''; joyKnob.style.transform = '';
+    look.active = false; look.id = null; keys.clear(); moveVX = 0; moveVZ = 0;
+  }
+  function setJoy(cx, cy) {
+    let vx = cx - joy.ox, vy = cy - joy.oy, d = Math.hypot(vx, vy);
+    if (d > joy.maxR) { vx = (vx/d)*joy.maxR; vy = (vy/d)*joy.maxR; }
+    joyKnob.style.transform = `translate(${vx.toFixed(1)}px,${vy.toFixed(1)}px)`;
+    const n = Math.min(1, d / joy.maxR);
+    if (n <= 0.11) { joy.dx = 0; joy.dy = 0; return; }
+    const sc = Math.pow((n - 0.11) / 0.89, 1.32);
+    joy.dx = (vx / Math.max(0.001, Math.min(d, joy.maxR))) * sc;
+    joy.dy = (vy / Math.max(0.001, Math.min(d, joy.maxR))) * sc;
+  }
+  joyZone.addEventListener('pointerdown', e => {
+    if (vnActive || elModal.classList.contains('open')) return;
+    e.preventDefault(); e.stopPropagation(); audio.init();
+    joy.active = true; joy.id = e.pointerId; joyZone.classList.add('active');
+    joyBase.style.transform = ''; const br = joyBase.getBoundingClientRect();
+    const bcx = br.left + br.width/2, bcy = br.top + br.height/2;
+    const ox = clamp(e.clientX - bcx, -22, 50), oy = clamp(e.clientY - bcy, -50, 20);
+    joyBase.style.transform = `translate(${ox.toFixed(1)}px,${oy.toFixed(1)}px)`;
+    joy.ox = bcx + ox; joy.oy = bcy + oy;
+    try { joyZone.setPointerCapture(e.pointerId); } catch (_) {}
+    setJoy(e.clientX, e.clientY);
+  });
+  joyZone.addEventListener('pointermove', e => { if (joy.active && e.pointerId === joy.id) setJoy(e.clientX, e.clientY); });
+  const endJoy = e => { if (e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; joyZone.classList.remove('active'); joyBase.style.transform = ''; joyKnob.style.transform = ''; } };
+  joyZone.addEventListener('pointerup', endJoy); joyZone.addEventListener('pointercancel', endJoy);
+
+  canvas.addEventListener('pointerdown', e => {
+    if (vnActive || elModal.classList.contains('open')) return;
+    audio.init(); look.active = true; look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; look.ms = performance.now(); look.mv = 0;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (!look.active || e.pointerId !== look.id) return;
+    const rdx = e.clientX - look.lx, rdy = e.clientY - look.ly;
+    const dx = clamp(rdx, -72, 72), dy = clamp(rdy, -72, 72);
+    look.mv += Math.hypot(rdx, rdy); look.lx = e.clientX; look.ly = e.clientY;
+    const inv = settings.invertY ? -1 : 1;
+    camTarget.yaw += dx * 0.0045 * settings.sensitivity;
+    camTarget.pitch = clamp(camTarget.pitch - dy * 0.0040 * settings.sensitivity * inv, -1.10, 1.08);
+  });
+  const endLook = e => {
+    if (e.pointerId === look.id) {
+      const shortTap = (performance.now() - look.ms) < 230 && look.mv < 12;
+      look.active = false; look.id = null;
+      if (shortTap && currentTarget && !vnActive && !elModal.classList.contains('open')) { audio.sfx('click'); currentTarget.act(); }
+    }
+  };
+  canvas.addEventListener('pointerup', endLook); canvas.addEventListener('pointercancel', endLook);
+  window.addEventListener('blur', resetInputs);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) resetInputs(); });
+  window.addEventListener('keydown', e => {
+    keys.add(e.key.toLowerCase());
+    if (e.key.toLowerCase() === 'f') fireAliceFlash();
+    if (e.key.toLowerCase() === 't') fireSquadVolley();
+    if (e.key.toLowerCase() === 'e' && currentTarget) currentTarget.act();
+  });
+  window.addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+
+  // Buttons
+  document.getElementById('btnSprint').onclick = e => { audio.sfx('click'); isSprinting = !isSprinting; e.currentTarget.classList.toggle('on', isSprinting); };
+  document.getElementById('btnUv').onclick = e => { audio.init(); audio.sfx('click'); uvOn = !uvOn; e.currentTarget.classList.toggle('off', !uvOn); };
+  document.getElementById('btnAliceFlash').onclick = () => { audio.init(); fireAliceFlash(); };
+  document.getElementById('btnSquadVolley').onclick = () => { audio.init(); fireSquadVolley(); };
+  document.getElementById('btnInteract').onclick = () => { audio.init(); if (!currentTarget) { audio.sfx('error'); showToast('Подойди ближе и наведи точку на объект или героя'); return; } audio.sfx('click'); currentTarget.act(); };
+  document.getElementById('btnCompass').onclick = e => { audio.sfx('click'); compassOn = !compassOn; e.currentTarget.classList.toggle('active', compassOn); e.currentTarget.classList.toggle('off', !compassOn); document.getElementById('compassPill').classList.toggle('hidden', !compassOn); };
+  document.getElementById('btnSaveQuick').onclick = () => { audio.init(); saveState(true); };
+  document.getElementById('btnMusic').onclick = e => { audio.init(); audio.musicOn = !audio.musicOn; audio.applyVol(); e.currentTarget.classList.toggle('active', audio.musicOn); e.currentTarget.classList.toggle('off', !audio.musicOn); };
+  document.getElementById('btnLog').onclick = () => {
+    audio.sfx('click');
+    openModal('ЖУРНАЛ • СТАНЦИЯ 104.7', b => {
+      b.innerHTML = dlgLog.slice().reverse().map(it => `<div class="q-row"><div style="font-size:10px;color:var(--cyan);font-weight:800">${it.spk} • ${it.time}</div><div>${it.txt}</div></div>`).join('') || '<div style="text-align:center;color:var(--muted)">Журнал пока пуст</div>';
+    });
+  };
+  document.getElementById('btnQuests').onclick = () => {
+    audio.sfx('click');
+    openModal('ЗАДАЧИ ПОСЛЕДНЕГО РУБЕЖА', b => {
+      getQuestStats().list.forEach(q => {
+        const d = document.createElement('div'); d.className = 'q-row' + (q.done ? ' done' : '');
+        d.innerHTML = `<strong>${q.done ? '✅' : '⬜'} ${q.title}</strong> <span style="color:var(--cyan);font-size:10px">(${q.zone})</span><div style="color:var(--muted);font-size:11px;margin-top:2px">${q.hint}</div>`;
+        b.appendChild(d);
+      });
+    });
+  };
+  document.getElementById('btnTeam').onclick = () => {
+    audio.sfx('click');
+    openModal('СОСТАВ ОТРЯДА НА СТАНЦИИ 104.7', b => {
+      b.innerHTML = `
+        <div class="q-row done">💛 <strong>Елена:</strong> В Аппаратной у пульта 104.7 — ведёт антенны и держит связь.</div>
+        <div class="q-row done">📸 <strong>Алиса:</strong> У костра с Полароидом — поможет пройти вентиляцию Западного бункера!</div>
+        <div class="q-row ${carry.katyaAlive ? 'done' : ''}">📡 <strong>Катя:</strong> ${carry.katyaAlive ? 'На станции — ускоряет Залп Отряда!' : 'Не пришла (выбор в Главе I)'}</div>
+        <div class="q-row ${carry.pavelTrust ? 'done' : ''}">🔦 <strong>Павел:</strong> ${carry.pavelTrust ? 'У костра — прикроет прожектором!' : 'Остался на Причале-4 (конфликт Гл. II)'}</div>
+        <div class="q-row ${carry.victorSaved ? 'done' : ''}">🔥 <strong>Егерь Виктор:</strong> ${carry.victorSaved ? 'Спасён в буреломе — мощный огонь в обороне!' : 'Пропал в лесу (Глава II)'}</div>
+      `;
+    });
+  };
+  document.getElementById('btnMenu').onclick = () => {
+    audio.sfx('click');
+    openModal('МЕНЮ И НАСТРОЙКИ • СТАНЦИЯ 104.7', b => {
+      const render = () => {
+        b.innerHTML = `
+          <div style="display:flex;gap:8px"><button class="btn-main" id="mCont" style="flex:1">▶ Продолжить</button><button class="btn-sec" id="mSv" style="flex:1">💾 Сохранить</button></div>
+          <div style="display:flex;justify-content:space-between;font-size:12px"><span>🎯 Чувствительность</span><span style="color:var(--cyan)">${settings.sensitivity.toFixed(1)}x</span></div>
+          <input type="range" id="slSens" min="0.3" max="2.5" step="0.1" value="${settings.sensitivity}" style="width:100%;accent-color:var(--cyan)">
+          <div style="display:flex;justify-content:space-between;font-size:12px"><span>🔊 Громкость</span><span style="color:var(--cyan)">${Math.round(settings.musicVolume*100)}%</span></div>
+          <input type="range" id="slVol" min="0" max="1" step="0.05" value="${settings.musicVolume}" style="width:100%;accent-color:var(--cyan)">
+          <div style="display:flex;gap:6px">
+            <button class="btn-sec ${settings.invertY?'active':''}" id="mInv" style="flex:1">↕️ Инверсия Y: ${settings.invertY?'ВКЛ':'ВЫКЛ'}</button>
+            <button class="btn-sec ${audio.voiceOn?'active':''}" id="mVoc" style="flex:1">🗣️ Озвучка: ${audio.voiceOn?'ВКЛ':'ВЫКЛ'}</button>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn-sec ${settings.graphics==='low'?'active':''}" data-g="low" style="flex:1">Низкая</button>
+            <button class="btn-sec ${settings.graphics==='medium'?'active':''}" data-g="medium" style="flex:1">Средняя</button>
+            <button class="btn-sec ${settings.graphics==='high'?'active':''}" data-g="high" style="flex:1">Высокая</button>
+          </div>
+          <button class="btn-sec" id="mReset">↺ Начать главу заново</button>
+          <button class="btn-sec" id="mHome">🏠 В главное меню</button>
+        `;
+        b.querySelector('#mCont').onclick = closeModal;
+        b.querySelector('#mSv').onclick = () => { saveState(true); closeModal(); };
+        b.querySelector('#slSens').oninput = e => { settings.sensitivity = parseFloat(e.target.value); saveSettings(); };
+        b.querySelector('#slVol').oninput = e => { settings.musicVolume = parseFloat(e.target.value); saveSettings(); audio.applyVol(); };
+        b.querySelector('#mInv').onclick = () => { settings.invertY = !settings.invertY; saveSettings(); render(); };
+        b.querySelector('#mVoc').onclick = () => { audio.voiceOn = !audio.voiceOn; voicePrefs.voiceEnabled = audio.voiceOn; if (!audio.voiceOn) audio.stopVoice(); saveVoicePrefs(); render(); };
+        b.querySelectorAll('[data-g]').forEach(gb => gb.onclick = () => { settings.graphics = gb.dataset.g; applyGraphics(); saveSettings(); render(); });
+        b.querySelector('#mReset').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (_) {} location.reload(); };
+        b.querySelector('#mHome').onclick = () => { saveState(false); window.location.href = 'index.html'; };
+      };
+      render();
+    });
+  };
+  document.getElementById('btnToGrandFinale').onclick = () => { audio.sfx('click'); window.location.href = 'chapter5.html'; };
+  document.getElementById('btnEndMenu').onclick = () => { audio.sfx('click'); window.location.href = 'index.html'; };
+  document.getElementById('btnEndReplay').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (_) {} location.reload(); };
+
+  // Boot / Resume Curtain
+  function applyLoadedVisuals() {
+    camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
+    st.mastsDone.forEach((ok, i) => { if (ok) mastBeacons[i].color.setHex(0x2ec4b6); });
+    if (st.bunkerSolved) { ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6); }
+    updateHUD();
+  }
+  if (loadState()) {
+    document.getElementById('fadeSub').textContent = `Найдено сохранение (${st.savedAt || ''}). Продолжить подготовку на Станции 104.7 или начать заново?`;
+    const fa = document.getElementById('fadeActions');
+    fa.innerHTML = '<button class="btn-main" id="stYes">▶ Продолжить</button><button class="btn-sec" id="stNew">↺ С начала</button>';
+    fa.classList.add('show');
+    fa.querySelector('#stYes').onclick = () => { audio.init(); applyLoadedVisuals(); document.getElementById('sceneFade').classList.add('hidden'); };
+    fa.querySelector('#stNew').onclick = () => { try { localStorage.removeItem(SAVE_KEY); } catch (_) {} location.reload(); };
+  } else {
+    applyLoadedVisuals();
+    setTimeout(() => {
+      document.getElementById('sceneFade').classList.add('hidden');
+      runVN('🔥 ПРИБЫТИЕ НА УТЁС • СТАНЦИЯ 104.7', '', 'warm', [
+        { spk: 'АНДРЕЙ', voiceKey: 'st_001_andrey', col: 'cyan', active: 'left', left: { id: 'andrey', mood: 'calm' }, right: { id: 'elena', mood: 'happy' }, txt: '«Мы вырвались из Зазеркалья... Холодный ветер настоящий! Над Причалом-4 возвышается старая радиостанция сто четыре и семь.»' },
+        { spk: 'ЕЛЕНА', voiceKey: 'st_002_elena', col: '', active: 'right', left: { id: 'andrey', mood: 'happy' }, right: { id: 'elena', mood: 'happy' }, txt: '«Добро пожаловать в моё убежище, Андрей. Десять лет я посылала отсюда сигналы в туман. Подойди к костру — нам всем нужно выдохнуть перед 03:17.»' },
+        { spk: 'АЛИСА', voiceKey: 'st_003_alice', col: 'cyan', active: 'right', left: { id: 'andrey', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Пап, посмотри на озеро внизу! Весь Причал светится золотом... И здесь так тепло у костра! Поговори со всеми, ладно?»', doneLabel: '🔥 Исследовать Станцию 104.7' }
+      ]);
+    }, 950);
+  }
+
+  // =========================================================================
+  // 11. MAIN SIMULATION LOOP (Single FOV Owner, 4-Light Pool, Compass, Siege!)
+  // =========================================================================
+  function findTarget() {
+    const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
+    const dx = Math.sin(st.cam.yaw)*cp, dy = Math.sin(st.cam.pitch), dz = -Math.cos(st.cam.yaw)*cp;
+    let best = null, bestS = Infinity;
+    for (const t of getTargets()) {
+      const vx = t.x - cx, vy = t.y - cy, vz = t.z - cz, d = Math.hypot(vx, vy, vz);
+      if (d > 4.6 || d < 0.15) continue;
+      const proj = vx*dx + vy*dy + vz*dz; if (proj <= 0) continue;
+      const perp = Math.hypot(vx - dx*proj, vy - dy*proj, vz - dz*proj);
+      if (perp <= t.r * 0.90 + 0.18 && perp + d*0.045 < bestS) { bestS = perp + d*0.045; best = t; }
+    }
+    return best;
+  }
+
+  function updateCompass() {
+    if (!compassOn) return;
+    let tx = 0, tz = -15.6, nm = 'Тактический стол';
+    if (st.siegeStarted) { tx = 0; tz = 2.0; nm = 'Оборона костра'; }
+    else if (!st.mastsDone.every(Boolean)) {
+      const i = st.mastsDone.indexOf(false);
+      tx = mastCoords[i][0]; tz = mastCoords[i][1]; nm = `Антенна #${i+1} (Восток)`;
+    } else if (!st.bunkerSolved) { tx = -23.2; tz = -3.2; nm = 'Западный бункер (с Алисой)'; }
+    const dx = tx - st.cam.x, dz = tz - st.cam.z, dist = Math.round(Math.hypot(dx, dz));
+    const ty = Math.atan2(dx, -dz);
+    let diff = ty - st.cam.yaw;
+    while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
+    const dirs = ['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];
+    document.getElementById('compassPill').textContent = `🧭 ${dirs[((Math.round(diff/(Math.PI/4))%8)+8)%8]} ${dist}м • ${nm}`;
+  }
+
+  const euler = new THREE.Euler(0, 0, 0, 'YXZ');
+  let prevMs = performance.now(), walkBob = 0, bobAmp = 0, lastStep = 0, curFov = 68, wasBlocked = false;
+  const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
+
+  function loop(nowMs) {
+    requestAnimationFrame(loop);
+    const dt = clamp((nowMs - prevMs) / 1000, 0.001, 0.045); prevMs = nowMs;
+    const sec = nowMs * 0.001;
+    const blocked = vnActive || elModal.classList.contains('open') || document.getElementById('endOverlay').classList.contains('active');
+
+    if (flashCd > 0) flashCd = Math.max(0, flashCd - dt);
+    if (volleyCd > 0) volleyCd = Math.max(0, volleyCd - dt);
+    if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.6);
+    if (volleyBeamT > 0) { volleyBeamT = Math.max(0, volleyBeamT - dt); volleyBeams.forEach(l => { l.visible = volleyBeamT > 0; }); }
+
+    const bFl = document.getElementById('btnAliceFlash');
+    bFl.classList.toggle('cooling', flashCd > 0);
+    bFl.textContent = flashCd > 0 ? `📸 ${Math.ceil(flashCd)}с` : '📸 ВСПЫШКА';
+    const bVl = document.getElementById('btnSquadVolley');
+    bVl.classList.toggle('cooling', volleyCd > 0);
+    bVl.textContent = volleyCd > 0 ? `🤝 ${Math.ceil(volleyCd)}с` : '🤝 ЗАЛП ОТРЯДА';
+
+    // Animate Bonfire, Embers, Rain, Masts, Core & NPCs
+    fireCone1.scale.set(0.92 + Math.sin(sec*13)*0.10, 0.90 + Math.sin(sec*17)*0.16, 0.92 + Math.cos(sec*11)*0.10);
+    fireCone2.scale.set(0.90 + Math.cos(sec*15)*0.12, 0.92 + Math.sin(sec*19)*0.15, 0.90);
+    fireVLight.intensity = 2.4 + Math.sin(sec*11)*0.35;
+    tacHolo.rotation.y = sec * 1.4; coreRing.rotation.z = sec * (st.bunkerSolved ? 2.2 : 0.4);
+    mastDishes.forEach((d, i) => { d.rotation.y = st.mastsDone[i] ? 0.5 : Math.sin(sec * 0.8 + i) * 0.6; });
+    npcs3D.forEach(n => { n.g.position.y = Math.sin(sec * 2.0 + n.ph) * 0.012; });
+
+    // Embers drifting up
+    const ea = emGeo.attributes.position.array;
+    for (let i = 0; i < EMBER_N; i++) {
+      ea[i*3+1] += dt * (1.2 + (i%3)*0.45);
+      ea[i*3] += Math.sin(sec*2 + i) * dt * 0.25;
+      if (ea[i*3+1] > 5.8) { ea[i*3+1] = 0.3; ea[i*3] = (Math.random()-0.5)*1.2; ea[i*3+2] = 2.0 + (Math.random()-0.5)*1.2; }
+    }
+    emGeo.attributes.position.needsUpdate = true;
+
+    // Outdoor Rain
+    let rp = 0;
+    for (let i = 0; i < RAIN_N; i++) {
+      const r = rainData[i]; r.y -= r.spd * dt; r.x += dt * 1.8;
+      if (r.y < 0) { r.y = 14 + Math.random()*3; r.x = st.cam.x + (Math.random()-0.5)*34; r.z = st.cam.z + (Math.random()-0.5)*34; }
+      rainArr[rp++] = r.x; rainArr[rp++] = r.y; rainArr[rp++] = r.z;
+      rainArr[rp++] = r.x - 0.14; rainArr[rp++] = r.y + 0.52; rainArr[rp++] = r.z;
+    }
+    rainAttr.needsUpdate = true;
+
+    const indoor = (st.cam.z < -10.0) || (st.cam.x < -14.0);
+    document.getElementById('rainEdges').style.opacity = indoor ? '0.03' : '0.22';
+    audio.updateAmbience(sec, indoor);
+
+    let loc = 'Костровой привал на утёсе';
+    if (st.cam.z < -10.0) loc = 'Аппаратная Станции 104.7';
+    else if (st.cam.x > 11.5) loc = 'Восточный хребет • Антенны';
+    else if (st.cam.x < -11.5) loc = 'Западный бункер-генераторная';
+    else if (st.cam.z > 8.2) loc = 'Смотровой утёс над озером';
+    document.getElementById('locName').textContent = loc;
+
+    // Active 3-Wave Siege Simulation!
+    if (st.siegeStarted && !blocked) {
+      const fwdX = Math.sin(st.cam.yaw), fwdZ = -Math.cos(st.cam.yaw);
+      const uvPower = (st.elenaTalkDone ? 1.45 : 1.0) * (st.roles.flank === 'elena' ? 1.35 : 1.0);
+      siegeEnemies.forEach(e => {
+        if (!e.active) return;
+        const dx = 0 - e.g.position.x, dz = 2.0 - e.g.position.z, d = Math.hypot(dx, dz);
+        if (d > 1.55) {
+          e.g.position.x += (dx / d) * e.spd * dt;
+          e.g.position.z += (dz / d) * e.spd * dt;
+          e.g.lookAt(0, 0, 2.0);
+        } else {
+          siegeShield = Math.max(15, siegeShield - dt * (st.roles.console === 'elena' ? 5.5 : 8.5));
+          camShake = Math.max(camShake, 0.25);
+        }
+        // Burn shadow with UV flashlight!
+        if (uvOn) {
+          const vx = e.g.position.x - st.cam.x, vz = e.g.position.z - st.cam.z, vd = Math.hypot(vx, vz);
+          if (vd < 12.5 && (vx/Math.max(0.01,vd))*fwdX + (vz/Math.max(0.01,vd))*fwdZ > 0.78) {
+            e.hp -= dt * 0.92 * uvPower;
+            e.g.scale.setScalar(clamp(0.45 + e.hp * 0.55, 0.45, 1.15));
+            if (e.hp <= 0) { e.active = false; e.g.visible = false; audio.sfx('flash'); checkWaveCleared(); }
+          }
+        }
+      });
+      document.getElementById('siegeFill').style.width = `${siegeShield.toFixed(0)}%`;
+      if (activeQte) {
+        activeQte.timer -= dt;
+        document.getElementById('actionQteFill').style.width = `${Math.max(0, (activeQte.timer/activeQte.maxT)*100).toFixed(1)}%`;
+        if (activeQte.timer <= 0) { activeQte.timer = activeQte.maxT; showToast('⚡ Жми кнопку стабилизатора быстрее!'); }
+      }
+    }
+
+    if (!blocked) {
+      let strafe = joy.dx, fwd = -joy.dy;
+      if (keys.has('w') || keys.has('arrowup')) fwd += 1;
+      if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;
+      if (keys.has('d')) strafe += 1;
+      if (keys.has('a')) strafe -= 1;
+      if (keys.has('arrowleft')) camTarget.yaw -= dt * 1.9;
+      if (keys.has('arrowright')) camTarget.yaw += dt * 1.9;
+
+      const cL = 1 - Math.exp(-20 * dt);
+      st.cam.yaw += (camTarget.yaw - st.cam.yaw) * cL;
+      st.cam.pitch += (camTarget.pitch - st.cam.pitch) * cL;
+
+      const mag = Math.hypot(strafe, fwd);
+      const spd = (isSprinting || keys.has('shift') ? 5.2 : 3.6) * Math.min(1, mag);
+      let tvx = 0, tvz = 0;
+      if (mag > 0.06) {
+        const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
+        tvx = ((sY*fwd + cY*strafe) / Math.max(1, mag)) * spd;
+        tvz = ((-cY*fwd + sY*strafe) / Math.max(1, mag)) * spd;
+      }
+      const acc = 1 - Math.exp(-(mag > 0.06 ? 13 : 16) * dt);
+      moveVX += (tvx - moveVX) * acc; moveVZ += (tvz - moveVZ) * acc;
+      const curSpd = Math.hypot(moveVX, moveVZ);
+      if (curSpd > 0.03) {
+        if (!hitsWall(st.cam.x + moveVX*dt, st.cam.z)) st.cam.x += moveVX*dt; else moveVX = 0;
+        if (!hitsWall(st.cam.x, st.cam.z + moveVZ*dt)) st.cam.z += moveVZ*dt; else moveVZ = 0;
+        walkBob += dt * (isSprinting ? 12 : 9);
+        bobAmp += (Math.min(1, curSpd/2.2) - bobAmp) * (1 - Math.exp(-10*dt));
+        if (curSpd > 0.65 && nowMs - lastStep > (isSprinting ? 290 : 400)) {
+          lastStep = nowMs; audio.playStep(st.cam.x < -12 ? 'metal' : (st.cam.z < -10 ? 'wood' : 'stone'));
+        }
+      } else { bobAmp *= Math.exp(-12*dt); }
+
+      // Single FOV Owner!
+      const wantFov = (isSprinting && curSpd > 2.2 ? 72.5 : 68.0);
+      curFov += (wantFov - curFov) * (1 - Math.exp(-8*dt));
+      if (Math.abs(camera.fov - curFov) > 0.04) { camera.fov = curFov; camera.updateProjectionMatrix(); }
+
+      currentTarget = findTarget();
+      const k = currentTarget ? currentTarget.id + '|' + currentTarget.label : '';
+      if (k !== lastKey) {
+        lastKey = k;
+        if (currentTarget) {
+          elCh.classList.add('target'); elTl.textContent = currentTarget.label; elTl.classList.add('show');
+          elBi.classList.add('ready'); elBi.textContent = currentTarget.btnText;
+        } else {
+          elCh.classList.remove('target'); elTl.classList.remove('show');
+          elBi.classList.remove('ready'); elBi.textContent = '👁️ Осмотреть';
+        }
+      }
+    }
+
+    // Update 4-Light GPU Pool
+    uvCone.visible = uvOn;
+    playerLightPos.set(st.cam.x + Math.sin(st.cam.yaw)*1.4, st.cam.y, st.cam.z - Math.cos(st.cam.yaw)*1.4);
+    playerVLight.intensity = uvOn ? 1.95 : 0.12;
+    const scored = vLights.filter(v => v.intensity > 0.01).map(v => ({ v, s: v.priority*20 - Math.hypot(v.pos.x - st.cam.x, v.pos.z - st.cam.z) })).sort((a,b) => b.s - a.s);
+    for (let i = 0; i < 4; i++) {
+      const g = GPU_POOL[i];
+      if (scored[i]) { g.position.copy(scored[i].v.pos); g.color.setHex(scored[i].v.color); g.intensity = scored[i].v.intensity; g.distance = scored[i].v.distance; }
+      else g.intensity = 0;
+    }
+
+    updateCompass();
+    const shk = camShake > 0 ? (Math.random()-0.5)*0.06*camShake : 0;
+    camera.position.set(st.cam.x + shk, st.cam.y + Math.sin(walkBob)*0.028*bobAmp + shk, st.cam.z);
+    euler.set(st.cam.pitch, -st.cam.yaw, 0);
+    camera.quaternion.setFromEuler(euler);
+    if (!blocked || !wasBlocked) renderer.render(scene, camera);
+    wasBlocked = blocked;
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

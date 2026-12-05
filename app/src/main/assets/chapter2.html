@@ -708,6 +708,67 @@
     pointer-events: none; white-space: nowrap;
   }
 
+
+
+  /* === STORY & ACTION OVERHAUL: MIMIC, VIKTOR, ARSON & HATCH QTE === */
+  #btnThrowFlare {
+    display: none; min-width: 132px; height: 42px; padding: 0 12px; border-radius: 13px;
+    border: 2px solid #ff5c6c;
+    background: linear-gradient(135deg, rgba(230,57,70,0.88), rgba(145,20,34,0.92));
+    color: #fff; font-size: 11.8px; font-weight: 900; letter-spacing: 0.4px; cursor: pointer;
+    box-shadow: 0 0 22px rgba(230,57,70,0.68);
+    align-items: center; justify-content: center; gap: 5px;
+  }
+  #btnThrowFlare.show { display: flex; }
+  #btnThrowFlare:active { transform: scale(0.94); }
+
+  #hatchQteWrap {
+    position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
+    transform: translateX(-50%); z-index: 67;
+    display: none; flex-direction: column; align-items: center; gap: 8px;
+    width: min(320px, 54vw); pointer-events: auto;
+  }
+  @media (orientation: portrait) { #hatchQteWrap { width: min(340px, 88vw); } }
+  #hatchQteWrap.show { display: flex; }
+  #btnHatchQte {
+    width: 100%; padding: 14px 16px; border-radius: 16px; border: 2px solid #ff6b6b;
+    background: linear-gradient(135deg, rgba(230,57,70,0.94), rgba(140,18,32,0.94));
+    color: #fff; font-size: 13.5px; font-weight: 900; letter-spacing: 0.6px; cursor: pointer;
+    box-shadow: 0 0 26px rgba(230,57,70,0.82); animation: flarePulse 0.62s ease-in-out infinite;
+  }
+
+  .puzzle-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  }
+  .puzzle-canvas {
+    border-radius: 12px; border: 1.5px solid rgba(76,201,240,0.45);
+    background: #070d18; touch-action: none; display: block;
+    max-height: min(164px, 42vh); width: auto; max-width: 100%;
+  }
+  .puzzle-side {
+    flex: 1 1 155px; display: flex; flex-direction: column; gap: 8px; min-width: 150px;
+  }
+  .lever-wave-warn {
+    padding: 8px 10px; border-radius: 10px; font-size: 11.5px; font-weight: 900; text-align: center;
+    border: 1.5px solid rgba(76,201,240,0.4); background: rgba(12,24,40,0.85); color: #bfe8ff;
+    transition: all 0.2s ease;
+  }
+  .lever-wave-warn.hunt {
+    border-color: #ff4d5e; background: rgba(145,16,32,0.86); color: #ffe3e6;
+    box-shadow: 0 0 18px rgba(230,57,70,0.65);
+  }
+  .clue-pills { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+  .clue-pill {
+    font-size: 10.5px; font-weight: 800; padding: 4px 8px; border-radius: 99px;
+    border: 1px solid rgba(135,175,225,0.3); background: rgba(255,255,255,0.05); color: var(--muted);
+  }
+  .clue-pill.found { border-color: var(--green); background: rgba(46,196,182,0.18); color: #b5fff5; }
+
+  /* Skill Polish: Landscape safe QTE & modal canvases */
+  @media (orientation: landscape) {
+    #flareQteWrap { width: min(320px, 54vw) !important; }
+    .modal-body canvas { max-height: 42vh; width: auto; max-width: 100%; }
+  }
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -787,8 +848,16 @@
     </div>
     <button id="btnHoldBreath">🫁 НЕ ДЫШАТЬ</button>
     <button id="btnThrowDecoy">🔔 БРОСИТЬ ПРИМАНКУ</button>
+    <button id="btnThrowFlare">🔥 ФАЛЬШФЕЙЕР</button>
     <button id="btnUvPulse">⚡ ИМПУЛЬС УФ</button>
     <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <!-- Mimic Bus Roof Hatch Escape QTE -->
+  <div id="hatchQteWrap">
+    <div style="font-size:11px;font-weight:900;color:#ffb8bf;letter-spacing:1px;text-shadow:0 2px 6px #000">⚠️ ЛОВУШКА МИМИКА! ДВЕРИ ЗАХЛОПНУЛИСЬ — ЛЕЗЬ В ЛЮК!</div>
+    <button id="btnHatchQte">🪜 ВЫБИТЬ АВАРИЙНЫЙ ЛЮК! (0 / 4)</button>
+    <div class="flare-timer-track"><div class="flare-timer-fill" id="hatchQteFill"></div></div>
   </div>
 
   <!-- Bridge Ambush QTE -->
@@ -872,6 +941,7 @@
   // =========================================================================
   // 1. SHARED SETTINGS, SAVE STATE (v2 EXPANDED 5-ZONE MAP) & CHAPTER I MEMORY
   // =========================================================================
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const SETTINGS_KEY = 'svt_settings_v2';
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
   const CH2_SAVE_KEY = 'svt_ch2_save_v3';
@@ -969,7 +1039,23 @@
     busBatteryFixed: false,
     hunterBoxOpened: false,
     cabinShuttersLocked: false,
-    pavelRadioTuned: false
+    pavelRadioTuned: false,
+    // Chapter II 5.0 Story Overhaul: Mimic, Viktor, Arson & Cliff Dilemma
+    kppLogSignFound: false,
+    mimicCallHeard: false,
+    mimicBusTriggerDone: false,
+    mimicMirrorChecked: false,
+    mimicLoopAnalyzed: false,
+    mimicExposed: false,
+    mimicTrapEscaped: false,
+    victorFound: false,
+    victorSaved: false,
+    victorFlareReady: false,
+    pavelBetrayalTriggered: false,
+    archiveSaved: false,
+    archiveBurned: false,
+    cliffChoiceDone: false,
+    elenaTapeTaken: false
   };
 
   let ch2SaveBadgeT = null;
@@ -1257,6 +1343,15 @@
         tone(190, 82, 0.14, 'triangle', 0.15);
         setTimeout(() => tone(420, 240, 0.09, 'square', 0.09), 80);
       }
+      else if (kind === 'siren_alarm') {
+        this.vibrate(180);
+        for (let k = 0; k < 3; k++) {
+          setTimeout(() => {
+            tone(520, 880, 0.36, 'sawtooth', 0.10);
+            setTimeout(() => tone(880, 490, 0.36, 'sawtooth', 0.09), 360);
+          }, k * 780);
+        }
+      }
     }
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
     _initAtmosphereBus() {
@@ -1381,7 +1476,7 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"ш ш ш андрей если ты меня слышишь не верь тишине в лесу держись света и не называй имя у зеркала я держу станцию но лёд ш ш ш": ["ch2_001_elena", "radio"], "стой кто это был этот голос почему у меня перехватило дыхание будто я знал её всю жизнь но в голове пусто": ["ch2_002_andrey", "normal"], "серебряный медальон на заднем сиденье внутри старый снимок женщина держит на руках маленькую алису но её лицо исцарапано и я не могу вспомнить кто она": ["ch2_003_andrey", "normal"], "андрей сергеевич а ведь алиса никогда не рассказывала о своей маме и дома у вас ни одной её фотографии как будто её стёрли надо спросить у павла": ["ch2_004_andrey", "normal"], "на обороте выгравирована одна буква е у меня раскалывается голова павел обязан знать что здесь произошло": ["ch2_005_andrey", "normal"], "андрей пробрались через овраг и тот проклятый автобус и девчонка с меткой с тобой садитесь к печке до трёх семнадцати туман сомкнётся": ["ch2_006_pavel", "normal"], "андрей пробрался один через овраг и автобус с моим радио значит поймал 104 7 времени мало до трёх семнадцати туман сомкнётся": ["ch2_007_pavel", "normal"], "спасибо сынок я ждал этого разговора всю жизнь забери ключ от лодочной и сигнальную ракетницу из моей железной шкатулки на столе взломай матрицу 3 3 и я прикрою тебя": ["ch2_008_pavel", "normal"], "она сама умоляла меня молчать андрей боялась что ты бросишься в зеркало за ней и оставишь маленькую алису сиротой забирай ключ и ракетницу из шкатулки на столе спаси их обеих": ["ch2_009_pavel", "normal"], "автобус паз на поляне тот самый из июля 1986 го надо будет осмотреть его внутри с уф светом": ["ch2_010_andrey", "normal"], "павел хранил эти снимки тридцать лет и запись про 2016 год он знал про елену с самого начала": ["ch2_011_andrey", "normal"], "ворота открыты впереди слышен шум чёрного ручья кажется старый мост через овраг обрушился": ["ch2_012_andrey", "normal"], "есть свет заработал теперь можно войти в сторожку и поговорить с павлом": ["ch2_013_andrey", "normal"], "ключ и ракетница у меня стой свет погас кто то рвёт входную дверь": ["ch2_014_andrey", "normal"], "чёрт мост ходит ходуном от грозы а на том берегу поднялась тень рву вперёд": ["ch2_015_andrey", "normal"], "успел перебрался на северный берег впереди в тумане тот самый автобус паз 672 из 1986 года": ["ch2_016_andrey", "normal"], "оно снаружи держите дверь андрей сергеевич задвигайте железный засов": ["ch2_017_katya", "normal"], "тварь на крыльце задвигай железный засов на двери быстро": ["ch2_018_pavel", "normal"], "засов сорвало взводю ракетницу жри свет тварь": ["ch2_019_andrey", "normal"], "она ослепла бежим на спринте налево за сторожку к синему маяку причала 4": ["ch2_020_katya", "normal"], "попал выбегай из сторожки и сразу налево за дом беги к арке причала 4 пока оно не поднялось": ["ch2_021_pavel", "normal"], "в уф свете проступили цифры 03 17 каждую 1 значит к каждой цифре времени 03 17 нужно прибавить единицу": ["ch2_022_andrey", "normal"], "на столбе выжжено к сторожке павла но поверхность странно поблёскивает надо посветить уф светом": ["ch2_023_andrey", "normal"], "все три доски собраны можно достроить настил через овраг и перейти на ту сторону": ["ch2_024_andrey", "normal"], "держит крепко переходим через овраг за туманом виден ржавый силуэт старого автобуса": ["ch2_025_andrey", "normal"], "сработало аварийка и гудок притянули тень к капоту быстро уходим через заднюю дверь на север": ["ch2_026_andrey", "normal"], "автобус встал на поляне андрей пошёл за фонарём с озера бьёт колокол 03 17 господи максим ждал меня прямо здесь": ["ch2_027_andrey", "normal"], "сквозь помехи пробивается далёкий маяк 104 7 строго на север за оврагом и поляной с автобусом": ["ch2_028_andrey", "radio"], "андрей сергеевич в старом кпп справа трещит рация и лежит журнал 1986 года а на столбе слева шифр посветите уф светом": ["ch2_029_katya", "normal"], "в старом кпп справа ловит какая то частота и лежит журнал проверю рацию и найду шифр от ворот лесничества": ["ch2_030_katya", "normal"], "стой на том берегу оврага в тумане только что блеснули чьи то глаза надо быстрее починить мост": ["ch2_031_andrey", "normal"], "оно за спиной бегу на спринте к огням сторожки павла": ["ch2_032_andrey", "normal"], "фух у двора сторожки тень отступила нужно заправить и запустить дизель генератор справа от двери": ["ch2_033_andrey", "normal"], "андрей сергеевич впереди старый автобус а рация в кармане затрещала мне страшно как мы пройдём мимо него": ["ch2_034_katya", "normal"], "андрей слышишь треск на 104 7 это тень у старого паза как ты там держишься": ["ch2_035_pavel", "radio"], "спасибо рядом с вами мне не так страшно проберёмся к кабине автобуса": ["ch2_036_katya", "normal"], "вот это настрой старина дави клаксон в автобусе и рви ко мне": ["ch2_037_pavel", "normal"], "поняла иду след в след если что мой оберег наготове": ["ch2_038_katya", "normal"], "умный ход приседай и гаси фонарь пока тень отвернулась": ["ch2_039_pavel", "normal"], "чёрт ещё одно касание и я не выберусь надо действовать хитрее": ["ch2_040_andrey", "normal"], "андрей сергеевич слышите как лес затихает перед громом спасибо что не бросили меня одну на крыльце": ["ch2_041_katya", "normal"], "эта тропа пахнет мокрой хвоей точно так же как в восемьдесят шестом пора закрыть этот долг": ["ch2_042_pavel", "normal"], "павел в том старом автобусе я нашёл серебряный медальон с буквой е и фотографией женщины с маленькой алисой почему я не помню её лица и кто звал меня по рации на 104 7": ["ch2_043_andrey", "normal"], "павел скажи мне честно почему зеркало взяло алису и почему на частоте 104 7 на кпп мне послышался живой женский голос": ["ch2_044_andrey", "normal"], "ты нашёл её медальон господи когда зеркало закрывается в 03 17 оно стирает память живых о тех кто остался по ту сторону но она жива и всё ещё глушит частоту на старой станции": ["ch2_045_pavel", "normal"], "в июле восемьдесят шестого зеркало в башне забрало максима не насовсем оно заморозило ту минуту и оно умеет стирать память о тех кто остался по ту сторону стекла": ["ch2_046_pavel", "normal"], "собрал звуковую приманку из обломков реле и гильзы брошу её в сторону чтобы отвлечь тень у автобуса": ["ch2_047_andrey", "normal"], "тихо не дышать пусть пройдёт мимо окна автобуса": ["ch2_048_andrey", "whisper"], "кха воздух кончился я выдал себя": ["ch2_049_andrey", "normal"], "папа я слышу треск кпп не оставляй доски на берегу и проверь старую палатку у оврага время тает": ["ch2_050_alice", "radio"], "палатка 1986 года геологи писали что живой огонь отгоняет тень разожгу кострище рядом может найду силы идти дальше": ["ch2_051_andrey", "normal"], "огонь разгорелся тепло прогнало озноб теперь даже если тень настигнет нас на поляне я выстою": ["ch2_052_andrey", "normal"], "чёрт в зеркале водителя на миг мелькнуло лицо тени зато фары и гудок теперь в полной силе": ["ch2_053_andrey", "normal"], "толково андрей дубовые ставни выдержат первый натиск теперь займёмся шкатулкой": ["ch2_054_pavel", "normal"], "стоп на буе свежая царапина елена 2016 значит она шла этой же тропой к причалу 4": ["ch2_055_andrey", "normal"], "павел спрятал здесь запасные заряды и батарею бегу к сторожке": ["ch2_056_andrey", "normal"], "тепло костра спасло меня от её хватки бегу дальше": ["ch2_057_andrey", "normal"]};
+      if (!this._vMap) this._vMap = {"ш ш ш андрей если ты меня слышишь не верь тишине в лесу держись света и не называй имя у зеркала я держу станцию но лёд ш ш ш": ["ch2_001_elena", "radio"], "стой кто это был этот голос почему у меня перехватило дыхание будто я знал её всю жизнь но в голове пусто": ["ch2_002_andrey", "normal"], "серебряный медальон на заднем сиденье внутри старый снимок женщина держит на руках маленькую алису но её лицо исцарапано и я не могу вспомнить кто она": ["ch2_003_andrey", "normal"], "андрей сергеевич а ведь алиса никогда не рассказывала о своей маме и дома у вас ни одной её фотографии как будто её стёрли надо спросить у павла": ["ch2_004_andrey", "normal"], "на обороте выгравирована одна буква е у меня раскалывается голова павел обязан знать что здесь произошло": ["ch2_005_andrey", "normal"], "андрей пробрались через овраг и тот проклятый автобус и девчонка с меткой с тобой садитесь к печке до трёх семнадцати туман сомкнётся": ["ch2_006_pavel", "normal"], "андрей пробрался один через овраг и автобус с моим радио значит поймал 104 7 времени мало до трёх семнадцати туман сомкнётся": ["ch2_007_pavel", "normal"], "спасибо сынок я ждал этого разговора всю жизнь забери ключ от лодочной и сигнальную ракетницу из моей железной шкатулки на столе взломай матрицу 3 3 и я прикрою тебя": ["ch2_008_pavel", "normal"], "она сама умоляла меня молчать андрей боялась что ты бросишься в зеркало за ней и оставишь маленькую алису сиротой забирай ключ и ракетницу из шкатулки на столе спаси их обеих": ["ch2_009_pavel", "normal"], "автобус паз на поляне тот самый из июля 1986 го надо будет осмотреть его внутри с уф светом": ["ch2_010_andrey", "normal"], "павел хранил эти снимки тридцать лет и запись про 2016 год он знал про елену с самого начала": ["ch2_011_andrey", "normal"], "ворота открыты впереди слышен шум чёрного ручья кажется старый мост через овраг обрушился": ["ch2_012_andrey", "normal"], "есть свет заработал теперь можно войти в сторожку и поговорить с павлом": ["ch2_013_andrey", "normal"], "ключ и ракетница у меня стой свет погас кто то рвёт входную дверь": ["ch2_014_andrey", "normal"], "чёрт мост ходит ходуном от грозы а на том берегу поднялась тень рву вперёд": ["ch2_015_andrey", "normal"], "успел перебрался на северный берег впереди в тумане тот самый автобус паз 672 из 1986 года": ["ch2_016_andrey", "normal"], "оно снаружи держите дверь андрей сергеевич задвигайте железный засов": ["ch2_017_katya", "normal"], "тварь на крыльце задвигай железный засов на двери быстро": ["ch2_018_pavel", "normal"], "засов сорвало взводю ракетницу жри свет тварь": ["ch2_019_andrey", "normal"], "она ослепла бежим на спринте налево за сторожку к синему маяку причала 4": ["ch2_020_katya", "normal"], "попал выбегай из сторожки и сразу налево за дом беги к арке причала 4 пока оно не поднялось": ["ch2_021_pavel", "normal"], "в уф свете проступили цифры 03 17 каждую 1 значит к каждой цифре времени 03 17 нужно прибавить единицу": ["ch2_022_andrey", "normal"], "на столбе выжжено к сторожке павла но поверхность странно поблёскивает надо посветить уф светом": ["ch2_023_andrey", "normal"], "все три доски собраны можно достроить настил через овраг и перейти на ту сторону": ["ch2_024_andrey", "normal"], "держит крепко переходим через овраг за туманом виден ржавый силуэт старого автобуса": ["ch2_025_andrey", "normal"], "сработало аварийка и гудок притянули тень к капоту быстро уходим через заднюю дверь на север": ["ch2_026_andrey", "normal"], "автобус встал на поляне андрей пошёл за фонарём с озера бьёт колокол 03 17 господи максим ждал меня прямо здесь": ["ch2_027_andrey", "normal"], "сквозь помехи пробивается далёкий маяк 104 7 строго на север за оврагом и поляной с автобусом": ["ch2_028_andrey", "radio"], "андрей сергеевич в старом кпп справа трещит рация и лежит журнал 1986 года а на столбе слева шифр посветите уф светом": ["ch2_029_katya", "normal"], "в старом кпп справа ловит какая то частота и лежит журнал проверю рацию и найду шифр от ворот лесничества": ["ch2_030_katya", "normal"], "стой на том берегу оврага в тумане только что блеснули чьи то глаза надо быстрее починить мост": ["ch2_031_andrey", "normal"], "оно за спиной бегу на спринте к огням сторожки павла": ["ch2_032_andrey", "normal"], "фух у двора сторожки тень отступила нужно заправить и запустить дизель генератор справа от двери": ["ch2_033_andrey", "normal"], "андрей сергеевич впереди старый автобус а рация в кармане затрещала мне страшно как мы пройдём мимо него": ["ch2_034_katya", "normal"], "андрей слышишь треск на 104 7 это тень у старого паза как ты там держишься": ["ch2_035_pavel", "radio"], "спасибо рядом с вами мне не так страшно проберёмся к кабине автобуса": ["ch2_036_katya", "normal"], "вот это настрой старина дави клаксон в автобусе и рви ко мне": ["ch2_037_pavel", "normal"], "поняла иду след в след если что мой оберег наготове": ["ch2_038_katya", "normal"], "умный ход приседай и гаси фонарь пока тень отвернулась": ["ch2_039_pavel", "normal"], "чёрт ещё одно касание и я не выберусь надо действовать хитрее": ["ch2_040_andrey", "normal"], "андрей сергеевич слышите как лес затихает перед громом спасибо что не бросили меня одну на крыльце": ["ch2_041_katya", "normal"], "эта тропа пахнет мокрой хвоей точно так же как в восемьдесят шестом пора закрыть этот долг": ["ch2_042_pavel", "normal"], "павел в том старом автобусе я нашёл серебряный медальон с буквой е и фотографией женщины с маленькой алисой почему я не помню её лица и кто звал меня по рации на 104 7": ["ch2_043_andrey", "normal"], "павел скажи мне честно почему зеркало взяло алису и почему на частоте 104 7 на кпп мне послышался живой женский голос": ["ch2_044_andrey", "normal"], "ты нашёл её медальон господи когда зеркало закрывается в 03 17 оно стирает память живых о тех кто остался по ту сторону но она жива и всё ещё глушит частоту на старой станции": ["ch2_045_pavel", "normal"], "в июле восемьдесят шестого зеркало в башне забрало максима не насовсем оно заморозило ту минуту и оно умеет стирать память о тех кто остался по ту сторону стекла": ["ch2_046_pavel", "normal"], "собрал звуковую приманку из обломков реле и гильзы брошу её в сторону чтобы отвлечь тень у автобуса": ["ch2_047_andrey", "normal"], "тихо не дышать пусть пройдёт мимо окна автобуса": ["ch2_048_andrey", "whisper"], "кха воздух кончился я выдал себя": ["ch2_049_andrey", "normal"], "папа я слышу треск кпп не оставляй доски на берегу и проверь старую палатку у оврага время тает": ["ch2_050_alice", "radio"], "палатка 1986 года геологи писали что живой огонь отгоняет тень разожгу кострище рядом может найду силы идти дальше": ["ch2_051_andrey", "normal"], "огонь разгорелся тепло прогнало озноб теперь даже если тень настигнет нас на поляне я выстою": ["ch2_052_andrey", "normal"], "чёрт в зеркале водителя на миг мелькнуло лицо тени зато фары и гудок теперь в полной силе": ["ch2_053_andrey", "normal"], "толково андрей дубовые ставни выдержат первый натиск теперь займёмся шкатулкой": ["ch2_054_pavel", "normal"], "стоп на буе свежая царапина елена 2016 значит она шла этой же тропой к причалу 4": ["ch2_055_andrey", "normal"], "павел спрятал здесь запасные заряды и батарею бегу к сторожке": ["ch2_056_andrey", "normal"], "тепло костра спасло меня от её хватки бегу дальше": ["ch2_057_andrey", "normal"], "ш ш ш андрей я внутри старого автобуса за оврагом дверь заклинило оно ходит снаружи открой мне пожалуйста": ["ch2_058_mimic", "radio"], "погоди это голос с той стороны но откуда он в автобусе и в журнале кпп подпись павла в восемьдесят шестом он сам запер проход снаружи": ["ch2_059_andrey", "normal"], "андрей быстрее я здесь в салоне открой переднюю дверь я замерзаю": ["ch2_060_mimic", "whisper"], "стой что то не так надо проверить зеркало рацию и следы в уф свете прежде чем лезть внутрь": ["ch2_061_andrey", "normal"], "твою мать в зеркале водителя не человек а вытянутая пустая тень этот голос в автобусе приманка мимика": ["ch2_062_andrey", "normal"], "это зацикленная запись один и тот же щелчок каждые три секунды тень повторяет чужой голос чтобы заманить меня внутрь": ["ch2_063_andrey", "normal"], "в уф свете следы ведут из автобуса а не внутрь никого живого там нет нас пытаются заманить в ловушку": ["ch2_064_andrey", "normal"], "раскусил тебя тварь получай дальний свет и клаксон теперь дорога к медальону и на север чиста": ["ch2_065_andrey", "normal"], "ловушка двери захлопнулись это был не живой голос выбиваю аварийный люк на крыше": ["ch2_066_andrey", "normal"], "вырвался через люк проклятая тварь умеет повторять голоса близких больше на это не куплюсь": ["ch2_067_andrey", "normal"], "эй сюда под поваленную сосну ногу зажало помоги вытащить пока тварь не вернулась": ["ch2_068_viktor", "normal"], "фух живой спасибо парень я виктор бывший егерь слушай меня внимательно не верь павлу": ["ch2_069_viktor", "normal"], "павел врёт всем в восемьдесят шестом он сам задвинул засов снаружи а прямо сейчас жжёт архив причала 4 у себя в печке": ["ch2_070_viktor", "normal"], "держи мой красный фальшфейер он отбросит тень в критический миг беги к сторожке а я отвлеку тварь ракетницей": ["ch2_071_viktor", "normal"], "держись виктор если павел сжигает архив прямо сейчас я успею вытащить правду из огня": ["ch2_072_andrey", "normal"], "прости андрей ты зашёл слишком далеко прожектор гаснет сирена включена пусть этот архив сгорит дотла так будет лучше для всех": ["ch2_073_pavel", "normal"], "павел ты с ума сошёл он вырубил свет включил сирену на весь двор и поджёг архив в сторожке прорываюсь внутрь": ["ch2_074_andrey", "normal"], "успел выхватить папку из огня страницы обгорели но подписи 1986 и 2016 годов целы теперь павел не отвертится": ["ch2_075_andrey", "normal"], "чёрт папка сгорела почти дотла но у меня всё равно хватает фактов чтобы прижать павла к стене": ["ch2_076_andrey", "normal"], "хватит врать павел подпись в журнале кпп слова виктора поджог архива зачем ты пытался скормить меня тени": ["ch2_077_andrey", "normal"], "думаешь я хотел запирать дверь в восемьдесят шестом и жечь бумаги сегодня это твоя жена елена схватила меня за рукав": ["ch2_078_pavel", "normal"], "в две тысячи шестнадцатом она шагнула к зеркалу сама и взяла с меня клятву стереть все следы к причалу 4 чтобы ты не пошёл за ней и не оставил маленькую алису сиротой": ["ch2_079_pavel", "normal"], "фальшфейер пошёл жги красный огонь путь к арке свободен": ["ch2_080_andrey", "normal"], "андрей берег провалился я сорвался держусь одной рукой а рядом кассета твоей жены скатывается в обрыв": ["ch2_081_pavel", "normal"], "держи мою руку павел к чёрту кассету тяну тебя наверх мы выберемся вместе": ["ch2_082_andrey", "normal"], "ты вытащил меня после всего что я натворил клянусь жизнью андрей на причале 4 я прикрою тебя до конца": ["ch2_083_pavel", "normal"], "эта кассета единственный голос елены выбирайся сам павел ты слишком долго врал мне": ["ch2_084_andrey", "normal"], "я запомню это андрей посмотрим что ты сделаешь когда услышишь всю правду на этой плёнке": ["ch2_085_pavel", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1460,6 +1555,8 @@
       else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
       else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
       else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      else if (char === 'viktor') { role = 'male'; pitch = 0.72; rate = 0.90; }
+      else if (char === 'mimic') { role = 'female'; pitch = 0.94; rate = 0.80; }
       else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
@@ -1638,9 +1735,17 @@
     if (typeof resetInputs === 'function') resetInputs();
     document.getElementById('modalTitle').textContent = title;
     const b = document.getElementById('modalBody'); b.innerHTML = '';
-    fn(b); elModal.classList.add('open');
+    clearAllModalTimers();
+    elModal.classList.add('open');
+    fn(b);
   }
-  function closeModal() { if (typeof genRpmTimer !== 'undefined') clearInterval(genRpmTimer); elModal.classList.remove('open'); }
+  let activeModalIv = [];
+  function regModalIv(id) { activeModalIv.push(id); return id; }
+  function clearAllModalTimers() {
+    if (typeof genRpmTimer !== 'undefined') clearInterval(genRpmTimer);
+    while (activeModalIv.length) clearInterval(activeModalIv.pop());
+  }
+  function closeModal() { clearAllModalTimers(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -1659,8 +1764,11 @@
       { done: !!st.kppRelayFixed,       zone: 'Зона 1 • КПП',     title: 'Подстанция связи 104.7',      hint: 'Почини реле на мачте слева от КПП (даст прожектор и приманку).' },
       { done: !!st.campfireLit,         zone: 'Зона 2 • Овраг',   title: 'Лагерь 1986 и сигнальный костёр', hint: 'Осмотри палатку на левом берегу и разожги костёр (даёт Оберег огня!).' },
       { done: !!st.ravineBeaconRead,    zone: 'Зона 2 • Север',   title: 'Радиомаяк-буй у обрыва',       hint: 'После моста проверь мигающий датчик справа на северном берегу.' },
+      { done: !!st.mimicExposed,        zone: 'Зона 3 • ПАЗ-672', title: 'Разоблачить Мимика в автобусе', hint: 'Собери 2 из 3 улик (зеркало, петля рации, УФ-следы) и ослепи Тень клаксоном!' },
       { done: !!st.busBatteryFixed,     zone: 'Зона 3 • ПАЗ-672', title: 'Аккумулятор и дальний свет ПАЗа', hint: 'Внутри автобуса перемкни щиток реле (клаксон 18с + ускорение УФ!).' },
+      { done: !!st.victorSaved,         zone: 'Зона 4 • Бурелом', title: 'Спасти раненого егеря Виктора', hint: 'Вытащи Виктора из-под поваленной сосны под носом у Тени (даст 🔥 Фальшфейер!).' },
       { done: !!st.hunterBoxOpened,     zone: 'Зона 4 • Бурелом', title: 'Охотничий схрон в буреломе',   hint: 'Слева у тропы за поляной найди зелёный армейский ящик Павла.' },
+      { done: !!st.archiveSaved,        zone: 'Зона 5 • Сторожка',title: 'Спасти архив 1986 из огня',    hint: 'После подставы Павла успей выхватить горящую папку у печки за 50с!' },
       { done: !!st.cabinShuttersLocked, zone: 'Зона 5 • Сторожка',title: 'Укрепить ставни перед осадой', hint: 'Внутри сторожки задвинь засовы на окне (+3.5с к таймерам осады!).' },
       { done: !!st.pavelRadioTuned,     zone: 'Зона 5 • Сторожка',title: 'Эфир 104.7 со стола Павла',    hint: 'Настрой ламповый приёмник рядом со шкатулкой на 104.7 МГц.' }
     ];
@@ -1683,13 +1791,20 @@
       const fnd = st.planksFound.filter(Boolean).length;
       obj.innerHTML = `<strong>Цель:</strong> Мост через овраг разрушен! Найди доски на берегу (${fnd}/3) и почини настил (${st.planksPlaced}/3)`;
     } else if (!st.busZoneCleared) {
-      obj.innerHTML = '<strong>Цель:</strong> Проберись через поляну с автобусом ПАЗ! Используй клаксон в кабине, чтобы отвлечь Тень';
+      const mCnt = (st.mimicMirrorChecked ? 1 : 0) + (st.mimicLoopAnalyzed ? 1 : 0) + (st.uvBusFound ? 1 : 0);
+      obj.innerHTML = st.mimicExposed
+        ? '<strong>Цель:</strong> Мимик разоблачён! Забери медальон и прорвись на север через поляну'
+        : `<strong>Цель:</strong> Из ПАЗа зовёт знакомый голос! Раскуси Мимика (${mCnt}/2 улик: зеркало, рация, УФ) или рискни открыть дверь`;
     } else if (!st.sprintSurvived) {
-      obj.innerHTML = '<strong>Цель:</strong> 🏃 БЕГИ через грозовой бурелом к свету сторожки Павла!';
+      obj.innerHTML = st.victorSaved
+        ? '<strong>Цель:</strong> Виктор прикрывает! 🏃 БЕГИ через бурелом к сторожке — Павел жжёт архив!'
+        : '<strong>Цель:</strong> В буреломе кто-то зовёт на помощь под сосной! Спаси егеря или прорывайся к сторожке!';
     } else if (!st.genStarted) {
       obj.innerHTML = '<strong>Цель:</strong> Найди канистру у поленницы и запусти дизель-генератор у сторожки';
+    } else if (st.pavelBetrayalTriggered && !st.archiveSaved && !st.archiveBurned) {
+      obj.innerHTML = '<strong>Цель:</strong> 🔥 ПРЕДАТЕЛЬСТВО! Прорвись в сторожку и выхвати горящую папку 1986 у печки!';
     } else if (!st.pavelTalked) {
-      obj.innerHTML = '<strong>Цель:</strong> Войди в сторожку и поговори со смотрителем Павлом';
+      obj.innerHTML = '<strong>Цель:</strong> Допроси Павла в сторожке и прижми его собранными уликами!';
     } else if (!st.matrixSolved) {
       obj.innerHTML = '<strong>Цель:</strong> Взломай матрицу маяка (3×3) на железной шкатулке Павла';
     } else if (!st.ambushSurvived) {
@@ -1720,8 +1835,8 @@
     const glossy = Math.pow(invR, 1.85);
     p.shininess = Math.round(Math.max(12, 16 + glossy * 84 + m * 24));
     const sp = r >= 0.78 && m < 0.15
-      ? Math.round(4 + glossy * 16)
-      : Math.round(8 + m * 108 + glossy * 56);
+      ? Math.min(18, Math.round(3 + glossy * 12))
+      : Math.round(8 + m * 96 + glossy * 48);
     p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 4) << 8) | Math.min(255, sp + 9));
     return new THREE.MeshPhongMaterial(p);
   }
@@ -2381,6 +2496,26 @@
   const uvBusMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.15), uvBusMat);
   uvBusMesh.position.set(0.0, 1.72, -3.44); bus.add(uvBusMesh);
 
+  // Mimic Evidence Props at PAZ-672: Glowing UV Outbound Steps & Cracked Radio Analyzer
+  const uvStepsTex = makeTex(256, (g, s) => {
+    g.clearRect(0, 0, s, s);
+    g.shadowColor = '#a855f7'; g.shadowBlur = 16;
+    g.fillStyle = 'rgba(195, 130, 255, 0.92)';
+    for (let k = 0; k < 4; k++) {
+      g.beginPath(); g.ellipse(s*0.36 + (k%2)*68, s*0.20 + k*54, 16, 26, 0.15, 0, Math.PI*2); g.fill();
+    }
+    g.fillStyle = '#e9d5ff'; g.font = 'bold 20px monospace'; g.textAlign = 'center';
+    g.fillText('СЛЕДЫ ИЗ САЛОНА ↓', s/2, s - 14);
+  });
+  const uvStepsMat = new THREE.MeshBasicMaterial({ map: uvStepsTex, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending });
+  const uvStepsMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.5), uvStepsMat);
+  uvStepsMesh.rotation.x = -Math.PI / 2; uvStepsMesh.position.set(0.75, 0.045, -36.5); scene.add(uvStepsMesh);
+
+  // Small Military Radio Recorder Box on the ground beside front bus wheel (for Loop Analysis)
+  const busLoopBox = addBox(0.32, 0.18, 0.24, M.iron, 0.58, 0.10, -35.65);
+  const busLoopLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.08, 0.05, 0.05, busLoopLedMat, 0.58, 0.21, -35.56);
+
   // Clearing Cover Boulders & Fallen Logs around the Bus
   const coverSpots = [
     { x:  3.3, z: -29.5 },
@@ -2662,6 +2797,23 @@
   katyaNpc.visible = withKatya;
   scene.add(katyaNpc);
 
+  // NEW FOREST ENCOUNTER: Wounded Ranger Viktor trapped beside the fallen pine in Zone 4!
+  const VIKTOR_X = trailCenterX(-62.4) - 1.35, VIKTOR_Z = -62.4;
+  const viktorNpc = buildNpc3D({ coat: 0x2c4234, pants: 0x1d2621, scarf: 0x9c6e2c, hair: 0x3b3026, hairHex: '#3b3026', beard: true, female: false });
+  viktorNpc.position.set(VIKTOR_X, -0.42, VIKTOR_Z);
+  viktorNpc.rotation.set(0.32, 0.95, 0.18);
+  scene.add(viktorNpc);
+  const viktorPinLog = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 2.4, 8), M.bark);
+  viktorPinLog.rotation.z = Math.PI / 2; viktorPinLog.rotation.y = 0.28;
+  viktorPinLog.position.set(VIKTOR_X + 0.18, 0.24, VIKTOR_Z + 0.16);
+  scene.add(viktorPinLog);
+  const viktorLantern = new THREE.PointLight(0xff9b3c, 1.85, 8.5, 1.45);
+  viktorLantern.position.set(VIKTOR_X + 0.55, 0.65, VIKTOR_Z + 0.35);
+  scene.add(viktorLantern);
+  const viktorHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, opacity: 0.78, depthWrite: false, blending: THREE.AdditiveBlending }));
+  viktorHalo.position.set(VIKTOR_X + 0.55, 0.65, VIKTOR_Z + 0.35); viktorHalo.scale.set(1.8, 1.8, 1);
+  scene.add(viktorHalo);
+
   // =========================================================================
   // 4G. ZONE 5 — WATCHMAN PAVEL'S 3D CABIN (Z = -85.0) & PIER-4 ARCHWAY
   // =========================================================================
@@ -2820,6 +2972,18 @@
   const pRadioAnt = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.42, 8), M.iron);
   pRadioAnt.position.set(0.16, 0.44, -0.04); pavelRadioGrp.add(pRadioAnt);
 
+  // Burning 1986 Archive Box beside Stove (ignites during Pavel's Betrayal!)
+  const archiveFireGrp = new THREE.Group(); archiveFireGrp.position.set(-1.95, 0.24, -2.05); archiveFireGrp.visible = false; cab.add(archiveFireGrp);
+  addBox(0.46, 0.18, 0.34, _fastMat({ color: 0xd9cbb0, emissive: 0x6b2808, emissiveIntensity: 0.55, roughness: 0.85 }), 0, 0.09, 0, archiveFireGrp);
+  const archFlm1 = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.62, 8), new THREE.MeshBasicMaterial({ color: 0xff5a1f, transparent: true, opacity: 0.88 }));
+  archFlm1.position.y = 0.42; archiveFireGrp.add(archFlm1);
+  const archFlm2 = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.42, 8), new THREE.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.94 }));
+  archFlm2.position.y = 0.34; archiveFireGrp.add(archFlm2);
+  const archFireLight = new THREE.PointLight(0xff6b24, 0.0, 8.5, 1.4);
+  archFireLight.position.set(0, 0.72, 0.15); archiveFireGrp.add(archFireLight);
+  const sirenYardLight = new THREE.PointLight(0xe63946, 0.0, 18.0, 1.3);
+  sirenYardLight.position.set(0, 2.8, 4.6); cab.add(sirenYardLight);
+
   // Watchman Pavel NPC inside cabin
   const pavelNpc = buildNpc3D({ coat: 0x3b3228, pants: 0x26231f, hair: 0x8f96a0, hairHex: '#8f96a0', beard: true, cap: true, female: false });
   pavelNpc.position.set(-0.55, 0.16, -1.65);
@@ -2933,7 +3097,8 @@
       andrey: { female: false, skin1:'#d9b8a1', skin2:'#b88d72', skin3:'#7d5640', hair1:'#363230', hair2:'#1f1c1b', hair3:'#0f0d0d', eye1:'#162534', eye2:'#36546e', eye3:'#60829e', coat1:'#2f3a4a', coat2:'#1e2632', coat3:'#10151d', scarf:'#3b3530', brow:'#221f1e', lip:'#875750', stubble:true,   age:2, jawSharp:1.0  },
       egor:   { female: false, skin1:'#e0c2ae', skin2:'#c4987d', skin3:'#8f654e', hair1:'#4f3929', hair2:'#302116', hair3:'#180f0a', eye1:'#182d42', eye2:'#365d82', eye3:'#6993ba', coat1:'#243a54', coat2:'#17273a', coat3:'#0d1622', hood:'#6d7785',  brow:'#322217', lip:'#946058', messyHair:true, age:0, jawSharp:0.8  },
       pavel:  { female: false, skin1:'#d2b39c', skin2:'#ae8165', skin3:'#75503a', hair1:'#adb5c2', hair2:'#7b8390', hair3:'#474e59', eye1:'#17242e', eye2:'#3f5a6b', eye3:'#6f8d9e', coat1:'#42392d', coat2:'#2a241c', coat3:'#16120e', scarf:'#241e19', brow:'#848c98', lip:'#82524a', beard:true, cap:true, age:2, jawSharp:1.0 },
-      maxim:  { female: false, skin1:'#d5dfe8', skin2:'#aebfce', skin3:'#70869c', hair1:'#40342e', hair2:'#241c19', hair3:'#110d0b', eye1:'#10273d', eye2:'#346a94', eye3:'#78b8db', coat1:'#26384a', coat2:'#172433', coat3:'#0c131c', stripe:true,   brow:'#28201c', lip:'#785c66', messyHair:true, age:0, jawSharp:0.7  }
+      maxim:  { female: false, skin1:'#d5dfe8', skin2:'#aebfce', skin3:'#70869c', hair1:'#40342e', hair2:'#241c19', hair3:'#110d0b', eye1:'#10273d', eye2:'#346a94', eye3:'#78b8db', coat1:'#26384a', coat2:'#172433', coat3:'#0c131c', stripe:true,   brow:'#28201c', lip:'#785c66', messyHair:true, age:0, jawSharp:0.7  },
+      viktor: { female: false, skin1:'#d8b59a', skin2:'#b58a6d', skin3:'#7b563e', hair1:'#59483a', hair2:'#3a2d22', hair3:'#1e1610', eye1:'#182a24', eye2:'#3c6356', eye3:'#6ea18f', coat1:'#365240', coat2:'#22362a', coat3:'#101c15', scarf:'#8f6b29', brow:'#423428', lip:'#87574e', beard:true, age:2, jawSharp:0.95 }
     };
     const c = CFG[charId] || CFG.andrey;
 
@@ -3438,20 +3603,22 @@
 
   // --- NEW QUESTS: KPP 1986 DUTY LOGBOOK & PAVEL'S 1986 PHOTO BOARD ---
   function openKppLogbook() {
-    st.kppLogRead = true; saveCh2();
+    st.kppLogRead = true; st.kppLogSignFound = true; saveCh2(); updateHUD();
     audio.sfx('click');
     openModal('ЖУРНАЛ ДЕЖУРСТВ КПП • ИЮЛЬ 1986', b => {
       b.innerHTML = `
         <div class="paper-note">
           <h4>ЛЕСНИЧЕСТВО ПРИЧАЛА-4 • АРХИВНАЯ ЗАПИСЬ</h4>
-          <p>«14 июля 1986: Эвакуационный автобус <strong>ПАЗ-672</strong> заглох на северной поляне за оврагом. Пассажиров вывели, но два подростка — Андрей и Максим — побежали к старой лодочной башне.<br><br>
-          Внутри автобуса до сих пор цел аккумулятор — если нажать клаксон в кабине, сирена разнесётся на весь лес. А на задней стенке салона в <strong>🟣 УФ-свете</strong> остались царапины...»</p>
+          <p>«14 июля 1986: Эвакуационный автобус <strong>ПАЗ-672</strong> заглох на северной поляне за оврагом. Аккумулятор в кабине цел, а на ступеньках и задней стенке в <strong>🟣 УФ-свете</strong> остались следы.<br><br>
+          <span style="color:#8c1d28;font-weight:bold">ДОПИСКА ОТ 17.07.1986 (КРАСНЫМИ ЧЕРНИЛАМИ):</span><br>
+          <em>«Аварийный проход к Причалу-4 <strong>ЗАПЕРТ СНАРУЖИ</strong>. Ключи и протокол изъяты. — Подпись: смотритель Павел»</em></p>
         </div>
-        <button class="btn-main" id="kppLogOk">Запомнить (проверить автобус с 🟣 УФ!)</button>
+        <button class="btn-main" id="kppLogOk">📌 Забрать улику №1 (подпись Павла)</button>
       `;
       b.querySelector('#kppLogOk').onclick = () => { audio.sfx('click'); closeModal(); };
     });
-    setDialogue('АНДРЕЙ', 'Автобус ПАЗ на поляне — тот самый из июля 1986-го! Надо будет осмотреть его внутри с УФ-светом.', 'andrey', 'cyan');
+    showButterfly('Улика №1 найдена: в 1986 году Павел сам запер проход снаружи!');
+    setDialogue('АНДРЕЙ', 'Погоди... Это голос с той стороны, но откуда он в автобусе? И в журнале КПП подпись Павла: в восемьдесят шестом он сам запер проход снаружи!', 'andrey', 'cyan');
   }
 
   function openPavelPhotosModal() {
@@ -3474,23 +3641,29 @@
 
   function triggerKppRadioEvent() {
     st.kppRadioHeard = true;
+    st.mimicCallHeard = true;
     audio.sfx('radio_static');
     flashScreen('rgba(76,201,240,0.22)');
     saveCh2(); updateHUD();
-    runVNSequence('РАЦИЯ КПП • ЧАСТОТА 104.7 МГц', 'cyan', 'cold', [
+    runVNSequence('РАЦИЯ КПП • ПЕРЕХВАТ 104.7 МГц', 'cyan', 'cold', [
       {
         spk: 'ЖЕНСКИЙ ГОЛОС (104.7 МГц)', voice: 'elena', col: 'cyan', active: 'none',
         left: { id: 'andrey', mood: 'worried' }, right: withKatya ? { id: 'katya', mood: 'scared' } : null,
         txt: '«...ш-ш-ш... Андрей?! Если ты меня слышишь — не верь тишине в лесу! Держись света и не называй имя у зеркала! Я держу станцию, но лёд... ш-ш-ш...»'
       },
       {
+        spk: withKatya ? 'ГОЛОС АЛИСЫ?! (ПОМЕХИ)' : 'ГОЛОС КАТИ?! (ПОМЕХИ)', voice: 'mimic', col: 'crimson', active: 'none',
+        left: { id: 'andrey', mood: 'scared' }, right: withKatya ? { id: 'katya', mood: 'scared' } : null,
+        txt: '«Ш-ш-ш... Андрей... я внутри старого автобуса за оврагом! Дверь заклинило, оно ходит снаружи — открой мне, пожалуйста!»'
+      },
+      {
         spk: 'АНДРЕЙ', voice: 'andrey', col: '', active: 'left',
         left: { id: 'andrey', mood: 'worried' }, right: withKatya ? { id: 'katya', mood: 'scared' } : null,
         txt: '«Стой! Кто это был?! Этот голос... почему у меня перехватило дыхание, будто я знал её всю жизнь — но в голове пусто?!»',
-        doneLabel: '✓ Отойти от рации'
+        doneLabel: '✓ Проверить ворота'
       }
     ], () => {
-      showToast('📡 На 104.7 МГц пробился незнакомый женский голос... Открой ворота лесничества.');
+      showToast('📡 Из автобуса за оврагом кто-то зовёт на помощь... Будь осторожен!');
     });
   }
 
@@ -3632,8 +3805,7 @@
                 clearInterval(genRpmTimer);
                 st.genStarted = true; genLedMat.color.setHex(0x2ec4b6);
                 advanceClock(6); saveCh2(); closeModal(); updateHUD();
-                showToast('⚡ Мотор завёлся! Прожектор сторожки разогнал туман.');
-                setDialogue('АНДРЕЙ', 'Есть! Свет заработал. Теперь можно войти в сторожку и поговорить с Павлом.', 'andrey', 'cyan');
+                triggerPavelBetrayal();
               } else {
                 showToast('🔥 Схватило! Ещё один рывок в зелёной зоне!');
                 render();
@@ -3649,41 +3821,488 @@
     });
   }
 
-  function openPavelDialogue() {
-    if (st.locketFound) showButterfly('Медальон из автобуса ПАЗ вынудил Павла раскрыть тайну 2016 года!');
-    const locketLine = st.locketFound
-      ? '«Павел, в том старом автобусе я нашёл серебряный медальон с буквой "Е." и фотографией женщины с маленькой Алисой... Почему я не помню её лица?! И кто звал меня по рации на 104.7?!»'
-      : '«Павел, скажи мне честно: почему зеркало взяло Алису?! И почему на частоте 104.7 на КПП мне послышался живой женский голос?!»';
-    const pavelSecret = st.locketFound
-      ? '«Ты нашёл её медальон... Господи. Когда зеркало закрывается в 03:17, оно стирает память живых о тех, кто остался по ту сторону. Но она жива — и всё ещё глушит частоту на старой станции...»'
-      : '«В июле восемьдесят шестого зеркало в башне забрало Максима не насовсем — оно заморозило ту минуту. И оно умеет стирать память о тех, кто остался по ту сторону стекла...»';
 
-    runVNSequence('СТОРОЖКА • ПРАВДА 1986 ГОДА', '', 'fire', [
+  // =========================================================================
+  // 5A. STORY & ACTION OVERHAUL: MIMIC DEDUCTION, HATCH QTE, VIKTOR, ARSON & CLIFF
+  // =========================================================================
+  function mimicCluesCount() {
+    return (st.mimicMirrorChecked ? 1 : 0) + (st.mimicLoopAnalyzed ? 1 : 0) + (st.uvBusFound ? 1 : 0);
+  }
+
+  function checkMimicReadyToast() {
+    const cnt = mimicCluesCount();
+    if (cnt >= 2 && !st.mimicExposed) {
+      showToast(`🧠 Собрано улик против Мимика: ${cnt}/3! Жми клаксон в кабине ПАЗ, чтобы разоблачить и ослепить его!`);
+    }
+  }
+
+  // TACTILE MINI-GAME 1: Frost-Wiping Driver's Mirror on PAZ-672 (Landscape side-by-side canvas!)
+  function openMimicMirrorGame() {
+    openModal('ЗЕРКАЛО ВОДИТЕЛЯ ПАЗ-672 • СОТРИ ИНЕЙ', body => {
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 250; c.height = 160; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const stTxt = document.createElement('div');
+      stTxt.style.cssText = 'font-size:11.8px;color:var(--muted);line-height:1.4';
+      stTxt.textContent = st.mimicMirrorChecked
+        ? '👁️ В зеркале отразился вытянутый силуэт Тени вместо человека!'
+        : 'Проведи пальцем по замёрзшему зеркалу, чтобы увидеть, кто сидит в салоне.';
+      const btn = document.createElement('button');
+      btn.className = 'btn-main';
+      btn.textContent = st.mimicMirrorChecked ? '✓ Улика записана' : '🧊 Стирайте иней пальцем...';
+      btn.onclick = () => { audio.sfx('click'); closeModal(); };
+      side.append(stTxt, btn);
+      row.append(c, side);
+      body.appendChild(row);
+
+      const g = c.getContext('2d');
+      const frost = document.createElement('canvas'); frost.width = 250; frost.height = 160;
+      const fg = frost.getContext('2d');
+      // Paint icy frost layer
+      const frG = fg.createLinearGradient(0, 0, 250, 160);
+      frG.addColorStop(0, '#c8e6f5'); frG.addColorStop(0.5, '#9ec9e0'); frG.addColorStop(1, '#d8f0fc');
+      fg.fillStyle = frG; fg.fillRect(0, 0, 250, 160);
+      fg.strokeStyle = 'rgba(255,255,255,0.65)'; fg.lineWidth = 1.5;
+      for (let i = 0; i < 45; i++) {
+        const x = Math.random() * 250, y = Math.random() * 160;
+        fg.beginPath(); fg.moveTo(x - 10, y - 5); fg.lineTo(x + 10, y + 5); fg.stroke();
+      }
+      if (st.mimicMirrorChecked) fg.clearRect(0, 0, 250, 160);
+
+      let wiped = st.mimicMirrorChecked ? 100 : 0, dragging = false;
+      const drawMirror = () => {
+        // Interior reflection background
+        const bg = g.createLinearGradient(0, 0, 0, 160);
+        bg.addColorStop(0, '#091220'); bg.addColorStop(1, '#182436');
+        g.fillStyle = bg; g.fillRect(0, 0, 250, 160);
+        // Bus seats silhouette
+        g.fillStyle = '#2c1816'; g.fillRect(18, 92, 60, 68); g.fillRect(172, 92, 60, 68);
+        // Creepy hollow Mimic shadow standing in aisle
+        g.fillStyle = '#03050a';
+        g.beginPath(); g.ellipse(125, 62, 22, 32, 0, 0, Math.PI * 2); g.fill();
+        g.beginPath(); g.moveTo(86, 160); g.quadraticCurveTo(125, 76, 164, 160); g.fill();
+        // Piercing pale-cyan eyes
+        g.fillStyle = '#8beeff';
+        g.shadowColor = '#4cc9f0'; g.shadowBlur = 12;
+        g.beginPath(); g.arc(116, 56, 3.6, 0, Math.PI * 2); g.arc(134, 56, 3.6, 0, Math.PI * 2); g.fill();
+        g.shadowBlur = 0;
+        // Overlay frost
+        g.drawImage(frost, 0, 0);
+        // Mirror crack
+        g.strokeStyle = 'rgba(220,245,255,0.45)'; g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(195, 0); g.lineTo(155, 72); g.lineTo(174, 160); g.stroke();
+      };
+      const wipeAt = (clientX, clientY) => {
+        const r = c.getBoundingClientRect();
+        const x = ((clientX - r.left) / Math.max(1, r.width)) * 250;
+        const y = ((clientY - r.top) / Math.max(1, r.height)) * 160;
+        fg.globalCompositeOperation = 'destination-out';
+        fg.beginPath(); fg.arc(x, y, 24, 0, Math.PI * 2); fg.fill();
+        fg.globalCompositeOperation = 'source-over';
+        wiped += 4.5;
+        drawMirror();
+        if (wiped >= 52 && !st.mimicMirrorChecked) {
+          st.mimicMirrorChecked = true; saveCh2(); updateHUD();
+          triggerCh2Scare(2, { sfx: 'mystic', flash: 'rgba(130,225,255,0.52)', shake: 0.45 });
+          stTxt.innerHTML = '<strong style="color:#ffb3ba">👁️ ПОДМЕНА РАСКРЫТА!</strong> В зеркале нет человека — в салоне стоит Тень-Мимик!';
+          btn.textContent = '✓ Улика №1 собрана!';
+          setDialogue('АНДРЕЙ', 'Твою мать! В зеркале водителя не человек, а вытянутая пустая тень! Этот голос в автобусе — приманка Мимика!', 'andrey', 'crimson');
+          checkMimicReadyToast();
+        }
+      };
+      c.addEventListener('pointerdown', e => { dragging = true; try { c.setPointerCapture(e.pointerId); } catch (_) {} wipeAt(e.clientX, e.clientY); });
+      c.addEventListener('pointermove', e => { if (dragging) wipeAt(e.clientX, e.clientY); });
+      const endW = () => { dragging = false; };
+      c.addEventListener('pointerup', endW); c.addEventListener('pointercancel', endW);
+      drawMirror();
+    });
+  }
+
+  // TACTILE MINI-GAME 2: Live Waveform Oscilloscope — Expose the 3-Second Mimic Audio Loop!
+  function openMimicLoopAnalyzer() {
+    openModal('АНАЛИЗ СИГНАЛА • ПЕТЛЯ ГОЛОСА', body => {
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 250; c.height = 148; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.38';
+      info.innerHTML = st.mimicLoopAnalyzed
+        ? '<strong style="color:#9bf5eb">✅ ЗАЦИКЛЕННАЯ ПЕТЛЯ!</strong> Каждые 3 секунды повторяется один и тот же щелчок.'
+        : 'Подгони ползунок, чтобы совместить <strong style="color:var(--cyan)">синюю волну</strong> с <strong style="color:var(--amber)">жёлтым сигналом</strong> из автобуса:';
+      const sl = document.createElement('input');
+      sl.type = 'range'; sl.min = '10'; sl.max = '90'; sl.value = st.mimicLoopAnalyzed ? '64' : '28';
+      sl.style.cssText = 'width:100%;accent-color:var(--cyan);height:28px';
+      const btn = document.createElement('button');
+      btn.className = 'btn-main';
+      btn.textContent = st.mimicLoopAnalyzed ? '✓ Улика подтверждена' : '📡 Зафиксировать спектр';
+      side.append(info, sl, btn);
+      row.append(c, side);
+      body.appendChild(row);
+
+      const g = c.getContext('2d');
+      let ph = 0;
+      const TARGET = 64;
+      const drawWave = () => {
+        if (!elModal.classList.contains('open')) return;
+        ph += 0.16;
+        const val = parseFloat(sl.value);
+        g.fillStyle = '#070e1a'; g.fillRect(0, 0, 250, 148);
+        g.strokeStyle = 'rgba(76,201,240,0.14)'; g.lineWidth = 1;
+        for (let x = 25; x < 250; x += 25) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 148); g.stroke(); }
+        g.beginPath(); g.moveTo(0, 74); g.lineTo(250, 74); g.stroke();
+        // Target amber waveform with repeating click spikes
+        g.strokeStyle = '#e8a838'; g.lineWidth = 2.2; g.beginPath();
+        for (let x = 0; x < 250; x += 3) {
+          const spike = ((x + Math.floor(ph * 12)) % 82 < 4) ? -34 : 0;
+          const y = 74 + Math.sin(x * 0.064 + ph) * 26 + spike;
+          if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+        // Player cyan waveform
+        const match = Math.abs(val - TARGET) <= 4;
+        g.strokeStyle = match ? '#2ec4b6' : '#4cc9f0'; g.lineWidth = 2.4; g.beginPath();
+        for (let x = 0; x < 250; x += 3) {
+          const y = 74 + Math.sin(x * (val / 1000) + ph) * 26;
+          if (x === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        }
+        g.stroke();
+        g.fillStyle = match ? '#9bf5eb' : '#8ea1bd'; g.font = 'bold 11px monospace';
+        g.fillText(match ? 'СИНХРОНИЗАЦИЯ: ПОВТОР 3.0s!' : `ЧАСТОТА: ${(98 + val * 0.105).toFixed(1)} МГц`, 10, 18);
+      };
+      regModalIv(setInterval(drawWave, 36));
+      drawWave();
+      btn.onclick = () => {
+        if (st.mimicLoopAnalyzed) { audio.sfx('click'); closeModal(); return; }
+        const val = parseFloat(sl.value);
+        if (Math.abs(val - TARGET) <= 5) {
+          st.mimicLoopAnalyzed = true;
+          busLoopLedMat.color.setHex(0x2ec4b6);
+          audio.sfx('unlock'); audio.sfx('radio_static');
+          saveCh2(); closeModal(); updateHUD();
+          setDialogue('АНДРЕЙ', 'Это зацикленная запись! Один и тот же щелчок каждые три секунды! Тень повторяет чужой голос, чтобы заманить меня внутрь!', 'andrey', 'cyan');
+          checkMimicReadyToast();
+        } else {
+          audio.sfx('error');
+          showToast('❌ Волны не совпали! Подведи синюю волну точно к жёлтой.');
+        }
+      };
+    });
+  }
+
+  // ROOF HATCH QTE (if player fell for the Mimic voice without exposing it!)
+  let hatchQteActive = false, hatchTaps = 0, hatchTimer = 7.5;
+  const elHatchWrap = document.getElementById('hatchQteWrap');
+  const elHatchBtn = document.getElementById('btnHatchQte');
+  const elHatchFill = document.getElementById('hatchQteFill');
+
+  function startMimicTrapQTE() {
+    if (hatchQteActive || st.mimicTrapEscaped || st.mimicExposed) return;
+    hatchQteActive = true; hatchTaps = 0; hatchTimer = 7.5;
+    if (typeof resetInputs === 'function') resetInputs();
+    triggerCh2Scare(3, { sfx: 'door_slam', dur: 0.50, flash: 'rgba(230,57,70,0.72)' });
+    elHatchBtn.textContent = '🪜 ВЫБИТЬ АВАРИЙНЫЙ ЛЮК! (0 / 4)';
+    elHatchFill.style.width = '100%';
+    elHatchWrap.classList.add('show');
+    document.getElementById('vignette').classList.add('danger');
+    setDialogue('АНДРЕЙ', 'Ловушка! Двери захлопнулись, это был не живой голос — выбиваю аварийный люк на крыше!', 'andrey', 'crimson');
+  }
+
+  elHatchBtn.onclick = () => {
+    if (!hatchQteActive) return;
+    hatchTaps++;
+    audio.sfx('bolt_lock'); camShake = 0.34;
+    elHatchBtn.textContent = `🪜 ВЫБИТЬ АВАРИЙНЫЙ ЛЮК! (${hatchTaps} / 4)`;
+    if (hatchTaps >= 4) {
+      hatchQteActive = false; st.mimicTrapEscaped = true;
+      elHatchWrap.classList.remove('show');
+      document.getElementById('vignette').classList.remove('danger');
+      st.cam.x = 1.6; st.cam.z = -37.2;
+      uvWatcherStun = 4.0;
+      audio.sfx('unlock'); flashScreen('rgba(76,201,240,0.45)');
+      saveCh2(); updateHUD();
+      showToast('🪜 Вырвался через аварийный люк! Тень замешкалась на 4 сек!');
+      setDialogue('АНДРЕЙ', 'Вырвался через люк! Проклятая тварь умеет повторять голоса близких — больше на это не куплюсь!', 'andrey', 'cyan');
+    }
+  };
+
+  // TACTILE MINI-GAME 3: Rescue Wounded Ranger Viktor under Fallen Pine + Real-Time Shadow Hunt Waves!
+  function openViktorRescueGame() {
+    if (st.victorSaved) {
+      audio.sfx('click');
+      showToast('Виктор уже ушёл отвлекать Тень ракетницей — беги к сторожке Павла!');
+      return;
+    }
+    st.victorFound = true;
+    openModal('СПАСЕНИЕ ЕГЕРЯ ВИКТОРА • РЫЧАГ ПОД НОСОМ У ТЕНИ', body => {
+      let lifts = 0, gauge = 12, gDir = 1, hunting = false, hidden = false, waveCd = 6.2;
+      const warn = document.createElement('div'); warn.className = 'lever-wave-warn';
+      warn.textContent = '🌲 Тень далеко — лови стрелку в зелёной зоне и поднимай ствол (0 / 3)!';
+      const track = document.createElement('div'); track.className = 'rpm-track';
+      track.innerHTML = '<div class="rpm-zone"></div><div class="rpm-needle" id="vikNeedle"></div>';
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap';
+      const btnLift = document.createElement('button'); btnLift.className = 'btn-main'; btnLift.style.flex = '1 1 150px';
+      btnLift.textContent = '🪵 НАЛЕЧЬ НА РЫЧАГ (0 / 3)';
+      const btnFreeze = document.createElement('button'); btnFreeze.className = 'btn-sec'; btnFreeze.style.flex = '1 1 140px';
+      btnFreeze.textContent = '🔦 ЗАМЕРЕТЬ БЕЗ СВЕТА';
+      row.append(btnLift, btnFreeze);
+      body.append(warn, track, row);
+      const needle = track.querySelector('#vikNeedle');
+
+      btnFreeze.onclick = () => {
+        hidden = !hidden;
+        audio.sfx('flash');
+        btnFreeze.style.borderColor = hidden ? 'var(--cyan)' : 'var(--border)';
+        btnFreeze.style.background = hidden ? 'rgba(76,201,240,0.28)' : 'rgba(255,255,255,0.05)';
+        btnFreeze.textContent = hidden ? '🫁 ТИХО... НЕ ДЫШУ ✓' : '🔦 ЗАМЕРЕТЬ БЕЗ СВЕТА';
+      };
+
+      btnLift.onclick = () => {
+        if (hunting) {
+          audio.sfx('screamer_boom'); camShake = 0.5;
+          lifts = Math.max(0, lifts - 1);
+          btnLift.textContent = `🪵 НАЛЕЧЬ НА РЫЧАГ (${lifts} / 3)`;
+          showToast('👁️ Тень услышала хруст веток! Сначала жми «ЗАМЕРЕТЬ БЕЗ СВЕТА»!');
+          return;
+        }
+        if (hidden) { audio.sfx('click'); showToast('Выйди из укрытия (нажми «ТИХО» ещё раз), чтобы поднять сосну!'); return; }
+        if (gauge >= 35 && gauge <= 65) {
+          lifts++;
+          audio.sfx('plank_place'); audio.vibrate(55);
+          btnLift.textContent = `🪵 НАЛЕЧЬ НА РЫЧАГ (${lifts} / 3)`;
+          if (lifts >= 3) {
+            completeViktorRescue();
+          } else {
+            showToast(`🪵 Ствол подался! Подъём ${lifts} / 3!`);
+          }
+        } else {
+          audio.sfx('error');
+          showToast('❌ Соскользнуло! Жми, когда жёлтая стрелка внутри зелёной зоны.');
+        }
+      };
+
+      regModalIv(setInterval(() => {
+        if (!elModal.classList.contains('open')) return;
+        gauge += gDir * (hunting ? 1.0 : 2.9);
+        if (gauge >= 95) { gauge = 95; gDir = -1; }
+        else if (gauge <= 5) { gauge = 5; gDir = 1; }
+        if (needle) needle.style.left = gauge + '%';
+
+        waveCd -= 0.03;
+        if (!hunting && waveCd <= 0) {
+          hunting = true; waveCd = 3.8;
+          audio.sfx('heartbeat'); audio.sfx('radio_static');
+          warn.className = 'lever-wave-warn hunt';
+          warn.textContent = '👁️ ТЕНЬ ПРОХОДИТ В 5 МЕТРАХ! ГАСИ ФОНАРЬ — ЖМИ «ЗАМЕРЕТЬ»!';
+        } else if (hunting) {
+          if (!hidden && waveCd < 1.8 && waveCd > 1.72) {
+            audio.sfx('heartbeat');
+            showToast('⚠️ БЫСТРЕЕ ЖМИ «ЗАМЕРЕТЬ БЕЗ СВЕТА»!');
+          }
+          if (waveCd <= 0) {
+            if (!hidden) {
+              lifts = Math.max(0, lifts - 1);
+              btnLift.textContent = `🪵 НАЛЕЧЬ НА РЫЧАГ (${lifts} / 3)`;
+              audio.sfx('door_slam');
+              showToast('👁️ Тень задела ветку! Один рывок потерян — в следующий раз замирай!');
+            } else {
+              showToast('💨 Тень прошла мимо! Продолжай вытаскивать Виктора!');
+            }
+            hunting = false; waveCd = 7.2;
+            warn.className = 'lever-wave-warn';
+            warn.textContent = `🌲 Тень ушла! Поднимай ствол в зелёной зоне (${lifts} / 3)!`;
+          }
+        }
+      }, 30));
+    });
+  }
+
+  function completeViktorRescue() {
+    st.victorSaved = true;
+    st.victorFlareReady = true;
+    try { localStorage.setItem('svt_ch2_victor_saved', '1'); } catch (_) {}
+    unlockProfileSecret('ch2_victor_saved', 'Спасённый егерь Виктор');
+    viktorNpc.visible = false; viktorPinLog.visible = false;
+    viktorLantern.intensity = 0; viktorHalo.visible = false;
+    closeModal();
+    audio.sfx('unlock'); flashScreen('rgba(255,175,90,0.38)');
+    saveCh2(); updateHUD();
+    showButterfly('Виктор спасён! Получен 🔥 красный фальшфейер и правда о предательстве Павла!');
+    runVNSequence('БУРЕЛОМ • ТАЙНА ЕГЕРЯ ВИКТОРА', 'crimson', 'fire', [
       {
-        spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
-        left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'serious' },
-        txt: withKatya
-          ? '«Андрей... Пробрались через овраг и тот проклятый автобус? И девчонка с меткой с тобой? Садитесь к печке — до трёх семнадцати туман сомкнётся.»'
-          : '«Андрей... Пробрался один через овраг и автобус с моим радио? Значит, поймал 104.7. Времени мало — до трёх семнадцати туман сомкнётся.»'
+        spk: 'ВИКТОР', voice: 'viktor', col: 'amber', active: 'right',
+        left: { id: 'andrey', mood: 'worried' }, right: { id: 'viktor', mood: 'serious' },
+        txt: '«Фух... Живой. Спасибо, парень! Я Виктор, бывший егерь. Слушай меня внимательно — не верь Павлу!»'
+      },
+      {
+        spk: 'ВИКТОР', voice: 'viktor', col: 'crimson', active: 'right',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'viktor', mood: 'worried' },
+        txt: '«Павел врёт всем! В восемьдесят шестом он сам задвинул засов снаружи, а прямо сейчас жжёт архив Причала-4 у себя в печке!»'
+      },
+      {
+        spk: 'ВИКТОР', voice: 'viktor', col: 'cyan', active: 'right',
+        left: { id: 'andrey', mood: 'worried' }, right: { id: 'viktor', mood: 'serious' },
+        txt: '«Держи мой красный фальшфейер — он отбросит Тень в критический миг! Беги к сторожке, а я отвлеку тварь ракетницей!»'
+      },
+      {
+        spk: 'АНДРЕЙ', voice: 'andrey', col: 'cyan', active: 'left',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'viktor', mood: 'serious' },
+        txt: '«Держись, Виктор! Если Павел сжигает архив прямо сейчас — я успею вытащить правду из огня!»',
+        doneLabel: '🔥 Бежать к сторожке'
+      }
+    ], () => {
+      uvWatcherStun = 6.0;
+      showToast('🔥 Получен Фальшфейер Виктора! В сторожке Павел готовит поджог!');
+    });
+  }
+
+  // VIKTOR'S TACTICAL FLARE BUTTON
+  const elBtnThrowFlare = document.getElementById('btnThrowFlare');
+  elBtnThrowFlare.onclick = () => {
+    audio.init();
+    if (!st.victorFlareReady) return;
+    st.victorFlareReady = false;
+    uvWatcherStun = 10.0;
+    stunTimer = Math.max(stunTimer, 10.0);
+    flareFlash = 2.0; camShake = 0.55;
+    audio.sfx('flare_shot');
+    flashScreen('rgba(255, 55, 45, 0.85)');
+    saveCh2(); updateHUD();
+    showToast('🔥 ФАЛЬШФЕЙЕР ВИКТОРА ОТБРОСИЛ ТЕНЬ НА 10 СЕКУНД!');
+    setDialogue('АНДРЕЙ', 'Фальшфейер пошёл! Жги, красный огонь — путь к арке свободен!', 'andrey', 'crimson');
+  };
+
+  // PAVEL'S BETRAYAL & 50-SECOND ARCHIVE ARSON EVENT!
+  let archiveFireTimer = 0;
+  function triggerPavelBetrayal() {
+    if (st.pavelBetrayalTriggered) return;
+    st.pavelBetrayalTriggered = true;
+    archiveFireTimer = 50.0;
+    archiveFireGrp.visible = true;
+    archFireLight.intensity = 3.6;
+    st.cabinDoorOpen = true;
+    audio.sfx('siren_alarm'); audio.sfx('fire_ignite');
+    triggerCh2Scare(2, { sfx: 'thunder', flash: 'rgba(255, 70, 35, 0.56)', shake: 0.62 });
+    watcher.visible = true;
+    watcher.position.set(4.6, 0, CAB_Z + 8.5);
+    saveCh2(); updateHUD();
+    showButterfly('ПРЕДАТЕЛЬСТВО! Павел включил сирену и поджёг архив 1986 года в сторожке!');
+    setDialogue('ПАВЕЛ (РАЦИЯ)', 'Прости, Андрей... Ты зашёл слишком далеко. Прожектор гаснет, сирена включена — пусть этот архив сгорит дотла, так будет лучше для всех!', 'pavel', 'crimson');
+    setTimeout(() => {
+      if (!st.archiveSaved && !st.archiveBurned) {
+        setDialogue('АНДРЕЙ', 'Павел, ты с ума сошёл?! Он вырубил свет, включил сирену на весь двор и поджёг архив в сторожке! Прорываюсь внутрь!', 'andrey', 'crimson');
+      }
+    }, 4600);
+  }
+
+  function grabBurningArchive() {
+    if (st.archiveSaved || st.archiveBurned) return;
+    st.archiveSaved = true;
+    archiveFireTimer = 0;
+    archiveFireGrp.visible = false;
+    archFireLight.intensity = 0;
+    sirenYardLight.intensity = 0;
+    unlockProfileSecret('ch2_archive_saved', 'Спасённый архив 1986 года');
+    audio.sfx('unlock'); audio.sfx('fire_ignite');
+    flashScreen('rgba(255, 195, 95, 0.45)');
+    saveCh2(); updateHUD();
+    showButterfly('Обгоревшая папка 1986 года спасена! Теперь Павел не сможет соврать на допросе!');
+    showToast('🔥 Папка 1986 года выхвачена из огня! Прижми Павла к стене!');
+    setDialogue('АНДРЕЙ', 'Успел выхватить папку из огня! Страницы обгорели, но подписи 1986 и 2016 годов целы — теперь Павел не отвертится!', 'andrey', 'cyan');
+  }
+
+  // FINAL MORAL DILEMMA AT PIER-4 RAVINE EDGE BEFORE ENDING!
+  function triggerCliffDilemma() {
+    if (st.cliffChoiceDone) { triggerChapter2Ending(); return; }
+    siegePhase = 'none';
+    elStatusBanner.classList.remove('show');
+    audio.sfx('thunder'); audio.sfx('tree_crash');
+    camShake = 0.65;
+    flashScreen('rgba(130, 210, 255, 0.42)');
+    runVNSequence('КРАЙ ОБРЫВА • ПОСЛЕДНИЙ ВЫБОР', 'crimson', 'cold', [
+      {
+        spk: 'ПАВЕЛ', voice: 'pavel', col: 'crimson', active: 'right',
+        left: { id: 'andrey', mood: 'scared' }, right: { id: 'pavel', mood: 'scared' },
+        txt: '«Андрей! Берег провалился!! Я сорвался — держусь одной рукой, а рядом кассета твоей жены скатывается в обрыв!!»',
+        choices: [
+          {
+            title: '🤝 Вытянуть Павла из пропасти (простить)',
+            desc: 'Спасёт Павла: он поддержит тебя на Причале-4 и раскроет тайну башни.',
+            onPick: () => {
+              st.pavelTrust = 'forgive'; st.elenaTapeTaken = false;
+              try { localStorage.setItem('svt_ch2_pavel_trust', 'forgive'); } catch (_) {}
+              showButterfly('Вы спасли Павла на краю обрыва — он станет союзником в Главе III!');
+            }
+          },
+          {
+            title: '📼 Схватить кассету Елены (бросить Павла в ярости)',
+            desc: 'Ты получишь запись голоса матери/жены 2016 года, но Павел ожесточится.',
+            onPick: () => {
+              st.pavelTrust = 'angry'; st.elenaTapeTaken = true;
+              try { localStorage.setItem('svt_ch2_pavel_trust', 'angry'); } catch (_) {}
+              showButterfly('Вы выбрали кассету Елены вместо руки Павла — отношения разрушены!');
+            }
+          }
+        ]
       },
       {
         spk: 'АНДРЕЙ', voice: 'andrey', col: 'cyan', active: 'left',
         left: { id: 'andrey', mood: 'angry' }, right: { id: 'pavel', mood: 'worried' },
-        txt: locketLine
+        txt: () => st.pavelTrust === 'forgive'
+          ? '«Держи мою руку, Павел! К чёрту кассету — тяну тебя наверх, мы выберемся вместе!»'
+          : '«Эта кассета — единственный голос Елены! Выбирайся сам, Павел — ты слишком долго врал мне!»'
       },
       {
         spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
         left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'sad' },
-        txt: pavelSecret,
+        txt: () => st.pavelTrust === 'forgive'
+          ? '«Ты вытащил меня... после всего, что я натворил. Клянусь жизнью, Андрей — на Причале-4 я прикрою тебя до конца!»'
+          : '«Я запомню это, Андрей... Посмотрим, что ты сделаешь, когда услышишь всю правду на этой плёнке...»',
+        doneLabel: '⚓ Шагнуть к Причалу-4'
+      }
+    ], () => {
+      st.cliffChoiceDone = true;
+      saveCh2();
+      triggerChapter2Ending();
+    });
+  }
+
+  function openPavelDialogue() {
+    if (st.pavelBetrayalTriggered && !st.archiveSaved && !st.archiveBurned) {
+      audio.sfx('fire_ignite');
+      showToast('🔥 СНАЧАЛА ВЫХВАТИ ГОРЯЩУЮ ПАПКУ У ПЕЧКИ СЛЕВА, ПОКА ОНА НЕ СГОРЕЛА!');
+      return;
+    }
+    const evList = [];
+    if (st.kppLogSignFound) evList.push('подпись 1986 года в КПП');
+    if (st.victorSaved) evList.push('показания егеря Виктора');
+    if (st.locketFound) evList.push('медальон «Е.» из автобуса');
+    if (st.archiveSaved) evList.push('обгоревший архив из печки');
+    if (evList.length) showButterfly('Допрос Павла под давлением улик: ' + evList.join(', ') + '!');
+
+    runVNSequence('СТОРОЖКА • ДОПРОС ПАВЛА И ПРАВДА 2016', 'crimson', 'fire', [
+      {
+        spk: 'АНДРЕЙ', voice: 'andrey', col: 'crimson', active: 'left',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'pavel', mood: 'worried' },
+        txt: '«Хватит врать, Павел! Подпись в журнале КПП, слова Виктора, поджог архива — зачем ты пытался скормить меня Тени?!»'
+      },
+      {
+        spk: 'ПАВЕЛ', voice: 'pavel', col: 'crimson', active: 'right',
+        left: { id: 'andrey', mood: 'angry' }, right: { id: 'pavel', mood: 'sad' },
+        txt: '«Думаешь, я хотел запирать дверь в восемьдесят шестом и жечь бумаги сегодня?! Это ТВОЯ ЖЕНА ЕЛЕНА схватила меня за рукав!»'
+      },
+      {
+        spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
+        left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'sad' },
+        txt: '«В две тысячи шестнадцатом она шагнула к зеркалу сама и взяла с меня клятву — стереть все следы к Причалу-4, чтобы ты не пошёл за ней и не оставил маленькую Алису сиротой!»',
         choices: [
           {
-            title: '🤝 «Прости, Павел — я сам сбежал в 86-м. Помоги мне вернуть семью!»',
-            desc: 'Укрепит доверие Павла — он поддержит тебя на Причале-4 и в финале.',
+            title: '🤝 «Она хотела защитить Алису... Помоги мне вернуть их обеих!»',
+            desc: 'Смягчит конфликт с Павлом перед прорывом к Причалу-4.',
             onPick: () => { st.pavelTrust = 'forgive'; try { localStorage.setItem('svt_ch2_pavel_trust', 'forgive'); } catch (_) {} }
           },
           {
-            title: '🔥 «Почему ты десять лет молчал про мою жену и этот медальон?!»',
-            desc: 'Жёсткий разговор — Павел признается, что Елена сама взяла с него клятву.',
+            title: '🔥 «Ты не имел права решать за меня и сжигать правду!»',
+            desc: 'Жёсткая позиция — напряжение сохранится до самой развязки у обрыва.',
             onPick: () => { st.pavelTrust = 'angry'; try { localStorage.setItem('svt_ch2_pavel_trust', 'angry'); } catch (_) {} }
           }
         ]
@@ -4243,9 +4862,10 @@
     sum.innerHTML = `
       <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px;margin-bottom:4px">✨ ИТОГИ ГЛАВЫ II • ПЕРЕНОС В ГЛАВУ III</div>
       <div class="conseq-row"><span class="conseq-ico">${withKatya ? '🤝' : '📻'}</span><div><strong>Спутник:</strong> ${withKatya ? 'Катя с серебряным оберегом' : 'Один с радио 104.7 МГц'}</div></div>
-      <div class="conseq-row"><span class="conseq-ico">🚌</span><div><strong>Автобус ПАЗ-672 (1986):</strong> ✅ Мост и бурелом пройдены ${st.uvBusFound ? '• 🟣 УФ-послание Максима прочитано' : ''}</div></div>
+      <div class="conseq-row"><span class="conseq-ico">🚌</span><div><strong>Мимик у ПАЗ-672:</strong> ${st.mimicExposed ? '🧠 Разоблачён и ослеплён!' : (st.mimicTrapEscaped ? '🪜 Побег через аварийный люк' : '✅ Пройден скрытно')} ${st.uvBusFound ? '• 🟣 УФ-следы' : ''}</div></div>
+      <div class="conseq-row"><span class="conseq-ico">🌲</span><div><strong>Егерь Виктор и архив 1986:</strong> ${st.victorSaved ? '✅ Виктор спасён' : '❌ Остался в чаще'} • ${st.archiveSaved ? '🔥 Архив спасён из огня' : '💨 Архив сгорел'}</div></div>
       <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Тайна мамы (Елена):</strong> ${st.locketFound ? '✅ Найден медальон «Е.»' : '❌ Медальон пропущен'} ${st.kppRadioHeard ? '• 📡 Рация 104.7' : ''}</div></div>
-      <div class="conseq-row"><span class="conseq-ico">👴</span><div><strong>Смотритель Павел:</strong> ${st.pavelTrust === 'forgive' ? '🤝 Примирение (поддержка в финале)' : '🔥 Жёсткая правда о клятве Елены'}</div></div>
+      <div class="conseq-row"><span class="conseq-ico">👴</span><div><strong>Выбор у обрыва (Павел):</strong> ${st.pavelTrust === 'forgive' ? '🤝 Вытянул Павла (союзник в Главе III)' : '📼 Схватил кассету Елены (вражда с Павлом)'}</div></div>
       <div class="conseq-row"><span class="conseq-ico">📋</span><div><strong>Выполнено квестов экспедиции:</strong> ${getSideQuestStats().doneCount} / ${getSideQuestStats().total}${st.kppRelayFixed ? ' • 📡 КПП' : ''}${st.campfireLit ? ' • 🔥 Костёр' : ''}${st.busBatteryFixed ? ' • ⚡ ПАЗ' : ''}${st.cabinShuttersLocked ? ' • 🛡️ Ставни' : ''}${st.pavelRadioTuned ? ' • 📻 Эфир' : ''}</div></div>
       <div class="conseq-row"><span class="conseq-ico">🗝️</span><div><strong>Снаряжение для Главы III:</strong> Ключ от лодочной + Ракетница${st.spareFlare ? ' + 🧨 Запасной заряд' : ''}${st.pavelRadioTuned ? ' + 📻 Сигнал 104.7' : ''}</div></div>
     `;
@@ -4392,24 +5012,85 @@
       }
     }
 
-    // Zone 3: Abandoned Soviet PAZ Bus (Horn/Hazard Distraction + Mom's Silver Locket)
+    // Zone 3: Abandoned Soviet PAZ Bus (Mimic Deduction + Trap + Horn Distraction + Locket)
     if (st.planksPlaced >= 3) {
+      if (!st.mimicExposed && !st.mimicTrapEscaped) {
+        list.push({
+          id: 'bus_lure_door',
+          label: '🚪 Голос зовёт из салона ПАЗа — Открыть переднюю дверь',
+          btnText: '🚪 Помочь голосу', mystic: true,
+          x: 0.15, y: 1.35, z: -36.55, r: 0.85,
+          act: () => {
+            if (mimicCluesCount() >= 2) {
+              showToast('🧠 Ты уже раскусил Мимика! Проберись к кабине и нажми КЛАКСОН, чтобы ослепить его!');
+            } else {
+              startMimicTrapQTE();
+            }
+          }
+        });
+      }
+      list.push({
+        id: 'bus_mimic_mirror',
+        label: st.mimicMirrorChecked ? 'Зеркало водителя ПАЗ (Мимик раскрыт ✓)' : '🪞 Замёрзшее зеркало водителя — Стереть иней (Улика Мимика)',
+        btnText: st.mimicMirrorChecked ? '🪞 Проверено ✓' : '🪞 Стереть иней', mystic: !st.mimicMirrorChecked,
+        x: -1.65, y: 2.05, z: -35.65, r: 0.90,
+        act: () => openMimicMirrorGame()
+      });
+      list.push({
+        id: 'bus_mimic_loop',
+        label: st.mimicLoopAnalyzed ? 'Радиопередатчик у колеса (Петля 3с раскрыта ✓)' : '📡 Блок рации у колеса ПАЗа — Проверить петлю голоса (Улика)',
+        btnText: st.mimicLoopAnalyzed ? '📡 Петля ✓' : '📡 Анализ волны', mystic: !st.mimicLoopAnalyzed,
+        x: 0.58, y: 0.30, z: -35.65, r: 0.85,
+        act: () => openMimicLoopAnalyzer()
+      });
+      if (st.flashlightOn && st.uvMode && !st.uvBusFound) {
+        list.push({
+          id: 'bus_uv_steps',
+          label: '🟣 УФ-следы у ступенек ПАЗа — Осмотреть направление (Улика Мимика)',
+          btnText: '🟣 Осмотреть следы', mystic: true,
+          x: 0.75, y: 0.25, z: -36.5, r: 0.90,
+          act: () => {
+            st.uvBusFound = true;
+            try { localStorage.setItem('svt_ch2_uv_bus', '1'); } catch (_) {}
+            unlockProfileSecret('ch2_uv_bus', 'УФ-следы у автобуса ПАЗ-672');
+            audio.sfx('mystic'); flashScreen('rgba(168,85,247,0.35)'); triggerGlitch(0.32);
+            saveCh2(); updateHUD();
+            setDialogue('АНДРЕЙ', 'В УФ-свете следы ведут ИЗ автобуса, а не внутрь! Никого живого там нет — нас пытаются заманить в ловушку!', 'andrey', 'crimson');
+            checkMimicReadyToast();
+          }
+        });
+      }
       list.push({
         id: 'bus_horn',
-        label: busHornCooldown > 0 ? `Клаксон автобуса (перезарядка ${Math.ceil(busHornCooldown)}с)` : 'Кабина ПАЗ — Включить клаксон и аварийку (отвлечь Тень!)',
-        btnText: '📢 Клаксон', mystic: busHornCooldown <= 0,
-        x: -1.42, y: 1.32, z: -35.9, r: 1.15,
+        label: busHornCooldown > 0
+          ? `Клаксон автобуса (перезарядка ${Math.ceil(busHornCooldown)}с)`
+          : (mimicCluesCount() >= 2 && !st.mimicExposed
+            ? '📢 Кабина ПАЗ — РАЗОБЛАЧИТЬ И ОСЛЕПИТЬ МИМИКА!'
+            : 'Кабина ПАЗ — Включить клаксон и аварийку (отвлечь Тень!)'),
+        btnText: (mimicCluesCount() >= 2 && !st.mimicExposed) ? '⚡ Ловушка Мимику!' : '📢 Клаксон',
+        mystic: busHornCooldown <= 0,
+        x: -1.42, y: 1.32, z: -35.9, r: 1.05,
         act: () => {
           if (busHornCooldown > 0) { audio.sfx('click'); showToast(`Аккумулятор заряжается (${Math.ceil(busHornCooldown)}с)...`); return; }
           st.busHornUsed = true;
-          const dSec = st.busBatteryFixed ? 18.0 : 12.0;
+          const exposedNow = mimicCluesCount() >= 2 && !st.mimicExposed;
+          const dSec = exposedNow ? 20.0 : (st.busBatteryFixed ? 18.0 : 12.0);
           busDistractTimer = dSec;
           busHornCooldown = st.busBatteryFixed ? 13.0 : 16.0;
           audio.sfx('bus_horn');
-          flashScreen(st.busBatteryFixed ? 'rgba(180, 238, 255, 0.48)' : 'rgba(255, 185, 65, 0.24)');
-          saveCh2();
-          showToast(`📢 КЛАКСОН ЗАРЕВЕЛ! Тень бросилась к фарам — у тебя ${Math.round(dSec)} секунд проскочить на север!`);
-          setDialogue('АНДРЕЙ', 'Сработало!! Аварийка и гудок притянули Тень к капоту — быстро уходим через заднюю дверь на север!', 'andrey', 'cyan');
+          flashScreen(exposedNow ? 'rgba(255, 230, 130, 0.72)' : (st.busBatteryFixed ? 'rgba(180, 238, 255, 0.48)' : 'rgba(255, 185, 65, 0.24)'));
+          if (exposedNow) {
+            st.mimicExposed = true;
+            uvWatcherStun = 6.0;
+            unlockProfileSecret('ch2_mimic_exposed', 'Охотник на Мимиков (ПАЗ-672)');
+            showButterfly('Мимик у ПАЗ-672 разоблачён и ослеплён дальним светом!');
+            setDialogue('АНДРЕЙ', 'Раскусил тебя, тварь! Получай дальний свет и клаксон — теперь дорога к медальону и на север чиста!', 'andrey', 'cyan');
+            showToast('🧠 МИМИК РАЗОБЛАЧЁН! Тень ослеплена — забери медальон и иди на север!');
+          } else {
+            showToast(`📢 КЛАКСОН ЗАРЕВЕЛ! Тень бросилась к фарам — у тебя ${Math.round(dSec)} секунд проскочить на север!`);
+            setDialogue('АНДРЕЙ', 'Сработало!! Аварийка и гудок притянули Тень к капоту — быстро уходим через заднюю дверь на север!', 'andrey', 'cyan');
+          }
+          saveCh2(); updateHUD();
         }
       });
       if (st.flashlightOn && st.uvMode && !st.uvBusFound) {
@@ -4446,6 +5127,17 @@
       }
     }
 
+    // Zone 4: Wounded Ranger Viktor under Fallen Pine + Stormy Windfall Hunter Cache
+    if (st.busZoneCleared && !st.victorSaved) {
+      list.push({
+        id: 'viktor_npc',
+        label: '🆘 Раненый егерь Виктор под сосной — Вытащить (Секрет + 🔥 Фальшфейер)',
+        btnText: '🪵 Спасти Виктора',
+        mystic: true,
+        x: VIKTOR_X, y: 0.75, z: VIKTOR_Z, r: 1.25,
+        act: () => openViktorRescueGame()
+      });
+    }
     // Zone 4: Stormy Windfall Hunter Cache
     if (st.busZoneCleared && !st.hunterBoxOpened) {
       list.push({
@@ -4486,14 +5178,17 @@
       list.push({ id: 'cabin_window_barricade', label: st.cabinShuttersLocked ? 'Ставни окна сторожки (заколочены ✓)' : '🛡️ Окно сторожки — Закрыть ставни перед осадой (Квест)', btnText: st.cabinShuttersLocked ? '🛡️ Укреплено ✓' : '🛡️ Закрыть ставни', mystic: !st.cabinShuttersLocked, x: -2.15, y: 1.55, z: CAB_Z + 3.25, r: 1.15, act: () => openWindowBarricadeQuest() });
       list.push({ id: 'pavel_desk_radio', label: st.pavelRadioTuned ? 'Приёмник Павла (104.7 МГц • эфир пойман ✓)' : '📻 Ламповый приёмник на столе — Настроить 104.7 (Квест)', btnText: '📻 Приёмник 104.7', mystic: !st.pavelRadioTuned, x: 1.05, y: 1.04, z: CAB_Z - 2.45, r: 0.95, act: () => openPavelRadioPuzzle() });
       list.push({ id: 'pavel_photos', label: st.pavelPhotosSeen ? 'Доска снимков 1986 (осмотрена)' : 'Доска старых снимков на стене — Осмотреть', btnText: '🖼️ Снимки 1986', x: -3.45, y: 1.72, z: CAB_Z - 0.85, r: 1.05, act: () => openPavelPhotosModal() });
-      list.push({ id: 'pavel_npc', label: 'Смотритель Павел — Поговорить', btnText: '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: CAB_Z - 1.65, r: 1.30, act: () => openPavelDialogue() });
+      if (st.pavelBetrayalTriggered && !st.archiveSaved && !st.archiveBurned) {
+        list.push({ id: 'burning_archive', label: '🔥 Горящая папка «АРХИВ 1986» у печки — ВЫХВАТИТЬ ИЗ ОГНЯ!', btnText: '🔥 Спасти архив!', mystic: true, x: -1.95, y: 0.55, z: CAB_Z - 2.05, r: 1.15, act: () => grabBurningArchive() });
+      }
+      list.push({ id: 'pavel_npc', label: st.pavelBetrayalTriggered ? 'Смотритель Павел — Допросить с уликами!' : 'Смотритель Павел — Поговорить', btnText: st.pavelBetrayalTriggered ? '⚖️ Допросить' : '💬 Поговорить', mystic: !st.pavelTalked, x: -0.55, y: 1.35, z: CAB_Z - 1.65, r: 1.25, act: () => openPavelDialogue() });
       list.push({ id: 'cipher_box', label: st.matrixSolved ? 'Шкатулка Павла (открыта)' : 'Железная шкатулка — Взломать матрицу', btnText: '🧩 Матрица 3×3', mystic: st.pavelTalked && !st.matrixSolved, x: 1.85, y: 1.05, z: CAB_Z - 2.40, r: 1.05, act: () => {
         if (!st.pavelTalked) { audio.sfx('error'); showToast('Сначала поговори со смотрителем Павлом!'); return; }
         openMatrixCipherPuzzle();
       }});
     }
     if (st.matrixSolved && st.ambushSurvived) {
-      list.push({ id: 'pier_exit', label: 'Арка Причала-4 — Завершить Главу II', btnText: '⚓ К Причалу-4', mystic: true, x: ARCH_X, y: 1.35, z: ARCH_Z, r: 1.85, act: () => triggerChapter2Ending() });
+      list.push({ id: 'pier_exit', label: 'Арка Причала-4 — Прорваться к озеру!', btnText: '⚓ К Причалу-4', mystic: true, x: ARCH_X, y: 1.35, z: ARCH_Z, r: 1.85, act: () => triggerCliffDilemma() });
     }
     return list;
   }
@@ -4713,6 +5408,9 @@
           if (st.boathouseKey) items.push('🗝️ Ключ от лодочной Причала-4');
           if (st.flareGun) items.push('🔫 Сигнальная ракетница Павла');
           if (st.decoyCharges > 0) items.push(`🔔 Самодельная звуковая приманка (${st.decoyCharges} шт.)`);
+          if (st.victorFlareReady) items.push('🔥 Красный фальшфейер Виктора (ослепляет Тень на 10с!)');
+          if (st.kppLogSignFound) items.push('📌 Улика: подпись Павла 1986 г. (КПП)');
+          if (st.archiveSaved) items.push('📁 Обгоревшая папка «Архив 1986» (спасена из огня)');
           const wrap = document.createElement('div');
           wrap.innerHTML = items.length ? items.map(x => `<div class="log-item">${x}</div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:14px">Пока пусто.</div>';
           b.appendChild(wrap);
@@ -4915,6 +5613,9 @@
     if (st.hunterBoxOpened) hunterLedMat.color.setHex(0x2ec4b6);
     if (st.cabinShuttersLocked) cabShutterGrp.visible = true;
     if (st.pavelRadioTuned) pRadioDialMat.color.setHex(0x4cc9f0);
+    if (st.mimicLoopAnalyzed) busLoopLedMat.color.setHex(0x2ec4b6);
+    if (st.victorSaved) { viktorNpc.visible = false; viktorPinLog.visible = false; viktorLantern.intensity = 0; viktorHalo.visible = false; }
+    if (st.pavelBetrayalTriggered && !st.archiveSaved && !st.archiveBurned) { archiveFireGrp.visible = true; archFireLight.intensity = 3.6; archiveFireTimer = 45.0; }
     clearCh2ScareOverlays();
     syncFlashUI(); advanceClock(0); updateHUD();
   }
@@ -4987,9 +5688,10 @@
       if (nextP !== -1 && carriedPlanksCount() === 0) { tx = plankCoords[nextP].x; tz = plankCoords[nextP].z; name = 'Доска на берегу'; }
       else { tx = 0; tz = -9.6; name = 'Разрушенный мост'; }
     } else if (!st.busZoneCleared) { tx = st.busHornUsed ? 0 : -1.42; tz = st.busHornUsed ? -54.0 : -35.9; name = st.busHornUsed ? 'Выход на север' : 'Кабина автобуса ПАЗ'; }
-    else if (!st.sprintSurvived) { tx = 0; tz = -74.0; name = 'Двор сторожки Павла'; }
+    else if (!st.sprintSurvived) { if (!st.victorSaved && st.cam.z > -64.5) { tx = VIKTOR_X; tz = VIKTOR_Z; name = 'Егерь Виктор под сосной'; } else { tx = 0; tz = -74.0; name = 'Двор сторожки Павла'; } }
     else if (!st.genStarted) { tx = st.fuelTaken ? 2.55 : -2.25; tz = CAB_Z + 4.6; name = st.fuelTaken ? 'Генератор' : 'Канистра дизеля'; }
-    else if (!st.pavelTalked) { tx = -0.55; tz = CAB_Z - 1.65; name = 'Смотритель Павел'; }
+    else if (st.pavelBetrayalTriggered && !st.archiveSaved && !st.archiveBurned) { tx = -1.95; tz = CAB_Z - 2.05; name = '🔥 Горящий архив 1986'; }
+    else if (!st.pavelTalked) { tx = -0.55; tz = CAB_Z - 1.65; name = 'Допрос Павла'; }
     else if (!st.matrixSolved) { tx = 1.85; tz = CAB_Z - 2.40; name = 'Шкатулка 3×3'; }
     else { tx = ARCH_X; tz = ARCH_Z; name = 'Арка Причала-4'; }
     const dx = tx - st.cam.x, dz = tz - st.cam.z;
@@ -5189,6 +5891,40 @@
     uvHintMat.opacity = (uvOn && uvDist < 5.8) ? Math.min(0.95, (5.8 - uvDist)/2.0) : 0.0;
     const uvBusDist = Math.hypot(st.cam.x - (-1.2), st.cam.z - (-42.2));
     uvBusMat.opacity = (uvOn && uvBusDist < 5.2) ? Math.min(0.95, (5.2 - uvBusDist)/1.8) : 0.0;
+    const uvStDist = Math.hypot(st.cam.x - 0.75, st.cam.z - (-36.5));
+    uvStepsMat.opacity = (uvOn && uvStDist < 5.4) ? Math.min(0.95, (5.4 - uvStDist)/1.8) : 0.0;
+
+    // Mimic eerie call from PAZ-672 as player enters the clearing
+    if (st.planksPlaced >= 3 && !st.mimicBusTriggerDone && !blocked && st.cam.z < -26.5 && st.cam.z > -34.0) {
+      st.mimicBusTriggerDone = true; saveCh2();
+      audio.sfx('radio_static');
+      setDialogue(withKatya ? 'ГОЛОС АЛИСЫ?!' : 'ГОЛОС КАТИ?!', 'Андрей... быстрее... Я здесь, в салоне... открой переднюю дверь, я замерзаю...', 'mimic', 'crimson');
+      setTimeout(() => {
+        if (!st.mimicExposed && !st.mimicTrapEscaped) {
+          setDialogue('АНДРЕЙ', 'Стой... Что-то не так. Надо проверить зеркало, рацию и следы в УФ-свете, прежде чем лезть внутрь!', 'andrey', 'cyan');
+        }
+      }, 4200);
+    }
+
+    // Mimic Roof Hatch Escape QTE timer
+    if (hatchQteActive) {
+      hatchTimer -= dt;
+      elHatchFill.style.width = `${Math.max(0, (hatchTimer / 7.5) * 100).toFixed(1)}%`;
+      if (nowMs - lastBeat > 420) { lastBeat = nowMs; audio.sfx('heartbeat'); }
+      if (hatchTimer <= 0) {
+        hatchTimer = 7.5;
+        triggerCh2Scare(3, { sfx: 'door_slam', dur: 0.45 });
+        showToast('🪜 Люк поддаётся — жми кнопку быстрее, пока Тень не дотянулась!');
+      }
+    }
+
+    // Wounded Viktor calling for help in Zone 4
+    if (st.busZoneCleared && !st.victorFound && !st.victorSaved && !blocked && st.cam.z < -56.5 && st.cam.z > -62.0) {
+      st.victorFound = true; saveCh2();
+      audio.sfx('forest_creak');
+      setDialogue('ВИКТОР (ИЗ ЧАЩИ)', 'Эй! Сюда, под поваленную сосну! Ногу зажало — помоги вытащить, пока тварь не вернулась!', 'viktor', 'amber');
+      showToast('🆘 Слева под поваленной сосной зажат живой человек — егерь Виктор!');
+    }
 
     // NEW ACTION SETPIECE: Bridge Ambush QTE halfway across repaired ravine bridge!
     if (st.planksPlaced >= 3 && !st.bridgeSwayDone && !bridgeQteActive && !blocked && st.cam.z < -11.8 && st.cam.z > -15.2) {
@@ -5315,8 +6051,35 @@
     // Frost Vignette when threat is high or during Cabin Siege!
     elFrost.classList.toggle('show', threatLvl > 22 || siegePhase === 'bolt' || siegePhase === 'flare' || bridgeQteActive);
 
-    // Status Banner (UV Stun, Bus Distraction OR Cabin Escape Stun Countdown)
-    if (uvWatcherStun > 0) {
+    // Archive Arson Countdown & Visual Flame
+    const arsonActive = st.pavelBetrayalTriggered && !st.archiveSaved && !st.archiveBurned;
+    if (arsonActive && !blocked) {
+      archiveFireTimer = Math.max(0, archiveFireTimer - dt);
+      archFlm1.scale.set(0.9 + Math.sin(sec * 16) * 0.14, 0.85 + Math.cos(sec * 18) * 0.18, 0.9);
+      sirenYardLight.intensity = Math.sin(sec * 14) > 0 ? 4.8 : 0.2;
+      cabPorchLight.intensity = 0.22;
+      if (archiveFireTimer <= 0) {
+        st.archiveBurned = true;
+        archiveFireGrp.visible = false;
+        archFireLight.intensity = 0;
+        sirenYardLight.intensity = 0;
+        saveCh2(); updateHUD();
+        showToast('💨 Архив 1986 года сгорел! Но улик из КПП и от Виктора хватит — допроси Павла!');
+        setDialogue('АНДРЕЙ', 'Чёрт, папка сгорела почти дотла... Но у меня всё равно хватает фактов, чтобы прижать Павла к стене!', 'andrey', 'crimson');
+      }
+    } else {
+      sirenYardLight.intensity = 0;
+    }
+
+    // Viktor's tactical flare button visibility
+    const flareZone = st.victorFlareReady && !blocked && (combatZone || arsonActive || siegePhase === 'escape');
+    elBtnThrowFlare.classList.toggle('show', flareZone);
+
+    // Status Banner (Arson Timer, UV Stun, Bus Distraction OR Cabin Escape Stun Countdown)
+    if (arsonActive && archiveFireTimer > 0) {
+      elStatusBanner.textContent = `🔥 ПАВЕЛ ЖЖЁТ АРХИВ 1986: ${Math.ceil(archiveFireTimer)}с — ПРОРВИСЬ К ПЕЧКЕ!`;
+      elStatusBanner.className = 'show hot';
+    } else if (uvWatcherStun > 0) {
       elStatusBanner.textContent = `⚡ ТЕНЬ ОСЛЕПЛЕНА УФ: ${Math.ceil(uvWatcherStun)}с — ПРОРЫВАЙСЯ ВПЕРЁД!`;
       elStatusBanner.className = 'show';
     } else if (busDistractTimer > 0 && !st.busZoneCleared) {
@@ -5348,7 +6111,7 @@
       if (stunTimer > 0) stunTimer = Math.max(0, stunTimer - dt);
       // Auto-trigger victory if player sprints straight through the glowing Pier-4 Archway!
       if (Math.hypot(st.cam.x - ARCH_X, st.cam.z - ARCH_Z) < 2.2) {
-        triggerChapter2Ending();
+        triggerCliffDilemma();
       }
     }
 
@@ -5378,9 +6141,10 @@
     elBreathWrap.classList.toggle('show', inBusArena && (holdingBreath || breathLvl < 99));
     elBreathFill.style.width = `${breathLvl.toFixed(0)}%`;
     const inSprintChase = st.busZoneCleared && !st.sprintSurvived && st.cam.z < -53.0 && st.cam.z > -74.0;
+    const inArsonChase = arsonActive && st.cam.z > CAB_Z + 3.45 && st.cam.z < -72.0;
     const inSiegeChase = siegePhase === 'escape' && stunTimer <= 0;
 
-    watcher.visible = inBusArena || inSprintChase || siegePhase === 'flare' || inSiegeChase;
+    watcher.visible = inBusArena || inSprintChase || inArsonChase || siegePhase === 'flare' || inSiegeChase;
     if (siegePhase === 'flare') {
       watcher.position.set(Math.sin(sec * 6) * 0.15, 0, CAB_Z + 3.45);
       watcher.lookAt(st.cam.x, 1.5, st.cam.z);
@@ -5407,6 +6171,14 @@
       else if (distW > 1.2) {
         watcher.position.x += (dxW / distW) * 3.15 * dt;
         watcher.position.z += (dzW / distW) * 3.15 * dt;
+      }
+      watcher.lookAt(st.cam.x, 1.5, st.cam.z);
+    } else if (inArsonChase) {
+      const dxW = st.cam.x - watcher.position.x, dzW = st.cam.z - watcher.position.z;
+      const distW = Math.hypot(dxW, dzW);
+      if (distW > 1.3) {
+        watcher.position.x += (dxW / distW) * 2.45 * dt;
+        watcher.position.z += (dzW / distW) * 2.45 * dt;
       }
       watcher.lookAt(st.cam.x, 1.5, st.cam.z);
     } else if (inSiegeChase) {
@@ -5441,7 +6213,7 @@
     if (uvWatcherStun > 0 && watcher.visible) {
       watcher.visible = Math.sin(sec * 36) > 0.25;
     }
-    if ((inBusArena || inSprintChase || inSiegeChase) && !blocked && uvWatcherStun <= 0) {
+    if ((inBusArena || inSprintChase || inArsonChase || inSiegeChase) && !blocked && uvWatcherStun <= 0) {
       const wDist = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
       // Stage 3: Hold-Breath & Decoy Stealth Integration in PAZ-672 Bus Arena!
       const perfectSilent = inBusArena && holdingBreath && isCrouching && !st.flashlightOn;
@@ -5506,7 +6278,7 @@
     }
 
     // Player Movement
-    if (!blocked && !bridgeQteActive) {
+    if (!blocked && !bridgeQteActive && !hatchQteActive) {
       let strafe = joy.dx, fwd = -joy.dy;
       if (keys.has('w') || keys.has('arrowup')) fwd += 1;
       if (keys.has('s') || keys.has('arrowdown')) fwd -= 1;

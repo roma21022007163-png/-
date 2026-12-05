@@ -718,6 +718,49 @@
   .death-title { font-size: clamp(22px, 5.5vw, 34px); font-weight: 900; letter-spacing: 2.2px; color: #fff; text-shadow: 0 0 28px rgba(230,57,70,0.75); }
   .death-desc { max-width: 420px; font-size: 13.2px; color: #d6e2f2; line-height: 1.5; }
 
+
+
+  /* === CHAPTER III 5.0 GRAND PORT EXPANSION: FERRY HUD & TACTILE PUZZLES === */
+  #ferryHud {
+    position: fixed; left: 50%; bottom: max(112px, calc(env(safe-area-inset-bottom) + 106px));
+    transform: translateX(-50%); z-index: 64;
+    display: none; flex-direction: column; align-items: center; gap: 7px;
+    width: min(320px, 56vw); pointer-events: auto;
+    background: rgba(6, 14, 26, 0.88); border: 1.5px solid rgba(76, 201, 240, 0.65);
+    border-radius: 14px; padding: 8px 12px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 22px rgba(76, 201, 240, 0.28);
+  }
+  @media (orientation: portrait) { #ferryHud { width: min(340px, 88vw); } }
+  #ferryHud.show { display: flex; }
+  .ferry-head { width: 100%; display: flex; justify-content: space-between; font-size: 11px; font-weight: 900; color: #aef0ff; letter-spacing: 0.6px; }
+  .ferry-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.16); overflow: hidden; }
+  .ferry-fill { width: 0%; height: 100%; background: linear-gradient(90deg, #e8a838, #4cc9f0, #2ec4b6); transition: width 0.1s linear; }
+  .ferry-btns { width: 100%; display: flex; gap: 7px; }
+  #btnFerryBeam {
+    flex: 1; padding: 9px 10px; border-radius: 11px; border: 1.5px solid #ffd166;
+    background: linear-gradient(135deg, rgba(232,168,56,0.88), rgba(150,92,16,0.92));
+    color: #060b14; font-size: 11.8px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 0 16px rgba(232,168,56,0.55);
+  }
+  #btnFerryBeam.cooling { opacity: 0.45; box-shadow: none; background: rgba(18,26,38,0.85); color: #9ab0c8; border-color: rgba(150,170,200,0.3); }
+
+  .puzzle-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  }
+  .puzzle-canvas {
+    border-radius: 12px; border: 1.5px solid rgba(76,201,240,0.45);
+    background: #060c18; touch-action: none; display: block;
+    max-height: min(164px, 42vh); width: auto; max-width: 100%;
+  }
+  .puzzle-side {
+    flex: 1 1 155px; display: flex; flex-direction: column; gap: 8px; min-width: 150px;
+  }
+
+  /* Skill Polish: Landscape safe QTE & oscilloscope height */
+  @media (orientation: landscape) {
+    #flareQteWrap, #actionQteWrap { width: min(320px, 54vw) !important; }
+    .scope-wrap canvas { height: min(92px, 28vh) !important; }
+  }
 </style>
 <script src="libs/three.min.js"></script>
 </head>
@@ -793,6 +836,15 @@
     <button id="btnFlarePad">🔥 РАКЕТНИЦА (2)</button>
     <button id="btnUvPulse">⚡ ИМПУЛЬС УФ</button>
     <button id="btnInteract">👁️ Осмотреть</button>
+  </div>
+
+  <!-- Motorized Cable Ferry Live Crossing HUD -->
+  <div id="ferryHud">
+    <div class="ferry-head"><span>⛴️ ПАРОМ-4 • ПЕРЕПРАВА К БАШНЕ</span><span id="ferryPct">0%</span></div>
+    <div class="ferry-track"><div class="ferry-fill" id="ferryFill"></div></div>
+    <div class="ferry-btns">
+      <button id="btnFerryBeam">💡 ПРОЖЕКТОР ПАРОМА!</button>
+    </div>
   </div>
 
   <!-- Action QTE Overlay (Planks, Tower Bolt, Mirror Resonance) -->
@@ -880,6 +932,7 @@
 (() => {
   'use strict';
 
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const SETTINGS_KEY = 'svt_settings_v2';
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
   const CH3_SAVE_KEY = 'svt_ch3_save_v3';
@@ -966,8 +1019,19 @@
     arcTrapFired: false,
     memoryCandlesLit: false,
     towerBellRung: false,
-    bhWaterSpookDone: false
+    bhWaterSpookDone: false,
+    // Chapter III 5.0 Grand Port Expansion (Barge, Lake Tunnel, Lighthouse Hall, Ferry & Doppelganger)
+    shoreEventDone: false,
+    bargeVisited: false,
+    bargeSonarSolved: false,
+    ferryFuseTaken: false,
+    tunnelDrained: false,
+    lensAimed: false,
+    ferryCrossed: false,
+    doppelgangerBeaten: false
   };
+  const ch2PavelTrust = (() => { try { return localStorage.getItem('svt_ch2_pavel_trust') || 'forgive'; } catch (_) { return 'forgive'; } })();
+  const ch2VictorSaved = (() => { try { return localStorage.getItem('svt_ch2_victor_saved') === '1'; } catch (_) { return false; } })();
   const ch2RadioHeard = (() => { try { return localStorage.getItem('svt_ch2_radio_code') === '1'; } catch (_) { return false; } })();
   const ch1UvUpgraded = (() => { try { return localStorage.getItem('svt_uv_upgraded') === '1'; } catch (_) { return false; } })();
 
@@ -1249,6 +1313,21 @@
         tone(520, 880, 0.18, 'sine', 0.075);
         setTimeout(() => tone(660, 1046, 0.35, 'triangle', 0.065), 100);
       }
+      else if (kind === 'ferry_motor') {
+        this.vibrate(110);
+        tone(68, 128, 0.48, 'sawtooth', 0.12);
+        setTimeout(() => tone(96, 84, 0.72, 'triangle', 0.10), 420);
+      }
+      else if (kind === 'sluice_drain') {
+        this.vibrate(130);
+        tone(140, 48, 1.15, 'sawtooth', 0.14);
+        setTimeout(() => tone(240, 92, 0.90, 'triangle', 0.10), 260);
+      }
+      else if (kind === 'barge_groan') {
+        this.vibrate(140);
+        tone(115, 52, 1.35, 'sawtooth', 0.14);
+        setTimeout(() => tone(220, 148, 0.75, 'square', 0.06), 180);
+      }
     }
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
     _initAtmosphereBus() {
@@ -1374,7 +1453,7 @@
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
 
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"андрей фонарь разбился я ничего не вижу в тумане кто там стоит за зеркалом андрей беги за павлом я не могу сдвинуться с места": ["maxim_1986", "glass"], "держись макс я за две минуты приведу павла с новым фонарём только не смотри в стекло слышишь не называй имя": ["ch3_001_andrey", "normal"], "мы опоздали на одну минуту оно запомнило твоё имя андрей однажды туман вернётся за тем кто тебе дороже всего на свете": ["pavel_1986", "radio"], "андрей если ты когда нибудь найдёшь эту кассету значит зеркало снова проснулось сегодня в тумане оно позвало маленькую алису по имени": ["ch3_002_elena", "radio"], "я иду в часовую башню вместо неё павел сказал что завтра ты забудешь меня и пусть главное чтобы наша дочка выросла под тёплым солнцем люблю тебя мой родной": ["ch3_003_elena", "radio"], "андрей сергеевич маяк горит на всё озеро мой оберег нагрелся а чёрная метка на руке начала тускнеть я держу туман у входа в башню вытаскивайте алису": ["ch3_004_katya", "radio"], "папа папа я вижу тебя сквозь трещину ты принёс мой браслет здесь сразу стало теплее до 03 17 осталось совсем чуть чуть": ["alice_save_me", "glass"], "пап ты держишь её медальон туман рассеялся я наконец вижу её лицо это же мама она все эти часы держала лёд руками чтобы хранитель меня не тронул": ["ch3_005_alice", "glass"], "пап рядом со мной стоит женщина в голубом платье она держит лёд чтобы хранитель меня не тронул и шепчет андрей вспомни моё имя и стекло рухнет": ["ch3_006_alice", "glass"], "я здесь солнышко никто больше не останется один в этом тумане мы вернёмся домой вместе": ["andrey_promise", "normal"], "зеркало озаряется тёплым золотым сиянием трещина распахивается словно дверь в другой мир и андрей делает шаг вперёд навстречу семье которую больше никому не отдаст": ["ch3_007_narrator", "normal"], "от удара браслета по стеклу разбегается ослепительная сеть трещин колокол башни гудит на всё озеро начинается финальная схватка за 03 17": ["ch3_008_narrator", "normal"], "елена павел пишет что в 2016 году моя жена пошла сюда одна чтобы спасти маленькую алису надо проверить лодочную с уф светом": ["ch3_010_andrey", "normal"], "господи я вспомнил её улыбку елена как же я мог забыть тебя я верну и тебя и алису": ["ch3_011_andrey", "normal"], "прости меня максим но алису я ему не отдам надо запустить маяк 104 7 и открыть часовую башню": ["ch3_012_andrey", "normal"], "решётка приржавела намертво руками не поднять надо найти железный вороток от лебёдки где то на пирсе": ["ch3_013_andrey", "normal"], "решётка наверху захожу внутрь вон в полузатопленной лодке что то светится голубым": ["ch3_014_andrey", "normal"], "записка от максима значит внутри часовой башни нужно будет запустить латунные противовесы чтобы растопить лёд": ["ch3_015_andrey", "normal"], "кабель загудел ток пошёл к башне маяка теперь заберу конденсатор со стола и проверю старый кассетник рядом": ["ch3_016_andrey", "normal"], "механизм пошёл лёд вокруг зеркала начал трескаться бегу к стеклу с браслетом алисы": ["ch3_017_andrey", "normal"], "еле удержался гнилые доски рухнули прямо в чёрную воду прорвусь к щитку маяка 104 7 справа": ["ch3_018_andrey", "normal"], "засов сорван дверь открыта забегаю в часовую башню алиса я уже здесь": ["ch3_019_andrey", "normal"], "есть огненная вспышка отбросила его в туман бегу к двери часовой башни": ["ch3_020_andrey", "normal"], "последний заряд ушёл бегу к двери башни надо успеть сорвать засов": ["ch3_021_andrey", "normal"], "оно вышло прямо из чёрной воды оглушаю его ракетницей или уф и рвусь к двери часовой башни": ["ch3_022_andrey", "normal"], "браслет дочки и медальон елены они оба горят тёплым светом прижму их к ледяному стеклу": ["ch3_023_andrey", "normal"], "папин браслет светится в моих руках прижму его прямо к ледяному стеклу": ["ch3_024_andrey", "normal"], "тяжёлый вороток подойду к лебёдке у ржавой решётки лодочной подниму её": ["ch3_025_andrey", "normal"], "её браслет она правда была здесь а в глубине лодочной лежит мой старый разбитый фонарь из 1986 го и чей то рыболовный ящик": ["ch3_026_andrey", "normal"], "я отдала своё имя зеркалу чтобы оно не тронуло алису береги её андрей прости меня родная теперь я всё помню": ["ch3_027_andrey", "normal"], "конденсатор и ещё один сигнальный заряд у меня теперь можно бежать по пирсу к башне маяка 104 7": ["ch3_028_andrey", "normal"], "щиток мёртвый сгорел конденсатор нужно зайти в насосную на восточном доке справа поднять давление и взять запасной конденсатор": ["ch3_029_andrey", "normal"], "имя плюс память равно свобода вот почему зеркало боится тёплой памяти подойду к стеклу с браслетом": ["ch3_030_andrey", "normal"], "маяк работает на полной мощности двери башни открыты": ["ch3_031_andrey", "radio"], "сигнал маяка слабый проверь лодочную слева и щиток 104 7 справа": ["ch3_032_andrey", "radio"], "вышел к причалу 4 со стороны леса на столбе арки журнал павла а вход в лодочную слева перекрыт ржавой решёткой найду вороток на пирсе": ["ch3_033_andrey", "normal"], "андрей сергеевич отсюда видно как над башней вспыхнул синий свет включайте маяк 104 7 и будьте готовы к теням": ["ch3_034_katya", "radio"], "андрей слышишь меня башня загудела ставь конденсатор в маяк 104 7 и держи ракетницу наготове": ["ch3_035_pavel", "radio"], "держусь андрей сергеевич мой оберег светится жгите их ракетницей": ["ch3_036_katya", "radio"], "сделаю всё андрей как вспыхнет маяк рви прямо в башню": ["ch3_037_pavel", "radio"], "я не брошу вас и алису буду ждать у арки с сигналом": ["ch3_038_katya", "radio"], "упрямый ты как в восемьдесят шестом удачи тебе брат": ["ch3_039_pavel", "radio"], "чёрт доски провалились прямо под ногами хватаюсь за канат перил": ["ch3_040_andrey", "normal"], "чёрная вода кажется бездонной в 86 м мы с максимом пускали здесь блинчики по воде и смеялись держитесь родные": ["ch3_041_andrey", "normal"], "чёрт я провалился под чёрный лёд холод сводит руки пробиваю полынью наверх": ["ch3_042_andrey", "normal"], "выбрался лёгкие горят от ледяной воды но до башни маяка уже рукой подать": ["ch3_043_andrey", "normal"], "папа быстрее срывай засов я здесь прямо за дверью башни мне так холодно": ["ch3_044_alice_mimic", "radio"], "спасибо папа ты сам сорвал засов и впустил меня алисы нет в башне она внутри стекла": ["ch3_045_shadow_twist", "mimic"], "это была не алиса рация 104 7 зазеркалье подделало её голос чтобы я сам открыл башню": ["ch3_046_andrey", "normal"], "аргх оно задело плечо ещё один удар и я не дойду до башни": ["ch3_047_andrey", "normal"], "прожектор разогнал мрак у входа а из бокового отсека выпал морской сигнальный факел пригодится против тени": ["ch3_048_andrey", "normal"], "карманный спасательный баллон с воздухом если гнилые доски пирса не выдержат он даст мне драгоценные секунды": ["ch3_049_andrey", "normal"], "чёрт что то дёрнуло цепь из глубины еле удержался зато усилитель уф фонаря у меня в руках": ["ch3_050_andrey", "normal"], "андрей мы получили твой сигнал держись стекло слабеет": ["ch3_051_elena", "radio"], "максим елена алиса никого из вас я больше не забуду теперь этот лёд не устоит": ["ch3_052_andrey", "normal"], "сработало ослепил тварь дуговым прожектором бегу к двери часовой башни": ["ch3_053_andrey", "normal"], "зарядил старый морской прожектор на штативе если тень выйдет на пирс встречу её разрядом": ["ch3_054_andrey", "normal"], "брат когда шагнёшь за стекло помни зазеркалье прячет истину за ложью сдвигай фазу": ["ch3_055_maxim", "glass"]};
+      if (!this._vMap) this._vMap = {"андрей фонарь разбился я ничего не вижу в тумане кто там стоит за зеркалом андрей беги за павлом я не могу сдвинуться с места": ["maxim_1986", "glass"], "держись макс я за две минуты приведу павла с новым фонарём только не смотри в стекло слышишь не называй имя": ["ch3_001_andrey", "normal"], "мы опоздали на одну минуту оно запомнило твоё имя андрей однажды туман вернётся за тем кто тебе дороже всего на свете": ["pavel_1986", "radio"], "андрей если ты когда нибудь найдёшь эту кассету значит зеркало снова проснулось сегодня в тумане оно позвало маленькую алису по имени": ["ch3_002_elena", "radio"], "я иду в часовую башню вместо неё павел сказал что завтра ты забудешь меня и пусть главное чтобы наша дочка выросла под тёплым солнцем люблю тебя мой родной": ["ch3_003_elena", "radio"], "андрей сергеевич маяк горит на всё озеро мой оберег нагрелся а чёрная метка на руке начала тускнеть я держу туман у входа в башню вытаскивайте алису": ["ch3_004_katya", "radio"], "папа папа я вижу тебя сквозь трещину ты принёс мой браслет здесь сразу стало теплее до 03 17 осталось совсем чуть чуть": ["alice_save_me", "glass"], "пап ты держишь её медальон туман рассеялся я наконец вижу её лицо это же мама она все эти часы держала лёд руками чтобы хранитель меня не тронул": ["ch3_005_alice", "glass"], "пап рядом со мной стоит женщина в голубом платье она держит лёд чтобы хранитель меня не тронул и шепчет андрей вспомни моё имя и стекло рухнет": ["ch3_006_alice", "glass"], "я здесь солнышко никто больше не останется один в этом тумане мы вернёмся домой вместе": ["andrey_promise", "normal"], "зеркало озаряется тёплым золотым сиянием трещина распахивается словно дверь в другой мир и андрей делает шаг вперёд навстречу семье которую больше никому не отдаст": ["ch3_007_narrator", "normal"], "от удара браслета по стеклу разбегается ослепительная сеть трещин колокол башни гудит на всё озеро начинается финальная схватка за 03 17": ["ch3_008_narrator", "normal"], "елена павел пишет что в 2016 году моя жена пошла сюда одна чтобы спасти маленькую алису надо проверить лодочную с уф светом": ["ch3_010_andrey", "normal"], "господи я вспомнил её улыбку елена как же я мог забыть тебя я верну и тебя и алису": ["ch3_011_andrey", "normal"], "прости меня максим но алису я ему не отдам надо запустить маяк 104 7 и открыть часовую башню": ["ch3_012_andrey", "normal"], "решётка приржавела намертво руками не поднять надо найти железный вороток от лебёдки где то на пирсе": ["ch3_013_andrey", "normal"], "решётка наверху захожу внутрь вон в полузатопленной лодке что то светится голубым": ["ch3_014_andrey", "normal"], "записка от максима значит внутри часовой башни нужно будет запустить латунные противовесы чтобы растопить лёд": ["ch3_015_andrey", "normal"], "кабель загудел ток пошёл к башне маяка теперь заберу конденсатор со стола и проверю старый кассетник рядом": ["ch3_016_andrey", "normal"], "механизм пошёл лёд вокруг зеркала начал трескаться бегу к стеклу с браслетом алисы": ["ch3_017_andrey", "normal"], "еле удержался гнилые доски рухнули прямо в чёрную воду прорвусь к щитку маяка 104 7 справа": ["ch3_018_andrey", "normal"], "засов сорван дверь открыта забегаю в часовую башню алиса я уже здесь": ["ch3_019_andrey", "normal"], "есть огненная вспышка отбросила его в туман бегу к двери часовой башни": ["ch3_020_andrey", "normal"], "последний заряд ушёл бегу к двери башни надо успеть сорвать засов": ["ch3_021_andrey", "normal"], "оно вышло прямо из чёрной воды оглушаю его ракетницей или уф и рвусь к двери часовой башни": ["ch3_022_andrey", "normal"], "браслет дочки и медальон елены они оба горят тёплым светом прижму их к ледяному стеклу": ["ch3_023_andrey", "normal"], "папин браслет светится в моих руках прижму его прямо к ледяному стеклу": ["ch3_024_andrey", "normal"], "тяжёлый вороток подойду к лебёдке у ржавой решётки лодочной подниму её": ["ch3_025_andrey", "normal"], "её браслет она правда была здесь а в глубине лодочной лежит мой старый разбитый фонарь из 1986 го и чей то рыболовный ящик": ["ch3_026_andrey", "normal"], "я отдала своё имя зеркалу чтобы оно не тронуло алису береги её андрей прости меня родная теперь я всё помню": ["ch3_027_andrey", "normal"], "конденсатор и ещё один сигнальный заряд у меня теперь можно бежать по пирсу к башне маяка 104 7": ["ch3_028_andrey", "normal"], "щиток мёртвый сгорел конденсатор нужно зайти в насосную на восточном доке справа поднять давление и взять запасной конденсатор": ["ch3_029_andrey", "normal"], "имя плюс память равно свобода вот почему зеркало боится тёплой памяти подойду к стеклу с браслетом": ["ch3_030_andrey", "normal"], "маяк работает на полной мощности двери башни открыты": ["ch3_031_andrey", "radio"], "сигнал маяка слабый проверь лодочную слева и щиток 104 7 справа": ["ch3_032_andrey", "radio"], "вышел к причалу 4 со стороны леса на столбе арки журнал павла а вход в лодочную слева перекрыт ржавой решёткой найду вороток на пирсе": ["ch3_033_andrey", "normal"], "андрей сергеевич отсюда видно как над башней вспыхнул синий свет включайте маяк 104 7 и будьте готовы к теням": ["ch3_034_katya", "radio"], "андрей слышишь меня башня загудела ставь конденсатор в маяк 104 7 и держи ракетницу наготове": ["ch3_035_pavel", "radio"], "держусь андрей сергеевич мой оберег светится жгите их ракетницей": ["ch3_036_katya", "radio"], "сделаю всё андрей как вспыхнет маяк рви прямо в башню": ["ch3_037_pavel", "radio"], "я не брошу вас и алису буду ждать у арки с сигналом": ["ch3_038_katya", "radio"], "упрямый ты как в восемьдесят шестом удачи тебе брат": ["ch3_039_pavel", "radio"], "чёрт доски провалились прямо под ногами хватаюсь за канат перил": ["ch3_040_andrey", "normal"], "чёрная вода кажется бездонной в 86 м мы с максимом пускали здесь блинчики по воде и смеялись держитесь родные": ["ch3_041_andrey", "normal"], "чёрт я провалился под чёрный лёд холод сводит руки пробиваю полынью наверх": ["ch3_042_andrey", "normal"], "выбрался лёгкие горят от ледяной воды но до башни маяка уже рукой подать": ["ch3_043_andrey", "normal"], "папа быстрее срывай засов я здесь прямо за дверью башни мне так холодно": ["ch3_044_alice_mimic", "radio"], "спасибо папа ты сам сорвал засов и впустил меня алисы нет в башне она внутри стекла": ["ch3_045_shadow_twist", "mimic"], "это была не алиса рация 104 7 зазеркалье подделало её голос чтобы я сам открыл башню": ["ch3_046_andrey", "normal"], "аргх оно задело плечо ещё один удар и я не дойду до башни": ["ch3_047_andrey", "normal"], "прожектор разогнал мрак у входа а из бокового отсека выпал морской сигнальный факел пригодится против тени": ["ch3_048_andrey", "normal"], "карманный спасательный баллон с воздухом если гнилые доски пирса не выдержат он даст мне драгоценные секунды": ["ch3_049_andrey", "normal"], "чёрт что то дёрнуло цепь из глубины еле удержался зато усилитель уф фонаря у меня в руках": ["ch3_050_andrey", "normal"], "андрей мы получили твой сигнал держись стекло слабеет": ["ch3_051_elena", "radio"], "максим елена алиса никого из вас я больше не забуду теперь этот лёд не устоит": ["ch3_052_andrey", "normal"], "сработало ослепил тварь дуговым прожектором бегу к двери часовой башни": ["ch3_053_andrey", "normal"], "зарядил старый морской прожектор на штативе если тень выйдет на пирс встречу её разрядом": ["ch3_054_andrey", "normal"], "брат когда шагнёшь за стекло помни зазеркалье прячет истину за ложью сдвигай фазу": ["ch3_055_maxim", "glass"], "андрей я добрался сюда короткой тропой после обрыва как и обещал прикрою берег держи запасной заряд ракетницы а на западе за лодочной во льду вмёрзла старая баржа заря 86": ["ch3_056_pavel", "normal"], "спасибо павел значит причал 4 намного больше чем казалось баржа на западе тоннель под озером на востоке и паром к часовой башне выдвигаюсь": ["ch3_057_andrey", "normal"], "запись на кассете с обрыва андрей если ты держишь эту плёнку значит павел не удержался ищи баржу заря 86 за лодочной и поверни линзу маяка чтобы пробить лёд к башне": ["ch3_058_elena", "tape"], "на сходнях налево старая ржавая баржа заря 86 вмёрзшая в чёрный лёд ещё в восемьдесят шестом зайду в капитанскую рубку проверю сонар": ["ch3_059_andrey", "normal"], "сонар поймал все три эха под чёрным льдом капсула памяти 1986 года всплыла а в щитке рубки целый предохранитель мотора парома": ["ch3_060_andrey", "normal"], "предохранитель парома у меня твою мать корпус баржи затрещал а за стеклом рубки пронеслась тень уходим отсюда": ["ch3_061_andrey", "normal"], "люк в северной стене насосной открылся впереди затопленный бетонный тоннель прямо под чёрным озером он ведёт внутрь самого маяка 104 7": ["ch3_062_andrey", "normal"], "шлюз открыт вода уходит из тоннеля резервное питание пошло прямо на поворотную линзу маяка и я нашёл ещё один заряд ракетницы": ["ch3_063_andrey", "normal"], "я внутри самого маяка 104 7 огромный круглый зал наведу луч линзы френеля на три маячных буя чтобы прожечь ледяную стену тумана перед переправой": ["ch3_064_andrey", "normal"], "луч маяка разрезал туман до самого острова часовой башни ледяная стена рухнула можно бежать к канатном парому на краю пирса": ["ch3_065_andrey", "normal"], "мотор парома 4 взревел пошли через чёрный пролив к острову часовой башни держу прожектор ракетницу и уф наготове": ["ch3_066_andrey", "normal"], "оно прыгает по льдинам прямо на паром жги светом не дам стащить себя в чёрную воду": ["ch3_067_andrey", "normal"], "паром причалил к острову часовой башни пробегаю каменный двор впереди огромный собор времени и засов двери": ["ch3_068_andrey", "normal"], "какой огромный зал колонны уходят в темноту шестерни выше меня в три раза сейчас я запущу механизм и заберу свою семью": ["ch3_069_andrey", "normal"], "остановись андрей посмотри в стекло ты сбежал в восемьдесят шестом ты забыл елену в две тысячи шестнадцатом брось браслет и боль исчезнет навсегда": ["ch3_070_shadow", "mirror"], "ты не я ты просто холод этого стекла я помню максима я помню улыбку елены и я клянусь я вытащу алису": ["ch3_071_andrey", "normal"], "невозможно память обжигает лёд стекло трещит нет ты не пройдёшь в 03 17": ["ch3_072_shadow", "mirror"], "двойник рассыпался в пыль проклятое зеркало больше не держит меня прикладываю браслет к стеклу": ["ch3_073_andrey", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1451,6 +1530,7 @@
       else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
       else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
       else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      else if (char === 'shadow') { role = 'male'; pitch = 0.56; rate = 0.82; }
       else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
@@ -1631,9 +1711,17 @@
     if (typeof resetInputs === 'function') resetInputs();
     document.getElementById('modalTitle').textContent = title;
     const b = document.getElementById('modalBody'); b.innerHTML = '';
-    fn(b); elModal.classList.add('open');
+    clearAllModalTimers();
+    elModal.classList.add('open');
+    fn(b);
   }
-  function closeModal() { if (typeof scopeAnimTimer !== 'undefined') clearInterval(scopeAnimTimer); elModal.classList.remove('open'); }
+  let activeModalIv = [];
+  function regModalIv(id) { activeModalIv.push(id); return id; }
+  function clearAllModalTimers() {
+    if (typeof scopeAnimTimer !== 'undefined') clearInterval(scopeAnimTimer);
+    while (activeModalIv.length) clearInterval(activeModalIv.pop());
+  }
+  function closeModal() { clearAllModalTimers(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -1644,13 +1732,16 @@
   }
   function getCh3QuestStats() {
     const list = [
-      { done: !!st.pierLightsFixed,  zone: 'Вход на пирс',   title: 'Морской прожектор у арки',      hint: 'Включи 220В на щитке справа у арки (даёт Защитный морской факел!).' },
-      { done: !!st.diverChestOpened, zone: 'Лодочная',       title: 'Сундук водолаза 1986',          hint: 'Открой компасный замок в углу лодочной (баллон O₂: -40% расхода воздуха подо льдом!).' },
-      { done: !!st.sonarBuoyRaised,  zone: 'Восточный док',  title: 'Сонарный буй у края дока',      hint: 'Подними цепью буй на северном краю дока (ускорит ⚡ УФ до 2.2с!).' },
-      { done: !!st.morseSent,        zone: 'Насосная 104.7', title: 'Телеграф Морзе (SOS Елене)',    hint: 'Отбей S-O-S на ключе у северной стены насосной (+1 заряд ракетницы + эхо в Гл. IV!).' },
-      { done: !!st.arcTrapArmed,     zone: 'Штормовой пирс', title: 'Дуговой прожектор-ловушка',     hint: 'Взведи штатив слева за маяком — оглушит Тень на 6.5с без траты ракет!' },
-      { done: !!st.memoryCandlesLit, zone: 'Часовая башня',  title: '4 свечи семейной памяти',       hint: 'Зажги свечи у правого алтаря по порядку (1986→2006→2016→03:17) — +4с на резонанс!' },
-      { done: !!st.towerBellRung,    zone: 'Часовая башня',  title: 'Колокол времени 03:17',         hint: 'Дёрни канат колокола у входа в башню — услышишь подсказку Максима о Зазеркалье!' }
+      { done: !!st.pierLightsFixed,    zone: 'Береговой плац',   title: 'Морской прожектор у арки',        hint: 'Включи 220В на щитке справа у арки (даёт Защитный морской факел!).' },
+      { done: !!st.diverChestOpened,   zone: 'Лодочная',         title: 'Сундук водолаза 1986',            hint: 'Открой компасный замок в углу лодочной (баллон O₂: -40% расхода воздуха подо льдом!).' },
+      { done: !!st.bargeSonarSolved,   zone: 'Баржа «Заря-86»',  title: 'Сонар баржи и капсула 1986',      hint: 'Пройди через западный выход лодочной на баржу и просканируй лёд (даст предохранитель парома!).' },
+      { done: !!st.sonarBuoyRaised,    zone: 'Восточный док',    title: 'Сонарный буй у края дока',        hint: 'Подними цепью буй на северном краю дока (ускорит ⚡ УФ до 2.2с!).' },
+      { done: !!st.morseSent,          zone: 'Насосная 104.7',   title: 'Телеграф Морзе (SOS Елене)',      hint: 'Отбей S-O-S на ключе в насосной (+1 заряд ракетницы + эхо в Гл. IV!).' },
+      { done: !!st.tunnelDrained,      zone: 'Подводный тоннель',title: 'Осушить тоннель под озером',      hint: 'Пройди через люк насосной к Маяку и спусти шлюз (+1 ракета и питание линзы!).' },
+      { done: !!st.lensAimed,          zone: 'Зал Маяка 104.7',  title: 'Навести линзу Френеля',           hint: 'Внутри круглого зала Маяка поверни луч на 3 буя — растопишь ледяную стену пролива!' },
+      { done: !!st.arcTrapArmed,       zone: 'Штормовой пирс',   title: 'Дуговой прожектор-ловушка',       hint: 'Взведи штатив слева у переправы — оглушит Тень на 6.5с без траты ракет!' },
+      { done: !!st.memoryCandlesLit,   zone: 'Часовая башня',    title: '4 свечи семейной памяти',         hint: 'Зажги свечи у правого алтаря по порядку (1986→2006→2016→03:17) — +4с на резонанс!' },
+      { done: !!st.towerBellRung,      zone: 'Часовая башня',    title: 'Колокол времени 03:17',           hint: 'Дёрни канат колокола у входа в башню — услышишь подсказку Максима о Зазеркалье!' }
     ];
     return { list, doneCount: list.filter(q => q.done).length, total: list.length };
   }
@@ -1668,10 +1759,13 @@
     else if (!st.flashbackDone) obj.innerHTML = '<strong>Цель:</strong> Коснись разбитого фонаря 1986 года в глубине лодочной';
     else if (!st.substationValvesSolved) obj.innerHTML = '<strong>Цель:</strong> Перейди на Восточный док справа (напротив лодочной) — восстанови давление насосной 104.7!';
     else if (!st.capacitorTaken) obj.innerHTML = '<strong>Цель:</strong> Забери конденсатор маяка и прослушай кассету Елены (2016) внутри насосной!';
-    else if (!st.beaconLit) obj.innerHTML = '<strong>Цель:</strong> Проберись по штормовому пирсу к башне маяка 104.7 МГц и запусти сигнал!';
-    else if (!st.towerBoltBroken) obj.innerHTML = '<strong style="color:#ff8a93">🔥 ПРОРЫВ!</strong> Отбивайся от Тени ракетницей (🔥) и УФ (⚡), добеги до башни и сорви засов!';
-    else if (!st.towerClockSynced) obj.innerHTML = '<strong>Цель:</strong> Внутри Часовой Башни! Синхронизируй часовой механизм слева (03:17), чтобы растопить лёд!';
-    else if (!st.mirrorResonated) obj.innerHTML = '<strong>Цель:</strong> Механизм ожил! Подойди к ледяному зеркалу (03:17) и приложи браслет Алисы!';
+    else if (!st.beaconLit) obj.innerHTML = '<strong>Цель:</strong> Пройди через подводный тоннель (или пирс) к Маяку 104.7 и запусти осциллограф!';
+    else if (!st.lensAimed) obj.innerHTML = '<strong>Цель:</strong> Зайди внутрь зала Маяка 104.7 и поверни линзу Френеля, чтобы разбить ледяную стену пролива!';
+    else if (!st.ferryCrossed) obj.innerHTML = '<strong>Цель:</strong> Встань на ⛴️ Паром-4 у края пирса и переправься через пролив к острову Часовой Башни!';
+    else if (!st.towerBoltBroken) obj.innerHTML = '<strong style="color:#ff8a93">🔥 ПРОРЫВ НА ОСТРОВЕ!</strong> Отбивайся от Тени ракетницей (🔥) и УФ (⚡) и сорви засов Часовой Башни!';
+    else if (!st.towerClockSynced) obj.innerHTML = '<strong>Цель:</strong> Внутри Зала Времени! Синхронизируй часовой механизм слева (03:17), чтобы растопить лёд!';
+    else if (!st.doppelgangerBeaten) obj.innerHTML = '<strong>Цель:</strong> Механизм ожил! Подойди к ледяному зеркалу — в стекле шевелится твоё отражение...';
+    else if (!st.mirrorResonated) obj.innerHTML = '<strong>Цель:</strong> Двойник разбит! Приложи браслет Алисы к ледяному зеркалу (03:17)!';
     else obj.innerHTML = '<strong>Цель:</strong> Зеркало треснуло! Коснись стекла, чтобы поговорить с Алисой!';
   }
 
@@ -1696,16 +1790,16 @@
     const glossy = Math.pow(invR, 1.85);
     p.shininess = Math.round(Math.max(12, 16 + glossy * 84 + m * 24));
     const sp = r >= 0.78 && m < 0.15
-      ? Math.round(4 + glossy * 16)
-      : Math.round(8 + m * 108 + glossy * 56);
+      ? Math.min(18, Math.round(3 + glossy * 12))
+      : Math.round(8 + m * 96 + glossy * 48);
     p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 4) << 8) | Math.min(255, sp + 9));
     return new THREE.MeshPhongMaterial(p);
   }
 
   scene.background = new THREE.Color(0x040914);
-  const fog = new THREE.FogExp2(0x040914, 0.048);
+  const fog = new THREE.FogExp2(0x040914, 0.034);
   scene.fog = fog;
-  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 70);
+  const camera = new THREE.PerspectiveCamera(66, window.innerWidth / Math.max(1, window.innerHeight), 0.08, 92);
   scene.add(camera);
 
   function applyGraphics() {
@@ -1862,13 +1956,13 @@
       g.fillRect(Math.random()*s, Math.random()*s*0.48, 1.5, 1.5);
     }
   });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(62, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  scene.add(new THREE.Mesh(new THREE.SphereGeometry(86, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
   const moonSp = new THREE.Mesh(new THREE.SphereGeometry(1.5, 16, 16), new THREE.MeshBasicMaterial({ color: 0xdbeeff, fog: false }));
   moonSp.position.set(-14, 18, -36); scene.add(moonSp);
 
   // Black Lake Water Plane + Dark Pine Forest Shoreline Behind Pier (connects seamlessly to Ch2!)
-  const lake = new THREE.Mesh(new THREE.PlaneGeometry(110, 110), M.water);
-  lake.rotation.x = -Math.PI / 2; lake.position.set(0, -0.35, -10); scene.add(lake);
+  const lake = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), M.water);
+  lake.rotation.x = -Math.PI / 2; lake.position.set(-2, -0.35, -24); scene.add(lake);
   addBox(46, 0.4, 14, _fastMat({ color: 0x0f1f16, roughness: 0.95 }), 0, -0.25, 22.0);
   const pTrG = new THREE.CylinderGeometry(0.14, 0.22, 2.2, 7), pCnG = new THREE.ConeGeometry(1.35, 3.6, 8);
   const pBarkM = _fastMat({ color: 0x261a12, roughness: 0.94 });
@@ -1932,20 +2026,48 @@
   );
   lakeShimmer.rotation.x = -Math.PI / 2; lakeShimmer.position.set(-8.5, -0.31, -8.0); scene.add(lakeShimmer);
 
-  // Main Wooden Pier Deck (Z: 16 down to -24, Width: 3.4) — CLEAN GAPS at West Boathouse & East Pump Dock (z = -2.0)!
-  addBox(3.4, 0.18, 39.3, M.pier, 0, -0.08, -3.65);
+  // GRAND EXPANDED PIER-4: Wide Shore Arrival Plaza (9m×5.5m) + Main Pier (Z: 11.2..-17.8) + Ferry Boarding Dock!
+  addBox(9.2, 0.18, 5.4, M.pier, 0, -0.08, 13.9);
+  addBox(3.4, 0.18, 29.5, M.pier, 0, -0.08, -3.2);
+  addBox(4.8, 0.18, 3.2, M.pier, 0, -0.08, -16.6); // Wide Ferry Boarding Platform at Z=-15..-18.2
   const mRope = _fastMat({ color: 0x5c4a38, roughness: 0.95 });
-  for (let pz = 14; pz >= -22; pz -= 3.2) {
+  // Shore Plaza side posts & crates
+  [-4.4, 4.4].forEach(sx => {
+    addBox(0.18, 1.15, 0.18, M.wall, sx, 0.42, 11.4);
+    addBox(0.18, 1.15, 0.18, M.wall, sx, 0.42, 16.2);
+    addBox(0.08, 0.08, 4.9, mRope, sx, 0.88, 13.8);
+  });
+  addBox(1.1, 0.72, 0.9, mArchWood, -3.5, 0.36, 14.6);
+  addBox(0.85, 0.56, 0.85, mArchWood, 3.55, 0.28, 14.2);
+  // Shore Butterfly Effect Ally Prop (Pavel's Lantern Post if forgiven in Ch2, or Elena's Tape Crate if angry!)
+  const shoreAllyGrp = new THREE.Group(); shoreAllyGrp.position.set(-2.6, 0, 12.6); scene.add(shoreAllyGrp);
+  if (ch2PavelTrust === 'forgive') {
+    // Stylized silhouette of Watchman Pavel keeping guard at Shore Plaza!
+    addBox(0.42, 0.95, 0.28, _fastMat({ color: 0x3b3228, roughness: 0.88 }), 0, 0.98, 0, shoreAllyGrp);
+    addBox(0.16, 0.55, 0.16, _fastMat({ color: 0x221f1c, roughness: 0.85 }), -0.11, 0.28, 0, shoreAllyGrp);
+    addBox(0.16, 0.55, 0.16, _fastMat({ color: 0x221f1c, roughness: 0.85 }),  0.11, 0.28, 0, shoreAllyGrp);
+    const pHead = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), _fastMat({ color: 0xc2957a, roughness: 0.85 }));
+    pHead.position.set(0, 1.62, 0); shoreAllyGrp.add(pHead);
+    const pCap = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 10), _fastMat({ color: 0x1b2432, roughness: 0.7 }));
+    pCap.position.set(0, 1.73, 0); shoreAllyGrp.add(pCap);
+    const pLan = new THREE.PointLight(0xffb454, 1.6, 7.0, 1.5); pLan.position.set(0.32, 1.05, 0.25); shoreAllyGrp.add(pLan);
+  } else {
+    // Weathered Tape Recorder sitting on a crate with Elena's cliffside tape!
+    addBox(0.70, 0.55, 0.65, mArchWood, 0, 0.28, 0, shoreAllyGrp);
+    addBox(0.36, 0.16, 0.24, M.iron, 0, 0.64, 0, shoreAllyGrp);
+    addBox(0.08, 0.05, 0.04, new THREE.MeshBasicMaterial({ color: 0x4cc9f0 }), 0, 0.66, 0.13, shoreAllyGrp);
+  }
+  for (let pz = 10.6; pz >= -15.0; pz -= 3.2) {
     if (!(pz > -3.6 && pz < -0.4)) {
       addBox(0.16, 1.15, 0.16, M.wall, -1.65, 0.42, pz);
-      addBox(0.16, 1.15, 0.16, M.wall,  1.65, 0.42, pz);
+      if (!(pz < -12.0 && pz > -15.0)) addBox(0.16, 1.15, 0.16, M.wall, 1.65, 0.42, pz);
     }
   }
-  // Pier Side Railings (clean openings on both West Boathouse & East Substation Dock from z = -0.4 to -3.6!)
-  addBox(0.08, 0.08, 14.4, mRope, -1.65, 0.88, 6.8);
-  addBox(0.08, 0.08, 18.4, mRope, -1.65, 0.88, -12.8);
-  addBox(0.08, 0.08, 14.4, mRope,  1.65, 0.88, 6.8);
-  addBox(0.08, 0.08, 18.4, mRope,  1.65, 0.88, -12.8);
+  // Pier Side Railings (clean openings: Boathouse West z=-0.4..-3.6, East Dock z=-0.4..-3.6, Lighthouse West z=-12.2..-14.8)
+  addBox(0.08, 0.08, 11.4, mRope, -1.65, 0.88, 5.3);
+  addBox(0.08, 0.08, 11.4, mRope, -1.65, 0.88, -9.3);
+  addBox(0.08, 0.08, 11.4, mRope,  1.65, 0.88, 5.3);
+  addBox(0.08, 0.08,  8.6, mRope,  1.65, 0.88, -7.9);
   // Volumetric Glow Halo Factory (Amber & Cyan)
   const makeHaloTex = (c0, c1, c2) => makeTex(128, (g, s) => {
     const gr = g.createRadialGradient(s/2, s/2, 4, s/2, s/2, s/2);
@@ -2075,7 +2197,68 @@
   bhWater.rotation.x = -Math.PI/2; bhWater.position.set(0, 0.03, 0); bh.add(bhWater);
   addBox(4.8, 3.0, 0.16, M.wall, 0, 1.45, -3.0, bh);
   addBox(4.8, 3.0, 0.16, M.wall, 0, 1.45,  3.0, bh);
-  addBox(0.16, 3.0, 6.2, M.wall, -2.35, 1.45, 0, bh);
+  // West wall of Boathouse with open doorway leading out to Icebound Barge «ЗАРЯ-86»!
+  addBox(0.16, 3.0, 2.1, M.wall, -2.35, 1.45, -1.95, bh);
+  addBox(0.16, 3.0, 2.1, M.wall, -2.35, 1.45,  1.95, bh);
+  addBox(0.16, 0.75, 2.0, M.wall, -2.35, 2.60, 0.0, bh);
+
+  // =========================================================================
+  // NEW EXPANSION AREA 1 (WEST): GANGPLANK & ICEBOUND BARGE «ЗАРЯ-86» (13m×6.8m!)
+  // =========================================================================
+  // Creaking Wooden Gangplank (World X: -6.5 .. -10.5, Z: -2.0)
+  addBox(4.4, 0.16, 1.75, M.pier, -8.55, -0.02, -2.0);
+  addBox(4.3, 0.07, 0.07, mRope, -8.55, 0.88, -1.15);
+  addBox(4.3, 0.07, 0.07, mRope, -8.55, 0.88, -2.85);
+  [-7.2, -9.8].forEach(gx => {
+    addBox(0.12, 1.0, 0.12, M.wall, gx, 0.45, -1.15);
+    addBox(0.12, 1.0, 0.12, M.wall, gx, 0.45, -2.85);
+  });
+
+  const bargeGrp = new THREE.Group(); bargeGrp.position.set(-13.6, 0.06, -4.4); scene.add(bargeGrp);
+  const mBargeHull = _fastMat({ color: 0x3b2b24, roughness: 0.78, metalness: 0.48 });
+  const mBargeDeck = _fastMat({ map: TEX.pierWood, color: 0x4a5562, roughness: 0.70, metalness: 0.35 });
+  const mBargeCab  = _fastMat({ color: 0x2a454f, roughness: 0.72, metalness: 0.25 });
+  // Huge 6.8m × 13.4m Iron Deck & Bulwark Walls (opening on east side at local z=+2.4 -> world z=-2.0)
+  addBox(6.8, 0.22, 13.4, mBargeDeck, 0, -0.05, 0, bargeGrp);
+  addBox(0.24, 1.15, 13.4, mBargeHull, -3.35, 0.42, 0, bargeGrp); // Outer West hull bulwark
+  addBox(6.8, 1.15, 0.24, mBargeHull, 0, 0.42,  6.65, bargeGrp);  // South stern wall
+  addBox(6.8, 1.15, 0.24, mBargeHull, 0, 0.42, -6.65, bargeGrp);  // North bow wall
+  addBox(0.24, 1.15, 3.2, mBargeHull,  3.35, 0.42,  5.0, bargeGrp);
+  addBox(0.24, 1.15, 8.2, mBargeHull,  3.35, 0.42, -2.5, bargeGrp);
+  // Barge Nameplate Sign "ЗАРЯ-86"
+  const bargeSignTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#221916'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#c47a32'; g.lineWidth = 10; g.strokeRect(10, 10, s-20, s-20);
+    g.fillStyle = '#f2e4cc'; g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('ЗАРЯ-86', s/2, 128);
+    g.fillStyle = '#6ed8ff'; g.font = 'bold 20px sans-serif'; g.fillText('ГРУЗОВАЯ БАРЖА', s/2, 182);
+  });
+  addBox(0.10, 0.65, 1.85, new THREE.MeshBasicMaterial({ map: bargeSignTex }), 3.44, 0.62, -0.6, bargeGrp);
+  // Cargo Containers, Rust Crane Boom & Ice Floes wedged against Barge!
+  addBox(1.75, 1.45, 3.1, _fastMat({ color: 0x4f3028, roughness: 0.74 }), -2.1, 0.72, 3.4, bargeGrp);
+  addBox(1.55, 1.20, 2.2, _fastMat({ color: 0x2b3d4a, roughness: 0.72 }), -2.2, 0.60, -0.4, bargeGrp);
+  const craneBoom = addBox(0.22, 5.8, 0.22, M.iron, -2.2, 2.6, 1.4, bargeGrp); craneBoom.rotation.z = -0.48;
+  // Walk-In Captain's Wheelhouse at North End of Barge (local x: -2.8..+2.8, z: -3.2..-6.6 -> world z: -7.6..-11.0)
+  addBox(5.6, 2.7, 0.16, mBargeCab, 0, 1.35, -6.55, bargeGrp);
+  addBox(0.16, 2.7, 3.4, mBargeCab, -2.75, 1.35, -4.9, bargeGrp);
+  addBox(0.16, 2.7, 3.4, mBargeCab,  2.75, 1.35, -4.9, bargeGrp);
+  addBox(1.9, 2.7, 0.16, mBargeCab, -1.85, 1.35, -3.25, bargeGrp);
+  addBox(1.9, 2.7, 0.16, mBargeCab,  1.85, 1.35, -3.25, bargeGrp);
+  addBox(1.9, 0.65, 0.16, mBargeCab, 0, 2.38, -3.25, bargeGrp);
+  addBox(5.8, 0.16, 3.6, M.iron, 0, 2.76, -4.9, bargeGrp);
+  // Wheelhouse Interior: Ship Helm, Glowing Green Sonar Radar & Ferry Fuse Box!
+  addBox(2.2, 0.92, 0.62, M.iron, 0, 0.46, -6.05, bargeGrp);
+  const bargeWheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.032, 8, 16), M.brass);
+  bargeWheel.position.set(-0.65, 1.18, -5.72); bargeGrp.add(bargeWheel);
+  const sonarScreenMat = new THREE.MeshBasicMaterial({ color: 0x2ec4b6 });
+  addBox(0.54, 0.36, 0.08, sonarScreenMat, 0.25, 1.15, -5.85, bargeGrp);
+  // Ferry Motor Fuse Box on east wheelhouse wall (local x=2.45, z=-5.0 -> world x=-11.15, z=-9.4)
+  addBox(0.24, 0.48, 0.42, M.iron, 2.55, 1.15, -5.0, bargeGrp);
+  const bargeFuseLedMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  addBox(0.06, 0.10, 0.14, bargeFuseLedMat, 2.40, 1.24, -5.0, bargeGrp);
+  const bargeCabLight = new THREE.PointLight(0x4cc9f0, 1.9, 10.5, 1.4);
+  bargeCabLight.position.set(0, 2.25, -4.8); bargeGrp.add(bargeCabLight);
+  const bargeDeckLight = new THREE.PointLight(0xffb85c, 1.6, 11.5, 1.4);
+  bargeDeckLight.position.set(0.8, 2.8, 1.6); bargeGrp.add(bargeDeckLight);
   // Front wall facing pier (+X) with wide 1.8m doorway
   addBox(0.16, 3.0, 2.1, M.wall, 2.35, 1.45, -1.95, bh);
   addBox(0.16, 3.0, 2.1, M.wall, 2.35, 1.45,  1.95, bh);
@@ -2099,14 +2282,15 @@
 
   // Detailed Half-Submerged Wooden Rowboat inside Boathouse (hull + side walls + benches + oar!)
   const boatGrp = new THREE.Group(); boatGrp.position.set(-0.45, 0.05, -0.2); boatGrp.rotation.y = 0.12;
-  const mBoat = _fastMat({ color: 0x3b2a1e, roughness: 0.86 });
+  const mBoat = _fastMat({ map: TEX.pierWood, bumpMap: BUMP.pier, bumpScale: 0.03, color: 0x5c4432, roughness: 0.90, metalness: 0.0 });
+  const mBoatBench = _fastMat({ map: TEX.pierWood, color: 0x6e523c, roughness: 0.90, metalness: 0.0 });
   addBox(2.2, 0.12, 1.08, mBoat, 0, 0.08, 0, boatGrp);
   addBox(2.25, 0.34, 0.08, mBoat, 0, 0.26, -0.52, boatGrp);
   addBox(2.25, 0.34, 0.08, mBoat, 0, 0.26,  0.52, boatGrp);
   addBox(0.08, 0.34, 1.08, mBoat, -1.10, 0.26, 0, boatGrp);
   addBox(0.08, 0.34, 1.08, mBoat,  1.10, 0.26, 0, boatGrp);
-  addBox(0.28, 0.05, 1.02, mArchWood, -0.45, 0.34, 0, boatGrp);
-  addBox(0.28, 0.05, 1.02, mArchWood,  0.42, 0.34, 0, boatGrp);
+  addBox(0.28, 0.05, 1.02, mBoatBench, -0.45, 0.34, 0, boatGrp);
+  addBox(0.28, 0.05, 1.02, mBoatBench,  0.42, 0.34, 0, boatGrp);
   bh.add(boatGrp);
 
   // Alice's Glowing Cyan-Silver Bracelet resting on the rowboat bench!
@@ -2181,7 +2365,11 @@
     addBox(0.14, 1.05, 0.14, M.wall, rx, 0.44, rz, ed);
   });
   // Radio Pump House Walls & Corrugated Metal Roof (Local X: 0.0 .. 3.1, Z: -2.2 .. +2.2)
-  addBox(3.2, 2.8, 0.16, M.wall, 1.5, 1.4, -2.2, ed);
+  // North wall of Pump House with watertight bulkhead hatch into Submerged Lake Tunnel!
+  addBox(0.85, 2.8, 0.16, M.wall, 0.42, 1.4, -2.2, ed);
+  addBox(0.85, 2.8, 0.16, M.wall, 2.62, 1.4, -2.2, ed);
+  addBox(1.45, 0.65, 0.16, M.wall, 1.52, 2.48, -2.2, ed);
+  const tunnelHatch = addBox(1.38, 2.15, 0.12, M.iron, 1.52, 1.08, -2.2, ed);
   addBox(3.2, 2.8, 0.16, M.wall, 1.5, 1.4,  2.2, ed);
   addBox(0.16, 2.8, 4.5, M.wall, 3.05, 1.4, 0, ed);
   // Front wall facing pier (-X at local x=0.0) with open 1.6m doorway
@@ -2244,15 +2432,45 @@
   sonarLed.position.set(0, 1.02, 0); sonarBuoyGrp.add(sonarLed);
 
   // QUEST 4 (Substation 104.7): Brass Morse Telegraph Key on North Interior Wall (local 1.60, 1.38, -2.08 -> world 6.20, 1.38, -4.08)
-  const morseGrp = new THREE.Group(); morseGrp.position.set(1.60, 1.38, -2.08); ed.add(morseGrp);
+  const morseGrp = new THREE.Group(); morseGrp.position.set(2.90, 1.38, 0.72); morseGrp.rotation.y = -Math.PI/2; ed.add(morseGrp);
   addBox(0.44, 0.34, 0.14, M.iron, 0, 0, 0, morseGrp);
   addBox(0.18, 0.05, 0.20, M.brass, 0, -0.08, 0.12, morseGrp);
   const morseLedMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
   addBox(0.08, 0.08, 0.04, morseLedMat, 0.14, 0.08, 0.08, morseGrp);
 
-  // --- RIGHT SIDE: REAL 3D STRIPED LIGHTHOUSE TOWER (104.7 MHz) + DUAL ROTATING FRESNEL BEAMS! ---
-  const lhGrp = new THREE.Group(); lhGrp.position.set(3.25, 0, -13.5); scene.add(lhGrp);
-  // Heavy stone foundation & red-white striped cylindrical lighthouse body
+  // =========================================================================
+  // NEW EXPANSION AREA 2 (EAST): SUBMERGED CONCRETE LAKE TUNNEL (Z: -4.2..-13.5)
+  // =========================================================================
+  const tunnelGrp = new THREE.Group(); tunnelGrp.position.set(6.12, 0, -8.85); scene.add(tunnelGrp);
+  addBox(2.2, 0.16, 9.6, M.stone, 0, -0.06, 0, tunnelGrp);
+  addBox(2.4, 0.18, 9.6, M.stone, 0, 2.75, 0, tunnelGrp);
+  addBox(0.18, 2.8, 9.6, M.stone,  1.05, 1.35, 0, tunnelGrp);
+  // West tunnel wall has opening at north end into Lighthouse Hall (local z: -3.2..-4.8 -> world z: -12.05..-13.65)
+  addBox(0.18, 2.8, 7.4, M.stone, -1.05, 1.35,  1.1, tunnelGrp);
+  // Ribbed concrete arches + overhead rusty pipes + red hazard bulbs
+  for (let tz = -3.8; tz <= 3.8; tz += 2.2) {
+    addBox(2.05, 0.18, 0.24, M.iron, 0, 2.58, tz, tunnelGrp);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 8), new THREE.MeshBasicMaterial({ color: 0xff4d5e }));
+    bulb.position.set(0, 2.42, tz); tunnelGrp.add(bulb);
+  }
+  const tunnelRedLight = new THREE.PointLight(0xe63946, 1.9, 10.5, 1.45);
+  tunnelRedLight.position.set(0, 2.25, 0); tunnelGrp.add(tunnelRedLight);
+  // Flooded ankle-deep water plane inside tunnel (physically drops when sluice is drained!)
+  const tunnelWater = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.0, 9.2),
+    _fastMat({ color: 0x0a2236, roughness: 0.10, metalness: 0.72, transparent: true, opacity: 0.78 })
+  );
+  tunnelWater.rotation.x = -Math.PI / 2; tunnelWater.position.set(0, 0.22, 0); tunnelGrp.add(tunnelWater);
+  // Sluice Drain Valve Wheel midway on East Tunnel Wall (world x=6.95, z=-8.85)
+  const sluiceWheel = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 16), M.brass);
+  sluiceWheel.rotation.y = Math.PI / 2; sluiceWheel.position.set(0.86, 1.28, 0); tunnelGrp.add(sluiceWheel);
+  const sluiceLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.06, 0.10, 0.16, sluiceLedMat, 0.92, 1.62, 0, tunnelGrp);
+
+  // =========================================================================
+  // NEW EXPANSION AREA 3 (EAST): WALK-IN LIGHTHOUSE HALL (4.8m×4.6m) + FRESNEL LENS!
+  // =========================================================================
+  const lhGrp = new THREE.Group(); lhGrp.position.set(3.95, 0, -13.5); scene.add(lhGrp);
   const lhStripeTex = makeTex(256, (g, s) => {
     for (let y = 0; y < s; y += 64) {
       g.fillStyle = (y / 64) % 2 === 0 ? '#a82b36' : '#dce3ec';
@@ -2262,41 +2480,98 @@
       g.fillStyle = 'rgba(15,20,28,0.12)'; g.fillRect(Math.random()*s, Math.random()*s, 4, 8);
     }
   }, 1, 2);
-  addBox(2.4, 1.2, 2.4, M.stone, 0, 0.25, 0, lhGrp);
+  // Walk-In Stone & Iron Hall (Local X: -2.2..+2.2, Z: -2.3..+2.3 -> World X: 1.75..6.15, Z: -15.8..-11.2)
+  addBox(4.8, 0.18, 4.8, M.stone, 0, -0.06, 0, lhGrp);
+  addBox(5.0, 0.20, 5.0, M.stone, 0, 3.25, 0, lhGrp);
+  addBox(4.8, 3.3, 0.18, M.stone, 0, 1.65, -2.35, lhGrp);
+  addBox(4.8, 3.3, 0.18, M.stone, 0, 1.65,  2.35, lhGrp);
+  // West wall (facing pier) with 1.8m doorway
+  addBox(0.18, 3.3, 1.5, M.stone, -2.25, 1.65, -1.65, lhGrp);
+  addBox(0.18, 3.3, 1.5, M.stone, -2.25, 1.65,  1.65, lhGrp);
+  addBox(0.18, 0.85, 1.9, M.stone, -2.25, 2.85, 0.0, lhGrp);
+  // East wall (connecting to Submerged Tunnel) with doorway
+  addBox(0.18, 3.3, 1.5, M.stone,  2.25, 1.65, -1.65, lhGrp);
+  addBox(0.18, 3.3, 1.5, M.stone,  2.25, 1.65,  1.65, lhGrp);
+  addBox(0.18, 0.85, 1.9, M.stone, 2.25, 2.85, 0.0, lhGrp);
+  // Central Brass Fresnel Turntable Pedestal inside Lighthouse Hall (World X=3.95, Z=-13.5)
+  const lensPed = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.56, 1.15, 14), M.iron);
+  lensPed.position.set(0, 0.58, 0); lhGrp.add(lensPed);
+  const lensTurntable = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 18), M.brass);
+  lensTurntable.rotation.x = Math.PI / 2; lensTurntable.position.set(0, 1.22, 0); lhGrp.add(lensTurntable);
+  const lensCoreLed = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  const lensCoreMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 1), lensCoreLed);
+  lensCoreMesh.position.set(0, 1.52, 0); lhGrp.add(lensCoreMesh);
+  const lhHallLight = new THREE.PointLight(0x4cc9f0, 1.75, 10.0, 1.4);
+  lhHallLight.position.set(0, 2.65, 0); lhGrp.add(lhHallLight);
+
+  // Striped Lighthouse Tower rising majestically ABOVE the Walk-In Hall!
   const lhTower = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.68, 0.96, 5.8, 18),
+    new THREE.CylinderGeometry(0.76, 1.08, 5.8, 18),
     _fastMat({ map: lhStripeTex, roughness: 0.65 })
   );
-  lhTower.position.y = 3.65; lhGrp.add(lhTower);
-  // Steel Observation Gallery Balcony + Railing + Glass Lantern Room + Conical Copper Dome
-  const lhDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 0.85, 0.24, 18), M.iron);
-  lhDeck.position.y = 6.55; lhGrp.add(lhDeck);
-  const lhRail = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.03, 6, 20), M.iron);
-  lhRail.rotation.x = Math.PI/2; lhRail.position.y = 7.02; lhGrp.add(lhRail);
+  lhTower.position.y = 6.15; lhGrp.add(lhTower);
+  const lhDeck = new THREE.Mesh(new THREE.CylinderGeometry(1.12, 0.92, 0.24, 18), M.iron);
+  lhDeck.position.y = 9.05; lhGrp.add(lhDeck);
+  const lhRail = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.03, 6, 20), M.iron);
+  lhRail.rotation.x = Math.PI/2; lhRail.position.y = 9.52; lhGrp.add(lhRail);
   const lhGlass = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.58, 0.58, 0.95, 16),
+    new THREE.CylinderGeometry(0.64, 0.64, 0.98, 16),
     _fastMat({ color: 0x9ceeff, emissive: 0x2a88b5, emissiveIntensity: 0.55, roughness: 0.12, transparent: true, opacity: 0.72 })
   );
-  lhGlass.position.y = 7.12; lhGrp.add(lhGlass);
-  const lhCap = new THREE.Mesh(new THREE.ConeGeometry(0.76, 0.88, 14), M.iron);
-  lhCap.position.y = 8.02; lhGrp.add(lhCap);
+  lhGlass.position.y = 9.62; lhGrp.add(lhGlass);
+  const lhCap = new THREE.Mesh(new THREE.ConeGeometry(0.82, 0.92, 14), M.iron);
+  lhCap.position.y = 10.55; lhGrp.add(lhCap);
   const lhHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending }));
-  lhHalo.position.y = 7.15; lhHalo.scale.set(4.5, 4.5, 1); lhGrp.add(lhHalo);
+  lhHalo.position.y = 9.65; lhHalo.scale.set(5.2, 5.2, 1); lhGrp.add(lhHalo);
 
-  // Control Panel mounted cleanly on the pier edge beside the Lighthouse!
-  addBox(0.16, 1.85, 0.16, M.iron, 1.92, 0.92, -13.5);
-  addBox(0.45, 0.68, 0.30, M.iron, 1.88, 1.35, -13.5);
+  // Beacon Oscilloscope Control Panel cleanly beside the Lighthouse West Doorway (X = 1.65, Z = -12.1)
+  addBox(0.16, 1.85, 0.16, M.iron, 1.68, 0.92, -12.1);
+  addBox(0.42, 0.65, 0.30, M.iron, 1.64, 1.35, -12.1);
   const beaconLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
-  addBox(0.12, 0.12, 0.04, beaconLedMat, 1.64, 1.52, -13.5);
-  const beaconLight = new THREE.PointLight(0x4cc9f0, 0.0, 34.0, 1.15);
-  beaconLight.position.set(3.25, 7.2, -13.5); scene.add(beaconLight);
-  const beaconSweep = new THREE.Group(); beaconSweep.position.set(3.25, 7.15, -13.5);
-  const bConeMat = new THREE.MeshBasicMaterial({ color: 0x7de6ff, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const bCone1 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 18.0, 16, 1, true), bConeMat);
-  bCone1.rotation.x = Math.PI / 2; bCone1.position.z = -9.0; beaconSweep.add(bCone1);
-  const bCone2 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 18.0, 16, 1, true), bConeMat);
-  bCone2.rotation.x = -Math.PI / 2; bCone2.position.z = 9.0; beaconSweep.add(bCone2);
+  addBox(0.12, 0.12, 0.04, beaconLedMat, 1.42, 1.52, -12.1);
+  const beaconLight = new THREE.PointLight(0x4cc9f0, 0.0, 42.0, 1.12);
+  beaconLight.position.set(3.95, 9.7, -13.5); scene.add(beaconLight);
+  const beaconSweep = new THREE.Group(); beaconSweep.position.set(3.95, 9.65, -13.5);
+  const bConeMat = new THREE.MeshBasicMaterial({ color: 0x7de6ff, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const bCone1 = new THREE.Mesh(new THREE.ConeGeometry(3.8, 28.0, 16, 1, true), bConeMat);
+  bCone1.rotation.x = Math.PI / 2; bCone1.position.z = -14.0; beaconSweep.add(bCone1);
+  const bCone2 = new THREE.Mesh(new THREE.ConeGeometry(3.8, 28.0, 16, 1, true), bConeMat);
+  bCone2.rotation.x = -Math.PI / 2; bCone2.position.z = 14.0; beaconSweep.add(bCone2);
   beaconSweep.visible = false; scene.add(beaconSweep);
+
+  // =========================================================================
+  // NEW EXPANSION AREA 4 (CENTERPIECE): BLACK STRAIT & MOTORIZED CABLE FERRY «ПАРОМ-4»!
+  // =========================================================================
+  const FERRY_START_Z = -19.6, FERRY_END_Z = -32.2;
+  let ferryZ = FERRY_START_Z;
+  // Twin tensioned steel guide cables stretching across the 16m Black Strait!
+  [-1.72, 1.72].forEach(cx => {
+    addBox(0.045, 0.045, 17.5, M.iron, cx, 0.42, -26.0);
+  });
+  // Crystalline Ice Barrier Wall blocking the strait until Lighthouse Lens burns through it!
+  const iceWallGrp = new THREE.Group(); iceWallGrp.position.set(0, 0, -25.8); scene.add(iceWallGrp);
+  for (let ix = -3.2; ix <= 3.2; ix += 1.28) {
+    const spike = new THREE.Mesh(new THREE.ConeGeometry(0.75, 3.8 + (Math.abs(ix)%2)*1.2, 6), M.ice);
+    spike.position.set(ix, 1.4, (ix%2)*0.3); iceWallGrp.add(spike);
+  }
+  const ferryGrp = new THREE.Group(); ferryGrp.position.set(0, 0, ferryZ); scene.add(ferryGrp);
+  addBox(3.7, 0.22, 3.6, M.pier, 0, -0.04, 0, ferryGrp);
+  addBox(3.85, 0.34, 0.26, M.iron, 0, -0.16, -1.75, ferryGrp);
+  addBox(3.85, 0.34, 0.26, M.iron, 0, -0.16,  1.75, ferryGrp);
+  // Ferry side guard rails & Corner Bollards
+  [-1.72, 1.72].forEach(fx => {
+    addBox(0.12, 0.95, 0.12, M.iron, fx, 0.48, -1.62, ferryGrp);
+    addBox(0.12, 0.95, 0.12, M.iron, fx, 0.48,  1.62, ferryGrp);
+    addBox(0.08, 0.08, 3.35, M.iron, fx, 0.88,  0.0, ferryGrp);
+  });
+  // Ferry Motor Control Pedestal & Bow Searchlight!
+  addBox(0.48, 1.15, 0.42, M.iron, 1.12, 0.58, -1.05, ferryGrp);
+  const ferryLedMat = new THREE.MeshBasicMaterial({ color: 0xe8a838 });
+  addBox(0.16, 0.10, 0.06, ferryLedMat, 1.12, 1.05, -0.82, ferryGrp);
+  const ferryHeadMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 12), M.iron);
+  ferryHeadMesh.rotation.x = Math.PI / 2; ferryHeadMesh.position.set(0, 0.86, -1.72); ferryGrp.add(ferryHeadMesh);
+  const ferryLampLight = new THREE.PointLight(0xffd275, 1.8, 14.0, 1.35);
+  ferryLampLight.position.set(0, 1.1, -2.2); ferryGrp.add(ferryLampLight);
 
   // QUEST 5 (Stormy Pier): High-Voltage Maritime Arc-Lamp Trap Tripod (x = -1.35, z = -16.8)
   const arcTrapGrp = new THREE.Group(); arcTrapGrp.position.set(-1.35, 0, -16.8); scene.add(arcTrapGrp);
@@ -2310,18 +2585,32 @@
   const arcTrapLight = new THREE.PointLight(0x8beeff, 0.0, 20.0, 1.25);
   arcTrapLight.position.set(0.2, 1.5, 0.6); arcTrapGrp.add(arcTrapLight);
 
-  // --- FAR END: CLOCK TOWER WITH GLOWING 03:10 DIAL & FROZEN MIRROR 03:17 (Z: -26.5) ---
-  const tw = new THREE.Group(); tw.position.set(0, 0, -26.5); scene.add(tw);
-  addBox(6.4, 0.16, 6.4, M.stone, 0, -0.05, 0, tw);
-  addBox(6.4, 9.0, 0.24, M.stone, 0, 4.45, -3.1, tw);
-  addBox(0.24, 9.0, 6.4, M.stone, -3.1, 4.45, 0, tw);
-  addBox(0.24, 9.0, 6.4, M.stone,  3.1, 4.45, 0, tw);
-  // Front wall with doorway + Illuminated Giant Clock Face high on facade!
-  addBox(2.4, 9.0, 0.24, M.stone, -1.9, 4.45, 3.1, tw);
-  addBox(2.4, 9.0, 0.24, M.stone,  1.9, 4.45, 3.1, tw);
-  addBox(1.8, 6.6, 0.24, M.stone,  0.0, 5.65, 3.1, tw);
-  const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(4.8, 3.4, 4), M.iron);
-  towerRoof.rotation.y = Math.PI / 4; towerRoof.position.set(0, 10.6, 0); tw.add(towerRoof);
+  // --- FAR END: CLOCK TOWER ISLAND COURTYARD & GRAND 11m×11m CLOCK TOWER (TOWER_Z = -45.5) ---
+  const TOWER_Z = -45.5;
+  // Spacious Stone Island Courtyard (X: -5.6..+5.6, Z: -33.8..-40.2)
+  addBox(11.4, 0.32, 7.2, M.stone, 0, -0.14, -37.2);
+  addBox(4.6, 0.20, 2.2, M.pier, 0, -0.06, -34.0); // Ferry Landing Lip
+  // Courtyard Stone Braziers & Lantern Posts
+  [[-4.4, -35.2], [4.4, -35.2], [-4.4, -39.4], [4.4, -39.4]].forEach(([bx, bz]) => {
+    addBox(0.55, 1.35, 0.55, M.stone, bx, 0.68, bz);
+    const fl = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), M.ice);
+    fl.position.set(bx, 1.56, bz); scene.add(fl);
+    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.68, depthWrite: false, blending: THREE.AdditiveBlending }));
+    hl.position.set(bx, 1.56, bz); hl.scale.set(1.8, 1.8, 1); scene.add(hl);
+  });
+
+  const tw = new THREE.Group(); tw.position.set(0, 0, TOWER_Z); scene.add(tw);
+  // MASSIVE 10.6m × 10.6m × 12m Cathedral Clock Tower Hall (Local X: -5.3..+5.3, Z: -5.3..+5.3)
+  addBox(10.8, 0.20, 10.8, M.stone, 0, -0.06, 0, tw);
+  addBox(10.8, 12.0, 0.28, M.stone, 0, 5.95, -5.25, tw);
+  addBox(0.28, 12.0, 10.8, M.stone, -5.25, 5.95, 0, tw);
+  addBox(0.28, 12.0, 10.8, M.stone,  5.25, 5.95, 0, tw);
+  // Front wall with grand 2.0m doorway + Illuminated Giant Clock Face high on facade!
+  addBox(4.3, 12.0, 0.28, M.stone, -3.15, 5.95, 5.25, tw);
+  addBox(4.3, 12.0, 0.28, M.stone,  3.15, 5.95, 5.25, tw);
+  addBox(2.2,  9.2, 0.28, M.stone,  0.0,  7.35, 5.25, tw);
+  const towerRoof = new THREE.Mesh(new THREE.ConeGeometry(7.8, 4.6, 4), M.iron);
+  towerRoof.rotation.y = Math.PI / 4; towerRoof.position.set(0, 14.2, 0); tw.add(towerRoof);
   const clockFaceTex = makeTex(256, (g, s) => {
     g.fillStyle = '#081524'; g.fillRect(0, 0, s, s);
     g.beginPath(); g.arc(s/2, s/2, 118, 0, Math.PI*2); g.fillStyle = '#d4aa52'; g.fill();
@@ -2333,8 +2622,8 @@
     }
     g.fillStyle = '#ccf5ff'; g.font = '900 44px monospace'; g.textAlign = 'center'; g.fillText('03:10', s/2, s/2 + 16);
   });
-  const towerClock = new THREE.Mesh(new THREE.CircleGeometry(1.35, 24), new THREE.MeshBasicMaterial({ map: clockFaceTex }));
-  towerClock.position.set(0, 5.8, 3.26); tw.add(towerClock);
+  const towerClock = new THREE.Mesh(new THREE.CircleGeometry(1.95, 24), new THREE.MeshBasicMaterial({ map: clockFaceTex }));
+  towerClock.position.set(0, 7.6, 5.44); tw.add(towerClock);
 
   const twDoorTex = makeTex(256, (g, s) => {
     g.fillStyle = '#362418'; g.fillRect(0, 0, s, s);
@@ -2345,13 +2634,13 @@
     g.fillStyle = '#1a2029'; g.fillRect(0, 46, s, 18); g.fillRect(0, s - 64, s, 18);
   });
   const mTowerDoor = _fastMat({ map: twDoorTex, roughness: 0.78 });
-  const twDoorPivot = new THREE.Group(); twDoorPivot.position.set(-0.75, 0.05, 3.1);
-  addBox(1.5, 2.25, 0.10, mTowerDoor, 0.75, 1.12, 0, twDoorPivot);
-  addBox(0.08, 0.18, 0.16, M.brass, 1.32, 1.05, 0.02, twDoorPivot);
+  const twDoorPivot = new THREE.Group(); twDoorPivot.position.set(-0.95, 0.05, 5.25);
+  addBox(1.9, 2.65, 0.12, mTowerDoor, 0.95, 1.32, 0, twDoorPivot);
+  addBox(0.08, 0.22, 0.18, M.brass, 1.66, 1.15, 0.02, twDoorPivot);
   tw.add(twDoorPivot);
-  // Heavy Stone Corner Buttresses on Clock Tower Exterior
-  [[-3.25, 3.25], [3.25, 3.25], [-3.25, -3.25], [3.25, -3.25]].forEach(([bx, bz]) => {
-    addBox(0.55, 9.2, 0.55, M.stone, bx, 4.5, bz, tw);
+  // Heavy Stone Corner Buttresses on Grand Clock Tower Exterior
+  [[-5.4, 5.4], [5.4, 5.4], [-5.4, -5.4], [5.4, -5.4]].forEach(([bx, bz]) => {
+    addBox(0.75, 12.2, 0.75, M.stone, bx, 6.0, bz, tw);
   });
 
   // Drifting Lake Mist Layers + Batched 3D Rain
@@ -2361,9 +2650,9 @@
     g.fillStyle = gr; g.fillRect(0, 0, s, s);
   });
   const lakeMist = [];
-  for (let mi = 0; mi < 8; mi++) {
-    const mp = new THREE.Mesh(new THREE.PlaneGeometry(11, 8), new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.44, depthWrite: false, side: THREE.DoubleSide }));
-    mp.rotation.x = -Math.PI/2; mp.position.set((mi % 2 === 0 ? -3.5 : 3.5), 0.12 + (mi % 3)*0.12, 10 - mi * 4.5);
+  for (let mi = 0; mi < 10; mi++) {
+    const mp = new THREE.Mesh(new THREE.PlaneGeometry(13, 9), new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
+    mp.rotation.x = -Math.PI/2; mp.position.set((mi % 2 === 0 ? -4.2 : 4.2), 0.12 + (mi % 3)*0.12, 10 - mi * 5.6);
     scene.add(mp); lakeMist.push({ mesh: mp, bx: mp.position.x, ph: mi * 1.1 });
   }
   const RAIN_N = 110;
@@ -2373,103 +2662,104 @@
   const rainLines = new THREE.LineSegments(rGeo, new THREE.LineBasicMaterial({ color: 0x8cc8ff, transparent: true, opacity: 0.36 }));
   rainLines.frustumCulled = false; scene.add(rainLines);
 
-  // Heavy Frozen Iron Storm Bolt on Clock Tower Entrance Door (must be ripped open in Act Climax!)
-  const towerBoltMesh = addBox(0.95, 0.14, 0.14, _fastMat({ color: 0xe63946, emissive: 0x7a121e, emissiveIntensity: 0.75, roughness: 0.4, metalness: 0.65 }), 0.72, 1.25, 0.10, twDoorPivot);
-  const towerBoltLight = new THREE.PointLight(0xff4d5e, 0.0, 6.5, 1.4);
-  towerBoltLight.position.set(0, 1.45, 3.55); tw.add(towerBoltLight);
+  // Heavy Frozen Iron Storm Bolt on Clock Tower Entrance Door (world Z = TOWER_Z + 5.35 = -40.15)
+  const towerBoltMesh = addBox(1.18, 0.16, 0.16, _fastMat({ color: 0xe63946, emissive: 0x7a121e, emissiveIntensity: 0.75, roughness: 0.4, metalness: 0.65 }), 0.92, 1.35, 0.12, twDoorPivot);
+  const towerBoltLight = new THREE.PointLight(0xff4d5e, 0.0, 8.5, 1.4);
+  towerBoltLight.position.set(0, 1.65, 5.75); tw.add(towerBoltLight);
 
-  // Interior Stone Pillars & GIANT ROTATING BRASS CLOCKWORK GEARS on the Tower Walls!
-  [[-2.6, -2.6], [2.6, -2.6], [-2.6, 2.4], [2.6, 2.4]].forEach(([px, pz]) => {
-    addBox(0.55, 8.8, 0.55, M.stone, px, 4.4, pz, tw);
+  // Grand Cathedral Stone Pillars + Upper Balcony + GIANT ROTATING BRASS CLOCKWORK GEARS!
+  [[-3.8, -3.8], [3.8, -3.8], [-3.8, 3.6], [3.8, 3.6], [-3.8, 0.0], [3.8, 0.0]].forEach(([px, pz]) => {
+    addBox(0.68, 11.8, 0.68, M.stone, px, 5.9, pz, tw);
   });
+  addBox(10.2, 0.22, 1.4, M.stone, 0, 5.6, -4.4, tw); // High stone gallery ledge
   const towerGears = [];
   function makeClockGear(rad, x, y, z, rotY) {
     const gg = new THREE.Group(); gg.position.set(x, y, z); gg.rotation.y = rotY;
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.09, 8, 22), M.brass); gg.add(ring);
-    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.16, 12), M.brass); hub.rotation.x = Math.PI/2; gg.add(hub);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.11, 8, 22), M.brass); gg.add(ring);
+    const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.18, 12), M.brass); hub.rotation.x = Math.PI/2; gg.add(hub);
     for (let s = 0; s < 6; s++) {
-      const spk = addBox(rad * 1.9, 0.08, 0.07, M.brass, 0, 0, 0, gg);
+      const spk = addBox(rad * 1.9, 0.10, 0.08, M.brass, 0, 0, 0, gg);
       spk.rotation.z = (s / 6) * Math.PI;
     }
     for (let t = 0; t < 12; t++) {
       const a = (t / 12) * Math.PI * 2;
-      const tooth = addBox(0.14, 0.18, 0.09, M.brass, Math.cos(a)*(rad+0.12), Math.sin(a)*(rad+0.12), 0, gg);
+      const tooth = addBox(0.16, 0.22, 0.10, M.brass, Math.cos(a)*(rad+0.14), Math.sin(a)*(rad+0.14), 0, gg);
       tooth.rotation.z = a;
     }
     tw.add(gg);
     towerGears.push(gg);
   }
-  makeClockGear(1.35, -2.85, 3.2, -0.3, Math.PI / 2);
-  makeClockGear(0.82, -2.85, 4.65, 1.15, Math.PI / 2);
-  makeClockGear(1.25,  2.85, 2.9, -0.5, -Math.PI / 2);
-  makeClockGear(0.85,  2.85, 4.6,  0.9, -Math.PI / 2);
+  makeClockGear(1.85, -4.95, 4.2, -0.6, Math.PI / 2);
+  makeClockGear(1.15, -4.95, 6.2,  1.6, Math.PI / 2);
+  makeClockGear(1.75,  4.95, 3.9, -0.8, -Math.PI / 2);
+  makeClockGear(1.15,  4.95, 6.1,  1.4, -Math.PI / 2);
 
   // Swinging Giant Brass Pendulum above the Frozen Mirror!
-  const pendulumPivot = new THREE.Group(); pendulumPivot.position.set(0, 6.2, -2.4);
-  addBox(0.06, 3.2, 0.06, M.brass, 0, -1.6, 0, pendulumPivot);
-  const pendBob = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.12, 18), M.brass);
-  pendBob.rotation.x = Math.PI / 2; pendBob.position.y = -3.2; pendulumPivot.add(pendBob);
+  const pendulumPivot = new THREE.Group(); pendulumPivot.position.set(0, 8.6, -4.1);
+  addBox(0.08, 4.4, 0.08, M.brass, 0, -2.2, 0, pendulumPivot);
+  const pendBob = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.14, 18), M.brass);
+  pendBob.rotation.x = Math.PI / 2; pendBob.position.y = -4.4; pendulumPivot.add(pendBob);
   tw.add(pendulumPivot);
-  // Clockwork Counterweight Console on Left Tower Wall (World X = -2.45, Z = -26.5)
-  const cwConsole = new THREE.Group(); cwConsole.position.set(-2.55, 0, 0.0);
-  addBox(0.55, 1.35, 1.25, M.iron, 0, 0.68, 0, cwConsole);
-  [-0.36, 0, 0.36].forEach(cz => {
-    addBox(0.08, 0.42, 0.12, M.brass, 0.28, 0.95, cz, cwConsole);
+  // Clockwork Counterweight Console on Left Tower Wall (World X = -4.35, Z = TOWER_Z = -45.5)
+  const cwConsole = new THREE.Group(); cwConsole.position.set(-4.55, 0, 0.0);
+  addBox(0.65, 1.45, 1.45, M.iron, 0, 0.72, 0, cwConsole);
+  [-0.42, 0, 0.42].forEach(cz => {
+    addBox(0.09, 0.46, 0.14, M.brass, 0.34, 0.98, cz, cwConsole);
   });
   const cwLedMat = new THREE.MeshBasicMaterial({ color: 0x4cc9f0 });
-  addBox(0.06, 0.08, 0.24, cwLedMat, 0.29, 1.25, 0, cwConsole);
-  const cwLight = new THREE.PointLight(0xffcf70, 1.4, 5.5, 1.5); cwLight.position.set(0.5, 1.45, 0); cwConsole.add(cwLight);
+  addBox(0.06, 0.09, 0.28, cwLedMat, 0.35, 1.32, 0, cwConsole);
+  const cwLight = new THREE.PointLight(0xffcf70, 1.6, 7.5, 1.45); cwLight.position.set(0.6, 1.55, 0); cwConsole.add(cwLight);
   tw.add(cwConsole);
 
-  // Flickering Warm Ceremonial Candles lining the path to the Mirror!
+  // Flickering Warm Ceremonial Candles lining the grand nave to the Mirror!
   const candleFlameMat = new THREE.MeshBasicMaterial({ color: 0xffd275 });
   const candleLights = [];
-  [[-1.35, -1.2], [1.35, -1.2], [-1.55, -2.2], [1.55, -2.2]].forEach(([cx, cz], ci) => {
-    const cWax = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.24 + (ci%2)*0.1, 10), _fastMat({ color: 0xeae0cc, roughness: 0.7 }));
-    cWax.position.set(cx, 0.15, cz); tw.add(cWax);
-    const cFl = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), candleFlameMat);
-    cFl.position.set(cx, 0.32 + (ci%2)*0.1, cz); tw.add(cFl);
+  [[-1.85, -1.2], [1.85, -1.2], [-2.15, -3.2], [2.15, -3.2]].forEach(([cx, cz], ci) => {
+    const cWax = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.075, 0.28 + (ci%2)*0.1, 10), _fastMat({ color: 0xeae0cc, roughness: 0.7 }));
+    cWax.position.set(cx, 0.16, cz); tw.add(cWax);
+    const cFl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 6), candleFlameMat);
+    cFl.position.set(cx, 0.35 + (ci%2)*0.1, cz); tw.add(cFl);
     const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    hl.position.copy(cFl.position); hl.scale.set(0.65, 0.65, 1); tw.add(hl);
+    hl.position.copy(cFl.position); hl.scale.set(0.75, 0.75, 1); tw.add(hl);
     candleLights.push({ fl: cFl, hl, ph: ci * 1.5 });
   });
 
-  // QUEST 6 (Clock Tower): Right Stone Memory Altar + 4 Brass Candelabra (local 2.35, 0, 0 -> world 2.35, 0, -26.5)
-  const memAltarGrp = new THREE.Group(); memAltarGrp.position.set(2.35, 0, 0.0); tw.add(memAltarGrp);
-  addBox(0.68, 0.96, 1.36, M.stone, 0, 0.48, 0, memAltarGrp);
-  addBox(0.74, 0.08, 1.44, M.brass, 0, 0.98, 0, memAltarGrp);
+  // QUEST 6 (Clock Tower): Right Stone Memory Altar + 4 Brass Candelabra (local 4.35, 0, 0 -> world 4.35, 0, -45.5)
+  const memAltarGrp = new THREE.Group(); memAltarGrp.position.set(4.35, 0, 0.0); tw.add(memAltarGrp);
+  addBox(0.78, 0.98, 1.65, M.stone, 0, 0.49, 0, memAltarGrp);
+  addBox(0.84, 0.08, 1.72, M.brass, 0, 1.00, 0, memAltarGrp);
   const memCandleFlames = [];
-  [-0.45, -0.15, 0.15, 0.45].forEach(cz => {
-    const cxw = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.048, 0.24, 8), _fastMat({ color: 0xede4d0, roughness: 0.78 }));
-    cxw.position.set(-0.08, 1.14, cz); memAltarGrp.add(cxw);
-    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd275 }));
-    fl.position.set(-0.08, 1.29, cz); fl.visible = false; memAltarGrp.add(fl);
+  [-0.55, -0.18, 0.18, 0.55].forEach(cz => {
+    const cxw = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.052, 0.26, 8), _fastMat({ color: 0xede4d0, roughness: 0.78 }));
+    cxw.position.set(-0.08, 1.16, cz); memAltarGrp.add(cxw);
+    const fl = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffd275 }));
+    fl.position.set(-0.08, 1.32, cz); fl.visible = false; memAltarGrp.add(fl);
     memCandleFlames.push(fl);
   });
-  const memAltarLight = new THREE.PointLight(0xffb85c, 0.0, 9.5, 1.4);
-  memAltarLight.position.set(-0.4, 1.45, 0); memAltarGrp.add(memAltarLight);
+  const memAltarLight = new THREE.PointLight(0xffb85c, 0.0, 11.5, 1.35);
+  memAltarLight.position.set(-0.5, 1.55, 0); memAltarGrp.add(memAltarLight);
 
-  // QUEST 7 (Clock Tower): Hanging Braided Bell Rope (local 1.95, 0, 2.20 -> world 1.95, 0, -24.30)
-  const bellRopePivot = new THREE.Group(); bellRopePivot.position.set(1.95, 6.2, 2.20); tw.add(bellRopePivot);
-  const bellRopeCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 4.9, 8), mRope);
-  bellRopeCyl.position.y = -2.45; bellRopePivot.add(bellRopeCyl);
-  const bellRopeWeight = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.065, 0.26, 10), M.brass);
-  bellRopeWeight.position.y = -4.92; bellRopePivot.add(bellRopeWeight);
+  // QUEST 7 (Clock Tower): Hanging Braided Bell Rope (local 3.55, 0, 3.6 -> world 3.55, 0, -41.9)
+  const bellRopePivot = new THREE.Group(); bellRopePivot.position.set(3.55, 8.2, 3.6); tw.add(bellRopePivot);
+  const bellRopeCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.036, 6.8, 8), mRope);
+  bellRopeCyl.position.y = -3.4; bellRopePivot.add(bellRopeCyl);
+  const bellRopeWeight = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.075, 0.30, 10), M.brass);
+  bellRopeWeight.position.y = -6.82; bellRopePivot.add(bellRopeWeight);
 
-  // The Frozen Mirror inside Clock Tower + Crystalline Ice Shards Framing It!
-  addBox(1.52, 2.34, 0.14, M.brass, 0, 1.55, -2.85, tw);
+  // The Towering Frozen Mirror inside Grand Clock Tower (local Z = -4.92 -> world Z = -50.42)
+  addBox(2.25, 3.25, 0.18, M.brass, 0, 1.95, -4.92, tw);
   const mirrorGlassMat = new THREE.MeshBasicMaterial({ map: TEX.mirrorFrozen });
-  addBox(1.24, 2.04, 0.06, mirrorGlassMat, 0, 1.55, -2.76, tw);
-  const shardGeo = new THREE.ConeGeometry(0.14, 0.58, 5);
-  [[-0.82, 0.55, 0.35], [0.82, 0.62, -0.38], [-0.78, 2.48, 2.65], [0.78, 2.45, -2.62]].forEach(([sx, sy, rz]) => {
+  addBox(1.88, 2.86, 0.08, mirrorGlassMat, 0, 1.95, -4.82, tw);
+  const shardGeo = new THREE.ConeGeometry(0.18, 0.72, 5);
+  [[-1.18, 0.72, 0.35], [1.18, 0.78, -0.38], [-1.12, 3.22, 2.65], [1.12, 3.18, -2.62]].forEach(([sx, sy, rz]) => {
     const sh = new THREE.Mesh(shardGeo, M.ice);
-    sh.position.set(sx, sy, -2.72); sh.rotation.z = rz; tw.add(sh);
+    sh.position.set(sx, sy, -4.76); sh.rotation.z = rz; tw.add(sh);
   });
-  const mirrorGlow = new THREE.PointLight(0x4cc9f0, 2.8, 12.0, 1.35); mirrorGlow.position.set(0, 1.65, -2.0); tw.add(mirrorGlow);
-  const mirrorHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
-  mirrorHalo.position.set(0, 1.55, -2.68); mirrorHalo.scale.set(3.2, 3.8, 1); tw.add(mirrorHalo);
+  const mirrorGlow = new THREE.PointLight(0x4cc9f0, 3.2, 16.0, 1.3); mirrorGlow.position.set(0, 2.15, -3.5); tw.add(mirrorGlow);
+  const mirrorHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }));
+  mirrorHalo.position.set(0, 1.95, -4.72); mirrorHalo.scale.set(4.4, 5.2, 1); tw.add(mirrorHalo);
 
-  // 2) UV Secret on Clock Tower Stone Floor: Ancient Ritual Seal showing how to free trapped souls!
+  // 2) UV Secret on Grand Clock Tower Stone Floor (local z = -1.6 -> world z = -47.1)
   const uvTowerTex = makeTex(512, (g, s) => {
     g.clearRect(0, 0, s, s);
     g.shadowColor = '#4cc9f0'; g.shadowBlur = 22;
@@ -2481,7 +2771,7 @@
     g.font = '900 28px monospace'; g.fillText('ИМЯ + ПАМЯТЬ = СВОБОДА', s/2, s/2 + 8);
     g.font = 'italic 22px Georgia, serif'; g.fillText('Вспомни забытую — и стекло треснет', s/2, s/2 + 64);
   });
-  addUvDecal(2.8, 2.8, uvTowerTex, 0, 0.05, -0.8, -Math.PI/2, 0, 0, tw);
+  addUvDecal(3.6, 3.6, uvTowerTex, 0, 0.06, -1.6, -Math.PI/2, 0, 0, tw);
 
   // Extra Pier-4 Atmosphere: Drifting Ice Floes on Black Lake, Lighthouse Crates & Carved Clock Tower Pillars!
   [[-6.5, 4.2, 2.2], [9.6, -4.5, 1.9], [-7.8, -11.5, 2.6], [6.4, -18.2, 2.1], [-5.2, -21.0, 1.7]].forEach(([ix, iz, sc], ii) => {
@@ -2492,12 +2782,12 @@
   addBox(0.62, 0.48, 0.56, mArchWood, 1.24, 0.25, -12.4);
   addBox(0.46, 0.36, 0.44, mArchWood, 1.28, 0.66, -12.45);
   // Carved Stone Archway Pilasters & Brass Lanterns framing the Clock Tower Entrance!
-  [-1.08, 1.08].forEach(px => {
-    addBox(0.32, 2.65, 0.32, M.stone, px, 1.32, 3.25, tw);
-    const tl = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), M.ice);
-    tl.position.set(px, 2.78, 3.25); tw.add(tl);
-    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending }));
-    hl.position.set(px, 2.78, 3.28); hl.scale.set(1.4, 1.4, 1); tw.add(hl);
+  [-1.32, 1.32].forEach(px => {
+    addBox(0.38, 3.05, 0.38, M.stone, px, 1.52, 5.42, tw);
+    const tl = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), M.ice);
+    tl.position.set(px, 3.22, 5.42); tw.add(tl);
+    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }));
+    hl.position.set(px, 3.22, 5.45); hl.scale.set(1.6, 1.6, 1); tw.add(hl);
   });
 
   // Floating Glowing Lake Mist Embers (Magical Dark-Fantasy Atmosphere!)
@@ -2551,9 +2841,9 @@
   addCh3Shadow(0.9, 0.9, -1.32, 0.015, 9.6, 0.70);
   addCh3Shadow(0.9, 0.9, 1.32, 0.015, -5.8, 0.70);
   addCh3Shadow(2.2, 1.2, 1.55, 0.025, 1.65, 0.72, ed);
-  addCh3Shadow(1.1, 1.7, -2.55, 0.035, 0.0, 0.75, tw);
-  addCh3Shadow(2.2, 1.0, 0.0, 0.035, -2.75, 0.75, tw);
-  addCh3Shadow(1.0, 1.7, 2.35, 0.035, 0.0, 0.74, tw);
+  addCh3Shadow(1.3, 1.9, -4.55, 0.045, 0.0, 0.75, tw);
+  addCh3Shadow(2.8, 1.2, 0.0, 0.045, -4.75, 0.75, tw);
+  addCh3Shadow(1.3, 1.9, 4.35, 0.045, 0.0, 0.74, tw);
   addCh3Shadow(0.85, 0.85, -1.35, 0.015, -16.8, 0.70);
   addCh3Shadow(0.95, 0.80, -1.25, 0.04, 2.05, 0.65, bh);
 
@@ -3142,6 +3432,358 @@
     show();
   }
 
+
+  // =========================================================================
+  // 4A. CHAPTER III 5.0 GRAND PORT EXPANSION: BARGE SONAR, LENS, FERRY & DOPPELGANGER
+  // =========================================================================
+  function triggerShoreButterfly() {
+    if (st.shoreEventDone) {
+      audio.sfx('click');
+      showToast(ch2PavelTrust === 'forgive' ? 'Павел держит оборону берега у арки.' : 'Кассета с обрыва уже прослушана.');
+      return;
+    }
+    st.shoreEventDone = true;
+    st.flaresLeft = Math.min(4, st.flaresLeft + 1);
+    audio.sfx('unlock');
+    saveCh3(); updateHUD();
+    if (ch2PavelTrust === 'forgive') {
+      showButterfly('Спасённый в Главе II Павел прикрывает берег и дал +1 заряд ракетницы!');
+      runCinemaSequence([
+        {
+          time: '02:46 • БЕРЕГОВОЙ ПЛАЦ ПРИЧАЛА-4', spk: 'ПАВЕЛ', role: 'pavel', voiceId: 'ch3_056_pavel', fx: 'normal', sfx: 'click', col: '',
+          vnLeft: { id: 'andrey', mood: 'calm', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'serious', tone: 'cold' }, active: 'right',
+          txt: '«Андрей! Я добрался сюда короткой тропой после обрыва — как и обещал, прикрою берег! Держи запасной заряд ракетницы, а на западе за лодочной во льду вмёрзла старая баржа Заря-86.»',
+          draw: (g, W, H) => { g.fillStyle = '#060c18'; g.fillRect(0, 0, W, H); }
+        },
+        {
+          time: '02:46 • БОЛЬШОЙ ПОРТ', spk: 'АНДРЕЙ', role: 'andrey', voiceId: 'ch3_057_andrey', fx: 'normal', sfx: 'click', col: 'cyan',
+          vnLeft: { id: 'andrey', mood: 'calm', tone: 'cold' }, vnRight: { id: 'pavel', mood: 'serious', tone: 'cold' }, active: 'left',
+          txt: '«Спасибо, Павел! Значит, Причал-4 намного больше, чем казалось: баржа на западе, тоннель под озером на востоке и паром к Часовой башне. Выдвигаюсь!»',
+          draw: (g, W, H) => { g.fillStyle = '#060c18'; g.fillRect(0, 0, W, H); }
+        }
+      ], () => { showToast(`🔥 Павел передал +1 заряд ракетницы (всего: ${st.flaresLeft})!`); });
+    } else {
+      showButterfly('Кассета с обрыва (Глава II) подсказала путь через баржу «Заря-86» и Маяк!');
+      runCinemaSequence([
+        {
+          time: '📼 КАССЕТА С ОБРЫВА • ЕЛЕНА', spk: 'ЕЛЕНА (КАССЕТА)', role: 'elena', voiceId: 'ch3_058_elena', fx: 'tape', sfx: 'click', col: 'cyan',
+          vnLeft: { id: 'andrey', mood: 'sad', tone: 'cold' }, vnRight: { id: 'elena', mood: 'worried', tone: 'warm' }, active: 'right',
+          txt: '«Запись на кассете с обрыва: Андрей, если ты держишь эту плёнку — значит, Павел не удержался. Ищи баржу Заря-86 за лодочной и поверни линзу Маяка, чтобы пробить лёд к башне!»',
+          draw: (g, W, H) => { g.fillStyle = '#080e1a'; g.fillRect(0, 0, W, H); }
+        }
+      ], () => { showToast('📼 Найдена подсказка про баржу «Заря-86» и поворотную линзу Маяка (+1 заряд)!'); });
+    }
+  }
+
+  // TACTILE MINI-GAME #1: Barge «ЗАРЯ-86» Underwater Radar Sonar (Landscape Side-by-Side!)
+  function openBargeSonarGame() {
+    openModal('БАРЖА «ЗАРЯ-86» • СОНАР ПОД ЧЁРНЫМ ЛЬДОМ', body => {
+      if (st.bargeSonarSolved) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">📡 Все 3 подводных эха зафиксированы! Капсула 1986 года поднята.</div>';
+        return;
+      }
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 220; c.height = 160; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.38';
+      info.innerHTML = 'Крути луч сонара и нажми <strong style="color:var(--cyan)">«ПИНГ»</strong>, когда зелёный луч наведётся на каждую из <strong style="color:var(--amber)">3 красных точек</strong> подо льдом:';
+      const sl = document.createElement('input');
+      sl.type = 'range'; sl.min = '0'; sl.max = '360'; sl.value = '30';
+      sl.style.cssText = 'width:100%;accent-color:var(--green);height:28px';
+      const btn = document.createElement('button'); btn.className = 'btn-main';
+      btn.textContent = '📡 ПИНГ СОНАРА (0 / 3)';
+      side.append(info, sl, btn);
+      row.append(c, side);
+      body.appendChild(row);
+
+      const targets = [
+        { deg: 68,  r: 44, found: false },
+        { deg: 192, r: 58, found: false },
+        { deg: 308, r: 48, found: false }
+      ];
+      const g = c.getContext('2d');
+      let pulse = 0;
+      const draw = () => {
+        if (!elModal.classList.contains('open')) return;
+        pulse += 0.14;
+        const cx = 110, cy = 80, rad = 68;
+        g.fillStyle = '#050e16'; g.fillRect(0, 0, 220, 160);
+        g.strokeStyle = 'rgba(46,196,182,0.28)'; g.lineWidth = 1.2;
+        [24, 46, 68].forEach(rr => { g.beginPath(); g.arc(cx, cy, rr, 0, Math.PI * 2); g.stroke(); });
+        g.beginPath(); g.moveTo(cx - rad, cy); g.lineTo(cx + rad, cy); g.moveTo(cx, cy - rad); g.lineTo(cx, cy + rad); g.stroke();
+
+        const deg = parseFloat(sl.value);
+        const ang = (deg - 90) * Math.PI / 180;
+        // Sonar wedge
+        g.fillStyle = 'rgba(46,196,182,0.22)';
+        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, rad, ang - 0.22, ang + 0.22); g.closePath(); g.fill();
+        g.strokeStyle = '#4de8d6'; g.lineWidth = 2.2;
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ang) * rad, cy + Math.sin(ang) * rad); g.stroke();
+
+        targets.forEach(t => {
+          const ta = (t.deg - 90) * Math.PI / 180;
+          const tx = cx + Math.cos(ta) * t.r, ty = cy + Math.sin(ta) * t.r;
+          let diff = Math.abs(deg - t.deg); if (diff > 180) diff = 360 - diff;
+          g.fillStyle = t.found ? '#2ec4b6' : (diff <= 14 ? '#ffe066' : '#ff5c6c');
+          g.beginPath(); g.arc(tx, ty, t.found ? 5 : 4.5 + Math.sin(pulse) * 1.4, 0, Math.PI * 2); g.fill();
+        });
+        g.fillStyle = '#9bf5eb'; g.font = 'bold 11px monospace';
+        g.fillText(`АЗИМУТ: ${Math.round(deg)}°`, 8, 16);
+      };
+      regModalIv(setInterval(draw, 40));
+      draw();
+      btn.onclick = () => {
+        const deg = parseFloat(sl.value);
+        let hit = false;
+        targets.forEach(t => {
+          if (t.found) return;
+          let diff = Math.abs(deg - t.deg); if (diff > 180) diff = 360 - diff;
+          if (diff <= 16) { t.found = true; hit = true; }
+        });
+        if (hit) {
+          audio.sfx('unlock'); audio.vibrate(45);
+          const cnt = targets.filter(t => t.found).length;
+          btn.textContent = `📡 ПИНГ СОНАРА (${cnt} / 3)`;
+          if (cnt >= 3) {
+            st.bargeSonarSolved = true;
+            unlockProfileSecret('ch3_barge_sonar', 'Сонар баржи «Заря-86»');
+            saveCh3(); closeModal(); updateHUD();
+            flashScreen('rgba(46, 196, 182, 0.42)');
+            showButterfly('Капсула 1986 поднята сонаром баржи — она усилит тебя в дуэли с Двойником!');
+            showToast('📡 Все 3 эха пойманы! Забери предохранитель Парома на щитке рубки справа!');
+            setDialogue('АНДРЕЙ', 'Сонар поймал все три эха под чёрным льдом! Капсула памяти 1986 года всплыла, а в щитке рубки целый предохранитель мотора парома!', 'andrey', 'cyan');
+          }
+        } else {
+          audio.sfx('error');
+          showToast('❌ Пусто! Наведи зелёный луч прямо на красную метку.');
+        }
+      };
+    });
+  }
+
+  // TACTILE MINI-GAME #2: Walk-In Lighthouse Fresnel Lens Beam Aiming (Melts Ice Wall!)
+  function openLighthouseLensGame() {
+    if (!st.beaconLit) {
+      audio.sfx('error');
+      showToast('📡 Сначала запусти осциллограф Маяка 104.7 на щитке снаружи у входа!');
+      return;
+    }
+    openModal('ЗАЛ МАЯКА 104.7 • ПОВОРОТ ЛИНЗЫ ФРЕНЕЛЯ', body => {
+      if (st.lensAimed) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">🔦 Луч Маяка прожёг ледяную стену пролива! Переправа на Пароме-4 открыта!</div>';
+        return;
+      }
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 240; c.height = 156; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.38';
+      info.innerHTML = 'Поверни зеркало линзы и <strong style="color:var(--cyan)">прожги 3 ледяных узла</strong> на проливе, чтобы разбить стену льда перед Паромом-4:';
+      const sl = document.createElement('input');
+      sl.type = 'range'; sl.min = '-65'; sl.max = '65'; sl.value = '0';
+      sl.style.cssText = 'width:100%;accent-color:var(--cyan);height:28px';
+      const btn = document.createElement('button'); btn.className = 'btn-main';
+      btn.textContent = '🔦 СФОКУСИРОВАТЬ ЛУЧ (0 / 3)';
+      side.append(info, sl, btn);
+      row.append(c, side);
+      body.appendChild(row);
+
+      const nodes = [
+        { deg: -44, y: 42, melted: false },
+        { deg: 6,   y: 30, melted: false },
+        { deg: 46,  y: 44, melted: false }
+      ];
+      const g = c.getContext('2d');
+      const draw = () => {
+        if (!elModal.classList.contains('open')) return;
+        const deg = parseFloat(sl.value);
+        beaconSweep.rotation.y = -(deg * Math.PI / 180);
+        g.fillStyle = '#050c18'; g.fillRect(0, 0, 240, 156);
+        // Distant Clock Tower Island silhouette
+        g.fillStyle = '#122238'; g.fillRect(96, 8, 48, 26);
+        // Beam cone from bottom center (120, 146)
+        const rad = (deg - 90) * Math.PI / 180;
+        const bx = 120 + Math.cos(rad) * 140, by = 146 + Math.sin(rad) * 140;
+        const grd = g.createLinearGradient(120, 146, bx, by);
+        grd.addColorStop(0, 'rgba(135,235,255,0.68)'); grd.addColorStop(1, 'rgba(76,201,240,0.06)');
+        g.fillStyle = grd;
+        g.beginPath(); g.moveTo(120, 146);
+        g.lineTo(120 + Math.cos(rad - 0.14) * 145, 146 + Math.sin(rad - 0.14) * 145);
+        g.lineTo(120 + Math.cos(rad + 0.14) * 145, 146 + Math.sin(rad + 0.14) * 145);
+        g.closePath(); g.fill();
+        // Nodes
+        nodes.forEach(n => {
+          const nr = (n.deg - 90) * Math.PI / 180;
+          const nx = 120 + Math.cos(nr) * 105, ny = 146 + Math.sin(nr) * 105;
+          const aligned = Math.abs(deg - n.deg) <= 9;
+          g.fillStyle = n.melted ? '#2ec4b6' : (aligned ? '#ffe066' : '#8beeff');
+          g.beginPath(); g.arc(nx, ny, n.melted ? 6 : 9, 0, Math.PI * 2); g.fill();
+          if (!n.melted) { g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke(); }
+        });
+        g.fillStyle = '#ffd166'; g.beginPath(); g.arc(120, 146, 9, 0, Math.PI * 2); g.fill();
+      };
+      regModalIv(setInterval(draw, 45));
+      draw();
+      btn.onclick = () => {
+        const deg = parseFloat(sl.value);
+        let hit = false;
+        nodes.forEach(n => {
+          if (!n.melted && Math.abs(deg - n.deg) <= 10) { n.melted = true; hit = true; }
+        });
+        if (hit) {
+          audio.sfx('glass_break'); audio.vibrate(55);
+          const cnt = nodes.filter(n => n.melted).length;
+          btn.textContent = `🔦 СФОКУСИРОВАТЬ ЛУЧ (${cnt} / 3)`;
+          if (cnt >= 3) {
+            st.lensAimed = true;
+            iceWallGrp.visible = false;
+            lensCoreLed.color.setHex(0x2ec4b6);
+            ferryLedMat.color.setHex(0x2ec4b6);
+            unlockProfileSecret('ch3_lighthouse_lens', 'Смотритель линзы 104.7');
+            audio.sfx('resonance'); flashScreen('rgba(145, 235, 255, 0.72)');
+            saveCh3(); closeModal(); updateHUD();
+            showButterfly('Луч Маяка растопил ледяную стену — Паром-4 готов к переправе к Часовой Башне!');
+            showToast('🔦 ЛЕДЯНАЯ СТЕНА РАЗРУШЕНА! Беги к ⛴️ Парому-4 на северном краю пирса!');
+            setDialogue('АНДРЕЙ', 'Луч Маяка разрезал туман до самого острова Часовой башни! Ледяная стена рухнула — можно бежать к канатном парому на краю пирса!', 'andrey', 'cyan');
+          }
+        } else {
+          audio.sfx('error');
+          showToast('❌ Наведи луч Маяка прямо на голубой ледяной узел!');
+        }
+      };
+    });
+  }
+
+  // LIVE PLAYABLE 3D MOTORIZED CABLE FERRY CROSSING (Black Strait Z: -19.6 -> -32.2!)
+  let ferryRiding = false, ferryBeamCd = 0, ferryLungeTimer = 0;
+  const elFerryHud = document.getElementById('ferryHud');
+  const elFerryPct = document.getElementById('ferryPct');
+  const elFerryFill = document.getElementById('ferryFill');
+  const elBtnFerryBeam = document.getElementById('btnFerryBeam');
+
+  function startFerryCrossing() {
+    if (ferryRiding || st.ferryCrossed) return;
+    if (!st.beaconLit || !st.lensAimed) {
+      audio.sfx('error');
+      showToast('🔦 Пролив заблокирован льдом! Запусти Маяк 104.7 и поверни линзу внутри зала Маяка!');
+      return;
+    }
+    ferryRiding = true;
+    ambushActive = true;
+    ferryBeamCd = 0;
+    ferryLungeTimer = 2.6;
+    watcherStun = 1.6;
+    st.cam.x = clamp(st.cam.x, -1.2, 1.2);
+    st.cam.z = ferryZ + 0.35;
+    watcher.visible = true;
+    watcher.position.set(3.2, 0, ferryZ - 4.0);
+    elFerryHud.classList.add('show');
+    elFlarePad.classList.add('show');
+    elUvPulse.classList.add('show');
+    audio.sfx('ferry_motor'); audio.sfx('thunder');
+    flashScreen('rgba(76, 201, 240, 0.36)');
+    showToast(st.ferryFuseTaken
+      ? '⛴️ ПАРОМ-4 НА ТУРБО-ХОДУ (предохранитель с баржи)! Отбивай Тень прожектором, 🔥 и ⚡!'
+      : '⛴️ ПАРОМ-4 ПОШЁЛ ЧЕРЕЗ ПРОЛИВ! Отбивай атаки Тени с льдин!');
+    setDialogue('АНДРЕЙ', 'Мотор Парома-4 взревел! Пошли через чёрный пролив к острову Часовой башни — держу прожектор, ракетницу и УФ наготове!', 'andrey', 'cyan');
+  }
+
+  elBtnFerryBeam.onclick = () => {
+    audio.init();
+    if (!ferryRiding || ferryBeamCd > 0) return;
+    ferryBeamCd = st.ferryFuseTaken ? 3.8 : 5.5;
+    watcherStun = st.ferryFuseTaken ? 4.8 : 3.4;
+    flareFlash = 1.5; camShake = 0.42;
+    audio.sfx('arc_discharge');
+    flashScreen('rgba(255, 224, 130, 0.78)');
+    watcher.position.x = watcher.position.x >= 0 ? 5.6 : -5.6;
+    showToast('💡 ПРОЖЕКТОР ПАРОМА СБРОСИЛ ТЕНЬ ОБРАТНО НА ЛЬДИНЫ!');
+  };
+
+  function finishFerryCrossing() {
+    ferryRiding = false;
+    st.ferryCrossed = true;
+    ferryZ = FERRY_END_Z;
+    ferryGrp.position.z = ferryZ;
+    elFerryHud.classList.remove('show');
+    audio.sfx('bolt_rip'); audio.sfx('unlock');
+    flashScreen('rgba(145, 235, 255, 0.55)');
+    saveCh3(); updateHUD();
+    showToast('⚓ ПАРОМ ПРИЧАЛИЛ К ОСТРОВУ БАШНИ! Беги через каменный двор и срывай засов!');
+    setDialogue('АНДРЕЙ', 'Паром причалил к острову Часовой башни! Пробегаю каменный двор — впереди огромный собор времени и засов двери!', 'andrey', 'cyan');
+    startPierAmbush();
+  }
+
+  // «ВИШЕНКА» CLIMAX: PSYCHOLOGICAL SHOWDOWN WITH SHADOW ANDREY (THE DOPPELGÄNGER!)
+  function triggerDoppelgangerDuel() {
+    if (st.doppelgangerBeaten) { startMirrorResonance(); return; }
+    const truths = [];
+    if (st.locketTaken) truths.push('медальон Елены');
+    if (st.elenaCassetteHeard) truths.push('кассета 2016 года');
+    if (st.bargeSonarSolved) truths.push('капсула баржи «Заря-86»');
+    if (ch2PavelTrust === 'forgive') truths.push('клятва Павла');
+    audio.sfx('mystic'); triggerGlitch(0.45);
+    runCinemaSequence([
+      {
+        time: '03:09 • ОТРАЖЕНИЕ В ЛЕДЯНОМ СТЕКЛЕ', spk: 'ДВОЙНИК (ТЕНЬ АНДРЕЯ)', role: 'shadow', voiceId: 'ch3_070_shadow', fx: 'glass', sfx: 'glass_knock', col: 'crimson',
+        vnLeft: { id: 'andrey', mood: 'worried', tone: 'cold' }, vnRight: { id: 'andrey', mood: 'angry', tone: 'mirror_ice' }, active: 'right',
+        txt: '«Остановись, Андрей... Посмотри в стекло. Ты сбежал в восемьдесят шестом. Ты забыл Елену в две тысячи шестнадцатом. Брось браслет — и боль исчезнет навсегда.»',
+        choices: [
+          {
+            title: truths.length
+              ? `💛 Сокрушить ложь памятью (${truths.slice(0, 2).join(' + ')})`
+              : '💛 «Я не отступлю — моя память сильнее твоего холода!»',
+            desc: 'Ударит по иллюзии теплом собранных воспоминаний и откроет трофей.',
+            onPick: () => {
+              unlockProfileSecret('ch3_doppelganger_broken', 'Разбивший своё отражение');
+              showButterfly('Двойник в зеркале сломлен правдой твоих воспоминаний!');
+            }
+          },
+          {
+            title: '🔥 «Ты всего лишь тень на стекле — я разобью тебя прямо сейчас!»',
+            desc: 'Пробьёт морок чистой яростью отца, идущего за дочерью.',
+            onPick: () => {
+              unlockProfileSecret('ch3_doppelganger_broken', 'Разбивший своё отражение');
+              showButterfly('Ярость Андрея расколола морок Двойника!');
+            }
+          }
+        ],
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 12, W/2, H/2, 340);
+          bg.addColorStop(0, '#122c4a'); bg.addColorStop(1, '#02050c');
+          g.fillStyle = bg; g.fillRect(0, 0, W, H);
+          g.fillStyle = 'rgba(230,57,70,0.22)'; g.font = '900 58px monospace'; g.textAlign = 'center'; g.fillText('03:17', W/2, H*0.40);
+        }
+      },
+      {
+        time: '03:09 • ОТПОР', spk: 'АНДРЕЙ', role: 'andrey', voiceId: 'ch3_071_andrey', fx: 'normal', sfx: 'resonance', col: 'cyan',
+        vnLeft: { id: 'andrey', mood: 'angry', tone: 'warm' }, vnRight: { id: 'andrey', mood: 'scared', tone: 'mirror_ice' }, active: 'left',
+        txt: '«Ты не я! Ты просто холод этого стекла! Я помню Максима, я помню улыбку Елены и я клянусь — я вытащу Алису!»',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 12, W/2, H/2, 350);
+          bg.addColorStop(0, 'rgba(255,215,120,0.45)'); bg.addColorStop(1, '#040812');
+          g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        }
+      },
+      {
+        time: '03:10 • КРАХ ИЛЛЮЗИИ', spk: 'ДВОЙНИК (РАССЫПАЕТСЯ)', role: 'shadow', voiceId: 'ch3_072_shadow', fx: 'glass', sfx: 'glass_break', col: 'crimson',
+        vnLeft: { id: 'andrey', mood: 'calm', tone: 'warm' }, vnRight: { id: 'andrey', mood: 'scared', tone: 'mirror_ice' }, active: 'right',
+        txt: '«Невозможно... Память обжигает лёд!! Стекло трещит — нет, ты не пройдёшь в 03:17!!»',
+        draw: (g, W, H) => {
+          const bg = g.createRadialGradient(W/2, H/2, 10, W/2, H/2, 360);
+          bg.addColorStop(0, 'rgba(180,242,255,0.68)'); bg.addColorStop(1, '#030812');
+          g.fillStyle = bg; g.fillRect(0, 0, W, H);
+        }
+      }
+    ], () => {
+      st.doppelgangerBeaten = true;
+      saveCh3(); updateHUD();
+      setDialogue('АНДРЕЙ', 'Двойник рассыпался в пыль! Проклятое зеркало больше не держит меня — прикладываю браслет к стеклу!', 'andrey', 'cyan');
+      setTimeout(() => startMirrorResonance(), 550);
+    });
+  }
+
   // --- NEW MYSTERY INSPECTORS: PAVEL'S LOGBOOK & ELENA'S 2016 SILVER LOCKET ---
   function openPierLogbook() {
     st.logRead = true; saveCh3(); updateHUD();
@@ -3427,8 +4069,9 @@
               subBeaconMat.color.setHex(0x2ec4b6);
               subBeaconLight.color.setHex(0x2ec4b6);
               audio.sfx('unlock'); audio.vibrate(65); advanceClock(4); saveCh3(); closeModal(); updateHUD();
-              showToast('⚡ Магистраль замкнута! Насосная запущена — забери конденсатор маяка на столе!');
-              setDialogue('АНДРЕЙ', 'Кабель загудел — ток пошёл к башне маяка! Теперь заберу конденсатор со стола и проверю старый кассетник рядом.', 'andrey', 'cyan');
+              tunnelHatch.visible = false;
+              showToast('⚡ Магистраль замкнута! Открылся люк в Подводный тоннель к Маяку — забери конденсатор на столе!');
+              setDialogue('АНДРЕЙ', 'Люк в северной стене насосной открылся! Впереди затопленный бетонный тоннель прямо под чёрным озером — он ведёт внутрь самого Маяка 104.7!', 'andrey', 'cyan');
             } else {
               render();
             }
@@ -3478,19 +4121,23 @@
         return;
       }
       body.innerHTML = `
-        <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
-          Поймай золотой зубец каждого вращающегося кольца в <strong style="color:var(--cyan)">верхнем секторе резонанса (12:00)</strong> и зафиксируй все 3 кольца!
+        <div style="text-align:center;font-size:11.5px;color:var(--muted);line-height:1.3">
+          Поймай золотой зубец каждого кольца в <strong style="color:var(--cyan)">верхнем секторе (12:00)</strong> и зафиксируй все 3 кольца!
         </div>
-        <canvas id="cwCvs" width="320" height="210" style="width:100%;max-width:300px;margin:0 auto;display:block;border-radius:12px;background:#050a14;border:1.5px solid rgba(76,201,240,0.42)"></canvas>
-        <div id="cwStatus" style="text-align:center;font-size:12px;font-weight:800;color:var(--amber)">Кольцо 1 из 3 • Внешнее кольцо</div>
-        <button class="btn-main" id="cwLockBtn">🔒 ЗАФИКСИРОВАТЬ КОЛЬЦО!</button>
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px">
+          <canvas id="cwCvs" width="260" height="164" style="height:min(164px,42vh);width:auto;max-width:100%;display:block;border-radius:12px;background:#050a14;border:1.5px solid rgba(76,201,240,0.42)"></canvas>
+          <div style="flex:1;min-width:155px;display:flex;flex-direction:column;gap:8px;align-items:stretch">
+            <div id="cwStatus" style="text-align:center;font-size:12px;font-weight:800;color:var(--amber)">Кольцо 1 из 3 • Внешнее кольцо</div>
+            <button class="btn-main" id="cwLockBtn">🔒 ЗАФИКСИРОВАТЬ КОЛЬЦО!</button>
+          </div>
+        </div>
       `;
       const cvs = body.querySelector('#cwCvs'), g = cvs.getContext('2d');
       const stEl = body.querySelector('#cwStatus'), btn = body.querySelector('#cwLockBtn');
       const rings = [
-        { r: 80, ang: 1.4, spd: 1.65, tol: 0.42, locked: false, name: 'Внешнее кольцо' },
-        { r: 58, ang: 3.1, spd: -2.15, tol: 0.38, locked: false, name: 'Среднее кольцо' },
-        { r: 36, ang: 0.6, spd: 2.65, tol: 0.36, locked: false, name: 'Внутреннее ядро' }
+        { r: 66, ang: 1.4, spd: 1.65, tol: 0.44, locked: false, name: 'Внешнее кольцо' },
+        { r: 47, ang: 3.1, spd: -2.15, tol: 0.40, locked: false, name: 'Среднее кольцо' },
+        { r: 28, ang: 0.6, spd: 2.65, tol: 0.38, locked: false, name: 'Внутреннее ядро' }
       ];
       let activeIdx = 0;
       const targetAng = -Math.PI / 2; // 12 o'clock top!
@@ -3502,13 +4149,13 @@
       };
       const draw = () => {
         if (!elModal.classList.contains('open')) { clearInterval(scopeAnimTimer); return; }
-        const W = cvs.width, H = cvs.height, cx = W / 2, cy = H / 2 + 6;
+        const W = cvs.width, H = cvs.height, cx = W / 2, cy = H / 2 + 4;
         g.fillStyle = '#050a14'; g.fillRect(0, 0, W, H);
         // Cyan resonance target wedge at 12:00
-        g.fillStyle = 'rgba(76,201,240,0.18)';
-        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 92, targetAng - 0.34, targetAng + 0.34); g.closePath(); g.fill();
+        g.fillStyle = 'rgba(76,201,240,0.20)';
+        g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 74, targetAng - 0.36, targetAng + 0.36); g.closePath(); g.fill();
         g.strokeStyle = '#4cc9f0'; g.lineWidth = 2;
-        g.beginPath(); g.moveTo(cx, cy - 94); g.lineTo(cx, cy - 22); g.stroke();
+        g.beginPath(); g.moveTo(cx, cy - 76); g.lineTo(cx, cy - 16); g.stroke();
         rings.forEach((rg, i) => {
           if (!rg.locked && i === activeIdx) rg.ang += rg.spd * 0.033;
           else if (!rg.locked) rg.ang += rg.spd * 0.012;
@@ -3645,8 +4292,8 @@
               st.beaconLit = true;
               beaconLedMat.color.setHex(0x2ec4b6); beaconLight.intensity = 3.5; beaconSweep.visible = true;
               audio.sfx('unlock'); advanceClock(8); saveCh3(); closeModal(); updateHUD();
-              showToast('📡 104.7 МГц! Прожектор маяка вспыхнул — но Тень поднялась из чёрной воды!');
-              setTimeout(() => startPierAmbush(), 650);
+              showToast('📡 104.7 МГц! Маяк ожил — зайди внутрь зала Маяка и поверни линзу Френеля на ледяную стену!');
+              setDialogue('АНДРЕЙ', 'Я внутри самого Маяка 104.7! Огромный круглый зал... Наведу луч линзы Френеля на три маячных буя, чтобы прожечь ледяную стену тумана перед переправой!', 'andrey', 'cyan');
             }
           } else {
             phStep = 0; phBtns.forEach(b => b.classList.remove('on'));
@@ -3955,12 +4602,21 @@
       hazardPlanks.forEach((pl, pi) => { pl.position.y = 0.03; pl.rotation.x = 0; });
       showToast('↺ Чекпоинт перед проломом пирса — будь готов пробить лёд!');
     } else {
-      st.cam = { x: 0.0, y: 1.62, z: -13.0, yaw: 0.0, pitch: -0.02 };
+      ferryRiding = false;
+      elFerryHud.classList.remove('show');
+      if (st.ferryCrossed) {
+        st.cam = { x: 0.0, y: 1.62, z: -34.5, yaw: 0.0, pitch: -0.02 };
+        watcher.position.set(0.0, 0, -39.5);
+        showToast('↺ Чекпоинт на острове Часовой Башни — жги Тень и срывай засов!');
+      } else {
+        ferryZ = FERRY_START_Z; ferryGrp.position.z = ferryZ;
+        st.cam = { x: 0.0, y: 1.62, z: -16.2, yaw: 0.0, pitch: -0.02 };
+        ambushActive = false; watcher.visible = false;
+        showToast('↺ Чекпоинт у Парома-4 — встань на борт и повтори переправу!');
+      }
       camTarget.yaw = 0.0; camTarget.pitch = -0.02;
-      st.flaresLeft = Math.max(1, st.flaresLeft);
-      watcher.position.set(0.0, 0, -21.0);
-      watcherStun = 2.0;
-      showToast('↺ Чекпоинт у Маяка 104.7 — жги Тень ракетницей и беги к башне!');
+      st.flaresLeft = Math.max(2, st.flaresLeft);
+      watcherStun = 2.5;
     }
   };
   elIceFlareBtn.onclick = () => {
@@ -4115,7 +4771,7 @@
     st.towerDoorOpen = false;
     towerBoltMesh.visible = true; towerBoltLight.intensity = 3.2;
     watcher.visible = true;
-    watcher.position.set(0.0, 0, -17.8);
+    watcher.position.set(0.0, 0, st.ferryCrossed ? -34.2 : -17.8);
     elFlarePad.classList.add('show');
     elFlarePad.textContent = `🔥 РАКЕТНИЦА (${st.flaresLeft})`;
     elUvPulse.classList.add('show');
@@ -4226,7 +4882,7 @@
         <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px;margin-bottom:6px">✨ ИТОГИ ГЛАВЫ III • ПЕРЕНОС В ГЛАВУ IV</div>
         <div class="conseq-row"><span class="conseq-ico">💫</span><div><strong>Браслет Алисы и 1986:</strong> Найдены в лодочной, память о Максиме возвращена</div></div>
         <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Тайна Елены (2016):</strong> ${st.locketTaken ? '✅ Медальон найден — лицо мамы вспомнили!' : '❌ Медальон в ящике лодочной пропущен'} ${st.uvBoathouseFound ? '• 🟣 УФ-послание прочитано' : ''}</div></div>
-        <div class="conseq-row"><span class="conseq-ico">🔥</span><div><strong>Прорыв по пирсу:</strong> Пролом преодолён, маяк 104.7 запущен, засов башни сорван!</div></div>
+        <div class="conseq-row"><span class="conseq-ico">⛴️</span><div><strong>Большой порт Причала-4:</strong> ${st.bargeSonarSolved ? '⚓ Баржа «Заря-86» изучена' : 'Лодочная пройдена'} • ${st.tunnelDrained ? '🌊 Тоннель осушен' : 'Маяк 104.7'} • ⛴️ Паром прорвался • 🪞 Двойник разбит!</div></div>
         <div class="conseq-row"><span class="conseq-ico">📋</span><div><strong>Квесты Причала-4:</strong> ${getCh3QuestStats().doneCount} / ${getCh3QuestStats().total}${st.pierLightsFixed ? ' • 💡 Прожектор' : ''}${st.diverChestOpened ? ' • 🤿 Баллон O₂' : ''}${st.sonarBuoyRaised ? ' • 📡 Сонар' : ''}${st.morseSent ? ' • 📻 SOS' : ''}${st.memoryCandlesLit ? ' • 🕯️ Свечи' : ''}${st.towerBellRung ? ' • 🔔 Колокол' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">🪞</span><div><strong>Выбор перед финалом:</strong> ${choiceLbl}</div></div>
         <div style="margin-top:10px;color:#9bf5eb;font-size:12px;text-align:center">Все твои решения перенесутся в <strong>Главу IV: «Осколки памяти»</strong> и финал <strong>Главы V: «03:17»</strong>!</div>
@@ -4240,6 +4896,15 @@
   // =========================================================================
   function getTargets() {
     const list = [];
+    list.push({
+      id: 'shore_butterfly_npc',
+      label: ch2PavelTrust === 'forgive'
+        ? (st.shoreEventDone ? 'Смотритель Павел (прикрывает берег ✓)' : '👴 Смотритель Павел у фонаря — Поговорить (+1 ракета)')
+        : (st.shoreEventDone ? 'Магнитофон с кассетой Елены (прослушано ✓)' : '📼 Магнитофон на ящике — Прослушать кассету с обрыва'),
+      btnText: ch2PavelTrust === 'forgive' ? '💬 Павел' : '📼 Кассета',
+      x: -2.6, y: 1.15, z: 12.6, r: 1.15,
+      act: () => triggerShoreButterfly()
+    });
     list.push({
       id: 'pier_fuse_box',
       label: st.pierLightsFixed ? 'Щиток прожектора арки (220В • ВКЛ ✓)' : '💡 Щиток морского прожектора справа — Подать 220В (Квест)',
@@ -4287,7 +4952,7 @@
         id: 'bh_fishing_chest',
         label: st.diverChestOpened ? 'Сундук водолаза 1986 (открыт ✓)' : '🤿 Полузатопленный сундук водолаза — Открыть замок (Квест: O₂)',
         btnText: st.diverChestOpened ? '🤿 Открыт ✓' : '🤿 Компас-замок',
-        x: -5.45, y: 0.35, z: 0.05, r: 1.15,
+        x: -5.45, y: 0.35, z: 0.05, r: 0.68,
         act: () => openDiverChestQuest()
       });
       if (!st.locketTaken) {
@@ -4336,7 +5001,7 @@
       id: 'substation_morse',
       label: st.morseSent ? 'Телеграф Морзе 104.7 (SOS отправлен ✓)' : '📻 Телеграфный ключ на стене — Отбить SOS Елене (Квест)',
       btnText: st.morseSent ? '📡 Отправлено ✓' : '📻 Отбить SOS',
-      x: 6.20, y: 1.38, z: -4.08, r: 1.25,
+      x: 7.35, y: 1.38, z: -1.28, r: 1.25,
       act: () => openMorseTelegraphQuest()
     });
     list.push({
@@ -4397,9 +5062,61 @@
         }
       }
     });
+    // NEW: Icebound Barge «ЗАРЯ-86» Targets (West Expansion)
+    if (st.boathouseOpen) {
+      list.push({
+        id: 'barge_sonar',
+        label: st.bargeSonarSolved ? 'Сонар баржи «Заря-86» (капсула 1986 поднята ✓)' : '📡 Сонар капитанской рубки — Сканировать лёд (Квест)',
+        btnText: st.bargeSonarSolved ? '📡 Готово ✓' : '📡 Сонар',
+        x: -13.35, y: 1.15, z: -10.25, r: 1.25,
+        act: () => openBargeSonarGame()
+      });
+      if (!st.ferryFuseTaken) {
+        list.push({
+          id: 'barge_fuse',
+          label: '⚡ Щиток рубки баржи — Забрать предохранитель мотора Парома-4',
+          btnText: '⚡ Предохранитель',
+          x: -11.15, y: 1.15, z: -9.4, r: 1.15,
+          act: () => {
+            st.ferryFuseTaken = true;
+            bargeFuseLedMat.color.setHex(0x2ec4b6);
+            audio.sfx('unlock');
+            triggerCh3Scare(2, { sfx: 'barge_groan', flash: 'rgba(130, 225, 255, 0.50)', shake: 0.52 });
+            saveCh3(); updateHUD();
+            showButterfly('Предохранитель с баржи «Заря-86» ускорит Паром-4 и усилит его прожектор!');
+            showToast('⚡ Взят предохранитель Парома-4! За окном рубки мелькнула Тень!');
+            setDialogue('АНДРЕЙ', 'Предохранитель парома у меня! Твою мать — корпус баржи затрещал, а за стеклом рубки пронеслась Тень! Уходим отсюда!', 'andrey', 'crimson');
+          }
+        });
+      }
+    }
+
+    // NEW: Submerged Lake Tunnel Sluice Drain Valve
+    if (st.substationValvesSolved) {
+      list.push({
+        id: 'tunnel_sluice',
+        label: st.tunnelDrained ? 'Шлюз подводного тоннеля (осушен ✓)' : '🌊 Вентиль шлюза тоннеля — Спустить воду (+1 ракета!)',
+        btnText: st.tunnelDrained ? '🌊 Осушен ✓' : '🌊 Спустить шлюз',
+        x: 6.95, y: 1.28, z: -8.85, r: 1.25,
+        act: () => {
+          if (st.tunnelDrained) { audio.sfx('click'); showToast('Тоннель уже осушен.'); return; }
+          st.tunnelDrained = true;
+          st.flaresLeft = Math.min(4, st.flaresLeft + 1);
+          sluiceLedMat.color.setHex(0x2ec4b6);
+          tunnelRedLight.color.setHex(0x4cc9f0);
+          unlockProfileSecret('ch3_tunnel_drain', 'Повелитель шлюзов');
+          audio.sfx('sluice_drain'); flashScreen('rgba(76, 201, 240, 0.36)');
+          saveCh3(); updateHUD();
+          showToast(`🌊 Вода ушла из тоннеля! Найден +1 заряд ракетницы (${st.flaresLeft}) — впереди зал Маяка!`);
+          setDialogue('АНДРЕЙ', 'Шлюз открыт — вода уходит из тоннеля! Резервное питание пошло прямо на поворотную линзу Маяка, и я нашёл ещё один заряд ракетницы!', 'andrey', 'cyan');
+        }
+      });
+    }
+
+    // Beacon Control Panel + NEW Walk-In Lighthouse Fresnel Lens Turntable
     list.push({
-      id: 'beacon_panel', label: st.beaconLit ? 'Маяк 104.7 МГц (работает)' : 'Щиток маяка 104.7 МГц — Настроить',
-      btnText: '📡 Маяк 104.7', x: 1.75, y: 1.35, z: -13.5, r: 1.25,
+      id: 'beacon_panel', label: st.beaconLit ? 'Маяк 104.7 МГц (работает ✓)' : 'Щиток маяка 104.7 МГц — Настроить осциллограф',
+      btnText: '📡 Маяк 104.7', x: 1.52, y: 1.35, z: -12.1, r: 1.15,
       act: () => {
         if (!st.flashbackDone) { audio.sfx('error'); showToast('Сначала подними решётку и осмотри лодочную слева!'); return; }
         if (!st.capacitorTaken) {
@@ -4411,18 +5128,40 @@
         openBeaconPuzzle();
       }
     });
-    if (st.beaconLit && !st.towerBoltBroken) {
+    list.push({
+      id: 'lighthouse_lens',
+      label: st.lensAimed ? 'Линза Френеля Маяка 104.7 (пролив чист ✓)' : '🔦 Поворотная линза Френеля внутри Маяка — Прожечь лёд!',
+      btnText: st.lensAimed ? '🔦 Наведена ✓' : '🔦 Повернуть линзу',
+      x: 3.95, y: 1.25, z: -13.5, r: 1.35,
+      act: () => openLighthouseLensGame()
+    });
+
+    // NEW: Motorized Cable Ferry «ПАРОМ-4» Control Helm
+    if (!st.ferryCrossed && !ferryRiding) {
+      list.push({
+        id: 'ferry_helm',
+        label: (st.beaconLit && st.lensAimed)
+          ? '⛴️ Пульт Парома-4 — ЗАПУСТИТЬ ПЕРЕПРАВУ К ЧАСОВОЙ БАШНЕ!'
+          : '⛴️ Паром-4 (сначала запусти Маяк 104.7 и поверни линзу внутри Маяка!)',
+        btnText: (st.beaconLit && st.lensAimed) ? '⛴️ Отплыть!' : '⛴️ Ждёт Маяк',
+        x: 1.12, y: 1.05, z: ferryZ - 1.05, r: 1.45,
+        act: () => startFerryCrossing()
+      });
+    }
+
+    // Grand Clock Tower Island Bolt & Interior Targets (TOWER_Z = -45.5!)
+    if (st.ferryCrossed && !st.towerBoltBroken) {
       list.push({
         id: 'tower_bolt_obj', label: '🔴 ПРИМЁРЗШИЙ ЗАСОВ ЧАСОВОЙ БАШНИ — Сорвать!', btnText: '⛓️ СОРВАТЬ ЗАСОВ!',
-        x: 0.0, y: 1.30, z: -23.3, r: 1.55,
+        x: 0.0, y: 1.35, z: TOWER_Z + 5.35, r: 1.65,
         act: () => { setDialogue('АЛИСА? (104.7 МГц)', 'Папа!! Быстрее, срывай засов!! Я здесь, прямо за дверью башни... мне так холодно...', 'alice', 'cyan', 'ch3_044_alice_mimic', 'radio'); startActionQTE('tower_bolt', '🔴 ГОЛОС ИЗ РАЦИИ ЗОВЁТ ВНУТРЬ! СОРВИ ЗАСОВ!', '⛓️ СОРВАТЬ ЗАСОВ!', 4, 6.5, 'amber'); }
       });
     }
     if (st.towerDoorOpen) {
       if (st.flashlightOn && st.uvMode && !st.uvTowerRunesFound) {
         list.push({
-          id: 'uv_tower_seal', label: '🟣 Древняя УФ-печать на полу башни — Изучить', btnText: '🟣 Печать башни',
-          x: 0.0, y: 0.25, z: -27.3, r: 1.45,
+          id: 'uv_tower_seal', label: '🟣 Древняя УФ-печать на полу Зала Времени — Изучить', btnText: '🟣 Печать башни',
+          x: 0.0, y: 0.25, z: TOWER_Z - 1.6, r: 1.55,
           act: () => {
             st.uvTowerRunesFound = true;
             audio.sfx('resonance'); flashScreen('rgba(76,201,240,0.32)');
@@ -4436,14 +5175,14 @@
         id: 'tower_candles_quest',
         label: st.memoryCandlesLit ? 'Алтарь памяти (4 свечи горят 🔥)' : '🕯️ Алтарь 4 свечей памяти — Зажечь по годам (Квест)',
         btnText: st.memoryCandlesLit ? '🔥 Горят ✓' : '🕯️ Зажечь свечи',
-        x: 2.35, y: 1.05, z: -26.5, r: 1.30,
+        x: 4.35, y: 1.05, z: TOWER_Z, r: 1.40,
         act: () => openMemoryCandlesQuest()
       });
       list.push({
         id: 'tower_bell_rope',
         label: st.towerBellRung ? 'Канат колокола 03:17 (звонил ✓)' : '🔔 Канат колокола Часовой башни — Ударить в колокол (Квест)',
         btnText: '🔔 Ударить',
-        x: 1.95, y: 1.45, z: -24.30, r: 1.25,
+        x: 3.55, y: 1.45, z: TOWER_Z + 3.6, r: 1.35,
         act: () => {
           const first = !st.towerBellRung;
           st.towerBellRung = true;
@@ -4463,21 +5202,27 @@
         id: 'tower_clockwork',
         label: st.towerClockSynced ? 'Часовой механизм башни (03:17 • работает)' : '⚙️ Часовой механизм башни — Синхронизировать (03:17)',
         btnText: '⚙️ Механизм',
-        x: -2.45, y: 1.05, z: -26.5, r: 1.35,
+        x: -4.35, y: 1.05, z: TOWER_Z, r: 1.45,
         act: () => openClockworkSyncPuzzle()
       });
       list.push({
         id: 'frozen_mirror',
-        label: st.mirrorResonated ? 'Треснувшее зеркало (03:17) — Поговорить с Алисой' : (st.towerClockSynced ? 'Ледяное зеркало (03:17) — Приложить браслет Алисы' : 'Ледяное зеркало (заморожено — запусти механизм слева!)'),
-        btnText: st.mirrorResonated ? '🪞 К Алисе' : (st.towerClockSynced ? '💫 Приложить браслет' : '❄️ Заморожено'),
-        x: 0, y: 1.55, z: -29.2, r: 1.75,
+        label: st.mirrorResonated
+          ? 'Треснувшее зеркало (03:17) — Поговорить с Алисой'
+          : (st.towerClockSynced
+            ? (st.doppelgangerBeaten ? 'Ледяное зеркало (03:17) — Приложить браслет Алисы' : '🪞 Ледяное зеркало (03:17) — Встретиться с Отражением')
+            : 'Ледяное зеркало (заморожено — запусти механизм слева!)'),
+        btnText: st.mirrorResonated ? '🪞 К Алисе' : (st.towerClockSynced ? (st.doppelgangerBeaten ? '💫 Приложить браслет' : '🪞 К Отражению') : '❄️ Заморожено'),
+        x: 0, y: 1.95, z: TOWER_Z - 4.82, r: 1.95,
         act: () => {
           if (!st.towerClockSynced) {
             audio.sfx('error');
             showToast('⚙️ Слишком толстый лёд! Сначала синхронизируй часовой механизм на левой стене башни!');
             return;
           }
-          st.mirrorResonated ? triggerAliceMirrorFinale() : startMirrorResonance();
+          if (!st.doppelgangerBeaten) triggerDoppelgangerDuel();
+          else if (!st.mirrorResonated) startMirrorResonance();
+          else triggerAliceMirrorFinale();
         }
       });
     }
@@ -4485,33 +5230,52 @@
   }
 
   function hitsWall(nx, nz) {
-    if (nz > 15.8 || nz < -29.2) return true;
-    // Seamless entrance through the raised boathouse grate (z: -3.0 .. -1.0) into flooded boathouse (x: -1.48 .. -6.15, z: -4.6 .. 0.6)!
-    if (nx < -1.42) {
-      if (!st.boathouseOpen) return true;
-      // Doorway jambs along x = -1.85: only pass through open grate between z = -2.85 and z = -1.15
-      if (nx > -2.15 && (nz > -1.15 || nz < -2.85)) return true;
-      if (nz > 0.55 || nz < -4.55 || nx < -6.15) return true;
-      return false;
+    const inRect = (x0, x1, z0, z1) => nx >= x0 && nx <= x1 && nz >= z0 && nz <= z1;
+    // During live motorized ferry crossing, player moves freely on the moving ferry deck!
+    if (ferryRiding) {
+      return !inRect(-1.42, 1.42, ferryZ - 1.38, ferryZ + 1.38);
     }
-    // Inside clock tower (z < -23.4)
-    if (nz < -23.4) {
-      if (!st.towerDoorOpen) return true;
-      if (Math.abs(nx) > 2.72) return true;
-      return false;
+    let ok = false;
+    // 1. Wide Shore Arrival Plaza + Main Pier + Ferry Boarding Platform
+    if (inRect(-4.15, 4.15, 11.45, 16.05)) ok = true;
+    if (inRect(-1.45, 1.45, -17.95, 11.75)) ok = true;
+    if (inRect(-2.15, 2.15, -18.05, -15.05)) ok = true;
+    // 2. West Branch: Flooded Boathouse + Gangplank + Icebound Barge «ЗАРЯ-86»
+    if (st.boathouseOpen) {
+      if (inRect(-2.25, -1.25, -2.85, -1.15)) ok = true; // Boathouse East Grate
+      if (inRect(-6.35, -2.05, -4.55,  0.55)) ok = true; // Boathouse Interior
+      if (inRect(-10.85, -6.15, -2.75, -1.25)) ok = true; // Gangplank to Barge
+      if (inRect(-16.55, -10.45, -7.55, 1.65)) ok = true; // Barge Open Cargo Deck
+      if (inRect(-14.45, -12.75, -8.35, -7.25)) ok = true; // Wheelhouse Doorway
+      if (inRect(-16.05, -11.15, -10.45, -7.85)) ok = true; // Captain's Wheelhouse
     }
-    // Seamless entrance onto East Dock & Radio Pump House (open right gap z: -3.1 .. -0.9 -> dock x: 1.44..7.30, z: -3.95..-0.10)!
-    if (nx > 1.44) {
-      // Pier edge jambs at x = 1.44..2.05
-      if (nx < 2.10 && (nz > -0.85 || nz < -3.15)) return true;
-      // Pump house doorway wall at x = 4.60 (open doorway between z = -2.75 and -1.25)
-      if (nx > 4.30 && nx < 4.88 && (nz > -1.22 || nz < -2.78)) return true;
-      // Workbench along South wall inside Pump House (x > 5.0, z > -0.82)
-      if (nx > 5.0 && nz > -0.82) return true;
-      if (nz > -0.10 || nz < -3.90 || nx > 7.22) return true;
-      return false;
+    // 3. East Branch: East Dock + Substation 104.7 + Submerged Tunnel + Walk-In Lighthouse Hall
+    if (inRect(1.25, 2.15, -3.15, -0.85)) ok = true; // Pier -> East Dock gap
+    if (inRect(1.95, 4.45, -3.90, -0.10)) ok = true; // East Dock
+    if (inRect(4.25, 4.95, -2.75, -1.25)) ok = true; // Pump House Doorway
+    if (inRect(4.75, 7.25, -3.90, -0.82)) ok = true; // Pump House Interior (north of workbench)
+    if (st.substationValvesSolved) {
+      if (inRect(5.35, 6.75, -13.95, -3.70)) ok = true; // Submerged Concrete Lake Tunnel!
     }
-    return false;
+    // Walk-In Lighthouse Hall (accessible from Pier West Door OR from Tunnel East Door!)
+    if (inRect(1.25, 2.35, -14.35, -12.65)) ok = true; // Pier -> Lighthouse West Door
+    if (inRect(2.10, 5.75, -15.45, -11.55)) {
+      // Keep clear of central brass Fresnel pedestal (radius 0.72 around x=3.95, z=-13.5)
+      if (Math.hypot(nx - 3.95, nz - (-13.5)) > 0.78) ok = true;
+    }
+    // 4. Motorized Ferry Boarding Deck (docked south or north!)
+    if (inRect(-1.55, 1.55, ferryZ - 1.65, ferryZ + 1.65)) ok = true;
+    if (!st.ferryCrossed && inRect(-1.35, 1.35, -19.0, -17.5)) ok = true; // South boarding lip
+    if (st.ferryCrossed && inRect(-1.45, 1.45, -34.2, -31.8)) ok = true;  // North landing lip
+    // 5. Grand Clock Tower Island Courtyard & 10.6m×10.6m Clock Tower Hall!
+    if (st.ferryCrossed) {
+      if (inRect(-5.05, 5.05, TOWER_Z + 5.55, -33.75)) ok = true; // Stone Courtyard
+      if (st.towerDoorOpen) {
+        if (inRect(-0.88, 0.88, TOWER_Z + 4.75, TOWER_Z + 5.85)) ok = true; // Tower Doorway
+        if (inRect(-4.75, 4.75, TOWER_Z - 4.55, TOWER_Z + 4.85)) ok = true; // Grand 10.6m×10.6m Hall!
+      }
+    }
+    return !ok;
   }
 
   // Controls (Floating Thumbstick + Spike-Clamped Look + Tap-to-Interact)
@@ -4667,6 +5431,9 @@
           if (st.bottleRead) items.push('🍾 Записка Максима из бутылки (противовесы 3-1-7)');
           if (st.capacitorTaken) items.push('🔋 Латунный конденсатор маяка 104.7');
           if (st.elenaCassetteHeard) items.push('📼 Кассета Елены (осень 2016)');
+          if (st.bargeSonarSolved) items.push('📡 Капсула памяти 1986 (сонар баржи «Заря-86»)');
+          if (st.ferryFuseTaken) items.push('⚡ Предохранитель мотора Парома-4');
+          if (st.tunnelDrained) items.push('🌊 Шлюз подводного тоннеля осушен');
           const wrap = document.createElement('div');
           wrap.innerHTML = items.map(x => `<div class="log-item">${x}</div>`).join('');
           b.appendChild(wrap);
@@ -4816,8 +5583,13 @@
     if (st.morseSent) morseLedMat.color.setHex(0x2ec4b6);
     if (st.arcTrapArmed) arcLensMat.color.setHex(st.arcTrapFired ? 0x2ec4b6 : 0x66dcff);
     if (st.memoryCandlesLit) { memCandleFlames.forEach(f => f.visible = true); memAltarLight.intensity = 2.6; }
+    if (st.substationValvesSolved) tunnelHatch.visible = false;
+    if (st.ferryFuseTaken) bargeFuseLedMat.color.setHex(0x2ec4b6);
+    if (st.tunnelDrained) { sluiceLedMat.color.setHex(0x2ec4b6); tunnelWater.position.y = -0.18; tunnelRedLight.color.setHex(0x4cc9f0); }
+    if (st.lensAimed) { iceWallGrp.visible = false; lensCoreLed.color.setHex(0x2ec4b6); ferryLedMat.color.setHex(0x2ec4b6); }
+    if (st.ferryCrossed) { ferryZ = FERRY_END_Z; ferryGrp.position.z = ferryZ; }
     clearCh3ScareOverlays();
-    if (st.beaconLit && !st.towerBoltBroken) { setTimeout(() => startPierAmbush(), 1200); }
+    if (st.ferryCrossed && !st.towerBoltBroken) { setTimeout(() => startPierAmbush(), 1200); }
     syncFlashUI(); advanceClock(0); updateHUD();
   }
   const hasSavedCh3 = loadCh3();
@@ -4881,10 +5653,12 @@
     else if (!st.flashbackDone) { tx = -5.6; tz = -3.8; name = 'Фонарь 1986 года'; }
     else if (!st.substationValvesSolved) { tx = 7.30; tz = -2.35; name = 'Клапаны Насосной 104.7'; }
     else if (!st.capacitorTaken) { tx = 6.60; tz = -0.35; name = 'Конденсатор на столе'; }
-    else if (!st.beaconLit) { tx = 1.75; tz = -13.5; name = 'Щиток Маяка 104.7'; }
-    else if (!st.towerBoltBroken) { tx = 0; tz = -23.3; name = 'Засов Часовой Башни'; }
-    else if (!st.towerClockSynced) { tx = -2.45; tz = -26.5; name = 'Механизм башни (03:17)'; }
-    else { tx = 0; tz = -29.2; name = 'Ледяное зеркало'; }
+    else if (!st.beaconLit) { tx = 1.52; tz = -12.1; name = 'Щиток Маяка 104.7'; }
+    else if (!st.lensAimed) { tx = 3.95; tz = -13.5; name = 'Линза внутри Маяка'; }
+    else if (!st.ferryCrossed) { tx = 0.0; tz = ferryZ; name = '⛴️ Паром-4 к Башне'; }
+    else if (!st.towerBoltBroken) { tx = 0; tz = TOWER_Z + 5.35; name = 'Засов Часовой Башни'; }
+    else if (!st.towerClockSynced) { tx = -4.35; tz = TOWER_Z; name = 'Механизм башни (03:17)'; }
+    else { tx = 0; tz = TOWER_Z - 4.82; name = 'Ледяное зеркало'; }
     const dx = tx - st.cam.x, dz = tz - st.cam.z;
     const dist = Math.round(Math.hypot(dx, dz));
     const targetYaw = Math.atan2(dx, -dz);
@@ -5031,7 +5805,7 @@
     }
 
     // Update #2.5: Dynamic Lake Wind Swell + P.T. Lightning Archway Sign Swap + Binaural Bell Echo & Boathouse Drips!
-    const windGust = audio.updateWind(sec, (st.cam.x < -1.85 || st.cam.x > 4.65 || st.cam.z < -23.4) ? 0.20 : 1.10) || 0.45;
+    const windGust = audio.updateWind(sec, (st.cam.x < -1.85 || st.cam.x > 4.65 || st.cam.z < TOWER_Z + 5.1) ? 0.20 : 1.10) || 0.45;
     if (!cineOpen && !endOpen && Math.random() < 0.0032 && stormLightning <= 0) {
       stormLightning = 1.0; audio.sfx('thunder'); camShake = Math.max(camShake, 0.20);
       window._ch3SignSpookT = 0.88;
@@ -5062,7 +5836,7 @@
       if (sn.clkT > 0) {
         sn.clkT -= dt;
         if (sn.clkT <= 0 && cpEl) { cpEl.textContent = sn.clkOld || cpEl.textContent; cpEl.classList.remove('anom'); }
-      } else if (st.cam.z < -23.4 && Math.random() < 0.0045 && cpEl) {
+      } else if (st.cam.z < TOWER_Z + 5.1 && Math.random() < 0.0045 && cpEl) {
         sn.clkOld = cpEl.textContent; cpEl.textContent = Math.random() < 0.5 ? '71:30' : '03:17';
         cpEl.classList.add('anom'); sn.clkT = 0.50; audio.sfx('clock_tick');
       }
@@ -5107,13 +5881,71 @@
       lakeMist[mi].mesh.position.x = lakeMist[mi].bx + Math.sin(sec * 0.25 + lakeMist[mi].ph) * 1.4;
     }
 
-    // Location badge + Inside/Outside rain lens check
-    const inBoathouse = st.cam.x < -1.85;
-    const inEastDock = st.cam.x > 1.85;
-    const inPumpHouse = st.cam.x > 4.65;
-    const inTower = st.cam.z < -23.4;
-    const isSheltered = inBoathouse || inPumpHouse || inTower;
-    document.getElementById('locName').textContent = inTower ? 'Часовая Башня (03:17)' : (inBoathouse ? 'Затопленная лодочная' : (inPumpHouse ? 'Насосная станция 104.7' : (inEastDock ? 'Восточный док' : 'Старый Причал-4')));
+    // Location badge + Inside/Outside rain lens check across all Expanded Port Zones!
+    const inBarge = st.cam.x < -10.2;
+    const inWheelhouse = inBarge && st.cam.z < -7.5;
+    const inBoathouse = st.cam.x < -1.85 && st.cam.x >= -6.6;
+    const inTunnel = st.cam.x > 4.95 && st.cam.z < -4.0 && st.cam.z > -12.0;
+    const inLighthouseHall = st.cam.x > 1.85 && st.cam.z <= -11.4 && st.cam.z >= -15.8;
+    const inEastDock = st.cam.x > 1.85 && st.cam.z >= -4.2;
+    const inPumpHouse = st.cam.x > 4.65 && st.cam.z >= -4.2;
+    const inIsland = st.cam.z < -33.2 && st.cam.z >= TOWER_Z + 5.1;
+    const inTower = st.cam.z < TOWER_Z + 5.1;
+    const isSheltered = inBoathouse || inWheelhouse || inPumpHouse || inTunnel || inLighthouseHall || inTower;
+    document.getElementById('locName').textContent =
+      inTower ? 'Зал Времени (Часовая Башня)' :
+      (inIsland ? 'Остров Часовой Башни' :
+      (ferryRiding ? '⛴️ Паром-4 • Чёрный пролив' :
+      (inWheelhouse ? 'Рубка баржи «Заря-86»' :
+      (inBarge ? 'Палуба баржи «Заря-86»' :
+      (inBoathouse ? 'Затопленная лодочная' :
+      (inTunnel ? 'Подводный тоннель озера' :
+      (inLighthouseHall ? 'Зал Маяка 104.7' :
+      (inPumpHouse ? 'Насосная станция 104.7' :
+      (inEastDock ? 'Восточный док' : 'Причал-4 • Большой порт')))))))));
+
+    // Barge discovery callout & Tunnel water smooth drain
+    if (inBarge && !st.bargeVisited && !modalOpen && !cineOpen) {
+      st.bargeVisited = true; saveCh3();
+      audio.sfx('barge_groan'); camShake = 0.25;
+      setDialogue('АНДРЕЙ', 'На сходнях налево — старая ржавая баржа Заря-86, вмёрзшая в чёрный лёд ещё в восемьдесят шестом! Зайду в капитанскую рубку, проверю сонар.', 'andrey', 'cyan');
+    }
+    const targetTunWaterY = st.tunnelDrained ? -0.18 : 0.22;
+    tunnelWater.position.y += (targetTunWaterY - tunnelWater.position.y) * (1 - Math.exp(-2.2 * dt));
+    lensTurntable.rotation.z = sec * (st.lensAimed ? 1.6 : 0.3);
+    lensCoreMesh.rotation.y = sec * 1.8;
+
+    // LIVE PLAYABLE MOTORIZED FERRY CROSSING UPDATE!
+    if (ferryRiding && !isDead && !modalOpen && !cineOpen) {
+      const fSpd = st.ferryFuseTaken ? 0.92 : 0.64;
+      const dzStep = fSpd * dt;
+      ferryZ = Math.max(FERRY_END_Z, ferryZ - dzStep);
+      ferryGrp.position.z = ferryZ;
+      st.cam.z = clamp(st.cam.z - dzStep, ferryZ - 1.35, ferryZ + 1.35);
+      const pct = clamp(((FERRY_START_Z - ferryZ) / (FERRY_START_Z - FERRY_END_Z)) * 100, 0, 100);
+      elFerryPct.textContent = `${Math.round(pct)}%`;
+      elFerryFill.style.width = `${pct.toFixed(1)}%`;
+      if (ferryBeamCd > 0) {
+        ferryBeamCd = Math.max(0, ferryBeamCd - dt);
+        elBtnFerryBeam.classList.add('cooling');
+        elBtnFerryBeam.textContent = `💡 Заряд ${Math.ceil(ferryBeamCd)}с`;
+      } else {
+        elBtnFerryBeam.classList.remove('cooling');
+        elBtnFerryBeam.textContent = '💡 ПРОЖЕКТОР ПАРОМА!';
+      }
+      // Watcher leaps between floating ice floes and lunges at the moving ferry!
+      ferryLungeTimer -= dt;
+      if (watcherStun <= 0 && ferryLungeTimer <= 0) {
+        ferryLungeTimer = 4.6;
+        const side = Math.random() < 0.5 ? -1 : 1;
+        watcher.position.set(side * 4.2, 0, ferryZ - 1.5);
+        audio.sfx('water_surge');
+        setDialogue('АНДРЕЙ', 'Оно прыгает по льдинам прямо на паром!! Жги светом — не дам стащить себя в чёрную воду!', 'andrey', 'crimson');
+      }
+      if (ferryZ <= FERRY_END_Z + 0.05) {
+        finishFerryCrossing();
+      }
+    }
     // Animate Moonlit Lake Water Shimmer, Floating Bottle & Substation Beacon!
     lakeShimmer.position.z = -8.0 + Math.sin(sec * 0.6) * 0.9;
     lakeShimmer.material.opacity = 0.34 + Math.sin(sec * 1.4) * 0.10;
@@ -5332,7 +6164,7 @@
         bobAmp += (Math.min(1, curSpd / 2.2) - bobAmp) * (1 - Math.exp(-10*dt));
         if (curSpd > 0.65 && nowMs - lastStep > (effSprint ? 300 : 410)) {
           lastStep = nowMs;
-          audio.sfx(inBoathouse ? 'step_water' : 'step_wood');
+          audio.sfx((inBoathouse || (inTunnel && !st.tunnelDrained)) ? 'step_water' : 'step_wood');
         }
         if (window._ch3Sens) {
           if (effSprint) window._ch3Sens.sprS += dt;
@@ -5364,7 +6196,7 @@
         let prox = 20;
         if (underwaterActive) prox = 0.5;
         else if (ambushActive && watcher.visible) prox = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
-        else if (inTower) prox = Math.hypot(0 - st.cam.x, -29.2 - st.cam.z);
+        else if (inTower) prox = Math.hypot(0 - st.cam.x, (TOWER_Z - 4.82) - st.cam.z);
         const warmB = (inTower && st.memoryCandlesLit) ? 7 : 0;
         const tempC = Math.round(Math.max(-18, Math.min(10, (prox - 3.5) * 1.4 - 9 + warmB)));
         elColdMeter.textContent = (tempC <= -6 ? '🥶 ' : '❄️ ') + (tempC > 0 ? '+' + tempC : tempC) + '°C';
@@ -5382,7 +6214,7 @@
         if (!st.locketTaken) pts.push([-5.82, -0.55]);
         if (!st.uvBoathouseFound) pts.push([-4.1, -4.85]);
         if (!st.bottleRead) pts.push([1.92, 6.2]);
-        if (!st.uvTowerRunesFound) pts.push([0.0, -27.3]);
+        if (!st.uvTowerRunesFound) pts.push([0.0, TOWER_Z - 1.6]);
         let md = 99;
         for (let hi = 0; hi < pts.length; hi++) { const dd = Math.hypot(st.cam.x - pts[hi][0], st.cam.z - pts[hi][1]); if (dd < md) md = dd; }
         if (md < 4.4) {

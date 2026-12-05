@@ -652,6 +652,45 @@
   .hg-val { font-size: 24px; font-weight: 900; font-family: monospace; color: #b4f2ff; }
   #oblivDeathOv.active { display: flex; }
 
+
+
+  /* === CHAPTER IV 5.0: FAMILY SYNERGY, SOUTH ALLY ISLAND & TACTILE PUZZLES === */
+  #btnElenaRes {
+    display: none;
+    border: 2px solid #ffd166;
+    background: linear-gradient(135deg, rgba(240,177,75,0.62), rgba(168,85,247,0.58));
+    box-shadow: 0 0 20px rgba(240,177,75,0.62);
+  }
+  #btnElenaRes.show { display: flex; }
+  #btnElenaRes.family-combo {
+    border-color: #fff0b8;
+    background: linear-gradient(135deg, rgba(255,215,110,0.85), rgba(88,212,255,0.75));
+    color: #060a14;
+    box-shadow: 0 0 26px rgba(255,215,110,0.88);
+  }
+  .puzzle-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px;
+  }
+  .puzzle-canvas {
+    border-radius: 12px; border: 1.5px solid rgba(88,212,255,0.48);
+    background: #060b1a; touch-action: none; display: block;
+    max-height: min(164px, 42vh); width: auto; max-width: 100%;
+  }
+  .puzzle-side {
+    flex: 1 1 155px; display: flex; flex-direction: column; gap: 8px; min-width: 150px;
+  }
+  #bellWaveBanner {
+    display: none; align-items: center; gap: 7px;
+    background: rgba(52, 10, 22, 0.95); border: 1.5px solid #ff5c6c;
+    border-radius: 99px; padding: 4px 12px; font-size: 11px; font-weight: 900; color: #ffd4da;
+    box-shadow: 0 0 22px rgba(230,57,70,0.78); animation: qtePulse 0.55s ease-in-out infinite;
+  }
+  #bellWaveBanner.show { display: inline-flex; }
+
+  /* Skill Polish: Landscape safe QTE & modal canvases */
+  @media (orientation: landscape) {
+    #actionQteWrap { width: min(320px, 54vw) !important; }
+  }
 </style>
 <script src="libs/three.min.js"></script>
 </head>
@@ -714,6 +753,7 @@
     </div>
     <div id="phaseSensePill">✨ РЯДОМ СКРЫТОЕ В ИСТИНЕ — НАЖМИ 🪞 ФАЗУ!</div>
     <div id="compassPill" class="show">🧭 ...</div>
+    <div id="bellWaveBanner">🔔 ШКОЛЬНЫЙ ЗВОНОК! Прыгни в 🪞 ИСТИНУ или жми 💛 РЕЗОНАНС!</div>
     <div id="statusBanner"></div>
   </div>
 
@@ -728,6 +768,7 @@
       <button class="mini-pad-btn" id="btnCrouch" title="Присесть">⬇️</button>
     </div>
     <div class="skill-row">
+      <button class="skill-btn" id="btnElenaRes">💛 РЕЗОНАНС</button>
       <button class="skill-btn" id="btnAliceFlash">📸 ВСПЫШКА</button>
       <button class="skill-btn" id="btnMemoryAnchor">💫 ВСПОМНИТЬ</button>
       <button class="skill-btn" id="btnUvPulse">⚡ ИМПУЛЬС УФ</button>
@@ -797,9 +838,10 @@
       «Андрей!! Тень снаружи штурмует Часовую башню! Если она разобьёт маяк — вы останетесь за стеклом навсегда!!»
     </div>
     <div class="end-card" id="endSummary"></div>
-    <div style="display:flex;gap:10px;width:min(340px,90vw)">
+    <div style="display:flex;flex-wrap:wrap;gap:8px;width:min(420px,92vw)">
+      <button class="btn-main" id="btnEndCh5" style="flex:1 1 100%;border-color:var(--amber);background:linear-gradient(135deg,rgba(240,195,109,0.42),rgba(184,131,50,0.22))">▶ ГЛАВА V: СТАНЦИЯ 104.7 (ПОСЛЕДНИЙ РУБЕЖ)</button>
       <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
-      <button class="btn-main" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
+      <button class="btn-sec" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
     </div>
   </div>
 
@@ -819,6 +861,7 @@
 (() => {
   'use strict';
 
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const SETTINGS_KEY = 'svt_settings_v2';
   const CHAPTERS_KEY = 'svt_chapters_meta_v1';
   const CH4_SAVE_KEY = 'svt_ch4_save_v3';
@@ -870,6 +913,9 @@
   const ch3Choice = (() => { try { return localStorage.getItem('svt_ch3_choice') || 'save_both'; } catch (_) { return 'save_both'; } })();
   const hadCh3Candles = (() => { try { return localStorage.getItem('svt_ch3_candles') === '1'; } catch (_) { return false; } })();
   const hadCh3Morse   = (() => { try { return localStorage.getItem('svt_ch3_morse_sent') === '1'; } catch (_) { return false; } })();
+  const ch2PavelTrust = (() => { try { return localStorage.getItem('svt_ch2_pavel_trust') || 'forgive'; } catch (_) { return 'forgive'; } })();
+  const ch2VictorSaved = (() => { try { return localStorage.getItem('svt_ch2_victor_saved') === '1'; } catch (_) { return false; } })();
+  const hadCh3Barge   = (() => { try { return !!getProfile().secrets.ch3_barge_sonar; } catch (_) { return false; } })();
 
   const st = {
     cam: { x: 0.0, y: 1.62, z: 3.6, yaw: 0.0, pitch: -0.02 },
@@ -903,7 +949,15 @@
     pavelDiaryFound: false,
     lanternRelit: false,
     mimicTwistDone: false,
-    pavelVerdict: 'understand' // 'understand' | 'confront'
+    pavelVerdict: 'understand', // 'understand' | 'confront'
+    // Chapter IV 5.0: Family Reunion, South Ally Echo Island, Chalk Ward & Shore Storm Beacons
+    familyReunionDone: false,
+    chalkWardDone: false,
+    shoreBeacons: [false, false, false],
+    allyVictorDone: false,
+    allyPavelDone: false,
+    allyBargeDone: false,
+    unityKeyForged: false
   };
 
   let saveBadgeT = null;
@@ -1127,6 +1181,19 @@
         tone(680, 1360, 0.16, 'sine', 0.075);
         setTimeout(() => tone(440, 880, 0.36, 'triangle', 0.075), 90);
       }
+      else if (kind === 'school_bell') {
+        this.vibrate(140);
+        for (let k = 0; k < 5; k++) setTimeout(() => { tone(1180 - k*60, 420, 0.11, 'square', 0.09); tone(290, 140, 0.14, 'sawtooth', 0.07); }, k * 140);
+      }
+      else if (kind === 'family_pulse') {
+        this.vibrate(130);
+        [293.66, 369.99, 440.0, 587.33, 739.99].forEach((f, i) => setTimeout(() => this.note(f, 2.0, 'triangle', 0.085), i * 70));
+      }
+      else if (kind === 'forge_chime') {
+        this.vibrate(120);
+        tone(329.63, 659.25, 0.45, 'triangle', 0.11);
+        setTimeout(() => tone(523.25, 1046.5, 0.85, 'sine', 0.11), 160);
+      }
     }
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
     _initAtmosphereBus() {
@@ -1251,7 +1318,7 @@
 
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _voiceMap() {
-      if (!this._vMap) this._vMap = {"андрей ты наконец видишь меня восемь лет я звала тебя сквозь этот туман но зеркало стирало мой голос": ["ch4_001_elena", "normal"], "елена прости меня как я мог забыть твою улыбку я заберу и тебя и алису мы больше никогда не расстанемся": ["ch4_002_andrey", "normal"], "возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_003_elena", "normal"], "папа ты разбил лёд прости что залезла в подвал и сбежала без куртки я просто не могла позволить зеркалу забрать тебя": ["ch4_004_alice", "normal"], "всё хорошо родная и знаешь что мама тоже здесь она ждёт нас у алтаря в центре храма": ["ch4_005_andrey", "normal"], "мама мой полароид снова зарядился жми кнопку вспышка алисы я ослеплю любую тень и проявлю невидимый хрустальный мост на север к берегу 1986 года": ["ch4_006_alice", "normal"], "вспышка в упор пап смотри его ледяная маска раскололась но почему под ней твоё лицо": ["ch4_007_alice", "normal"], "боже хранитель тени это не демон и не максим это я сам в шестнадцать лет моя собственная паника и чувство вины сорок лет кормили это зеркало": ["ch4_008_andrey", "normal"], "я знал что ты не бросал меня брат я написал это в автобусе всё это время мы с еленой вдвоём сдерживали лёд изнутри как ты поступишь со своим прошлым андрей": ["ch4_009_maxim", "normal"], "спасибо брат теперь цепи 1986 года пали забирай 3 й якорь памяти беги к алтарю в храме и выводи елену и алису через золотой разлом": ["ch4_010_maxim", "normal"], "твоя ярость сокрушила двойника но будь осторожен снаружи забирай 3 й якорь и выводи семью через золотой разлом пока башня ещё держится": ["ch4_011_maxim", "normal"], "эта мелодия елена напевала её маленькой алисе подойду к алтарю на краю острова и сломаю иллюзию": ["ch4_012_andrey", "normal"], "алтарь держит замок иллюзии переключу фазу в истину и проверю что скрыто на кухонном столе": ["ch4_013_andrey", "normal"], "ледяной кокон не поддаётся переключу фазу в истину и проверю что на самом деле лежит на школьной парте": ["ch4_014_andrey", "normal"], "хранитель преграждает путь переключу фазу в истину и посмотрю на настоящие следы на песке": ["ch4_015_andrey", "normal"], "золотой разлом открылся но храм рушится андрей алиса бейте ледяной барьер вместе": ["ch4_016_elena", "normal"], "барьер рухнул елена алиса прыгайте в разлом первыми я держу его": ["ch4_017_andrey", "normal"], "на столе стоят только две кружки моя и алисы шёпот твердит что елена сама ушла но это ложь переключу фазу в истину": ["ch4_018_andrey", "normal"], "вот правда третья синяя кружка с верхней полки и наше обручальное кольцо елена не уходила она закрыла собой алису иду к алтарю слева": ["ch4_019_andrey", "normal"], "здесь только фальшивая записка кати про егора но почему алиса сбежала ночью без куртки переключу фазу в истину": ["ch4_020_andrey", "normal"], "господи на парте лежит моя папка 1986 года из подвала алиса пошла к зеркалу чтобы закрыть мой долг вместо меня бегу к её кокону": ["ch4_021_andrey", "normal"], "красные следы ведут прочь от башни мир хочет чтобы я поверил будто я трусливо бросил максима переключу фазу в истину": ["ch4_022_andrey", "normal"], "две цепочки следов к сторожке павла я не бросал брата я бежал за новым фонарём и помощью подойду к алтарю хранителя": ["ch4_023_andrey", "normal"], "я по ту сторону зеркала на западе наш перевёрнутый дом 2016 года переключай фазу чтобы ловить этот мир на лжи": ["ch4_024_andrey", "normal"], "пап когда дождь летит в небо совсем не страшно пока ты идёшь рядом мы вытащим маму правда": ["ch4_025_alice", "normal"], "капли дождя застыли в воздухе как стеклянные бусины сколько же лет елена ждала здесь пока я вспомню её имя": ["ch4_026_andrey", "normal"], "андрей сергеевич тень снаружи штурмует часовую башню мой оберег треснул если она разобьёт маяк 104 7 вы останетесь за стеклом навсегда": ["ch4_cliff_katya", "radio"], "андрей тень снаружи штурмует часовую башню я отбиваюсь как могу но если она разобьёт маяк разлом схлопнется навсегда": ["ch4_cliff_pavel", "radio"], "ты сохранил наше кольцо и медальон андрей их тепло усилило твой уф фонарь теперь он заряжается быстрее возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_027_elena", "normal"], "ты вспомнил мою синюю кружку и моё имя этого хватило чтобы лёд отпустил меня возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_028_elena", "normal"], "держись за мой голос андрей ты помнишь наше лето синюю кружку и смех алисы не отдавай нас забвению": ["ch4_029_elena", "whisper"], "пап сожми браслет крепче я рядом я слышу тебя сквозь туман": ["ch4_030_alice", "whisper"], "на мосту стоит барьер иллюзии переключу фазу в истину прямо на ходу чтобы пройти сквозь него": ["ch4_031_andrey", "normal"], "разлом слабеет не хватает тепла памяти андрей чтобы вытолкнуть нас с алисой придётся заплатить страшную цену": ["ch4_032_elena", "normal"], "песок замер в золотом свете дышать в зазеркалье стало намного легче": ["ch4_033_andrey", "normal"], "я помню этот день елена тогда разбила синюю кружку и порезала левое запястье запомню эту примету": ["ch4_034_andrey", "normal"], "чёрт за шторами кто то прижался к стеклу зато тёплый талисман шкатулки теперь со мной": ["ch4_035_andrey", "normal"], "аргх тень пыталась схватить меня из шкафчика 0317 зато с этой плёнкой вспышка алисы станет вдвое мощнее": ["ch4_036_andrey", "normal"], "павел сам отвёз елену на причал в 2016 м что ещё старик недоговорил мне про ту ночь 1986 года": ["ch4_037_andrey", "normal"], "господи павел не опоздал в 1986 м он сам запер дверь на минуту чтобы зеркало не затянуло меня вслед за максимом": ["ch4_038_andrey", "normal"], "ты всё таки принёс фонарь брат теперь иди выводи их к свету": ["ch4_039_maxim", "whisper"], "не сдавайся андрей я держу тебя за руку": ["ch4_040_elena", "whisper"], "папа стой не отдавай ей якоря я навела полароид на женщину у алтаря в видоискателе она пустая это не мама": ["ch4_041_alice", "normal"], "глупая девчонка ещё один шаг и все три якоря были бы моими настоящая елена всё ещё замурована внутри разлома а ты андрей даже не отличишь собственную жену от отражения": ["ch4_042_elena", "glass"], "врёшь я больше не слепой я видел наш портрет 2014 года у настоящей елены тонкий шрам на левом запястье прямо сейчас я докажу что ты фальшивка и вытащу мою жену": ["ch4_043_andrey", "normal"], "врёшь я больше не слепой я помню настоящую елену её синюю кружку и наше кольцо прямо сейчас я докажу что ты фальшивка и вытащу мою жену": ["ch4_044_andrey", "normal"], "андрей алиса вы раскололи двойника цепи разлома лопнули я здесь я живая и я знаю что ты нашёл дневник павла из восемьдесят шестого скорее бейте барьер и выходим к башне": ["ch4_045_elena", "normal"], "андрей алиса вы раскололи двойника цепи разлома лопнули я здесь я живая скорее бейте барьер и выходим к башне": ["ch4_046_elena", "normal"]};
+      if (!this._vMap) this._vMap = {"андрей ты наконец видишь меня восемь лет я звала тебя сквозь этот туман но зеркало стирало мой голос": ["ch4_001_elena", "normal"], "елена прости меня как я мог забыть твою улыбку я заберу и тебя и алису мы больше никогда не расстанемся": ["ch4_002_andrey", "normal"], "возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_003_elena", "normal"], "папа ты разбил лёд прости что залезла в подвал и сбежала без куртки я просто не могла позволить зеркалу забрать тебя": ["ch4_004_alice", "normal"], "всё хорошо родная и знаешь что мама тоже здесь она ждёт нас у алтаря в центре храма": ["ch4_005_andrey", "normal"], "мама мой полароид снова зарядился жми кнопку вспышка алисы я ослеплю любую тень и проявлю невидимый хрустальный мост на север к берегу 1986 года": ["ch4_006_alice", "normal"], "вспышка в упор пап смотри его ледяная маска раскололась но почему под ней твоё лицо": ["ch4_007_alice", "normal"], "боже хранитель тени это не демон и не максим это я сам в шестнадцать лет моя собственная паника и чувство вины сорок лет кормили это зеркало": ["ch4_008_andrey", "normal"], "я знал что ты не бросал меня брат я написал это в автобусе всё это время мы с еленой вдвоём сдерживали лёд изнутри как ты поступишь со своим прошлым андрей": ["ch4_009_maxim", "normal"], "спасибо брат теперь цепи 1986 года пали забирай 3 й якорь памяти беги к алтарю в храме и выводи елену и алису через золотой разлом": ["ch4_010_maxim", "normal"], "твоя ярость сокрушила двойника но будь осторожен снаружи забирай 3 й якорь и выводи семью через золотой разлом пока башня ещё держится": ["ch4_011_maxim", "normal"], "эта мелодия елена напевала её маленькой алисе подойду к алтарю на краю острова и сломаю иллюзию": ["ch4_012_andrey", "normal"], "алтарь держит замок иллюзии переключу фазу в истину и проверю что скрыто на кухонном столе": ["ch4_013_andrey", "normal"], "ледяной кокон не поддаётся переключу фазу в истину и проверю что на самом деле лежит на школьной парте": ["ch4_014_andrey", "normal"], "хранитель преграждает путь переключу фазу в истину и посмотрю на настоящие следы на песке": ["ch4_015_andrey", "normal"], "золотой разлом открылся но храм рушится андрей алиса бейте ледяной барьер вместе": ["ch4_016_elena", "normal"], "барьер рухнул елена алиса прыгайте в разлом первыми я держу его": ["ch4_017_andrey", "normal"], "на столе стоят только две кружки моя и алисы шёпот твердит что елена сама ушла но это ложь переключу фазу в истину": ["ch4_018_andrey", "normal"], "вот правда третья синяя кружка с верхней полки и наше обручальное кольцо елена не уходила она закрыла собой алису иду к алтарю слева": ["ch4_019_andrey", "normal"], "здесь только фальшивая записка кати про егора но почему алиса сбежала ночью без куртки переключу фазу в истину": ["ch4_020_andrey", "normal"], "господи на парте лежит моя папка 1986 года из подвала алиса пошла к зеркалу чтобы закрыть мой долг вместо меня бегу к её кокону": ["ch4_021_andrey", "normal"], "красные следы ведут прочь от башни мир хочет чтобы я поверил будто я трусливо бросил максима переключу фазу в истину": ["ch4_022_andrey", "normal"], "две цепочки следов к сторожке павла я не бросал брата я бежал за новым фонарём и помощью подойду к алтарю хранителя": ["ch4_023_andrey", "normal"], "я по ту сторону зеркала на западе наш перевёрнутый дом 2016 года переключай фазу чтобы ловить этот мир на лжи": ["ch4_024_andrey", "normal"], "пап когда дождь летит в небо совсем не страшно пока ты идёшь рядом мы вытащим маму правда": ["ch4_025_alice", "normal"], "капли дождя застыли в воздухе как стеклянные бусины сколько же лет елена ждала здесь пока я вспомню её имя": ["ch4_026_andrey", "normal"], "андрей сергеевич тень снаружи штурмует часовую башню мой оберег треснул если она разобьёт маяк 104 7 вы останетесь за стеклом навсегда": ["ch4_cliff_katya", "radio"], "андрей тень снаружи штурмует часовую башню я отбиваюсь как могу но если она разобьёт маяк разлом схлопнется навсегда": ["ch4_cliff_pavel", "radio"], "ты сохранил наше кольцо и медальон андрей их тепло усилило твой уф фонарь теперь он заряжается быстрее возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_027_elena", "normal"], "ты вспомнил мою синюю кружку и моё имя этого хватило чтобы лёд отпустил меня возьми 1 й якорь памяти я буду ждать тебя у алтаря в храме осколков скорее иди на восток в школу 4 алиса там в ледяном плену": ["ch4_028_elena", "normal"], "держись за мой голос андрей ты помнишь наше лето синюю кружку и смех алисы не отдавай нас забвению": ["ch4_029_elena", "whisper"], "пап сожми браслет крепче я рядом я слышу тебя сквозь туман": ["ch4_030_alice", "whisper"], "на мосту стоит барьер иллюзии переключу фазу в истину прямо на ходу чтобы пройти сквозь него": ["ch4_031_andrey", "normal"], "разлом слабеет не хватает тепла памяти андрей чтобы вытолкнуть нас с алисой придётся заплатить страшную цену": ["ch4_032_elena", "normal"], "песок замер в золотом свете дышать в зазеркалье стало намного легче": ["ch4_033_andrey", "normal"], "я помню этот день елена тогда разбила синюю кружку и порезала левое запястье запомню эту примету": ["ch4_034_andrey", "normal"], "чёрт за шторами кто то прижался к стеклу зато тёплый талисман шкатулки теперь со мной": ["ch4_035_andrey", "normal"], "аргх тень пыталась схватить меня из шкафчика 0317 зато с этой плёнкой вспышка алисы станет вдвое мощнее": ["ch4_036_andrey", "normal"], "павел сам отвёз елену на причал в 2016 м что ещё старик недоговорил мне про ту ночь 1986 года": ["ch4_037_andrey", "normal"], "господи павел не опоздал в 1986 м он сам запер дверь на минуту чтобы зеркало не затянуло меня вслед за максимом": ["ch4_038_andrey", "normal"], "ты всё таки принёс фонарь брат теперь иди выводи их к свету": ["ch4_039_maxim", "whisper"], "не сдавайся андрей я держу тебя за руку": ["ch4_040_elena", "whisper"], "папа стой не отдавай ей якоря я навела полароид на женщину у алтаря в видоискателе она пустая это не мама": ["ch4_041_alice", "normal"], "глупая девчонка ещё один шаг и все три якоря были бы моими настоящая елена всё ещё замурована внутри разлома а ты андрей даже не отличишь собственную жену от отражения": ["ch4_042_elena", "glass"], "врёшь я больше не слепой я видел наш портрет 2014 года у настоящей елены тонкий шрам на левом запястье прямо сейчас я докажу что ты фальшивка и вытащу мою жену": ["ch4_043_andrey", "normal"], "врёшь я больше не слепой я помню настоящую елену её синюю кружку и наше кольцо прямо сейчас я докажу что ты фальшивка и вытащу мою жену": ["ch4_044_andrey", "normal"], "андрей алиса вы раскололи двойника цепи разлома лопнули я здесь я живая и я знаю что ты нашёл дневник павла из восемьдесят шестого скорее бейте барьер и выходим к башне": ["ch4_045_elena", "normal"], "андрей алиса вы раскололи двойника цепи разлома лопнули я здесь я живая скорее бейте барьер и выходим к башне": ["ch4_046_elena", "normal"], "я иду рядом с тобой андрей нажимай кнопку резонанс моё тепло собьёт забвение и удержит фазу истины": ["ch4_047_elena", "normal"], "держу твоё плечо родной забвение отступает смотри вперёд я рядом": ["ch4_048_elena", "normal"], "мама мама ты правда здесь я десять лет боялась что забыла твой голос": ["ch4_049_alice", "normal"], "солнышко моё как же ты выросла прости что оставила тебя одну больше я никуда не уйду слышишь": ["ch4_050_elena", "normal"], "мы снова втроём елена алиса теперь наш семейный импульс пробьёт любую тьму идём на север к максиму": ["ch4_051_andrey", "normal"], "вместе пап и мам семейный импульс на полную тени и лёд нам больше не страшны": ["ch4_052_alice", "normal"], "школьный звонок искажает коридор быстро в фазу истины или жму резонанс елены": ["ch4_053_andrey", "normal"], "это мой меловой оберег из четвёртого класса обведи руну на доске и проклятый школьный звонок замолчит навсегда": ["ch4_054_alice", "normal"], "меловой оберег алисы светится звонок стих коридор школы больше не давит на голову": ["ch4_055_andrey", "normal"], "на юг от храма открылся новый кристальный мост остров эха союзников там слышны голоса тех кто помогал нам снаружи": ["ch4_056_andrey", "normal"], "эхо егеря виктора андрей спасибо что вытащил меня из того бурелома мой сигнальный костёр греет тебя даже сквозь стекло": ["ch4_057_viktor", "radio"], "холодное эхо бурелома я не успел помочь егерю виктору но его предупреждение о тумане всё ещё со мной": ["ch4_058_andrey", "normal"], "эхо павла ты протянул мне руку у обрыва андрей я держу прожектор берега возвращайся с семьёй": ["ch4_059_pavel", "radio"], "эхо кассеты с обрыва старик павел сорвался в пропасть но его секреты 1986 года больше не связывают нашу семью": ["ch4_060_elena", "tape"], "эхо баржи заря 86 сонар поднял нашу капсулу из подо льда соедини все три голоса на алтаре союзников брат": ["ch4_061_maxim", "glass"], "ключ целостности выкован тепло семьи и всех кто остался на нашей стороне теперь со мной до самого финала": ["ch4_062_andrey", "normal"], "берег 1986 года штормит хранитель пускает волны забвения зажжём три маячка памяти по краям песка чтобы унять бурю": ["ch4_063_elena", "normal"], "маячок памяти на берегу зажёгся осталось ещё немного шторм забвения слабеет": ["ch4_064_andrey", "normal"], "все три береговых маячка горят золотом шторм стих хранитель больше не может прятаться за туманом": ["ch4_065_alice", "normal"], "какой вид с нашего старого балкона даже здесь среди осколков мы сохранили то что зеркало не смогло украсть": ["ch4_066_elena", "normal"]};
       return this._vMap;
     }
     _normVoiceKey(t) {
@@ -1328,6 +1395,7 @@
       else if (char === 'egor') { role = 'male'; pitch = 0.96; rate = 1.02; }
       else if (char === 'maxim') { role = 'male'; pitch = 1.04; rate = 0.98; }
       else if (char === 'pavel') { role = 'male'; pitch = 0.62; rate = 0.85; }
+      else if (char === 'viktor') { role = 'male'; pitch = 0.72; rate = 0.90; }
       else if (char === 'narrator') { role = 'male'; pitch = 0.76; rate = 0.92; }
       try {
         if (window.AndroidNative && window.AndroidNative.speakWithRole) { window.AndroidNative.speakWithRole(clean, pitch, rate, role); return; }
@@ -1501,25 +1569,34 @@
     if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 30);
   }
   const elModal = document.getElementById('modalBackdrop');
+  let activeModalIv = [];
+  function regModalIv(id) { activeModalIv.push(id); return id; }
+  function clearAllModalTimers() { while (activeModalIv.length) clearInterval(activeModalIv.pop()); }
   function openModal(title, fn) {
     if (typeof resetInputs === 'function') resetInputs();
     document.getElementById('modalTitle').textContent = title;
     const b = document.getElementById('modalBody'); b.innerHTML = '';
-    fn(b); elModal.classList.add('open');
+    clearAllModalTimers();
+    elModal.classList.add('open');
+    fn(b);
   }
-  function closeModal() { elModal.classList.remove('open'); }
+  function closeModal() { clearAllModalTimers(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
   function anchorsCount() { return (st.anchor1 ? 1 : 0) + (st.anchor2 ? 1 : 0) + (st.anchor3 ? 1 : 0); }
 
   function getCh4QuestStats() {
+    const sbDone = Array.isArray(st.shoreBeacons) && st.shoreBeacons.every(Boolean);
     const list = [
       { done: !!st.hourglassSynced,      zone: 'Храм Осколков', title: 'Обратные песочные часы 03:13',    hint: 'Выровняй 3 кольца времени у восточного края Храма (-35% скорости Забвения!).' },
-      { done: !!st.portraitRestored,     zone: 'Дом 2016',      title: 'Треснувший семейный портрет',     hint: 'Восстанови 4 фрагмента фото на стене дома (+2.5с Щиту памяти и улика о шраме Елены!).' },
+      { done: !!st.unityKeyForged,       zone: 'Остров Союзников', title: 'Ключ Целостности (Южный остров)', hint: 'Пройди по Южному мосту Храма, собери 3 эха (Виктор, Павел, «Заря-86») и скуй Ключ (+3с к финалу и перенос в Гл. V)!' },
+      { done: !!st.portraitRestored,     zone: 'Дом 2016',      title: 'Треснувший семейный портрет',     hint: 'Собери 4 поворотных осколка фото на стене дома (+2.5с Щиту памяти и улика о шраме Елены!).' },
       { done: !!st.musicBoxOpened,       zone: 'Дом 2016',      title: 'Шкатулка у окна Пустоты',         hint: 'В 🪞 ИСТИНЕ открой шкатулку у западной шторы — даёт Осколок Тепла (защита от Забвения 100%)!' },
       { done: st.lockersDone >= 3,       zone: 'Школа №4',      title: 'Школьные шкафчики 14-2045-0317',  hint: 'Открой 3 шкафчика по порядку — запасная плёнка Полароида (мост 13.5с, вспышка 2.4с!).' },
+      { done: !!st.chalkWardDone,        zone: 'Школа №4',      title: 'Меловой оберег Алисы на доске',   hint: 'Обведи 5 точек меловой руны у шкафчиков — остановит волны Школьного звонка навсегда!' },
       { done: !!st.schoolBoardSolved,    zone: 'Школа №4',      title: 'Доска объявлений (Ложь Кати)',    hint: 'В 🪞 ИСТИНЕ разоблачи подмену на южной доске (УФ оглушает Теней на 6.5с + след Павла!).' },
+      { done: sbDone,                    zone: 'Берег 1986',    title: 'Унять Шторм Забвения (3 маячка)', hint: 'Зажги 3 хрустальных маячка по краям берега 1986 — погасит шторм Хранителя!' },
       { done: !!st.pavelDiaryFound,      zone: 'Берег 1986',    title: 'Тайный дневник Павла у ПАЗ-672',  hint: 'В обломках автобуса раскрой, что Павел сделал у двери башни в 1986 году (+2.5с на финал)!' },
       { done: !!st.lanternRelit,         zone: 'Берег 1986',    title: 'Искра Брата — фонарь 1986',       hint: 'Зажги разбитый фонарь на правом песке (+3.5с на финал и полная защита от Забвения на берегу)!' }
     ];
@@ -1532,6 +1609,11 @@
     document.getElementById('btnAnchors').textContent = `✨ Якоря (${ac}/3)`;
     document.getElementById('btnClues').textContent = `📋 Квесты (${qSt.doneCount}/${qSt.total}) • 🔍`;
     document.getElementById('btnAliceFlash').classList.toggle('show', !!st.anchor2);
+    const bEl = document.getElementById('btnElenaRes');
+    if (bEl) {
+      bEl.classList.toggle('show', !!st.anchor1);
+      bEl.classList.toggle('family-combo', !!(st.anchor1 && st.anchor2));
+    }
     const h = Math.floor(st.timeMin / 60) % 24, m = st.timeMin % 60;
     document.getElementById('clockPill').textContent = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
 
@@ -1579,8 +1661,8 @@
     const glossy = Math.pow(invR, 1.85);
     p.shininess = Math.round(Math.max(12, 16 + glossy * 84 + m * 24));
     const sp = r >= 0.78 && m < 0.15
-      ? Math.round(4 + glossy * 16)
-      : Math.round(8 + m * 108 + glossy * 56);
+      ? Math.min(18, Math.round(3 + glossy * 12))
+      : Math.round(8 + m * 96 + glossy * 48);
     p.specular = new THREE.Color((sp << 16) | (Math.min(255, sp + 4) << 8) | Math.min(255, sp + 9));
     return new THREE.MeshPhongMaterial(p);
   }
@@ -1954,13 +2036,69 @@
   const riftHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldHaloTex, transparent: true, opacity: 0.25, depthWrite: false, blending: THREE.AdditiveBlending }));
   riftHalo.position.set(0, 2.2, 0.2); riftHalo.scale.set(5.5, 5.5, 1); riftGrp.add(riftHalo);
 
+
+  // =========================================================================
+  // 3A-SOUTH. NEW 4th ISLAND — «ОСТРОВ ЭХА СОЮЗНИКОВ» (Z: +6.5 .. +29.0)
+  // Connects Choices from Chapters II & III (Victor, Pavel, Barge «Заря-86»)!
+  // =========================================================================
+  makeSignMesh('↓ СОЮЗНИКИ', 'ЭХО ГЛАВ II–III', -2.4, 1.8, 5.8, Math.PI);
+  // South Crystal Archway at (0, 0, 6.3)
+  (() => {
+    const ar = new THREE.Group(); ar.position.set(0, 0, 6.3);
+    addBox(0.28, 3.8, 0.28, M.obsidian, -1.68, 1.9, 0, ar);
+    addBox(0.28, 3.8, 0.28, M.obsidian,  1.68, 1.9, 0, ar);
+    addBox(3.75, 0.30, 0.30, M.gold, 0, 3.82, 0, ar);
+    scene.add(ar);
+  })();
+  // South Causeway (Z: +6.5 .. +16.5)
+  addBox(3.4, 0.28, 10.2, M.obsidian, 0, -0.145, 11.4);
+  // Wide 14m × 13m Sanctuary of Ally Echoes (Z: +16.4 .. +29.4, X: -7.0 .. +7.0)
+  addBox(14.4, 0.36, 13.2, M.obsidian, 0, -0.18, 22.9);
+  const isl4Light = new THREE.PointLight(0xffcf70, 2.2, 24, 1.3); isl4Light.position.set(0, 4.6, 22.9); scene.add(isl4Light);
+  [[-6.4, 17.0], [6.4, 17.0], [-6.4, 28.6], [6.4, 28.6]].forEach(([px, pz]) => {
+    addBox(0.55, 4.2, 0.55, M.obsidian, px, 2.1, pz);
+    const tip = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), M.gold);
+    tip.position.set(px, 4.55, pz); scene.add(tip);
+  });
+  // 3 Ally Echo Pedestals: West=Victor (-4.2, 21.5), Center=Pavel (0, 20.5), East=Barge «Заря-86» (4.2, 21.5)
+  const allyOrbMats = [
+    new THREE.MeshBasicMaterial({ color: ch2VictorSaved ? 0x2ec4b6 : 0x6b7894 }),
+    new THREE.MeshBasicMaterial({ color: ch2PavelTrust === 'forgive' ? 0xf0b14b : 0x58d4ff }),
+    new THREE.MeshBasicMaterial({ color: hadCh3Barge ? 0x58d4ff : 0xa855f7 })
+  ];
+  const allyOrbs = [];
+  [[-4.2, 21.5, 0], [0.0, 20.5, 1], [4.2, 21.5, 2]].forEach(([ax, az, idx]) => {
+    addBox(0.92, 1.15, 0.92, M.obsidian, ax, 0.58, az);
+    addBox(1.02, 0.10, 1.02, M.gold, ax, 1.18, az);
+    const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), allyOrbMats[idx]);
+    orb.position.set(ax, 1.68, az); scene.add(orb);
+    const hl = new THREE.Sprite(new THREE.SpriteMaterial({ map: idx === 1 ? goldHaloTex : cyanHaloTex, transparent: true, opacity: 0.72, depthWrite: false, blending: THREE.AdditiveBlending }));
+    hl.position.set(ax, 1.68, az); hl.scale.set(2.0, 2.0, 1); scene.add(hl);
+    allyOrbs.push(orb);
+  });
+  // Central Unity Key Forge Altar at Far South (0, 0, 26.8)
+  const unityAltar = new THREE.Group(); unityAltar.position.set(0, 0, 26.8); scene.add(unityAltar);
+  addBox(1.5, 1.18, 1.5, M.obsidian, 0, 0.59, 0, unityAltar);
+  addBox(1.65, 0.12, 1.65, M.gold, 0, 1.22, 0, unityAltar);
+  const unityGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 0), M.cyanCrystal);
+  unityGem.position.y = 1.85; unityAltar.add(unityGem);
+  const unityHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldHaloTex, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
+  unityHalo.position.y = 1.85; unityHalo.scale.set(3.2, 3.2, 1); unityAltar.add(unityHalo);
+
   // =========================================================================
   // 3B. ISLAND I (WEST: X = -16 .. -30) — ПЕРЕВЁРНУТЫЙ ДОМ (2016)
   // =========================================================================
   // West Crystal Causeway (X: -6.5 .. -16.5)
   addBox(9.62, 0.28, 3.4, M.obsidian, -11.425, -0.145, 0);
-  // Island I Platform
+  // Island I Platform + Warm South Memory Balcony overlooking the Abyss!
   addBox(14.5, 0.36, 12.2, M.wood, -23.5, -0.18, 0);
+  addBox(7.2, 0.30, 3.8, M.wood, -23.0, -0.15, 7.6);
+  addBox(7.2, 0.10, 0.10, M.gold, -23.0, 0.92, 9.4);
+  addBox(0.10, 0.10, 3.7, M.gold, -26.5, 0.92, 7.6);
+  addBox(0.10, 0.10, 3.7, M.gold, -19.5, 0.92, 7.6);
+  addBox(1.8, 0.45, 0.55, M.woodDark, -23.0, 0.24, 8.85);
+  const balLan = new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.12, 0.28, 8), M.gold);
+  balLan.position.set(-21.6, 0.62, 8.85); scene.add(balLan);
   const isl1Light = new THREE.PointLight(0x7c5cff, 2.2, 22, 1.3); isl1Light.position.set(-23.5, 4.2, 0); scene.add(isl1Light);
   // Shattered House Walls & Surreal Floating Tilted Furniture!
   addBox(12.0, 3.4, 0.22, M.wallHome, -23.5, 1.7, -5.8);
@@ -2088,6 +2226,15 @@
   [18.5, 22.8, 26.8].forEach(lx => {
     addBox(1.2, 0.06, 0.42, new THREE.MeshBasicMaterial({ color: 0xd4f2ff }), lx, 3.65, 0);
   });
+  // Alice's Chalkboard Ward on North Wall (Silences the Distorted School Bell!)
+  const chalkBoardTex = makeTex(256, (g, s) => {
+    g.fillStyle = '#152b22'; g.fillRect(0, 0, s, s);
+    g.strokeStyle = '#785a3a'; g.lineWidth = 10; g.strokeRect(6, 6, s-12, s-12);
+    g.strokeStyle = 'rgba(195,245,255,0.85)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(s/2, s/2, 68, 0, Math.PI*2); g.stroke();
+    g.fillStyle = '#d4f6ff'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText('ОБЕРЕГ АЛИСЫ', s/2, 52);
+  });
+  const chalkBoardMesh = addBox(1.75, 1.15, 0.08, _fastMat({ map: chalkBoardTex, roughness: 0.8 }), 27.0, 1.65, -4.82);
   // Classroom Door with Frosted Glass Window on South Wall
   addBox(1.25, 2.25, 0.10, M.wood, 23.6, 1.12, 4.86);
   addBox(0.68, 0.78, 0.12, new THREE.MeshBasicMaterial({ color: 0x8be2ff }), 23.6, 1.56, 4.86);
@@ -2173,6 +2320,17 @@
   const pavelBoxLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
   addBox(0.08, 0.05, 0.04, pavelBoxLedMat, 0, 0.24, 0.22, pavelBoxGrp);
 
+  // 3 Shore Storm Memory Beacons around 1986 Shore (Calm the Keeper's Oblivion Storm!)
+  const shoreBeaconCoords = [[-4.2, -20.8], [4.2, -21.2], [0.0, -27.2]];
+  const shoreBeaconMats = [];
+  const shoreBeaconMeshes = shoreBeaconCoords.map(([bx, bz]) => {
+    addBox(0.54, 0.95, 0.54, M.obsidian, bx, 0.48, bz);
+    const bm = new THREE.MeshBasicMaterial({ color: 0x58d4ff });
+    shoreBeaconMats.push(bm);
+    const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), bm);
+    cr.position.set(bx, 1.32, bz); scene.add(cr);
+    return cr;
+  });
   const altar3 = new THREE.Group(); altar3.position.set(0, 0, -29.8);
   addBox(1.2, 1.15, 1.2, M.obsidian, 0, 0.58, 0, altar3);
   const a3Crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), M.violetCrystal); a3Crystal.position.y = 1.7; altar3.add(a3Crystal);
@@ -3037,45 +3195,323 @@
     });
   }
 
-  // --- QUEST 2 (Island I): RESTORE CRACKED FAMILY PORTRAIT (FORESHADOWS MIMIC TWIST!) ---
+  // --- QUEST 2 (Island I): TACTILE 4-SHARD ROTATING PORTRAIT RESTORATION (2014) ---
   function openHomePortraitQuest() {
-    openModal('РАМКА НА СТЕНЕ • СЕМЕЙНЫЙ ПОРТРЕТ 2014', body => {
+    openModal('РАМКА НА СТЕНЕ • ОСКОЛКИ ПОРТРЕТА 2014', body => {
       if (st.portraitRestored) {
         body.innerHTML = `<div style="text-align:center;color:#ffe5a3;font-weight:800;padding:12px">🖼️ Портрет собран! На фото виден тонкий шрам на левом запястье Елены от разбитой чашки. Щит памяти усилен (+2.5с)!</div>`;
         return;
       }
-      const steps = [false, false, false, false];
-      const names = [
-        '1. Берег озера летом 2014 года',
-        '2. Голубое платье Елены на ветру',
-        '3. Смеющаяся Алиса у неё на руках',
-        '4. Подпись на обороте: «Шрам на левом запястье — на счастье»'
+      const rots = [1, 2, 3, 1]; // 0 = aligned! Tap each quadrant on canvas to rotate 90 deg
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 220; c.height = 160; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.38';
+      info.innerHTML = 'Нажимай прямо на <strong style="color:var(--amber)">4 осколка фото</strong>, чтобы повернуть их и сложить семейный снимок лета 2014 года (раскроет примету Елены!):';
+      const prog = document.createElement('div');
+      prog.style.cssText = 'font-size:12px;font-weight:900;color:var(--cyan);text-align:center';
+      side.append(info, prog);
+      row.append(c, side);
+      body.appendChild(row);
+      const g = c.getContext('2d');
+      const labels = ['☀️ ОЗЕРО', '💙 ЕЛЕНА', '👧 АЛИСА', '💍 ШРАМ'];
+      const draw = () => {
+        g.fillStyle = '#080e1c'; g.fillRect(0, 0, 220, 160);
+        const qw = 104, qh = 74;
+        for (let i = 0; i < 4; i++) {
+          const col = i % 2, r = Math.floor(i / 2);
+          const x = 4 + col * 108, y = 4 + r * 78;
+          const ok = rots[i] === 0;
+          g.save();
+          g.translate(x + qw / 2, y + qh / 2);
+          g.rotate(rots[i] * Math.PI / 2);
+          g.fillStyle = ok ? '#243a4d' : '#182032';
+          g.fillRect(-qw / 2, -qh / 2, qw, qh);
+          g.strokeStyle = ok ? '#2ec4b6' : '#f0b14b'; g.lineWidth = 2.5;
+          g.strokeRect(-qw / 2, -qh / 2, qw, qh);
+          // Orientation arrow pointing UP when aligned
+          g.fillStyle = ok ? '#9bf5eb' : '#ffe099';
+          g.beginPath(); g.moveTo(0, -24); g.lineTo(-9, -11); g.lineTo(9, -11); g.closePath(); g.fill();
+          g.font = 'bold 11px sans-serif'; g.textAlign = 'center';
+          g.fillText(labels[i], 0, 16);
+          g.restore();
+        }
+        const cnt = rots.filter(v => v === 0).length;
+        prog.textContent = `Совпало осколков: ${cnt} / 4`;
+      };
+      c.onclick = e => {
+        const rect = c.getBoundingClientRect();
+        const px = (e.clientX - rect.left) * (c.width / rect.width);
+        const py = (e.clientY - rect.top) * (c.height / rect.height);
+        const col = px < 110 ? 0 : 1, r = py < 80 ? 0 : 1;
+        const idx = r * 2 + col;
+        rots[idx] = (rots[idx] + 1) % 4;
+        audio.sfx('glass_chime_rise');
+        draw();
+        if (rots.every(v => v === 0)) {
+          st.portraitRestored = true;
+          unlockProfileSecret('ch4_portrait', 'Осколки счастливого лета (2014)');
+          saveCh4(); closeModal(); updateHUD();
+          flashScreen('rgba(255, 224, 145, 0.42)', 300);
+          showButterfly('Деталь о шраме Елены на запястье поможет разоблачить обман в Храме!');
+          showToast('🖼️ Портрет собран! Щит 💫 ВСПОМНИТЬ теперь держится 7 сек и быстрее заряжается!');
+          setDialogue('АНДРЕЙ', 'Я помню этот день! Елена тогда разбила синюю кружку и порезала левое запястье... Запомню эту примету!', 'andrey', 'gold');
+        }
+      };
+      draw();
+    });
+  }
+
+  // =========================================================================
+  // CHAPTER IV 5.0 EXPANSION: FAMILY SYNERGY, CHALK WARD, SOUTH ISLAND & SHORE STORM
+  // =========================================================================
+  let elenaResCooldown = 0, schoolBellTimer = 11.0, schoolBellWaveTimer = 0, shoreStormTimer = 9.5;
+  const elElenaBtn = document.getElementById('btnElenaRes');
+  const elBellBanner = document.getElementById('bellWaveBanner');
+
+  function triggerElenaResonance() {
+    if (!st.anchor1 || elenaResCooldown > 0 || oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
+    const isFamily = !!(st.anchor1 && st.anchor2);
+    elenaResCooldown = isFamily ? 7.5 : 8.0;
+    oblivionLvl = isFamily ? 0 : Math.max(0, oblivionLvl - 52);
+    memShieldTimer = Math.max(memShieldTimer, isFamily ? 6.0 : 4.0);
+    if (isFamily) {
+      shadowStunTimer = Math.max(shadowStunTimer, 7.0);
+      bridgeSolidTimer = Math.max(bridgeSolidTimer, 16.0);
+      audio.sfx('family_pulse');
+      flashScreen('rgba(255, 232, 155, 0.72)', 320);
+      showToast('💫 СЕМЕЙНЫЙ ИМПУЛЬС! Забвение 0%, Тени оглушены (7с), Хрустальный мост горит 16с!');
+      setDialogue('АЛИСА', 'Вместе, пап и мам!! Семейный импульс на полную — тени и лёд нам больше не страшны!', 'alice', 'gold');
+    } else {
+      shadowStunTimer = Math.max(shadowStunTimer, 3.5);
+      audio.sfx('anchor_bloom');
+      flashScreen('rgba(240, 177, 75, 0.50)', 260);
+      showToast('💛 РЕЗОНАНС ЕЛЕНЫ! Забвение -52%, Щит памяти 4с, Школьный звонок отражён!');
+      setDialogue('ЕЛЕНА', 'Держу твоё плечо, родной! Забвение отступает — смотри вперёд, я рядом!', 'elena', 'gold');
+    }
+  }
+  elElenaBtn.onclick = () => { audio.init(); triggerElenaResonance(); };
+
+  // Emotional Mother & Daughter Reunion Scene right after Alice is freed!
+  function triggerMotherDaughterReunion() {
+    if (st.familyReunionDone || !st.anchor1 || !st.anchor2) return;
+    st.familyReunionDone = true;
+    saveCh4();
+    audio.mode = 'warm';
+    runVN('💛 ВОССОЕДИНЕНИЕ СЕМЬИ • СПУСТЯ 10 ЛЕТ', '', 'warm', [
+      {
+        spk: 'АЛИСА', voice: 'alice', col: 'cyan', active: 'right',
+        left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' },
+        txt: '«Мама!! Мама, ты правда здесь?! Я десять лет боялась, что забыла твой голос!»'
+      },
+      {
+        spk: 'ЕЛЕНА', voice: 'elena', col: '', active: 'left',
+        left: { id: 'elena', mood: 'happy' }, right: { id: 'alice', mood: 'happy' },
+        txt: '«Солнышко моё... Как же ты выросла! Прости, что оставила тебя одну — больше я никуда не уйду, слышишь?!»'
+      },
+      {
+        spk: 'АНДРЕЙ', voice: 'andrey', col: 'gold', active: 'both',
+        left: { id: 'andrey', mood: 'happy' }, right: { id: 'elena', mood: 'happy' },
+        txt: '«Мы снова втроём... Елена, Алиса — теперь наш Семейный Импульс пробьёт любую тьму. Идём на Север к Максиму!»',
+        doneLabel: '💫 Открыть Семейный Импульс!'
+      }
+    ], () => {
+      audio.mode = 'mirror';
+      updateHUD();
+      showButterfly('Семья воссоединена! Навык Елены улучшен до «💫 СЕМЕЙНЫЙ ИМПУЛЬС»!');
+      showToast('💫 Кнопка 💛 РЕЗОНАНС стала «💫 СЕМЕЙНЫЙ ИМПУЛЬС»! Елена и Алиса идут с тобой!');
+    });
+  }
+
+  // Island II NEW Tactile Mini-Game: Trace Alice's 5-Point Chalk Ward to Silence School Bell!
+  function openChalkWardGame() {
+    openModal('ШКОЛЬНАЯ ДОСКА • МЕЛОВОЙ ОБЕРЕГ АЛИСЫ', body => {
+      if (st.chalkWardDone) {
+        body.innerHTML = '<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">🛡️ Меловой оберег светится! Искажённый школьный звонок больше не тревожит коридор!</div>';
+        return;
+      }
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 220; c.height = 160; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.38';
+      info.innerHTML = 'Соединяй пальцем (или нажимай по порядку) <strong style="color:var(--cyan)">5 точек меловой звезды (1 → 5)</strong>, чтобы утихомирить школьный звонок!';
+      const stTxt = document.createElement('div');
+      stTxt.style.cssText = 'font-size:12px;font-weight:900;color:var(--amber);text-align:center';
+      stTxt.textContent = 'Точки: 0 / 5';
+      side.append(info, stTxt);
+      row.append(c, side);
+      body.appendChild(row);
+      const pts = [
+        { x: 110, y: 20 }, { x: 162, y: 136 }, { x: 42, y: 62 }, { x: 178, y: 62 }, { x: 58, y: 136 }
       ];
-      const render = () => {
-        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.42">Собери 4 треснувших осколка семейного портрета по порядку (1 → 4), чтобы усилить навык <strong>💫 ВСПОМНИТЬ</strong>:</div>`;
-        names.forEach((nm, i) => {
-          const b = document.createElement('button');
-          b.className = 'quest-step' + (steps[i] ? ' done' : '');
-          b.innerHTML = `<span>🖼️ ${nm}</span><span>${steps[i] ? '✓ НА МЕСТЕ' : 'Вставить'}</span>`;
-          b.onclick = () => {
-            if (steps[i]) return;
-            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Вставляй осколки по порядку (1 → 4)!'); return; }
-            steps[i] = true; audio.sfx('glass_chime_rise');
-            if (steps.every(Boolean)) {
-              st.portraitRestored = true;
-              unlockProfileSecret('ch4_portrait', 'Осколки счастливого лета (2014)');
-              saveCh4(); closeModal(); updateHUD();
-              flashScreen('rgba(255, 224, 145, 0.42)', 300);
-              showButterfly('Деталь о шраме Елены на запястье поможет разоблачить обман в Храме!');
-              showToast('🖼️ Портрет собран! Щит 💫 ВСПОМНИТЬ теперь держится 7 сек и быстрее заряжается!');
-              setDialogue('АНДРЕЙ', 'Я помню этот день! Елена тогда разбила синюю кружку и порезала левое запястье... Запомню эту примету!', 'andrey', 'gold');
-            } else render();
-          };
-          body.appendChild(b);
+      let nextIdx = 0;
+      const g = c.getContext('2d');
+      const draw = () => {
+        g.fillStyle = '#10241c'; g.fillRect(0, 0, 220, 160);
+        // Guide faint lines
+        g.strokeStyle = 'rgba(200,245,255,0.22)'; g.lineWidth = 2; g.setLineDash([4, 4]);
+        g.beginPath(); pts.forEach((p, i) => i === 0 ? g.moveTo(p.x, p.y) : g.lineTo(p.x, p.y)); g.closePath(); g.stroke();
+        g.setLineDash([]);
+        // Drawn glowing chalk lines
+        if (nextIdx > 1) {
+          g.strokeStyle = '#7ceeff'; g.lineWidth = 4;
+          g.beginPath();
+          for (let i = 0; i < nextIdx; i++) i === 0 ? g.moveTo(pts[i].x, pts[i].y) : g.lineTo(pts[i].x, pts[i].y);
+          g.stroke();
+        }
+        pts.forEach((p, i) => {
+          const done = i < nextIdx, cur = i === nextIdx;
+          g.fillStyle = done ? '#2ec4b6' : (cur ? '#ffd166' : '#3a5458');
+          g.beginPath(); g.arc(p.x, p.y, cur ? 13 : 10, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#05080e'; g.font = '900 11px monospace'; g.textAlign = 'center';
+          g.fillText(String(i + 1), p.x, p.y + 4);
         });
       };
-      render();
+      const tryHit = (clientX, clientY) => {
+        const rect = c.getBoundingClientRect();
+        const px = (clientX - rect.left) * (c.width / rect.width);
+        const py = (clientY - rect.top) * (c.height / rect.height);
+        const target = pts[nextIdx];
+        if (!target) return;
+        if (Math.hypot(px - target.x, py - target.y) <= 24) {
+          nextIdx++;
+          audio.sfx('glass_chime_rise');
+          stTxt.textContent = `Точки: ${nextIdx} / 5`;
+          draw();
+          if (nextIdx >= 5) {
+            st.chalkWardDone = true;
+            schoolBellWaveTimer = 0;
+            elBellBanner.classList.remove('show');
+            unlockProfileSecret('ch4_chalk_ward', 'Меловой оберег Школы №4');
+            saveCh4(); closeModal(); updateHUD();
+            flashScreen('rgba(124, 238, 255, 0.52)', 280);
+            showToast('🛡️ Меловой оберег завершён! Проклятый Школьный звонок умолк навсегда!');
+            setDialogue('АНДРЕЙ', 'Меловой оберег Алисы светится! Звонок стих, коридор Школы больше не давит на голову.', 'andrey', 'cyan');
+          }
+        }
+      };
+      c.addEventListener('pointerdown', e => { tryHit(e.clientX, e.clientY); });
+      c.addEventListener('pointermove', e => { if (e.buttons) tryHit(e.clientX, e.clientY); });
+      draw();
     });
+  }
+
+  // South Island: Ally Echoes (Victor, Pavel, Barge «Заря-86») + Unity Key Forge Mini-Game!
+  function interactAllyEcho(which) {
+    if (which === 'victor') {
+      st.allyVictorDone = true; allyOrbMats[0].color.setHex(0xffd166);
+      audio.sfx('anchor_bloom'); saveCh4(); updateHUD();
+      if (ch2VictorSaved) {
+        showButterfly('Спасённый в Главе II егерь Виктор отозвался сквозь Зазеркалье!');
+        setDialogue('ЭХО ВИКТОРА', 'Эхо егеря Виктора: Андрей, спасибо что вытащил меня из того бурелома! Мой сигнальный костёр греет тебя даже сквозь стекло!', 'viktor', 'gold');
+      } else {
+        setDialogue('АНДРЕЙ', 'Холодное эхо бурелома... Я не успел помочь егерю Виктору, но его предупреждение о тумане всё ещё со мной.', 'andrey', 'cyan');
+      }
+    } else if (which === 'pavel') {
+      st.allyPavelDone = true; allyOrbMats[1].color.setHex(0xffd166);
+      audio.sfx('anchor_bloom'); saveCh4(); updateHUD();
+      if (ch2PavelTrust === 'forgive') {
+        showButterfly('Доверие Павлу на обрыве (Глава II) укрепило Алтарь Союзников!');
+        setDialogue('ЭХО ПАВЛА', 'Эхо Павла: Ты протянул мне руку у обрыва, Андрей. Я держу прожектор берега — возвращайся с семьёй!', 'pavel', 'gold');
+      } else {
+        setDialogue('ЕЛЕНА (ЭХО КАССЕТЫ)', 'Эхо кассеты с обрыва: Старик Павел сорвался в пропасть, но его секреты 1986 года больше не связывают нашу семью.', 'elena', 'cyan');
+      }
+    } else if (which === 'barge') {
+      st.allyBargeDone = true; allyOrbMats[2].color.setHex(0xffd166);
+      audio.sfx('anchor_bloom'); saveCh4(); updateHUD();
+      showButterfly(hadCh3Barge ? 'Капсула баржи «Заря-86» (Глава III) зажгла маяк Максима!' : 'Эхо баржи Причала-4 отозвалось в кристалле!');
+      setDialogue('ЭХО МАКСИМА', 'Эхо баржи Заря-86: Сонар поднял нашу капсулу из-подо льда! Соедини все три голоса на Алтаре Союзников, брат!', 'maxim', 'cyan');
+    }
+  }
+
+  function openUnityForgeGame() {
+    if (st.unityKeyForged) {
+      showToast('🔑 Ключ Целостности уже выкован и ждёт финала!');
+      return;
+    }
+    if (!(st.allyVictorDone && st.allyPavelDone && st.allyBargeDone)) {
+      audio.sfx('error');
+      showToast('✨ Сначала коснись всех 3 кристаллов Эха (Виктор, Павел и «Заря-86») на этом острове!');
+      return;
+    }
+    openModal('АЛТАРЬ СОЮЗНИКОВ • КОВКА КЛЮЧА ЦЕЛОСТНОСТИ', body => {
+      const row = document.createElement('div'); row.className = 'puzzle-row';
+      const c = document.createElement('canvas'); c.width = 220; c.height = 160; c.className = 'puzzle-canvas';
+      const side = document.createElement('div'); side.className = 'puzzle-side';
+      const info = document.createElement('div');
+      info.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.38';
+      info.innerHTML = 'Совмести <strong style="color:var(--amber)">3 волны союзников</strong> в центре (жми кнопку, когда золотая точка попадёт в <strong style="color:var(--cyan)">зелёную зону</strong>):';
+      const btn = document.createElement('button'); btn.className = 'btn-main';
+      btn.textContent = '🔨 ЗАКРЕПИТЬ ВОЛНУ (0 / 3)';
+      side.append(info, btn);
+      row.append(c, side);
+      body.appendChild(row);
+      const g = c.getContext('2d');
+      let phase = 0, locked = 0;
+      const draw = () => {
+        if (!elModal.classList.contains('open')) return;
+        phase += 0.085 + locked * 0.025;
+        g.fillStyle = '#060c1a'; g.fillRect(0, 0, 220, 160);
+        // Sweet spot bar
+        g.fillStyle = 'rgba(46,196,182,0.28)'; g.fillRect(88, 22, 44, 116);
+        g.strokeStyle = '#2ec4b6'; g.lineWidth = 2; g.strokeRect(88, 22, 44, 116);
+        // Moving marker
+        const mx = 110 + Math.sin(phase) * 84;
+        g.strokeStyle = 'rgba(255,209,102,0.45)'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(22, 80); g.lineTo(198, 80); g.stroke();
+        g.fillStyle = (mx >= 86 && mx <= 134) ? '#ffffff' : '#ffd166';
+        g.beginPath(); g.arc(mx, 80, 11, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#aef0ff'; g.font = 'bold 11px monospace'; g.textAlign = 'center';
+        g.fillText(`РЕЗОНАНС: ${locked} / 3`, 110, 152);
+      };
+      regModalIv(setInterval(draw, 32));
+      draw();
+      btn.onclick = () => {
+        const mx = 110 + Math.sin(phase) * 84;
+        if (mx >= 84 && mx <= 136) {
+          locked++;
+          audio.sfx('forge_chime');
+          btn.textContent = `🔨 ЗАКРЕПИТЬ ВОЛНУ (${locked} / 3)`;
+          if (locked >= 3) {
+            st.unityKeyForged = true;
+            unityGem.material = M.gold;
+            try { localStorage.setItem('svt_ch4_unity_key', '1'); } catch (_) {}
+            unlockProfileSecret('ch4_unity_key', 'Ключ Целостности (Союзники)');
+            saveCh4(); closeModal(); updateHUD();
+            flashScreen('rgba(255, 224, 130, 0.78)', 360);
+            showButterfly('Ключ Целостности выкован — усилит финальную битву и перенесётся в Главу V!');
+            showToast('🔑 КЛЮЧ ЦЕЛОСТНОСТИ ВЫКОВАН! +3с к финалу Храма и особое усиление в Главе V!');
+            setDialogue('АНДРЕЙ', 'Ключ Целостности выкован!! Тепло семьи и всех, кто остался на нашей стороне, теперь со мной до самого финала!', 'andrey', 'gold');
+          }
+        } else {
+          audio.sfx('error');
+          showToast('❌ Лови золотой огонёк в зелёной зоне по центру!');
+        }
+      };
+    });
+  }
+
+  // Island III: Light Shore Storm Memory Beacon
+  function lightShoreBeacon(idx) {
+    if (!Array.isArray(st.shoreBeacons)) st.shoreBeacons = [false, false, false];
+    if (st.shoreBeacons[idx]) { audio.sfx('click'); showToast('Маячок уже горит золотым огнём.'); return; }
+    st.shoreBeacons[idx] = true;
+    shoreBeaconMats[idx].color.setHex(0xffd166);
+    oblivionLvl = Math.max(0, oblivionLvl - 30);
+    audio.sfx('memory_flame');
+    flashScreen('rgba(255, 215, 120, 0.40)', 240);
+    const cnt = st.shoreBeacons.filter(Boolean).length;
+    saveCh4(); updateHUD();
+    if (cnt >= 3) {
+      unlockProfileSecret('ch4_shore_beacons', 'Укротитель Шторма 1986');
+      showToast('🔥 ВСЕ 3 МАЯЧКА БЕРЕГА ЗАЖЖЕНЫ! Шторм Забвения 1986 года стих навсегда!');
+      setDialogue('АЛИСА', 'Все три береговых маячка горят золотом! Шторм стих — Хранитель больше не может прятаться за туманом!', 'alice', 'gold');
+    } else {
+      showToast(`🔥 Маячок берега ${cnt}/3 зажжён! Шторм Забвения слабеет!`);
+      setDialogue('АНДРЕЙ', 'Маячок памяти на берегу зажёгся! Осталось ещё немного — шторм Забвения слабеет!', 'andrey', 'gold');
+    }
   }
 
   // --- QUEST 3 (Island I): MUSIC BOX AT VOID WINDOW ---
@@ -3543,17 +3979,19 @@
       const targetA = 74, targetB = 38;
       let valA = 20, valB = 82;
       body.innerHTML = `
-        <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">
-          Иллюзия размывает образ <strong style="color:var(--amber)">синей кружки и кольца «А + Е»</strong>. Сведи два ползунка так, чтобы контуры совпали и память прояснилась!
+        <div style="font-size:11.5px;color:var(--muted);text-align:center;line-height:1.3">
+          Иллюзия размывает образ <strong style="color:var(--amber)">кружки и кольца «А + Е»</strong>. Сведи два ползунка до совпадения контуров!
         </div>
-        <canvas id="focCvs" width="340" height="175" style="width:100%;max-width:340px;margin:0 auto;display:block;border-radius:11px;background:#070c18;border:1.5px solid rgba(88,212,255,0.42)"></canvas>
-        <div style="display:flex;flex-direction:column;gap:6px">
-          <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800"><span>🪞 Фаза Истины</span><span id="fPct" style="color:var(--cyan)">Чёткость: 0%</span></div>
-          <input type="range" id="fSlA" min="0" max="100" value="${valA}" style="width:100%;accent-color:var(--cyan)">
-          <div style="font-size:11px;font-weight:800">💛 Тепло памяти</div>
-          <input type="range" id="fSlB" min="0" max="100" value="${valB}" style="width:100%;accent-color:var(--amber)">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px">
+          <canvas id="focCvs" width="340" height="175" style="height:min(156px,40vh);width:auto;max-width:100%;display:block;border-radius:11px;background:#070c18;border:1.5px solid rgba(88,212,255,0.42)"></canvas>
+          <div style="flex:1;min-width:165px;display:flex;flex-direction:column;gap:6px">
+            <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:800"><span>🪞 Фаза Истины</span><span id="fPct" style="color:var(--cyan)">Чёткость: 0%</span></div>
+            <input type="range" id="fSlA" min="0" max="100" value="${valA}" style="width:100%;accent-color:var(--cyan)">
+            <div style="font-size:11px;font-weight:800">💛 Тепло памяти</div>
+            <input type="range" id="fSlB" min="0" max="100" value="${valB}" style="width:100%;accent-color:var(--amber)">
+            <button class="btn-main" id="fBreak" disabled style="opacity:0.45;padding:9px 10px;font-size:12px">✨ СВЕДИ КОНТУРЫ (ДО 90%)</button>
+          </div>
         </div>
-        <button class="btn-main" id="fBreak" disabled style="opacity:0.45">✨ СВЕДИ КОНТУРЫ (ДО 90%)</button>
       `;
       const cvs = body.querySelector('#focCvs'), g = cvs.getContext('2d');
       const slA = body.querySelector('#fSlA'), slB = body.querySelector('#fSlB');
@@ -3631,7 +4069,8 @@
     ], () => {
       audio.mode = 'mirror';
       if (hadCh3Candles) showButterfly('4 свечи памяти из Главы III согрели Осколок I и замедлили Забвение!');
-      showToast('✨ Получен 1-й Якорь памяти! Елена ждёт в центре Храма. Иди на Восток — в Школу №4!');
+      showToast('✨ Получен 1-й Якорь! Елена идёт с тобой — открыта кнопка 💛 РЕЗОНАНС!');
+      setDialogue('ЕЛЕНА', 'Я иду рядом с тобой, Андрей! Нажимай кнопку Резонанс — моё тепло собьёт Забвение и удержит фазу Истины!', 'elena', 'gold');
     });
   }
 
@@ -3754,6 +4193,7 @@
       audio.mode = 'mirror';
       if (hadCh3Morse) showButterfly('Твой сигнал SOS Морзе из Главы III услышали Алиса и Елена!');
       showToast('📸 АЛИСА ТЕПЕРЬ С ТОБОЙ! Жми «📸 ВСПЫШКА АЛИСЫ», чтобы проявить северный мост!');
+      if (st.anchor1 && !st.familyReunionDone) setTimeout(() => triggerMotherDaughterReunion(), 650);
     });
   }
 
@@ -3881,7 +4321,7 @@
     setDialogue('ЕЛЕНА', 'Золотой Разлом открылся!! Но Храм рушится — Андрей, Алиса, бейте ледяной барьер вместе!!', 'elena', 'gold');
 
     // Phase 1 QTE: Combo Strike (UV + Polaroid Flash!)
-    const qteBonus = (st.pavelDiaryFound ? 2.5 : 0) + (st.lanternRelit ? 3.5 : 0);
+    const qteBonus = (st.pavelDiaryFound ? 2.5 : 0) + (st.lanternRelit ? 3.5 : 0) + (st.unityKeyForged ? 3.0 : 0);
     startQTE('combo_strike', '⚡📸 ФАЗА 1: КОМБО-УДАР ОТЦА И ДОЧЕРИ ПО БАРЬЕРУ!', '⚡📸 УДАР (УФ + ВСПЫШКА)', 4, 7.0 + qteBonus, '');
   }
 
@@ -3911,7 +4351,7 @@
       if (k === 'combo_strike') {
         audio.sfx('ice_shatter'); flashScreen('rgba(255,244,205,0.9)', 320);
         setDialogue('АНДРЕЙ', 'Барьер рухнул!! Елена, Алиса — прыгайте в Разлом первыми, я держу его!!', 'andrey', 'gold');
-        const qteBonus2 = (st.pavelDiaryFound ? 2.5 : 0) + (st.lanternRelit ? 3.5 : 0);
+        const qteBonus2 = (st.pavelDiaryFound ? 2.5 : 0) + (st.lanternRelit ? 3.5 : 0) + (st.unityKeyForged ? 3.0 : 0);
         startQTE('hold_rift', '✋ ФАЗА 2: УДЕРЖИ ЗОЛОТОЙ РАЗЛОМ ДЛЯ СЕМЬИ!', '✋ УДЕРЖАТЬ РАЗЛОМ!', 5, 7.5 + qteBonus2, 'gold');
       } else {
         if (st.uvBonus) {
@@ -3976,6 +4416,7 @@
         <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Осколок I (Дом 2016):</strong> Иллюзия сломана — Елена спасена! ${st.uvBonus ? '• ⚡ Бонус УФ за кольцо/медальон' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">📸</span><div><strong>Осколок II (Школа №4):</strong> Алиса освобождена из ледяного кокона — комбо «Отец + Дочь»!</div></div>
         <div class="conseq-row"><span class="conseq-ico">🪞</span><div><strong>Осколок III (Берег 1986):</strong> Маска Хранителя сорвана! ${ch4Lbl}</div></div>
+        <div class="conseq-row"><span class="conseq-ico">🔑</span><div><strong>Остров Союзников (Юг):</strong> ${st.unityKeyForged ? '✅ Ключ Целостности выкован (перенос в финал!)' : 'Эхо союзников ждёт на южном мосту'}</div></div>
         <div class="conseq-row"><span class="conseq-ico">⚡</span><div><strong>Второй поворот (Храм):</strong> ${st.mimicTwistDone ? '✅ Ложная Елена-Мимик разоблачена вспышкой Алисы!' : 'Мимик побеждён'}${st.pavelDiaryFound ? ' • 📖 Раскрыта тайна Павла (1986)' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">📋</span><div><strong>Квесты Зазеркалья:</strong> ${getCh4QuestStats().doneCount} / ${getCh4QuestStats().total}${st.hourglassSynced ? ' • ⏳ Часы' : ''}${st.portraitRestored ? ' • 🖼️ Портрет' : ''}${st.musicBoxOpened ? ' • 🎵 Шкатулка' : ''}${st.lockersDone >= 3 ? ' • 🚪 Шкафчики' : ''}${st.schoolBoardSolved ? ' • 📋 Доска' : ''}${st.pavelDiaryFound ? ' • 📖 Дневник' : ''}${st.lanternRelit ? ' • 🏮 Фонарь' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">⚖️</span><div><strong>Цена Разлома:</strong> ${ch4PriceChoice === 'protected' ? '💍 Кольцо и медальон Елены защитили Разлом без жертвы!' : (ch4PriceChoice === 'sacrifice_memories' ? '💛 Пожертвовал частью воспоминаний ради безопасности семьи' : '🔥 Сохранил память и пошёл на смертельный риск')}</div></div>
@@ -4009,6 +4450,66 @@
       });
     }
 
+    // NEW: South Ally Echo Island Targets (Z: +20.5 .. +26.8)
+    list.push({
+      id: 'ally_echo_victor',
+      label: st.allyVictorDone ? 'Эхо Виктора (принято ✓)' : (ch2VictorSaved ? '🔥 Эхо спасённого егеря Виктора — Коснуться' : '🕯️ Холодное эхо бурелома — Коснуться'),
+      btnText: '🔥 Эхо Виктора', x: -4.2, y: 1.45, z: 21.5, r: 1.25,
+      act: () => interactAllyEcho('victor')
+    });
+    list.push({
+      id: 'ally_echo_pavel',
+      label: st.allyPavelDone ? 'Эхо Павла (принято ✓)' : (ch2PavelTrust === 'forgive' ? '🔦 Эхо смотрителя Павла — Коснуться' : '📼 Эхо кассеты с обрыва — Коснуться'),
+      btnText: '🔦 Эхо Павла', x: 0.0, y: 1.45, z: 20.5, r: 1.25,
+      act: () => interactAllyEcho('pavel')
+    });
+    list.push({
+      id: 'ally_echo_barge',
+      label: st.allyBargeDone ? 'Эхо «Зари-86» (принято ✓)' : '⚓ Эхо баржи «Заря-86» (Глава III) — Коснуться',
+      btnText: '⚓ «Заря-86»', x: 4.2, y: 1.45, z: 21.5, r: 1.25,
+      act: () => interactAllyEcho('barge')
+    });
+    list.push({
+      id: 'ally_unity_forge',
+      label: st.unityKeyForged ? 'Алтарь Союзников (Ключ Целостности выкован 🔑)' : '🔑 Алтарь Союзников — Выковать Ключ Целостности (Квест)',
+      btnText: st.unityKeyForged ? '🔑 Выкован ✓' : '🔨 Выковать Ключ',
+      x: 0.0, y: 1.55, z: 26.8, r: 1.50,
+      act: () => openUnityForgeGame()
+    });
+
+    // NEW: Island I South Memory Balcony Bench
+    list.push({
+      id: 'home_balcony_view',
+      label: '✨ Балкон памяти 2016 — Взглянуть в звёздную бездну',
+      btnText: '✨ На балкон', x: -21.6, y: 0.72, z: 8.85, r: 1.25,
+      act: () => {
+        audio.sfx('glass_chime_rise');
+        oblivionLvl = Math.max(0, oblivionLvl - 25);
+        setDialogue('ЕЛЕНА', 'Какой вид с нашего старого балкона... Даже здесь, среди осколков, мы сохранили то, что зеркало не смогло украсть.', 'elena', 'gold');
+        showToast('💛 Тёплое воспоминание на балконе снизило Забвение (-25%)!');
+      }
+    });
+
+    // NEW: Island II Chalkboard Ward
+    list.push({
+      id: 'school_chalk_ward',
+      label: st.chalkWardDone ? 'Меловой оберег Алисы (активен 🛡️)' : '🛡️ Школьная доска — Обвести меловой оберег Алисы (Квест)',
+      btnText: st.chalkWardDone ? '🛡️ Активен ✓' : '🛡️ Обвести руну',
+      x: 27.0, y: 1.55, z: -4.45, r: 1.35,
+      act: () => openChalkWardGame()
+    });
+
+    // NEW: Island III 3 Shore Storm Memory Beacons
+    shoreBeaconCoords.forEach(([bx, bz], bi) => {
+      const lit = Array.isArray(st.shoreBeacons) && st.shoreBeacons[bi];
+      list.push({
+        id: 'shore_beacon_' + bi,
+        label: lit ? `Береговой маячок ${bi + 1} (горит 🔥)` : `🔥 Береговой маячок памяти ${bi + 1}/3 — Зажечь (унять Шторм!)`,
+        btnText: lit ? '🔥 Горит ✓' : '🔥 Зажечь маячок',
+        x: bx, y: 1.15, z: bz, r: 1.25,
+        act: () => lightShoreBeacon(bi)
+      });
+    });
     // Quest 1 (Hub): Reverse Sand Hourglass
     list.push({
       id: 'hub_hourglass',
@@ -4172,8 +4673,13 @@
     const inNorthBridge = northBridgeOpen && (nx >= -1.5 && nx <= 1.5 && nz >= -18.8 && nz <= -6.0);
     // 5) Island III (1986 Shore): X [-7.2..7.2], Z [-32.8..-18.4]
     const inIsl3 = (nx >= -7.2 && nx <= 7.2 && nz >= -32.8 && nz <= -18.4);
+    // 6) Island I South Memory Balcony: X [-26.3..-19.7], Z [5.2..9.1]
+    const inBalcony = (nx >= -26.3 && nx <= -19.7 && nz >= 5.2 && nz <= 9.1);
+    // 7) South Causeway & NEW 4th Island (Sanctuary of Ally Echoes): Z [6.0..28.9]
+    const inSouthBridge = (nx >= -1.55 && nx <= 1.55 && nz >= 6.0 && nz <= 16.8);
+    const inIsl4 = (nx >= -6.7 && nx <= 6.7 && nz >= 16.4 && nz <= 28.9);
 
-    return !(inHub || inWestBridge || inIsl1 || inEastBridge || inIsl2 || inNorthBridge || inIsl3);
+    return !(inHub || inWestBridge || inIsl1 || inBalcony || inEastBridge || inIsl2 || inNorthBridge || inIsl3 || inSouthBridge || inIsl4);
   }
 
   // Controls (Floating Thumbstick + Spike-Clamped Look + Tap-to-Interact)
@@ -4405,6 +4911,15 @@
     setTimeout(() => { window.location.href = 'index.html'; }, 580);
   };
   document.getElementById('btnEndReplay').onclick = () => { try { localStorage.removeItem(CH4_SAVE_KEY); } catch (_) {} location.reload(); };
+  document.getElementById('btnEndCh5').onclick = () => {
+    audio.sfx('click');
+    document.getElementById('fadeTime').textContent = '03:15 • ГЛАВА V';
+    document.getElementById('fadeTitle').textContent = 'СТАНЦИЯ 104.7';
+    document.getElementById('fadeSub').textContent = 'Последний привал семьи и союзников на утёсе над Чёрным озером...';
+    document.getElementById('fadeActions').classList.remove('show');
+    document.getElementById('sceneFade').classList.remove('hidden');
+    setTimeout(() => { window.location.href = 'station1047.html'; }, 660);
+  };
 
   function findTarget() {
     const cx = st.cam.x, cy = st.cam.y, cz = st.cam.z, cp = Math.cos(st.cam.pitch);
@@ -4430,6 +4945,11 @@
     if (st.musicBoxOpened) mbLidMat.color.setHex(0xffd166);
     if (st.pavelDiaryFound) pavelBoxLedMat.color.setHex(0x2ec4b6);
     if (st.lanternRelit) { lan86Flame.visible = true; lan86Light.intensity = 3.2; lan86Halo.scale.set(2.8, 2.8, 1); }
+    if (st.allyVictorDone) allyOrbMats[0].color.setHex(0xffd166);
+    if (st.allyPavelDone) allyOrbMats[1].color.setHex(0xffd166);
+    if (st.allyBargeDone) allyOrbMats[2].color.setHex(0xffd166);
+    if (st.unityKeyForged) unityGem.material = M.gold;
+    if (Array.isArray(st.shoreBeacons)) st.shoreBeacons.forEach((v, i) => { if (v && shoreBeaconMats[i]) shoreBeaconMats[i].color.setHex(0xffd166); });
     clearCh4ScareOverlays();
     applyPhaseVisuals(false);
     updateHUD();
@@ -4616,6 +5136,17 @@
     if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
     if (uvCooldown > 0) uvCooldown = Math.max(0, uvCooldown - dt);
     if (flashCooldown > 0) flashCooldown = Math.max(0, flashCooldown - dt);
+    if (elenaResCooldown > 0) elenaResCooldown = Math.max(0, elenaResCooldown - dt);
+    if (elElenaBtn && st.anchor1) {
+      const isFam = !!(st.anchor1 && st.anchor2);
+      elElenaBtn.classList.toggle('cooling', elenaResCooldown > 0);
+      elElenaBtn.textContent = elenaResCooldown > 0
+        ? `${isFam ? '💫' : '💛'} ${Math.ceil(elenaResCooldown)}с`
+        : (isFam ? '💫 ИМПУЛЬС' : '💛 РЕЗОНАНС');
+    }
+    allyOrbs.forEach((o, i) => { o.rotation.y = sec * 1.5 + i; o.position.y = 1.68 + Math.sin(sec * 2.2 + i) * 0.08; });
+    unityGem.rotation.y = -sec * 1.4;
+    shoreBeaconMeshes.forEach((m, i) => { m.rotation.y = sec * 1.8 + i; m.position.y = 1.32 + Math.sin(sec * 2.6 + i) * 0.07; });
     if (shadowStunTimer > 0) shadowStunTimer = Math.max(0, shadowStunTimer - dt);
     if (bridgeSolidTimer > 0) bridgeSolidTimer = Math.max(0, bridgeSolidTimer - dt);
     if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.4);
@@ -4711,6 +5242,63 @@
       elStatus.className = 'show';
     } else {
       elStatus.className = '';
+    }
+
+    // Companion Elena AI (follows Andrey on his left flank once Island I is freed!)
+    if (st.anchor1 && elenaNpc.visible && !st.riftOpened) {
+      const etx = st.cam.x - Math.cos(st.cam.yaw) * 1.25 - Math.sin(st.cam.yaw) * 0.55;
+      const etz = st.cam.z - Math.sin(st.cam.yaw) * 1.25 + Math.cos(st.cam.yaw) * 0.55;
+      const dxE = etx - elenaNpc.position.x, dzE = etz - elenaNpc.position.z;
+      const distE = Math.hypot(dxE, dzE);
+      if (distE > 0.95 && distE < 22.0) {
+        elenaNpc.position.x += dxE * (1 - Math.exp(-2.6 * dt));
+        elenaNpc.position.z += dzE * (1 - Math.exp(-2.6 * dt));
+      } else if (distE >= 22.0) {
+        elenaNpc.position.set(etx, 0, etz);
+      }
+      elenaNpc.rotation.y = Math.atan2(st.cam.x - elenaNpc.position.x, st.cam.z - elenaNpc.position.z);
+    }
+
+    // Island II Dynamic «Школьный Звонок» Hazard Wave (silenced by Chalk Ward or Anchor 2!)
+    const onSchoolUnfinished = !blocked && !st.anchor2 && !st.chalkWardDone && st.cam.x > 16.0;
+    if (onSchoolUnfinished) {
+      if (schoolBellWaveTimer > 0) {
+        schoolBellWaveTimer = Math.max(0, schoolBellWaveTimer - dt);
+        elBellBanner.classList.add('show');
+        if (st.phase !== 'truth' && memShieldTimer <= 0) {
+          oblivionLvl = Math.min(100, oblivionLvl + dt * 9.5);
+          camShake = Math.max(camShake, 0.22);
+        }
+        if (schoolBellWaveTimer <= 0) elBellBanner.classList.remove('show');
+      } else {
+        schoolBellTimer -= dt;
+        if (schoolBellTimer <= 0) {
+          schoolBellTimer = 15.0;
+          schoolBellWaveTimer = 3.8;
+          audio.sfx('school_bell');
+          camShake = Math.max(camShake, 0.36);
+          setDialogue('АНДРЕЙ', 'Школьный звонок искажает коридор! Быстро в фазу Истины или жму Резонанс Елены!', 'andrey', 'crimson');
+        }
+      }
+    } else if (schoolBellWaveTimer > 0) {
+      schoolBellWaveTimer = 0; elBellBanner.classList.remove('show');
+    }
+
+    // Island III Dynamic «Шторм Забвения» Surge (silenced once all 3 Shore Beacons are lit!)
+    const shoreBeaconsAllLit = Array.isArray(st.shoreBeacons) && st.shoreBeacons.every(Boolean);
+    if (!blocked && !st.anchor3 && !shoreBeaconsAllLit && st.cam.z < -18.5) {
+      shoreStormTimer -= dt;
+      if (shoreStormTimer <= 0) {
+        shoreStormTimer = 11.5;
+        if (memShieldTimer <= 0) {
+          const litCnt = Array.isArray(st.shoreBeacons) ? st.shoreBeacons.filter(Boolean).length : 0;
+          oblivionLvl = Math.min(100, oblivionLvl + (18 - litCnt * 4));
+          camShake = Math.max(camShake, 0.40);
+          triggerGlitch(0.30);
+          audio.sfx('heartbeat');
+          showToast(`🌊 ШТОРМ ЗАБВЕНИЯ! Зажги 3 маячка на песке (${litCnt}/3) или жми 💫 ИМПУЛЬС!`);
+        }
+      }
     }
 
     // Companion Alice AI (follows smoothly behind & beside Andrey!)
@@ -4848,10 +5436,12 @@
     updateCh4Compass(sec);
     // Location Name Update
     let loc = 'Храм Осколков';
-    if (st.cam.x < -15) loc = 'Осколок I • Дом (2016)';
+    if (st.cam.x < -15) loc = st.cam.z > 5.3 ? 'Балкон памяти (2016)' : 'Осколок I • Дом (2016)';
     else if (st.cam.x > 15) loc = 'Осколок II • Школа №4';
     else if (st.cam.z < -18) loc = 'Осколок III • Берег 1986';
     else if (st.cam.z < -6.5) loc = 'Хрустальный мост';
+    else if (st.cam.z > 16.0) loc = 'Остров Эха Союзников';
+    else if (st.cam.z > 6.5) loc = 'Южный мост Союзников';
     document.getElementById('locName').textContent = loc;
 
     // Movement

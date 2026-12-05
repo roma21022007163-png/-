@@ -728,6 +728,12 @@
   .q-row.done { border-color: rgba(46,196,182,0.55); background: rgba(46,196,182,0.09); }
   .q-row-h { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; color: #fff; }
   .q-zone { font-size: 9.5px; padding: 2px 7px; border-radius: 99px; background: rgba(88,212,255,0.16); color: var(--cyan); font-weight: 800; }
+
+  /* Skill Polish: Landscape safe QTE & modal canvas constraints */
+  @media (orientation: landscape) {
+    #actionQteWrap { width: min(320px, 54vw) !important; }
+    .modal-body canvas { max-height: 42vh; width: auto; max-width: 100%; }
+  }
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
@@ -871,6 +877,7 @@
 <script>
 (() => {
   'use strict';
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
   // =========================================================================
   // 1. SHARED SETTINGS, CHAPTERS META & AUDIO ENGINE
@@ -1747,8 +1754,8 @@
     if (typeof resetInputs === 'function') resetInputs();
     document.getElementById('modalTitle').textContent = title;
     const b = document.getElementById('modalBody'); b.innerHTML = '';
-    fn(b);
     elModal.classList.add('open');
+    fn(b);
   }
   function closeModal() { if (typeof dutyTimerIv !== 'undefined') clearInterval(dutyTimerIv); audio.stopPrologueRadio(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
