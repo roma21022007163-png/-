@@ -1,4 +1,4 @@
-name: Generate Voices
+name: Generate Missing Voices
 
 on:
   workflow_dispatch:
@@ -7,26 +7,21 @@ permissions:
   contents: write
 
 jobs:
-  generate:
+  voices:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-
-      - name: Install FFmpeg and Edge-TTS
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install edge-tts and generate missing MP3s
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg python3-venv
-          python3 -m venv /tmp/venv
-          /tmp/venv/bin/pip install edge-tts
-
-      - name: Generate MP3 voices
-        run: /tmp/venv/bin/python app/src/main/assets/generate_voices_free.py --out app/src/main/assets/voices
-
-      - name: Save voices to repo
+          pip install --upgrade edge-tts
+          python3 generate_all_new_voices.py
+      - name: Commit new voices
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add app/src/main/assets/voices
-          git diff --staged --quiet || git commit -m "Add generated voices"
+          git add app/src/main/assets/voices/
+          git diff --cached --quiet || git commit -m "Add missing v5.0 voices"
           git push
