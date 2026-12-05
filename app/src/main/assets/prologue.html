@@ -139,6 +139,12 @@
   }
   #btnFlashCam.show { display: flex; }
   #btnFlashCam.cooling { opacity: 0.55; border-color: rgba(150,180,210,0.35); box-shadow: none; background: rgba(12,18,30,0.85); }
+  #btnFlashCam.perfect {
+    border-color: #ffe08a;
+    background: linear-gradient(135deg, rgba(240,177,75,0.68), rgba(88,199,235,0.62));
+    box-shadow: 0 0 28px rgba(255,214,120,0.88);
+    animation: qteBeat 0.45s ease-in-out infinite;
+  }
   #btnFlashCam:active { transform: scale(0.93); }
   #actionQteWrap {
     position: fixed; left: 50%; bottom: max(116px, calc(env(safe-area-inset-bottom) + 110px));
@@ -737,6 +743,9 @@
 </style>
 <script src="libs/three.min.js"></script>
 <script src="libs/GLTFLoader.js"></script>
+<script src="js/svt_shaders.js"></script>
+<script src="js/svt_textures.js"></script>
+<script src="js/svt_props.js"></script>
 </head>
 <body>
 <div id="app">
@@ -1101,10 +1110,22 @@
         this.vibrate(95);
       }
       else if (kind === 'polaroid_flash') {
-        t(2200, 380, 0.065, 'square', 0.12);
-        setTimeout(() => t(460, 880, 0.32, 'sawtooth', 0.055), 55);
-        setTimeout(() => t(140, 55, 0.45, 'triangle', 0.14), 85);
+        t(2200, 380, 0.065, 'square', 0.11);
+        setTimeout(() => t(460, 880, 0.28, 'sawtooth', 0.048), 55);
+        setTimeout(() => t(140, 55, 0.42, 'triangle', 0.13), 85);
         this.vibrate(110);
+      }
+      else if (kind === 'polaroid_eject') {
+        // Soft analog film-roller motor whirr
+        t(185, 255, 0.34, 'triangle', 0.045);
+        setTimeout(() => t(240, 170, 0.18, 'sine', 0.035), 240);
+      }
+      else if (kind === 'polaroid_perfect') {
+        // Crisp close-range parry resonance + deep pushback punch
+        t(110, 42, 0.36, 'triangle', 0.16);
+        t(659.25, 880, 0.22, 'sine', 0.085);
+        setTimeout(() => t(1046.5, 1318.5, 0.34, 'triangle', 0.075), 95);
+        this.vibrate(145);
       }
       else if (kind === 'wood_crack') {
         t(150, 52, 0.14, 'sawtooth', 0.13);
@@ -1172,6 +1193,44 @@
     }
     stopPrologueRadio() {
       if (this._pRadSrc) { try { this._pRadSrc.stop(); } catch (_) {} this._pRadSrc = null; this._pRadGain = null; }
+    }
+    startPolaroidCharge(durSec = 2.6) {
+      this.stopPolaroidCharge();
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(1020, now);
+        osc.frequency.exponentialRampToValueAtTime(3050, now + durSec);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2400, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.014 * vol, now + 0.22);
+        g.gain.setValueAtTime(0.015 * vol, now + Math.max(0.3, durSec - 0.18));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+        osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + durSec + 0.04);
+        this._polOsc = osc; this._polGain = g;
+        osc.onended = () => { if (this._polOsc === osc) { this._polOsc = null; this._polGain = null; } };
+      } catch (_) {}
+    }
+    stopPolaroidCharge() {
+      if (this._polOsc) {
+        try {
+          if (this._polGain && this.ctx) {
+            this._polGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this._polGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          this._polOsc.stop(this.ctx ? this.ctx.currentTime + 0.05 : 0);
+        } catch (_) {}
+        this._polOsc = null; this._polGain = null;
+      }
     }
 
     // Update #2.5: Binaural 3D Stereo Panner + Echo Delay + Breathing Storm Wind!
@@ -1757,7 +1816,7 @@
     elModal.classList.add('open');
     fn(b);
   }
-  function closeModal() { if (typeof dutyTimerIv !== 'undefined') clearInterval(dutyTimerIv); audio.stopPrologueRadio(); elModal.classList.remove('open'); }
+  function closeModal() { if (typeof dutyTimerIv !== 'undefined') clearInterval(dutyTimerIv); audio.stopPrologueRadio(); audio.stopPolaroidCharge(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -1775,7 +1834,8 @@
       { done: !!(pState.locker16SketchTaken || prof.secrets.prologue_school_sketch),       zone: 'Школа №4',   title: 'Рисунок башни в шкафчике №16',      hint: 'Открой соседний шкафчик №16 в школьном коридоре.' },
       { done: !!(pState.schoolGhostWindowDone || scPh || prof.secrets.prologue_school_photo), zone: 'Школа №4', title: 'Кадр Тени у школьного забора',    hint: 'Сделай снимок Полароидом у школьного окна во время дежурства.' },
       { done: !!(pState.noteBackSeen || prof.secrets.prologue_note_back),                  zone: 'Школа №4',   title: 'Оборот записки «К + Е ♥»',          hint: 'Переверни найденную записку из шкафчика №14 и осмотри оборот.' },
-      { done: !!(pState.katyaRibbonTaken || prof.secrets.prologue_katya_ribbon),           zone: 'Причал-4',   title: 'Лента Кати в ночном шторме',        hint: 'Найди оброненную ленту Кати на штормовой тропе к пирсу.' }
+      { done: !!(pState.katyaRibbonTaken || prof.secrets.prologue_katya_ribbon),           zone: 'Причал-4',   title: 'Лента Кати в ночном шторме',        hint: 'Найди оброненную ленту Кати на штормовой тропе к пирсу.' },
+      { done: !!(pState.perfectFlashDone || prof.secrets.prologue_perfect_flash),          zone: 'Причал-4',   title: 'Идеальная вспышка в упор',          hint: 'В шторме 20:35 ослепи Тень вспышкой Полароида, когда она подберётся вплотную (< 4.8 м).' }
     ];
     return { list, doneCount: list.filter(q => q.done).length, total: list.length };
   }
@@ -1837,6 +1897,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
+  if (window.SVTTextures) window.SVTTextures.init(renderer);
 
   const scene = new THREE.Scene();
   // === STAGE 1 PERF + ANTI-PLASTIC SHADING: Fast Phong Material Adapter ===
@@ -1874,6 +1935,27 @@
   hcLens.rotation.x = Math.PI / 2; hcLens.position.set(0, -0.005, -0.045); heldCamRig.add(hcLens);
   const hcStripe = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.055, 0.004), new THREE.MeshBasicMaterial({ color: 0xf0b14b }));
   hcStripe.position.set(0.042, -0.01, -0.039); heldCamRig.add(hcStripe);
+  // Pass 3 Tactile Polaroid: Front Flash Window + Rear Ready LED + Ejecting Photo Print
+  const hcFlashWinMat = new THREE.MeshBasicMaterial({ color: 0xb8cde0 });
+  const hcFlashWin = new THREE.Mesh(new THREE.BoxGeometry(0.046, 0.020, 0.006), hcFlashWinMat);
+  hcFlashWin.position.set(-0.032, 0.038, -0.040); heldCamRig.add(hcFlashWin);
+  const hcLedMat = new THREE.MeshBasicMaterial({ color: 0x2ec4b6 });
+  const hcLed = new THREE.Mesh(new THREE.SphereGeometry(0.0065, 8, 8), hcLedMat);
+  hcLed.position.set(0.046, 0.042, 0.040); heldCamRig.add(hcLed);
+  const hcLedGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: window.SVTTextures ? window.SVTTextures.softBokeh() : undefined,
+    color: 0x2ec4b6, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  hcLedGlow.position.set(0.046, 0.042, 0.044); hcLedGlow.scale.set(0.038, 0.038, 1); heldCamRig.add(hcLedGlow);
+  // Ejecting instant photo card from bottom front slot
+  const hcPhotoCard = new THREE.Group();
+  const hcPhotoFrame = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.003, 0.082), new THREE.MeshBasicMaterial({ color: 0xf2ede0 }));
+  hcPhotoCard.add(hcPhotoFrame);
+  const hcPhotoFilm = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.004, 0.058), new THREE.MeshBasicMaterial({ color: 0x101c2b }));
+  hcPhotoFilm.position.set(0, 0.0005, -0.005); hcPhotoCard.add(hcPhotoFilm);
+  hcPhotoCard.position.set(0, -0.034, -0.030);
+  hcPhotoCard.visible = false;
+  heldCamRig.add(hcPhotoCard);
   heldCamRig.visible = false;
   camera.add(heldCamRig);
   // Bright Camera-Mounted Polaroid Flash PointLight (blinds the Shadow in Act 4!)
@@ -2324,6 +2406,21 @@
   aliceReflMesh.rotation.y = -Math.PI / 2;
   homeGroup.add(aliceReflMesh);
 
+  // Pass 2 Graphics: Living 03:17 Anomalous Mirror Shader Overlay (Nightmare + Morning Dissonance)
+  const mirrorAnomalyMat = window.SVTShaders
+    ? window.SVTShaders.createAnomalyGlass({
+        intensity: 0.85, speed: 1.15,
+        colorA: 0x061526, colorB: 0x1b4f73, rimColor: 0x9be8ff, opacity: 0.88
+      })
+    : new THREE.MeshBasicMaterial({ color: 0x58c7eb, transparent: true, opacity: 0.25, depthWrite: false });
+  const mirrorAnomalyMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 1.42), mirrorAnomalyMat);
+  mirrorAnomalyMesh.position.set(4.694, 1.62, -2.1);
+  mirrorAnomalyMesh.rotation.y = -Math.PI / 2;
+  mirrorAnomalyMesh.visible = false;
+  homeGroup.add(mirrorAnomalyMesh);
+  let morningMirrorFlashT = 0;
+  let morningMirrorFlashed = false;
+
   // Carpet + Rich Bedroom Decor (Chair, Lamp, Laptop, Bookshelf, Poster, Curtains, Plant, Fairy Lights!)
   TEX.homeRug = makeTex(256, (g, s) => {
     g.fillStyle = '#5c2834'; g.fillRect(0, 0, s, s);
@@ -2369,22 +2466,30 @@
     bm.position.set(-4.76, 1.92 - Math.sin(tf * Math.PI) * 0.22, -0.65 + tf * 1.72);
     homeGroup.add(bm);
   }
-  // Volumetric Morning Sunbeams (God-Rays) from Bedroom Window!
-  const sunBeamTex = makeTex(256, (g, s) => {
-    const gr = g.createLinearGradient(0, 0, s, 0);
-    gr.addColorStop(0, 'rgba(255, 224, 150, 0.36)');
-    gr.addColorStop(0.55, 'rgba(255, 210, 125, 0.14)');
-    gr.addColorStop(1, 'rgba(255, 200, 110, 0.0)');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-  });
-  const sunBeamMat = new THREE.MeshBasicMaterial({
-    map: sunBeamTex, transparent: true, opacity: 0.55,
-    depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-  });
-  const mBeam1 = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.2), sunBeamMat);
-  mBeam1.position.set(-2.9, 1.25, -2.0); mBeam1.rotation.z = -0.38; homeGroup.add(mBeam1);
-  const mBeam2 = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.2), sunBeamMat);
-  mBeam2.position.set(-2.9, 1.25, -2.0); mBeam2.rotation.z = -0.38; mBeam2.rotation.x = 0.30; homeGroup.add(mBeam2);
+  // Pass 2 Graphics: Volumetric Morning Sunbeams (WebGL1 GLSL Shafts with Soft Edge Fade & Dust)
+  let mBeam1, mBeam2;
+  if (window.SVTShaders) {
+    mBeam1 = window.SVTShaders.createWindowBeamMesh(2.3, 4.2, { color: 0xffe09e, opacity: 0.23, edgePower: 0.58, dustSpeed: 0.42 });
+    mBeam1.position.set(-2.95, 1.32, -2.0); mBeam1.rotation.set(0.06, Math.PI / 2, -1.18); homeGroup.add(mBeam1);
+    mBeam2 = window.SVTShaders.createWindowBeamMesh(2.3, 4.2, { color: 0xffd280, opacity: 0.18, edgePower: 0.58, dustSpeed: 0.34 });
+    mBeam2.position.set(-2.95, 1.32, -2.0); mBeam2.rotation.set(-0.24, Math.PI / 2 + 0.18, -1.16); homeGroup.add(mBeam2);
+  } else {
+    const sunBeamTex = makeTex(256, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, s, 0);
+      gr.addColorStop(0, 'rgba(255, 224, 150, 0.36)');
+      gr.addColorStop(0.55, 'rgba(255, 210, 125, 0.14)');
+      gr.addColorStop(1, 'rgba(255, 200, 110, 0.0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    });
+    const sunBeamMat = new THREE.MeshBasicMaterial({
+      map: sunBeamTex, transparent: true, opacity: 0.55,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    mBeam1 = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.2), sunBeamMat);
+    mBeam1.position.set(-2.9, 1.25, -2.0); mBeam1.rotation.z = -0.38; homeGroup.add(mBeam1);
+    mBeam2 = new THREE.Mesh(new THREE.PlaneGeometry(4.0, 2.2), sunBeamMat);
+    mBeam2.position.set(-2.9, 1.25, -2.0); mBeam2.rotation.z = -0.38; mBeam2.rotation.x = 0.30; homeGroup.add(mBeam2);
+  }
 
   // Extra Cozy Bedroom Details: Wall Clock, Framed Picture, Bedside Alarm & Rug Trim
   const pClock = new THREE.Mesh(
@@ -2927,20 +3032,27 @@
   schoolWinShadow.visible = false;
   schoolGroup.add(schoolWinShadow);
 
-  // Volumetric Golden Sunset Shafts pouring down the School Corridor!
-  const sunsetRayTex = makeTex(256, (g, s) => {
-    const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0, 'rgba(255, 178, 92, 0.36)');
-    gr.addColorStop(0.6, 'rgba(255, 148, 72, 0.12)');
-    gr.addColorStop(1, 'rgba(255, 130, 60, 0.0)');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-  });
-  const sunsetRayMat = new THREE.MeshBasicMaterial({
-    map: sunsetRayTex, transparent: true, opacity: 0.52,
-    depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-  });
-  const sRay1 = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 6.2), sunsetRayMat);
-  sRay1.position.set(0, 1.45, -10.3); sRay1.rotation.x = -1.22; schoolGroup.add(sRay1);
+  // Pass 2 Graphics: Volumetric Golden Sunset Shafts (GLSL with Drifting Dust & Soft Grazing Fade)
+  if (window.SVTShaders) {
+    const sRay1 = window.SVTShaders.createWindowBeamMesh(2.9, 6.6, { color: 0xffb35c, opacity: 0.25, edgePower: 0.55, dustSpeed: 0.36 });
+    sRay1.position.set(0.0, 1.48, -10.1); sRay1.rotation.x = -1.22; schoolGroup.add(sRay1);
+    const sRay2 = window.SVTShaders.createWindowBeamMesh(2.4, 5.8, { color: 0xff9448, opacity: 0.17, edgePower: 0.62, dustSpeed: 0.28 });
+    sRay2.position.set(0.0, 1.38, -10.2); sRay2.rotation.set(-1.16, 0.22, 0.14); schoolGroup.add(sRay2);
+  } else {
+    const sunsetRayTex = makeTex(256, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, 0, s);
+      gr.addColorStop(0, 'rgba(255, 178, 92, 0.36)');
+      gr.addColorStop(0.6, 'rgba(255, 148, 72, 0.12)');
+      gr.addColorStop(1, 'rgba(255, 130, 60, 0.0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    });
+    const sunsetRayMat = new THREE.MeshBasicMaterial({
+      map: sunsetRayTex, transparent: true, opacity: 0.52,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    const sRay1 = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 6.2), sunsetRayMat);
+    sRay1.position.set(0, 1.45, -10.3); sRay1.rotation.x = -1.22; schoolGroup.add(sRay1);
+  }
   // Floating Golden Dust Motes in School Hallway
   const sDustArr = new Float32Array(28 * 3);
   for (let si = 0; si < 28; si++) {
@@ -3529,8 +3641,14 @@
   const mPineBark = _fastMat({ map: TEX.barkTex, roughness: 0.94 });
   const mPineLeaf = _fastMat({ map: TEX.pineNeedle, color: 0x1e422c, roughness: 0.88 });
   const mPineLeafDark = _fastMat({ map: TEX.pineNeedle, color: 0x122b1e, roughness: 0.92 });
-  addBox(34, 0.12, 34, mPathGround, 0, -0.06, -9.0, pathGroup);
-  addBox(2.65, 0.04, 24, mDirt, 0, 0.012, -9.0, pathGroup);
+  // Shoreline ends cleanly at Pier-4 archway (z = -18.2) so animated lake water surrounds the pier!
+  addBox(36, 0.14, 26.4, mPathGround, 0, -0.07, -5.0, pathGroup);
+  addBox(2.65, 0.04, 21.4, mDirt, 0, 0.012, -7.7, pathGroup);
+  // Subtle shoreline rock/timber retaining lip at the water edge
+  const shoreMat = window.SVTTextures
+    ? window.SVTTextures.makeMat({ map: window.SVTTextures.wetStone().map, bumpMap: window.SVTTextures.wetStone().bumpMap, bumpScale: 0.035, roughness: 0.86 })
+    : _fastMat({ color: 0x262e36, roughness: 0.88 });
+  addBox(28.0, 0.24, 0.55, shoreMat, 0, -0.05, -18.25, pathGroup);
 
   // Multi-tiered varied forest pines, bushes & mossy rocks along the misty trail
   const tTrunkG = new THREE.CylinderGeometry(0.11, 0.19, 1.0, 8);
@@ -3593,24 +3711,30 @@
       }
     });
   }
-  // Deep Twilight Sky Dome with Moon & Stars (eliminates flat sky backdrop!)
-  const pathSkyTex = makeTex(512, (g, s) => {
-    const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0.0, '#040914'); gr.addColorStop(0.45, '#0b182b'); gr.addColorStop(0.68, '#162d47'); gr.addColorStop(1.0, '#060c14');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 160; i++) {
-      g.fillStyle = `rgba(215,232,255,${0.25 + Math.random() * 0.55})`;
-      g.fillRect(Math.random() * s, Math.random() * s * 0.48, 1.5, 1.5);
-    }
-    const mg = g.createRadialGradient(s * 0.72, s * 0.30, 6, s * 0.72, s * 0.30, 88);
-    mg.addColorStop(0, 'rgba(230,242,255,0.92)'); mg.addColorStop(0.22, 'rgba(130,185,240,0.34)'); mg.addColorStop(1, 'rgba(100,160,220,0)');
-    g.fillStyle = mg; g.fillRect(0, 0, s, s);
-  });
-  const pathSkyDome = new THREE.Mesh(
-    new THREE.SphereGeometry(38, 24, 16),
-    new THREE.MeshBasicMaterial({ map: pathSkyTex, side: THREE.BackSide, fog: false })
-  );
-  pathSkyDome.position.set(0, 0, -9); pathGroup.add(pathSkyDome);
+  // Pass 2 Graphics: Atmospheric GLSL Sky Dome (Moon Halo, Drifting Clouds, Stars & Storm Flash Reactivity)
+  let pathSkyMat = null;
+  let pathSkyDome;
+  if (window.SVTShaders) {
+    pathSkyDome = window.SVTShaders.createSkyDomeMesh(64, {
+      zenithColor: 0x030812, midColor: 0x0b1a30, horizonColor: 0x162b44,
+      sunDir: [-0.28, 0.34, -0.90], sunColor: 0xc2e0ff,
+      haloPower: 14.0, cloudStrength: 0.38, starStrength: 0.72
+    });
+    pathSkyMat = pathSkyDome.userData.svtShaderMat;
+    pathSkyDome.position.set(0, -2, -16);
+    pathGroup.add(pathSkyDome);
+  } else {
+    const pathSkyTex = makeTex(512, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, 0, s);
+      gr.addColorStop(0.0, '#040914'); gr.addColorStop(0.45, '#0b182b'); gr.addColorStop(0.68, '#162d47'); gr.addColorStop(1.0, '#060c14');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    });
+    pathSkyDome = new THREE.Mesh(
+      new THREE.SphereGeometry(54, 20, 14),
+      new THREE.MeshBasicMaterial({ map: pathSkyTex, side: THREE.BackSide, fog: false })
+    );
+    pathSkyDome.position.set(0, 0, -14); pathGroup.add(pathSkyDome);
+  }
 
   // Volumetric Glow Halo Texture for Lanterns
   const pHaloTex = makeTex(128, (g, s) => {
@@ -3690,7 +3814,8 @@
 
   // Trouble #2: Eerie Watcher Shadow darting between trees near z = -12.5!
   const pathShadow = makePersonMesh(0x060911, 0x030509, null, 1.92, false);
-  pathShadow.traverse(ch => { if (ch.isMesh && ch.material) { ch.material = new THREE.MeshBasicMaterial({ color: 0x04070e, transparent: true, opacity: 0.86 }); } });
+  const pathShadowMat = new THREE.MeshBasicMaterial({ color: 0x04070e, transparent: true, opacity: 0.86 });
+  pathShadow.traverse(ch => { if (ch.isMesh && ch.material) { ch.material = pathShadowMat; } });
   pathShadow.position.set(-2.4, 0, -13.2);
   pathShadow.visible = false;
   pathGroup.add(pathShadow);
@@ -3756,23 +3881,80 @@
   const pierLight = new THREE.PointLight(0x58c7eb, 0.0, 8.5, 1.6);
   pierLight.position.y = -0.44; pierLanternPivot.add(pierLight);
   pathGroup.add(pierLanternPivot);
-  // Shimmering lake water & pier deck extending past the gate into the fog
-  const lakePlane = new THREE.Mesh(
-    new THREE.PlaneGeometry(24, 14),
-    _fastMat({ color: 0x0b1f33, roughness: 0.14, metalness: 0.55 })
-  );
-  lakePlane.rotation.x = -Math.PI / 2; lakePlane.position.set(0, -0.02, -25.0); pathGroup.add(lakePlane);
-  addBox(2.4, 0.08, 7.5, mWeatheredWood, 0, 0.05, -22.2, pathGroup);
+  // Pass 2 Graphics: Animated Fresnel Lake Water + Raised Pier Deck on Pilings + Distant Landmark 104.7
+  let lakeWaterMat = null;
+  let lakePlane;
+  if (window.SVTShaders) {
+    lakePlane = window.SVTShaders.createWaterMesh(46, 36, {
+      segX: 24, segZ: 18,
+      waveAmp: 0.048, waveScale: 0.46, waveSpeed: 1.0,
+      deepColor: 0x040b16, shallowColor: 0x0e243a, skyTint: 0x264b6e,
+      lightDir: [-0.28, 0.36, -0.88], lightColor: 0xb0d8ff,
+      lampPos: [0.0, 2.44, -18.18], lampColor: 0x62d6ff, lampStrength: 1.55,
+      foamStrength: 0.72, opacity: 0.96
+    });
+    lakeWaterMat = lakePlane.userData.svtShaderMat;
+    lakePlane.position.set(0, -0.02, -35.6);
+    pathGroup.add(lakePlane);
+  } else {
+    lakePlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(36, 26),
+      _fastMat({ color: 0x0b1f33, roughness: 0.14, metalness: 0.55 })
+    );
+    lakePlane.rotation.x = -Math.PI / 2; lakePlane.position.set(0, -0.02, -31.0); pathGroup.add(lakePlane);
+  }
+
+  function applyPathEnvMood(isStorm) {
+    if (pathSkyMat) {
+      if (isStorm) {
+        pathSkyMat.uniforms.uZenithColor.value.setHex(0x02050c);
+        pathSkyMat.uniforms.uMidColor.value.setHex(0x071222);
+        pathSkyMat.uniforms.uHorizonColor.value.setHex(0x0a1728);
+        pathSkyMat.uniforms.uCloudStrength.value = 0.62;
+        pathSkyMat.uniforms.uStarStrength.value = 0.12;
+      } else {
+        pathSkyMat.uniforms.uZenithColor.value.setHex(0x030812);
+        pathSkyMat.uniforms.uMidColor.value.setHex(0x0b1a30);
+        pathSkyMat.uniforms.uHorizonColor.value.setHex(0x162b44);
+        pathSkyMat.uniforms.uCloudStrength.value = 0.38;
+        pathSkyMat.uniforms.uStarStrength.value = 0.72;
+      }
+    }
+    if (lakeWaterMat) {
+      lakeWaterMat.uniforms.uWaveAmp.value = isStorm ? 0.095 : 0.048;
+      lakeWaterMat.uniforms.uWaveSpeed.value = isStorm ? 1.85 : 1.0;
+      lakeWaterMat.uniforms.uFoamStrength.value = isStorm ? 0.95 : 0.72;
+    }
+  }
+
+  // Distant Horizon Silhouette: Clock Tower & Pulsing Red Lighthouse Beacon 104.7 across the lake!
+  let distantLandmark = null;
+  if (window.SVTProps) {
+    distantLandmark = window.SVTProps.buildDistantLandmark({ x: 0.5, y: -0.35, z: -41.5 });
+    distantLandmark.traverse(ch => {
+      if (ch.isSprite && ch.material) ch.material.fog = false;
+    });
+    pathGroup.add(distantLandmark);
+  }
+
+  // Weathered Pier Deck raised cleanly above lapping waves on wooden pilings + side handrails
+  const pierDeckMat = window.SVTTextures
+    ? window.SVTTextures.makeMat({ map: window.SVTTextures.woodPlanks({ tone: 'weathered' }).map, bumpMap: window.SVTTextures.woodPlanks({ tone: 'weathered' }).bumpMap, bumpScale: 0.036, roughness: 0.88 })
+    : mWeatheredWood;
+  addBox(2.45, 0.09, 7.6, pierDeckMat, 0, 0.13, -22.1, pathGroup);
+  const pierRamp = addBox(2.35, 0.06, 0.85, pierDeckMat, 0, 0.085, -18.25, pathGroup);
+  pierRamp.rotation.x = -0.14;
   const pierGlow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ color: 0x58c7eb, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }));
   pierGlow.position.set(0, 1.4, -18.35); pathGroup.add(pierGlow);
-  // Pier railing posts along the wet pier deck for Act 4 (z: -19 .. -25)
   [-19.5, -21.5, -23.5, -25.2].forEach(pz => {
-    addBox(0.14, 0.95, 0.14, mWeatheredWood, -1.18, 0.48, pz, pathGroup);
-    addBox(0.14, 0.95, 0.14, mWeatheredWood,  1.18, 0.48, pz, pathGroup);
+    addBox(0.15, 1.45, 0.15, mWeatheredWood, -1.18, 0.34, pz, pathGroup);
+    addBox(0.15, 1.45, 0.15, mWeatheredWood,  1.18, 0.34, pz, pathGroup);
   });
+  addBox(0.08, 0.07, 6.0, mWeatheredWood, -1.18, 0.92, -22.35, pathGroup);
+  addBox(0.08, 0.07, 6.0, mWeatheredWood,  1.18, 0.92, -22.35, pathGroup);
   // Dad's Dropped Glowing Bracelet on the Wet Pier Planks (Goal of playable Act 4: Storm Return!)
   const pierBraceletGrp = new THREE.Group();
-  pierBraceletGrp.position.set(0, 0.14, -23.4);
+  pierBraceletGrp.position.set(0, 0.23, -23.4);
   const pbRing = new THREE.Mesh(
     new THREE.TorusGeometry(0.10, 0.022, 10, 22),
     _fastMat({ color: 0x7ce8ff, emissive: 0x35a8d6, emissiveIntensity: 1.15, roughness: 0.18, metalness: 0.7 })
@@ -3808,31 +3990,70 @@
   ffGeo.setAttribute('position', new THREE.BufferAttribute(ffArr, 3));
   const pathFireflies = new THREE.Points(ffGeo, new THREE.PointsMaterial({ color: 0x9be2ff, map: _pDotTex, size: 0.072, transparent: true, opacity: 0.48, depthWrite: false, blending: THREE.AdditiveBlending }));
   pathGroup.add(pathFireflies);
-  // Volumetric Streetlamp Light Cone & Rolling Twilight Ground Mist!
-  const lampConeMat = new THREE.MeshBasicMaterial({
-    color: 0xffcf80, transparent: true, opacity: 0.09,
-    depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
-  });
-  const lampCone = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.6, 18, 1, true), lampConeMat);
-  lampCone.position.set(-1.35, 1.72, -8.2); pathGroup.add(lampCone);
+  // Pass 2 Graphics: Volumetric GLSL Streetlamp Cone & Drifting Ground Mist!
+  let lampCone, lampConeMat;
+  if (window.SVTShaders) {
+    lampCone = window.SVTShaders.createLightConeMesh(0.18, 2.05, 3.65, {
+      color: 0xffcf80, opacity: 0.15, edgePower: 1.45, dustSpeed: 0.62
+    });
+    lampConeMat = lampCone.userData.svtShaderMat;
+  } else {
+    lampConeMat = new THREE.MeshBasicMaterial({
+      color: 0xffcf80, transparent: true, opacity: 0.09,
+      depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    });
+    lampCone = new THREE.Mesh(new THREE.ConeGeometry(1.9, 3.6, 18, 1, true), lampConeMat);
+  }
+  lampCone.position.set(-1.30, 1.72, -8.2); pathGroup.add(lampCone);
 
-  const pMistTex = makeTex(256, (g, s) => {
-    const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s/2);
-    gr.addColorStop(0, 'rgba(130, 185, 225, 0.22)');
-    gr.addColorStop(0.65, 'rgba(85, 135, 185, 0.09)');
-    gr.addColorStop(1, 'rgba(60, 100, 150, 0.0)');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-  });
   const pathMistLayers = [];
-  for (let mi = 0; mi < 9; mi++) {
-    const pm = new THREE.Mesh(
-      new THREE.PlaneGeometry(6.8, 5.2),
-      new THREE.MeshBasicMaterial({ map: pMistTex, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })
+  let pathMistGroup = null;
+  if (window.SVTShaders) {
+    pathMistGroup = window.SVTShaders.createMistLayer(6,
+      { xMin: -2.2, xMax: 2.2, zMin: -24.5, zMax: -1.6, yBase: 0.22 },
+      { color: 0x6b92bd, opacity: 0.26, speed: 0.34, scale: 0.36, planeW: 9.8, planeD: 6.4 }
     );
-    pm.rotation.x = -Math.PI / 2;
-    pm.position.set((mi % 2 === 0 ? -0.9 : 0.9), 0.24 + (mi % 3) * 0.14, -1.5 - mi * 2.1);
-    pathGroup.add(pm);
-    pathMistLayers.push({ mesh: pm, baseX: pm.position.x, phase: mi * 1.1 });
+    pathGroup.add(pathMistGroup);
+  } else {
+    const pMistTex = makeTex(256, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s/2);
+      gr.addColorStop(0, 'rgba(130, 185, 225, 0.22)');
+      gr.addColorStop(0.65, 'rgba(85, 135, 185, 0.09)');
+      gr.addColorStop(1, 'rgba(60, 100, 150, 0.0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    });
+    for (let mi = 0; mi < 6; mi++) {
+      const pm = new THREE.Mesh(
+        new THREE.PlaneGeometry(6.8, 5.2),
+        new THREE.MeshBasicMaterial({ map: pMistTex, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide })
+      );
+      pm.rotation.x = -Math.PI / 2;
+      pm.position.set((mi % 2 === 0 ? -0.9 : 0.9), 0.24 + (mi % 3) * 0.14, -1.5 - mi * 3.1);
+      pathGroup.add(pm);
+      pathMistLayers.push({ mesh: pm, baseX: pm.position.x, phase: mi * 1.1 });
+    }
+  }
+
+  // Pass 2 Level Design: Overhead Power Line (Leading Lines + Storm Sparks) & 3 Micro-Vignettes
+  let pathPowerLine = null;
+  if (window.SVTProps) {
+    pathPowerLine = window.SVTProps.buildPowerLine({
+      poles: [
+        { x: -2.65, z: -3.2,  leanZ:  0.045, leanX: -0.02 },
+        { x:  2.55, z: -10.4, leanZ: -0.035, leanX:  0.03 },
+        { x: -2.45, z: -16.8, leanZ:  0.040, leanX: -0.02 }
+      ],
+      height: 5.2, sag: 0.68
+    });
+    pathGroup.add(pathPowerLine);
+
+    // Vignette 1: Tipped rusty bicycle by the ditch (outside walkable path)
+    pathGroup.add(window.SVTProps.buildAbandonedBike({ x: -2.25, y: 0.0, z: -4.6, rotY: 0.65 }));
+    // Vignette 2: Weathered roadside mailbox "ПРИЧАЛ-4" right before the archway
+    pathGroup.add(window.SVTProps.buildOldMailbox({ x: 1.88, y: 0.0, z: -15.6, rotY: -1.15, label: 'ПРИЧАЛ-4', sublabel: '1986 • 104.7' }));
+    // Vignette 3: Dad's muddy bootprints leading under the archway onto the wet pier planks!
+    pathGroup.add(window.SVTProps.buildBootTrail({ start: { x: 0.18, z: -12.4 }, end: { x: 0.04, z: -17.6 }, steps: 8, y: 0.038, opacity: 0.54 }));
+    pathGroup.add(window.SVTProps.buildBootTrail({ start: { x: 0.02, z: -18.8 }, end: { x: 0.0, z: -22.8 }, steps: 7, y: 0.186, opacity: 0.58 }));
   }
   // Wet reflective puddles along the twilight forest path + Contact AO under branch & posts
   const pPudTex = makeTex(128, (g, s) => {
@@ -4569,6 +4790,7 @@
             pState.katyaRibbonTaken = true;
             katyaRibbonGrp.visible = false;
             polaroidCooldown = 0;
+            audio.stopPolaroidCharge();
             audio.sfx('pick'); audio.vibrate(45);
             unlockProfileSecret('prologue_katya_ribbon', 'Лента Кати в ночном шторме');
             showToast('🎀 Лента Кати! Вспышка «Полароида» мгновенно заряжена!');
@@ -5783,6 +6005,7 @@
     if (set3d === 'home_nightmare') {
       homeGroup.visible = true;
       nightmareWatcher.visible = true;
+      mirrorAnomalyMesh.visible = true;
       scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.068;
       hemiLight.color.setHex(0x224c78); hemiLight.groundColor.setHex(0x050912); hemiLight.intensity = 0.34;
       sunLight.color.setHex(0x4cc9f0); sunLight.intensity = 0.45; sunLight.position.set(6, 4, -2);
@@ -6066,6 +6289,8 @@
       aliceStandPier.userData.rig.update(sec, dt, 0.08, spkVoice === 'alice');
       katyaStandPier.userData.rig.update(sec, dt, -0.08, spkVoice === 'katya');
       pierLanternPivot.rotation.z = Math.sin(sec * 1.65) * 0.09;
+      if (distantLandmark && distantLandmark.userData.update) distantLandmark.userData.update(sec);
+      if (pathPowerLine && pathPowerLine.userData.update) pathPowerLine.userData.update(sec, 0.25);
       for (let mi = 0; mi < pathMistLayers.length; mi++) {
         pathMistLayers[mi].mesh.position.x = pathMistLayers[mi].baseX + Math.sin(sec * 0.22 + pathMistLayers[mi].phase) * 0.95;
       }
@@ -6487,6 +6712,7 @@
       sunLight.color.setHex(0x6e9ed6);
       sunLight.intensity = 0.52;
       sunLight.position.set(-8, 12, -10);
+      applyPathEnvMood(false);
       pathLampLight.intensity = 2.8;
       pierLight.intensity = 2.0;
       pState.cam = { x: 0.0, y: 1.56, z: 1.2, yaw: 0.0, pitch: -0.02 };
@@ -6732,6 +6958,7 @@
       clearScareOverlays();
       // Restore sunny morning lighting for Act 1
       pState.act = 'home';
+      mirrorAnomalyMesh.visible = false;
       scene.background.setHex(0x28354a); fog.color.setHex(0x28354a); fog.density = 0.020;
       hemiLight.color.setHex(0xffebd0); hemiLight.groundColor.setHex(0x3b3530); hemiLight.intensity = 0.95;
       sunLight.color.setHex(0xffcb82); sunLight.intensity = 1.35; sunLight.position.set(-8, 10, -4);
@@ -6764,6 +6991,7 @@
 
   // --- PLAYABLE ACT 4: 20:35 STORM RETURN WITH POLAROID FLASH WEAPON! ---
   let polaroidCooldown = 0, polaroidFlashVis = 0, shadowStunTimer = 0, camRecoil = 0, stormLightning = 0;
+  let polaroidPhotoAnim = 0, shadowNegTimer = 0, perfectBurstTimer = 0;
   let pathChaseActive = false;
 
   function firePolaroidFlash() {
@@ -6775,18 +7003,40 @@
     }
     polaroidCooldown = 3.5;
     polaroidFlashVis = 0.45;
+    polaroidPhotoAnim = 1.45;
     camRecoil = 1.0;
     audio.sfx('polaroid_flash');
-    flashScreen('rgba(235, 250, 255, 0.90)', 200);
+    setTimeout(() => { if (pState.act === 'storm_return' && !cut.active) audio.sfx('polaroid_eject'); }, 140);
+    setTimeout(() => { if (pState.act === 'storm_return' && polaroidCooldown > 0.6 && !cut.active) audio.startPolaroidCharge(2.6); }, 520);
+    if (window.SVTShaders) window.SVTShaders.setFlash(1.38);
+    flashScreen('rgba(235, 250, 255, 0.92)', 200);
 
-    // Check if stalking Shadow is within 13.5m -> BLIND & BANISH IT FOR 4.8 SECONDS!
+    // Check Shadow distance: <= 4.8m = PERFECT CLOSE-RANGE PARRY, < 13.5m = Standard Blind
     const dist = Math.hypot(pathShadow.position.x - pState.cam.x, pathShadow.position.z - pState.cam.z);
-    if (dist < 13.5) {
+    if (dist <= 4.8) {
+      shadowStunTimer = 6.8;
+      shadowNegTimer = 0.24;
+      perfectBurstTimer = 2.8;
+      pCamShake = 0.48;
+      scareFovKick = Math.max(scareFovKick, 6.5);
+      pState.perfectFlashDone = true;
+      audio.sfx('polaroid_perfect');
+      if (window.SVTShaders) window.SVTShaders.setFlash(1.5);
+      unlockProfileSecret('prologue_perfect_flash', 'Идеальная вспышка в упор');
+      // Freeze shadow briefly in negative silhouette before banishing it deep into the mist!
+      setTimeout(() => {
+        if (pState.act === 'storm_return') pathShadow.position.z = Math.min(2.0, pState.cam.z + 12.5);
+      }, 220);
+      showToast('⚡ ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Тень отброшена на 7с + рывок дыхания!');
+      setDialogue('АЛИСА', 'Сработало!! Оно боится вспышки «Полароида»! Бегу на мокрые доски за папиным браслетом!!', 'alice', 'cyan');
+    } else if (dist < 13.5) {
       shadowStunTimer = 4.8;
+      shadowNegTimer = 0.20;
       pCamShake = 0.35;
       audio.sfx('mirror_glitch');
-      // Push shadow back into the mist away from player
-      pathShadow.position.z = Math.min(2.0, pState.cam.z + 9.5);
+      setTimeout(() => {
+        if (pState.act === 'storm_return') pathShadow.position.z = Math.min(2.0, pState.cam.z + 9.5);
+      }, 180);
       showToast('📸 ВСПЫШКА ОСЛЕПИЛА ТЕНЬ! У тебя 5 секунд бежать к браслету на пирсе!');
       setDialogue('АЛИСА', 'Сработало!! Оно боится вспышки «Полароида»! Бегу на мокрые доски за папиным браслетом!!', 'alice', 'cyan');
     } else {
@@ -6818,7 +7068,8 @@
       pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
       stormRainLines.visible = true;
       extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true;
-      scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.068;
+      scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.062;
+      applyPathEnvMood(true);
       hemiLight.color.setHex(0x1f3d63); hemiLight.groundColor.setHex(0x04080f); hemiLight.intensity = 0.34;
       sunLight.color.setHex(0x6398d6); sunLight.intensity = 0.42; sunLight.position.set(-8, 12, -10);
       pierLight.intensity = 3.2;
@@ -6844,6 +7095,7 @@
   function triggerStormBraceletFinale() {
     if (pState.stormBraceletRecovered) return;
     pState.stormBraceletRecovered = true;
+    audio.stopPolaroidCharge();
     pierBraceletGrp.visible = false;
     stormRainLines.visible = false;
     pathShadow.visible = false;
@@ -7215,12 +7467,14 @@
       scene.background.setHex(0x08111e); fog.color.setHex(0x08111e); fog.density = 0.048;
       hemiLight.color.setHex(0x2b4b75); hemiLight.groundColor.setHex(0x08101a); hemiLight.intensity = 0.36;
       sunLight.color.setHex(0x6e9ed6); sunLight.intensity = 0.52; sunLight.position.set(-8, 12, -10);
+      applyPathEnvMood(false);
       pathLampLight.intensity = 2.8; pierLight.intensity = 2.0;
       audio.mode = 'tense'; vg.classList.add('twilight');
     } else if (pState.act === 'storm_return') {
       pathGroup.visible = true; fallenBranch.visible = false; pierBraceletGrp.visible = !pState.stormBraceletRecovered; katyaRibbonGrp.visible = !pState.katyaRibbonTaken; pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; }); stormRainLines.visible = true;
       extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true;
-      scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.068;
+      scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.062;
+      applyPathEnvMood(true);
       hemiLight.color.setHex(0x1f3d63); hemiLight.groundColor.setHex(0x04080f); hemiLight.intensity = 0.34;
       sunLight.color.setHex(0x6398d6); sunLight.intensity = 0.42; sunLight.position.set(-8, 12, -10);
       pierLight.intensity = 3.2; pathShadow.visible = true; pathShadow.position.set(0.2, 0, Math.max(-18, pState.cam.z - 8));
@@ -7421,6 +7675,15 @@
       revealBloom = 1.0;
     }
     renderer.toneMappingExposure = 1.08 + revealBloom * 0.26;
+    if (window.SVTShaders) {
+      window.SVTShaders.update(dt);
+      window.SVTShaders.syncFog(fog);
+    }
+    if (mBeam1 && mBeam2) {
+      const showMorningBeams = (pState.act === 'home');
+      mBeam1.visible = showMorningBeams;
+      mBeam2.visible = showMorningBeams;
+    }
 
     // Update #2.5: Dynamic Storm Wind, Binaural Forest Echoes, Cold Breath & Anomalous Clock!
     const isColdOut = (pState.act === 'path' || pState.act === 'storm_return' || pState.act === 'nightmare');
@@ -7484,6 +7747,23 @@
       aliceReflMesh.visible = aliceReflMat.opacity > 0.015;
       // Subtle real-mirror horizontal parallax shift
       aliceReflMesh.position.z = -2.1 + Math.max(-0.18, Math.min(0.18, (pState.cam.z + 2.1) * 0.22));
+      // Pass 2 Horror Hook: Brief 0.38s icy 03:17 ripple flash on first approach to sunlit mirror
+      if (!morningMirrorFlashed && inFront && mDist < 2.25 && !cut.active && !elModal.classList.contains('open')) {
+        morningMirrorFlashed = true;
+        morningMirrorFlashT = 0.38;
+        audio.sfx('glass_knock');
+      }
+      if (morningMirrorFlashT > 0) {
+        morningMirrorFlashT = Math.max(0, morningMirrorFlashT - dt);
+        mirrorAnomalyMesh.visible = true;
+        if (mirrorAnomalyMat.uniforms) {
+          const pNorm = morningMirrorFlashT / 0.38;
+          mirrorAnomalyMat.uniforms.uIntensity.value = 0.95 * pNorm;
+          mirrorAnomalyMat.uniforms.uOpacity.value = 0.78 * pNorm;
+        }
+      } else {
+        mirrorAnomalyMesh.visible = false;
+      }
       // "Room That Lies": Behind-the-back camera dot-product check!
       if (!pState.roomShiftDone && (pState.mirrorGlitchSeen || pState.braceletTaken) && !cut.active && !elModal.classList.contains('open')) {
         const fwdX = Math.sin(pState.cam.yaw), fwdZ = -Math.cos(pState.cam.yaw);
@@ -7575,6 +7855,12 @@
       }
       nightmareWatcher.lookAt(pState.cam.x, 1.5, pState.cam.z);
       nightmareWatcher.rotation.z = Math.sin(sec * 16) * 0.04;
+      mirrorAnomalyMesh.visible = true;
+      if (mirrorAnomalyMat.uniforms) {
+        const prox = clamp(1.0 - (distN / 6.5), 0.0, 1.0);
+        mirrorAnomalyMat.uniforms.uIntensity.value = 0.58 + prox * 0.58 + Math.sin(sec * 5.0) * 0.08;
+        mirrorAnomalyMat.uniforms.uOpacity.value = 0.86;
+      }
       const hbRate = Math.max(290, Math.min(720, distN * 115));
       if (nowMs - lastHeartMs > hbRate) { lastHeartMs = nowMs; audio.sfx('heartbeat'); }
       if (nmStunTimer <= 0 && distN < 1.12) {
@@ -7661,7 +7947,13 @@
           : (Math.sin(sec * 26) > 0.78 ? 1.5 : 0.25));
       pathLampLight.intensity = lampFlick;
       lampHeadM.color.setHex(mainLampDead ? 0x1d2430 : 0xffdf9a);
-      lampConeMat.opacity = mainLampDead ? 0.0 : Math.max(0.02, lampFlick * 0.040);
+      const coneOp = mainLampDead ? 0.0 : Math.max(0.02, lampFlick * 0.052);
+      if (lampConeMat.uniforms && lampConeMat.uniforms.uOpacity) {
+        lampConeMat.uniforms.uOpacity.value = coneOp;
+        lampCone.visible = coneOp > 0.004;
+      } else {
+        lampConeMat.opacity = coneOp;
+      }
       pathLampHalo.visible = !mainLampDead;
       pathLampHalo.scale.setScalar(1.9 + lampFlick * 0.22);
       pathLampSpill.material.opacity = mainLampDead ? 0.0 : Math.max(0.08, lampFlick * 0.14);
@@ -7677,6 +7969,12 @@
 
       pierLanternPivot.rotation.z = Math.sin(sec * 1.65) * 0.09;
       pierLight.intensity = (pState.blackoutTriggered ? 3.2 : 1.9) + Math.sin(sec * 3.2) * 0.22;
+      if (distantLandmark && distantLandmark.userData.update) distantLandmark.userData.update(sec);
+      if (pathPowerLine && pathPowerLine.userData.update) pathPowerLine.userData.update(sec, pState.blackoutTriggered ? 0.85 : 0.28);
+      if (lakeWaterMat) {
+        lakeWaterMat.uniforms.uLampPos.value.set(Math.sin(pierLanternPivot.rotation.z) * 0.44, 2.44, -18.18);
+        lakeWaterMat.uniforms.uLampStrength.value = 1.1 + pierLight.intensity * 0.25;
+      }
       pathFireflies.position.y = Math.sin(sec * 0.7) * 0.12;
       pathFireflies.material.opacity = 0.42 + Math.sin(sec * 1.9) * 0.18;
       for (let mi = 0; mi < pathMistLayers.length; mi++) {
@@ -7714,7 +8012,11 @@
       }
 
       // Storm lightning & heavy 3D rain
-      if (Math.random() < 0.0045 && stormLightning <= 0) { stormLightning = 1.0; audio.sfx('thunder'); pCamShake = 0.25; }
+      if (Math.random() < 0.0045 && stormLightning <= 0) {
+        stormLightning = 1.0;
+        if (window.SVTShaders) window.SVTShaders.setFlash(1.15);
+        audio.sfx('thunder'); pCamShake = 0.25;
+      }
       if (stormLightning > 0) stormLightning = Math.max(0, stormLightning - dt * 2.4);
       scene.background.setRGB(0.015 + stormLightning * 0.22, 0.032 + stormLightning * 0.26, 0.070 + stormLightning * 0.34);
       fog.color.copy(scene.background);
@@ -7729,18 +8031,35 @@
       }
       sRainAttr.needsUpdate = true;
 
-      // Polaroid flash decay & button cooldown UI
+      // Polaroid flash decay, negative-silhouette freeze, ejecting card & button cooldown UI
       if (polaroidFlashVis > 0) {
         polaroidFlashVis = Math.max(0, polaroidFlashVis - dt);
         polaroidFlashLight.intensity = (polaroidFlashVis / 0.45) * 9.5;
       } else { polaroidFlashLight.intensity = 0; }
+      if (shadowNegTimer > 0) {
+        shadowNegTimer = Math.max(0, shadowNegTimer - dt);
+        pathShadowMat.color.setHex(0xdcf8ff);
+        pathShadowMat.opacity = 0.96;
+      } else {
+        pathShadowMat.color.setHex(0x04070e);
+        pathShadowMat.opacity = 0.86;
+      }
+      if (perfectBurstTimer > 0) perfectBurstTimer = Math.max(0, perfectBurstTimer - dt);
+      if (polaroidPhotoAnim > 0) polaroidPhotoAnim = Math.max(0, polaroidPhotoAnim - dt);
       if (camRecoil > 0) camRecoil = Math.max(0, camRecoil - dt * 5.0);
       if (polaroidCooldown > 0) polaroidCooldown = Math.max(0, polaroidCooldown - dt);
+      const shadowDistNow = Math.hypot(pathShadow.position.x - pState.cam.x, pathShadow.position.z - pState.cam.z);
+      const perfectWindow = (polaroidCooldown <= 0 && shadowStunTimer <= 0 && shadowDistNow <= 4.8 && !cut.active && !pState.stormBraceletRecovered);
       const fb = document.getElementById('btnFlashCam');
       if (polaroidCooldown > 0) {
-        fb.classList.add('cooling'); fb.textContent = `📸 Заряд ${Math.ceil(polaroidCooldown)}с`;
+        fb.classList.add('cooling'); fb.classList.remove('perfect');
+        fb.textContent = `📸 Заряд ${Math.ceil(polaroidCooldown)}с`;
+      } else if (perfectWindow) {
+        fb.classList.remove('cooling'); fb.classList.add('perfect');
+        fb.textContent = '⚡ ВСПЫШКА (УПОР!)';
       } else {
-        fb.classList.remove('cooling'); fb.textContent = '📸 ВСПЫШКА';
+        fb.classList.remove('cooling', 'perfect');
+        fb.textContent = '📸 ВСПЫШКА';
       }
 
       // Active trail wire traps & Katya's ribbon glow during Storm Return
@@ -7754,10 +8073,16 @@
         }
       }
       if (katyaRibbonGrp.visible) katyaRibbonGrp.rotation.y = Math.sin(sec * 3.0) * 0.35;
-      // Pier & Bracelet animation
+      // Pier & Bracelet animation + Pass 2 Water, Landmark 104.7 & Sparking Power Line
       pbRing.rotation.z = sec * 2.4;
       pierLanternPivot.rotation.z = Math.sin(sec * 2.6) * 0.16;
       pierLight.intensity = 3.0 + Math.sin(sec * 7.0) * 0.35;
+      if (distantLandmark && distantLandmark.userData.update) distantLandmark.userData.update(sec);
+      if (pathPowerLine && pathPowerLine.userData.update) pathPowerLine.userData.update(sec, 1.35);
+      if (lakeWaterMat) {
+        lakeWaterMat.uniforms.uLampPos.value.set(Math.sin(pierLanternPivot.rotation.z) * 0.44, 2.44, -18.18);
+        lakeWaterMat.uniforms.uLampStrength.value = 1.4 + pierLight.intensity * 0.28;
+      }
       for (let pi = 0; pi < pathPines.length; pi++) {
         const pp = pathPines[pi]; pp.grp.rotation.z = Math.sin(sec * 2.2 + pp.phase) * (pp.amp * 2.1);
       }
@@ -7766,7 +8091,7 @@
       const sp = document.getElementById('stormStatusPill');
       if (shadowStunTimer > 0) {
         shadowStunTimer = Math.max(0, shadowStunTimer - dt);
-        pathShadow.visible = Math.sin(sec * 36) > 0.3;
+        pathShadow.visible = (shadowNegTimer > 0) ? true : (Math.sin(sec * 36) > 0.3);
         document.getElementById('vignette').classList.remove('danger');
         sp.textContent = `📸 ТЕНЬ ОСЛЕПЛЕНА: ${Math.ceil(shadowStunTimer)}с — БЕГИ К БРАСЛЕТУ!`;
         sp.className = 'show';
@@ -7875,7 +8200,7 @@
 
       let tVx = 0, tVz = 0;
       if (mag > 0.06) {
-        const slowMult = wireSlowTimer > 0 ? 0.52 : 1.0;
+        const slowMult = wireSlowTimer > 0 ? 0.52 : (perfectBurstTimer > 0 ? 1.24 : 1.0);
         const spd = (isCrouching ? 1.7 : (effSprint ? 4.45 : 3.05)) * slowMult * Math.min(1, mag);
         const sY = Math.sin(pState.cam.yaw), cY = Math.cos(pState.cam.yaw);
         tVx = ((sY * fwd + cY * strafe) / Math.max(1, mag)) * spd;
@@ -7922,7 +8247,8 @@
         camera.fov = curFov;
         camera.updateProjectionMatrix();
       }
-      const eyeY = (isCrouching ? 1.05 : 1.56);
+      const pierLift = (pState.act === 'storm_return' && pState.cam.z < -18.0) ? clamp((-18.0 - pState.cam.z) * 0.22, 0.0, 0.14) : 0.0;
+      const eyeY = (isCrouching ? 1.05 : 1.56) + pierLift;
       pState.cam.y += (eyeY - pState.cam.y) * (1 - Math.exp(-10 * dt));
 
       // Forgiving target lock with 0.14s stickiness (no flickering button when thumb trembles)
@@ -7957,8 +8283,38 @@
     const pShkY = pCamShake > 0 ? (Math.random() - 0.5) * 0.055 * pCamShake : 0;
     heldCamRig.visible = !cut.active && ((pState.lockerOpen && (pState.act === 'school' || pState.act === 'path')) || pState.act === 'storm_return');
     if (heldCamRig.visible) {
-      heldCamRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp + (pState.act === 'storm_return' ? 0.03 : 0);
-      heldCamRig.position.z = -0.42 + camRecoil * 0.06;
+      heldCamRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp + (pState.act === 'storm_return' ? 0.03 : 0) + camRecoil * 0.018;
+      heldCamRig.position.z = -0.42 + camRecoil * 0.068;
+      heldCamRig.rotation.x = 0.14 + camRecoil * 0.26;
+      // Live 3D status LED: Red (discharged) -> Blinking Amber (charging) -> Bright Green (READY)
+      if (pState.act === 'storm_return') {
+        if (polaroidCooldown > 1.75) {
+          hcLedMat.color.setHex(0xe64553); hcLedGlow.material.color.setHex(0xe64553); hcLedGlow.material.opacity = 0.72;
+        } else if (polaroidCooldown > 0) {
+          const blk = Math.sin(sec * 16) > 0;
+          hcLedMat.color.setHex(blk ? 0xf0b14b : 0x5c3c10);
+          hcLedGlow.material.color.setHex(0xf0b14b);
+          hcLedGlow.material.opacity = blk ? 0.78 : 0.18;
+        } else {
+          hcLedMat.color.setHex(0x2ec4b6); hcLedGlow.material.color.setHex(0x58ffdf);
+          hcLedGlow.material.opacity = 0.65 + Math.sin(sec * 5.0) * 0.22;
+        }
+        hcFlashWinMat.color.setHex(polaroidFlashVis > 0.12 ? 0xffffff : 0x9ab4cc);
+      } else {
+        hcLedMat.color.setHex(0x2ec4b6); hcLedGlow.material.opacity = 0.35;
+        hcFlashWinMat.color.setHex(0x9ab4cc);
+      }
+      // Ejecting instant photo card animation from front slot
+      if (polaroidPhotoAnim > 0) {
+        hcPhotoCard.visible = true;
+        const pElapsed = 1.45 - polaroidPhotoAnim;
+        const slideT = clamp(pElapsed / 0.38, 0.0, 1.0);
+        const dropT = pElapsed > 1.05 ? clamp((pElapsed - 1.05) / 0.40, 0.0, 1.0) : 0.0;
+        hcPhotoCard.position.set(0, -0.034 - dropT * 0.14, -0.025 - slideT * 0.072);
+        hcPhotoCard.rotation.x = 0.08 + dropT * 0.65;
+      } else {
+        hcPhotoCard.visible = false;
+      }
     }
     const spookTilt = (pState.act === 'path' && pathShadowAnim > 0) ? Math.sin(sec * 3.5) * 0.075 : 0;
     const targetRoll = (-curStrafe * 0.024) + spookTilt;
