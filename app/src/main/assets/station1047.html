@@ -630,6 +630,13 @@
     binocularsUsed: false,
     mastsDone: [false, false, false],
     bunkerSolved: false,
+    bunkerCoreChecked: false,
+    tunnelBreakerDone: false,
+    vaultUnlocked: false,
+    hasCrystal: false,
+    tunnelAmbushActive: false,
+    tunnelAmbushCleared: false,
+    tunnelCoreInstalled: false,
     campfireMomentDone: false,
     campfireBuff: '',
     rolesAssigned: false,
@@ -714,14 +721,14 @@
       if (!this.ctx || !this.master) return;
       this.master.gain.setTargetAtTime(this.musicOn ? 0.72 * settings.musicVolume : 0, this.ctx.currentTime, 0.14);
     }
-    updateAmbience(sec, indoor) {
+    updateAmbience(sec, indoor, underground = false) {
       if (!this.ctx || !this.rainGain || !this.windGain) return;
       const t = this.ctx.currentTime;
       const gust = 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(sec * 0.44 + Math.sin(sec * 0.19) * 1.5), 1.6);
-      this.rainFlt.frequency.setTargetAtTime(indoor ? 480 : 1220, t, 0.28);
-      this.rainGain.gain.setTargetAtTime((indoor ? 0.032 : 0.095) * this._duck, t, 0.25);
-      this.windGain.gain.setTargetAtTime((indoor ? 0.015 : 0.052) * gust * this._duck, t, 0.25);
-      this.windFlt.frequency.setTargetAtTime(210 + gust * 360, t, 0.25);
+      this.rainFlt.frequency.setTargetAtTime(underground ? 260 : (indoor ? 480 : 1220), t, 0.28);
+      this.rainGain.gain.setTargetAtTime((underground ? 0.008 : (indoor ? 0.032 : 0.095)) * this._duck, t, 0.25);
+      this.windGain.gain.setTargetAtTime((underground ? 0.006 : (indoor ? 0.015 : 0.052)) * gust * this._duck, t, 0.25);
+      this.windFlt.frequency.setTargetAtTime(underground ? 140 : (210 + gust * 360), t, 0.25);
     }
     _tick() {
       if (!this.ctx || !this.musicOn || this.ctx.state !== 'running') return;
@@ -785,6 +792,13 @@
       else if (kind === 'volley') { [293.66, 369.99, 440, 587.33, 739.99].forEach((f, i) => setTimeout(() => this.note(f, 1.6, 'triangle', 0.085), i * 65)); this.vibrate(140); }
       else if (kind === 'heartbeat') { tone(64, 34, 0.15, 'sine', 0.18); setTimeout(() => tone(54, 30, 0.16, 'sine', 0.13), 210); }
       else if (kind === 'bell') { tone(240, 232, 1.8, 'sine', 0.08); }
+      else if (kind === 'drip') {
+        const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+        o.type = 'sine'; o.frequency.setValueAtTime(1180 + Math.random()*320, t);
+        o.frequency.exponentialRampToValueAtTime(620, t + 0.09);
+        g.gain.setValueAtTime(0.045 * this._duck, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11);
+        o.connect(g).connect(this.echoIn || this.master); o.start(t); o.stop(t + 0.13);
+      }
       else if (kind === 'jolt') { tone(95, 26, 0.65, 'sawtooth', 0.18); this.vibrate(170); }
       else if (kind === 'thunder') {
         tone(68, 22, 1.45, 'sawtooth', 0.16);
@@ -938,7 +952,7 @@
     else if (col === 'crimson') row.classList.add('crimson-line');
     document.getElementById('dlgText').textContent = txt;
     clearTimeout(subFadeT);
-    subFadeT = setTimeout(() => { if (!vnActive) row.style.opacity = '0.32'; }, 6800);
+    subFadeT = setTimeout(() => { if (!vnActive) row.style.opacity = '0'; }, 6800);
     if (voiceKey) audio.playVoice(voiceKey, txt);
   }
 
@@ -964,12 +978,13 @@
       { done: st.elenaTalkDone, zone: 'Аппаратная', title: 'Тайна 10 лет Елены (Камертон)', hint: 'Поговори с Еленой у стола карт в Аппаратной (получишь Серебряный камертон для УФ!).' },
       { done: st.alliesPeaceDone, zone: 'Костёр', title: 'Примирение союзников и Егор на 104.7', hint: 'Поговори с Павлом/Виктором у костра и выйди на связь с Егором в Аппаратной.' },
       { done: mastsCnt >= 3, zone: 'Восточный хребет', title: `Два берега эфира: Антенны (${mastsCnt}/3)`, hint: 'Настрой 3 антенные мачты в буре по подсказкам Елены — поднимет щит станции!' },
-      { done: st.bunkerSolved, zone: 'Западный бункер', title: 'Вентиляция бункера (Андрей + Алиса)', hint: 'Проведи Алису через техканал на панели бункера, чтобы запустить ядро стабилизатора!' }
+      { done: st.bunkerSolved, zone: 'Западный бункер', title: 'Вентиляция бункера (Андрей + Алиса)', hint: 'Проведи Алису через техканал, чтобы открыть гермодверь Западного бункера!' },
+      { done: st.tunnelCoreInstalled, zone: 'Объект-86 (Штольня)', title: 'Заброшенная Штольня-86 (Кварцевый сердечник)', hint: 'Осмотри сгоревшее Ядро в бункере, спустись в Штольню-86, найди код УФ-фонарём и добудь Сердечник 1986!' }
     ];
     return { list, doneCount: list.filter(q => q.done).length, total: list.length };
   }
 
-  function isReadyForCouncil() { return st.mastsDone.every(Boolean) && st.bunkerSolved; }
+  function isReadyForCouncil() { return st.mastsDone.every(Boolean) && st.tunnelCoreInstalled; }
 
   function updateHUD() {
     st.morale = clamp(st.morale, 20, 100);
@@ -985,7 +1000,17 @@
       obj.innerHTML = '<strong style="color:#ffd166">🎯 ТАКТИЧЕСКИЙ СОВЕТ ГОТОВ!</strong> Подойди к Тактическому столу в Аппаратной и распредели посты отряда!';
     } else {
       const mCnt = st.mastsDone.filter(Boolean).length;
-      obj.innerHTML = `<strong>Подготовка к 03:17:</strong> Настрой 3 антенны на Востоке (${mCnt}/3), запусти Западный бункер с Алисой ${st.bunkerSolved ? '✓' : ''} и пообщайся с командой у костра!`;
+      if (st.tunnelAmbushActive) {
+        obj.innerHTML = '<strong style="color:#ff8a93">⚠️ ЗАСАДА В ШТОЛЬНЕ-86!</strong> Отбейся от теней (📸 Вспышка + 🔦 УФ) и вынеси Сердечник к Ядру!';
+      } else if (st.hasCrystal && !st.tunnelCoreInstalled) {
+        obj.innerHTML = '<strong style="color:#ffd166">⚡ СЕРДЕЧНИК 1986 У ТЕБЯ!</strong> Вернись в Западный бункер и вставь его в Ядро стабилизатора!';
+      } else if (st.bunkerCoreChecked && !st.tunnelCoreInstalled) {
+        obj.innerHTML = '<strong style="color:#58d4ff">⛏️ ОБЪЕКТ-86 (ШТОЛЬНЯ):</strong> Запитай щиток (12 А), найди УФ-код на стенах и добудь Кварцевый сердечник!';
+      } else if (st.bunkerSolved && !st.bunkerCoreChecked) {
+        obj.innerHTML = '<strong style="color:#ffd166">⚡ ГЕРМОДВЕРЬ ОТКРЫТА!</strong> Зайди внутрь Западного бункера и осмотри Ядро стабилизатора!';
+      } else {
+        obj.innerHTML = `<strong>Подготовка к 03:17:</strong> Настрой 3 антенны на Востоке (${mCnt}/3), открой Западный бункер с Алисой ${st.bunkerSolved ? '✓' : ''} и добудь Сердечник в Штольне-86!`;
+      }
     }
   }
 
@@ -1141,7 +1166,23 @@
     gold: _fastMat({ color: 0xf0b654, emissive: 0x7a4e10, emissiveIntensity: 0.35, roughness: 0.36, metalness: 0.68 }),
     pine: _fastMat({ color: 0x1a3626, roughness: 0.92 }),
     bark: _fastMat({ map: TEX.wood, color: 0x453224, roughness: 0.94 }),
-    rock: _fastMat({ color: 0x2e3642, roughness: 0.92 }),
+    rock: (() => {
+      const rt = makeTex(256, 256, (g, s) => {
+        g.fillStyle = '#1f252e'; g.fillRect(0, 0, s, s);
+        for (let i = 0; i < 650; i++) {
+          const v = 24 + Math.floor(Math.random() * 24);
+          g.fillStyle = `rgb(${v},${v+3},${v+7})`;
+          g.fillRect(Math.random()*s, Math.random()*s, 6 + Math.random()*12, 5 + Math.random()*10);
+        }
+        for (let w = 0; w < 14; w++) {
+          const x = Math.random()*s, y = Math.random()*s, r = 18 + Math.random()*28;
+          const gr = g.createRadialGradient(x, y, 2, x, y, r);
+          gr.addColorStop(0, 'rgba(8,12,18,0.45)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x-r, y-r, r*2, r*2);
+        }
+      });
+      return _fastMat({ map: rt, bumpMap: makeBump(rt, 1.45), bumpScale: 0.04, roughness: 0.95, metalness: 0.0 });
+    })(),
     cyanGlow: _fastMat({ color: 0x58d4ff, emissive: 0x1b74a6, emissiveIntensity: 0.72, roughness: 0.25 }),
     shadow: new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.74 })
   };
@@ -1302,7 +1343,7 @@
     }
     addShadow(0, 0, 1.4, 0.02, g); scene.add(g);
   }
-  [[-10.5, 9.5], [10.5, 9.5], [-11.5, -6.5], [11.5, -6.5], [16.5, -7.5], [26.5, 7.5], [-17.0, 7.2]].forEach(([px, pz], i) => addPine(px, pz, 5.8 + (i%3)*0.9, i));
+  [[-10.5, 9.5], [10.5, 9.5], [-11.5, -6.5], [11.5, -6.5], [16.5, -7.5], [26.5, 7.5], [-13.5, 9.2]].forEach(([px, pz], i) => addPine(px, pz, 5.8 + (i%3)*0.9, i));
 
   let stPowerLine = null;
   if (window.SVTProps) {
@@ -1377,14 +1418,40 @@
   const ledAmbM = new THREE.MeshBasicMaterial({ color: 0xf0b654 });
   const ledRedM = new THREE.MeshBasicMaterial({ color: 0xe63946 });
   const rackLeds = [];
+  const rackFaceTex = makeTex(256, 512, (g, w, h) => {
+    g.fillStyle = '#18202c'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#384659'; g.lineWidth = 6; g.strokeRect(6, 6, w-12, h-12);
+    // Tape reels top
+    g.fillStyle = '#0d131c'; g.fillRect(20, 24, w-40, 120);
+    [76, 180].forEach(cx => {
+      g.strokeStyle = '#8fa4bd'; g.lineWidth = 4; g.beginPath(); g.arc(cx, 84, 34, 0, Math.PI*2); g.stroke();
+      g.fillStyle = '#d4a24c'; g.beginPath(); g.arc(cx, 84, 10, 0, Math.PI*2); g.fill();
+    });
+    // Green CRT Oscilloscope middle
+    g.fillStyle = '#071a18'; g.fillRect(24, 168, 124, 88);
+    g.strokeStyle = '#2ec4b6'; g.lineWidth = 3; g.beginPath();
+    for (let x = 28; x < 144; x += 6) { const y = 212 + Math.sin(x * 0.14) * 22; x === 28 ? g.moveTo(x, y) : g.lineTo(x, y); }
+    g.stroke();
+    // Analog VU meters
+    g.fillStyle = '#e8dec5'; g.fillRect(160, 172, 72, 36); g.fillRect(160, 216, 72, 36);
+    g.strokeStyle = '#c92a2a'; g.lineWidth = 2; g.beginPath(); g.moveTo(196, 206); g.lineTo(214, 178); g.moveTo(196, 250); g.lineTo(176, 222); g.stroke();
+    // Toggle switches & dials bottom
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) {
+      g.fillStyle = (r+c)%3===0 ? '#f0b654' : '#64768c';
+      g.beginPath(); g.arc(40 + c*44, 300 + r*46, 11, 0, Math.PI*2); g.fill();
+    }
+    // Vent grille
+    g.fillStyle = '#0a0f16';
+    for (let y = 430; y < 490; y += 10) g.fillRect(26, y, w-52, 5);
+  });
+  const rackFaceM = _fastMat({ map: rackFaceTex, roughness: 0.72, metalness: 0.25 });
   [-4.4, -3.1, 3.1, 4.4].forEach((rx, ri) => {
     addBox(1.05, 2.35, 0.72, darkRackM, rx, 1.18, -22.2);
-    addBox(0.92, 0.38, 0.06, M.metal, rx, 1.85, -21.82);
-    addBox(0.92, 0.38, 0.06, M.metal, rx, 1.32, -21.82);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(0.98, 2.24), rackFaceM);
+    face.position.set(rx, 1.18, -21.83); scene.add(face);
     const lm = (ri % 2 === 0 ? ledGrnM : ledAmbM).clone();
-    addBox(0.12, 0.07, 0.08, lm, rx - 0.25, 1.92, -21.80);
+    addBox(0.10, 0.06, 0.06, lm, rx - 0.30, 2.15, -21.82);
     rackLeds.push(lm);
-    addBox(0.12, 0.07, 0.08, ledRedM, rx + 0.25, 1.38, -21.80);
     addShadow(rx, -22.2, 0.72);
   });
   // East Wall Cassette & Logbook Shelf + Elena's 10-Year Cot & Desk Lamp (NE Corner)
@@ -1450,7 +1517,8 @@
       scene.add(new THREE.Line(wg, guyWireMat));
     });
   });
-  [[13.5, 6.8, 1.3], [19.8, 7.2, 1.6], [27.5, 6.4, 1.4], [29.8, 2.2, 1.8], [29.5, -5.8, 1.5], [21.2, -7.2, 1.4], [14.2, -6.9, 1.2]].forEach(([rx, rz, rs], ri) => {
+  const ridgeBoulders = [[13.5, 7.1, 1.2], [19.8, 7.3, 1.5], [27.5, 6.8, 1.3], [30.1, 2.4, 1.6], [29.8, -6.2, 1.4], [21.2, -7.3, 1.3], [14.2, -7.1, 1.1]];
+  ridgeBoulders.forEach(([rx, rz, rs], ri) => {
     const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), M.rock);
     rk.position.set(rx, rs * 0.42, rz); rk.scale.set(1.25, 0.72, 1.05); rk.rotation.y = ri * 1.1; scene.add(rk);
   });
@@ -1461,7 +1529,21 @@
   addBox(20, 0.4, 14.4, M.concrete, -20.5, -0.2, 0);
   addBox(16, 4.0, 0.32, M.concrete, -22.5, 2.0, -7.0);
   addBox(16, 4.0, 0.32, M.concrete, -22.5, 2.0,  7.0);
-  addBox(0.32, 4.0, 14.4, M.concrete, -30.2, 2.0, 0);
+  // West wall of Bunker split with 3.2m archway into Secret Tunnel "ОБЪЕКТ-86" (Z: -1.6..+1.6)
+  addBox(0.32, 4.0, 5.6, M.concrete, -30.2, 2.0, -4.4);
+  addBox(0.32, 4.0, 5.6, M.concrete, -30.2, 2.0,  4.4);
+  addBox(0.32, 1.15, 3.4, M.concrete, -30.2, 3.45, 0);
+  const tunnelEntryDoorGrp = new THREE.Group(); tunnelEntryDoorGrp.position.set(-30.2, 0, 0);
+  addBox(0.24, 2.85, 3.2, M.metal, 0, 1.42, 0, tunnelEntryDoorGrp);
+  const sign86Tex = makeTex(512, 160, (g, w, h) => {
+    g.fillStyle = '#1b1414'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#e63946'; g.lineWidth = 8; g.strokeRect(8, 8, w-16, h-16);
+    g.fillStyle = '#ffd166'; g.font = '900 50px monospace'; g.textAlign = 'center'; g.fillText('ОБЪЕКТ-86', w/2, 76);
+    g.fillStyle = '#ff8a93'; g.font = '800 24px monospace'; g.fillText('ЗАБРОШЕННАЯ ШТОЛЬНЯ • ОПАСНО', w/2, 124);
+  });
+  const sign86Mesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.82), new THREE.MeshBasicMaterial({ map: sign86Tex }));
+  sign86Mesh.rotation.y = Math.PI / 2; sign86Mesh.position.set(0.14, 1.65, 0); tunnelEntryDoorGrp.add(sign86Mesh);
+  scene.add(tunnelEntryDoorGrp);
   addBox(16.4, 0.32, 14.6, M.metal, -22.5, 4.05, 0);
   // Bunker Stabilizer Core & Alice Vent Panel at (-26.5, 0, 0)
   const bunkerCoreGrp = new THREE.Group(); bunkerCoreGrp.position.set(-27.6, 0, 0);
@@ -1515,6 +1597,91 @@
   const bunkerEmergMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
   const bunkerEmerg = new THREE.Mesh(UNIT_SPHERE, bunkerEmergMat);
   bunkerEmerg.scale.setScalar(0.26); bunkerEmerg.position.set(-21.0, 3.82, 0); scene.add(bunkerEmerg);
+
+  // --- ZONE 5: "ОБЪЕКТ-86" ABANDONED UNDERGROUND MINE TUNNEL & CAPACITOR VAULT (X: -48..-30) ---
+  // Main Tunnel Corridor: X [-48.2 .. -30.2], Z [-2.9 .. +2.9], Height 3.6m
+  addBox(18.4, 0.36, 6.2, M.rock, -39.2, -0.18, 0);
+  addBox(18.4, 0.36, 6.2, M.concrete, -39.2, 3.68, 0);
+  addBox(18.4, 3.8, 0.32, M.rock, -39.2, 1.8,  2.95); // South Tunnel Wall
+  addBox(11.0, 3.8, 0.32, M.rock, -35.6, 1.8, -2.95); // North Tunnel Wall (East of Vault branch)
+  addBox(0.32, 3.8, 6.2,  M.rock, -48.3, 1.8,  0);    // West Dead-End Wall
+
+  // Timber Mine Support Frames + Rusted Twin Rails & Sleepers
+  for (let tx = -32.2; tx >= -47.4; tx -= 3.8) {
+    addBox(0.24, 3.55, 0.24, M.bark, tx, 1.77, -2.65);
+    addBox(0.24, 3.55, 0.24, M.bark, tx, 1.77,  2.65);
+    addBox(0.26, 0.26, 5.55, M.bark, tx, 3.42,  0);
+  }
+  [-0.65, 0.65].forEach(rz => addBox(17.2, 0.08, 0.08, M.metal, -39.0, 0.04, rz));
+  for (let sx = -31.5; sx >= -47.0; sx -= 1.25) addBox(0.18, 0.04, 1.75, M.bark, sx, 0.02, 0);
+
+  // Overturned Rusted Mine Cart + Spilled Rocks at (-37.6, 0, 1.65)
+  const cartGrp = new THREE.Group(); cartGrp.position.set(-37.6, 0.42, 1.65); cartGrp.rotation.set(0.42, 0.35, 0.18);
+  addBox(1.45, 0.72, 0.92, M.metal, 0, 0, 0, cartGrp);
+  addBox(1.32, 0.12, 0.78, M.rock, 0, 0.32, 0, cartGrp);
+  scene.add(cartGrp); addShadow(-37.6, 1.65, 1.05);
+
+  // Dark Reflective Floor Puddles (Zero Z-fighting!)
+  const puddleM = new THREE.MeshBasicMaterial({ map: TEX.shadow, color: 0x1a3048, transparent: true, opacity: 0.55, depthWrite: false });
+  [[-34.0, 0.4, 1.4], [-42.5, -0.5, 1.7], [-44.5, -6.8, 1.3]].forEach(([px, pz, pr]) => {
+    const pm = new THREE.Mesh(UNIT_PLANE, puddleM);
+    pm.rotation.x = -Math.PI / 2; pm.position.set(px, 0.016, pz); pm.scale.set(pr*2, pr*1.5, 1); scene.add(pm);
+  });
+
+  // Phase Balance Breaker Box on North Tunnel Wall (-35.6, 1.25, -2.65)
+  addBox(0.82, 1.05, 0.28, M.metal, -35.6, 1.25, -2.72);
+  const breakerLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.24, 0.14, 0.08, breakerLedMat, -35.6, 1.56, -2.56);
+
+  // 3 Hidden UV-Only Detective Clues on Tunnel Walls (Visible when sweeping UV Flashlight!)
+  function makeUvClueMesh(line1, line2, x, y, z, ry) {
+    const tex = makeTex(512, 192, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.strokeStyle = 'rgba(88,212,255,0.85)'; g.lineWidth = 4; g.strokeRect(10, 10, w-20, h-20);
+      g.fillStyle = '#8ae6ff'; g.font = '900 42px monospace'; g.textAlign = 'center'; g.fillText(line1, w/2, 82);
+      g.fillStyle = '#ffd166'; g.font = '900 32px monospace'; g.fillText(line2, w/2, 138);
+    });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), mat);
+    m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
+    return { m, mat, x, y, z };
+  }
+  const uvClues = [
+    makeUvClueMesh('1986: ГОД РАЗЛОМА', 'КОД: 8 6 _ _', -33.2, 1.65, -2.75, 0),
+    makeUvClueMesh('03:17: МИНУТА ШВА', 'КОД: _ _ 1 7', -40.8, 1.65,  2.75, Math.PI),
+    makeUvClueMesh('КАМЕРА: 8617', 'НЕ ГАСИ СВЕТ!', -48.08, 1.70, 0.0, Math.PI / 2)
+  ];
+
+  // North Branch: Capacitor Vault (X: -48.2 .. -41.0, Z: -11.5 .. -2.9)
+  addBox(7.4, 0.36, 8.8, M.concrete, -44.6, -0.18, -7.2);
+  addBox(7.4, 0.36, 8.8, M.concrete, -44.6,  3.68, -7.2);
+  addBox(0.32, 3.8, 8.8, M.concrete, -48.3,  1.8,  -7.2);
+  addBox(0.32, 3.8, 8.8, M.concrete, -41.0,  1.8,  -7.2);
+  addBox(7.4,  3.8, 0.32, M.concrete, -44.6, 1.8, -11.5);
+
+  // Iron Barred Vault Gate at Z = -5.6 (Retracts upward when st.vaultUnlocked!)
+  const vaultGateGrp = new THREE.Group(); vaultGateGrp.position.set(-44.6, 0, -5.6);
+  addBox(7.1, 0.18, 0.16, M.metal, 0, 2.75, 0, vaultGateGrp);
+  addBox(7.1, 0.18, 0.16, M.metal, 0, 1.40, 0, vaultGateGrp);
+  for (let bx = -3.2; bx <= 3.2; bx += 0.64) addBox(0.08, 2.85, 0.08, M.metal, bx, 1.42, 0, vaultGateGrp);
+  scene.add(vaultGateGrp);
+  // Vault Keypad Console right outside the gate (-41.5, 1.15, -4.9)
+  addBox(0.45, 1.15, 0.45, M.metal, -41.5, 0.58, -4.9);
+  const vaultLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.18, 0.18, 0.08, vaultLedMat, -41.5, 1.05, -4.66);
+
+  // Golden Quartz Core 1986 on Pedestal inside Vault (-44.6, 0, -9.2)
+  addBox(1.1, 0.92, 1.1, M.metal, -44.6, 0.46, -9.2);
+  const crystalGrp = new THREE.Group(); crystalGrp.position.set(-44.6, 1.38, -9.2);
+  const crystalMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
+  crystalGrp.add(crystalMesh);
+  const crystalHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.bokeh, color: 0xffd166, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
+  crystalHalo.scale.set(2.4, 2.4, 1); crystalGrp.add(crystalHalo);
+  scene.add(crystalGrp);
+
+  // 2 Virtual Lights for Tunnel & Vault (Zero extra GPU PointLights!)
+  const tunnelStrobeVLight = regVLight(new THREE.Vector3(-39.0, 2.9, 0), 0xe63946, 1.55, 18, 2);
+  const crystalVLight = regVLight(new THREE.Vector3(-44.6, 2.2, -9.2), 0xffd166, 1.85, 16, 2);
 
   // =========================================================================
   // 5. SCULPTED 3D HEROES AT CAMPFIRE + RAIN + FIRE EMBERS + SIEGE SHADOWS!
@@ -1693,10 +1860,10 @@
     g.scale.setScalar(opts.scale || 1.0);
     addShadow(0, 0, 0.65, 0.02, g);
     g.userData.setSeated = (seated) => {
-      g.position.y = seated ? -0.32 : 0;
+      g.position.y = seated ? -0.17 : 0;
       legPivs.forEach(({ piv, knee }) => {
-        piv.rotation.x = seated ? -1.42 : 0;
-        knee.rotation.x = seated ? 1.42 : 0;
+        piv.rotation.x = seated ? -1.18 : 0;
+        knee.rotation.x = seated ? 1.18 : 0;
       });
     };
     g.position.set(opts.x, 0, opts.z); g.rotation.y = opts.ry || 0;
@@ -1776,11 +1943,14 @@
   }
   for (let i = 0; i < 6; i++) siegeEnemies.push(buildShadowEnemy());
 
-  // Squad Defense Searchlight Beams (Flash during Volley!)
-  const volleyBeams = [[-8, 3.2, -9, 0x2ec4b6], [8, 3.2, -9, 0xf0b654], [0, 4.5, -10, 0x58d4ff]].map(([ox, oy, oz, col]) => {
-    const bg = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ox, oy, oz), new THREE.Vector3(0, 1.2, 4)]);
-    const ln = new THREE.Line(bg, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
-    ln.visible = false; scene.add(ln); return ln;
+  // Squad Defense Volumetric 3D Searchlight Cones!
+  const beamConeGeo = new THREE.ConeGeometry(1.15, 14, 14, 1, true);
+  beamConeGeo.translate(0, -7, 0); beamConeGeo.rotateX(Math.PI / 2);
+  const volleyBeams = [[-5.2, 1.8, 1.5, 0x2ec4b6], [5.2, 1.8, 1.5, 0xf0b654], [0, 3.2, -8.5, 0x58d4ff]].map(([ox, oy, oz, col]) => {
+    const m = new THREE.Mesh(beamConeGeo, new THREE.MeshBasicMaterial({
+      map: TEX.beam, color: col, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+    }));
+    m.position.set(ox, oy, oz); m.visible = false; scene.add(m); return m;
   });
 
   // =========================================================================
@@ -2470,7 +2640,7 @@
       '«Редуктор обледенел! Сначала сбей лёд, потом лови сигнал на юго-западе!»',
       '«Ветер сбивает тарелку! Удерживай пик 104.7 на северо-западе, пока шкала захвата не дойдёт до 100%!»'
     ];
-    const targetDeg = targets[idx];
+    let targetDeg = targets[idx];
     let curDeg = (targetDeg + 145) % 360;
     let iceHp = idx === 1 ? 4 : 0;
     let holdPct = 0;
@@ -2553,19 +2723,19 @@
       sl.oninput = () => draw(true);
       draw(false);
       if (idx === 2) {
-        let stormDir = 1;
+        let stormT = 0;
         regModalIv(setInterval(() => {
           if (!elModal.classList.contains('open')) return;
-          if (Math.random() < 0.08) stormDir *= -1;
-          curDeg = (curDeg + stormDir * 2 + 360) % 360;
-          sl.value = String(curDeg);
+          stormT += 0.07;
+          // Drift the storm signal smoothly around 310° without ever overwriting sl.value (preserves Android touch drag!)
+          targetDeg = (310 + Math.round(Math.sin(stormT * 1.15) * 32) + 360) % 360;
           const diff = angDiff(curDeg, targetDeg);
-          if (diff <= 16) {
-            holdPct = Math.min(100, holdPct + 4.2);
+          if (diff <= 20) {
+            holdPct = Math.min(100, holdPct + 3.8);
             btn.textContent = `🌪️ ЗАХВАТ СИГНАЛА (${Math.round(holdPct)}%)`;
             if (holdPct >= 100) { completeMast(); return; }
           } else {
-            holdPct = Math.max(0, holdPct - 1.5);
+            holdPct = Math.max(0, holdPct - 1.2);
             btn.textContent = `🌪️ УДЕРЖИВАЙ ПИК (${Math.round(holdPct)}%)`;
           }
           draw(false);
@@ -2660,7 +2830,7 @@
           // Alice glowing cyan icon
           const ax = [36, 96, 146, 202][aliceStep];
           g.fillStyle = '#58d4ff'; g.beginPath(); g.arc(ax, 76, 11, 0, Math.PI*2); g.fill();
-          g.fillStyle = '#05080e'; g.font = '900 10px sans-serif'; g.textAlign = 'center'; g.fillText('А', ax, 80);
+          g.fillStyle = '#05080e'; g.font = '900 12px sans-serif'; g.textAlign = 'center'; g.fillText('👧', ax, 81);
           // Live Steam Pressure Bar at bottom!
           g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(14, 118, 204, 12);
           g.fillStyle = pressure > 75 ? '#e63946' : (pressure > 45 ? '#ffd166' : '#2ec4b6');
@@ -2671,7 +2841,7 @@
         regModalIv(setInterval(() => {
           if (!elModal.classList.contains('open')) return;
           const anyClosed = valves.some(v => !v);
-          if (anyClosed) pressure = Math.min(100, pressure + 2.2);
+          if (anyClosed) pressure = Math.min(100, pressure + 3.0);
           else pressure = Math.max(0, pressure - 4.0);
           if (pressure >= 100) {
             pressure = 25;
@@ -2696,22 +2866,189 @@
           if (aliceStep >= 3) {
             st.bunkerSolved = true; st.morale += 12;
             ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6); bunkerLockMat.color.setHex(0x2ec4b6);
-            bunkerDoorGrp.position.z = 3.2; // Blast door slides open!
+            bunkerDoorGrp.position.y = 2.68; // Blast door retracts upward cleanly!
             npcAlice.position.set(2.15, 0, 2.25); npcAlice.rotation.y = -1.35; if (npcAlice.userData.setSeated) npcAlice.userData.setSeated(true);
             unlockProfileSecret('st_bunker_coop', 'Дуэт отца и дочери (Бункер)');
             saveState(); closeModal(); updateHUD();
             flashScreen('rgba(46,196,182,0.48)', 320);
-            if (st.mastsDone.every(Boolean)) {
-              setDialogue('АЛИСА', 'Есть!! Дверь открыта, ядро запитано, и антенны уже в эфире — бежим к маме за тактический стол!', 'st_022_alice', 'cyan');
-            } else {
-              setDialogue('АЛИСА', 'Есть!! Я дёрнула аварийный рычаг изнутри — дверь открыта и ядро запитано! Осталось выровнять антенны на востоке!', 'st_022_alice', 'cyan');
-            }
-            showButterfly('Ядро бункера запущено совместно с Алисой — Залп Отряда заряжен!');
+            setDialogue('АЛИСА', 'Есть!! Я дёрнула аварийный рычаг изнутри — гермодверь открыта! Пап, зайди внутрь и проверь Ядро стабилизатора!', 'st_022_alice', 'cyan');
+            showButterfly('Гермодверь Западного бункера открыта — зайди внутрь и осмотри Ядро!');
           }
         };
         draw();
       });
     });
+  }
+
+  // =========================================================================
+  // 7B. OBJECT-86 UNDERGROUND TUNNEL QUESTLINE (CORE -> BREAKER -> UV CODE -> AMBUSH!)
+  // =========================================================================
+  function inspectBunkerCore() {
+    if (st.tunnelCoreInstalled) {
+      showToast('⚡ Ядро стабилизатора работает на 100% от Кварцевого сердечника 1986!');
+      return;
+    }
+    if (st.hasCrystal) {
+      if (st.tunnelAmbushActive) {
+        audio.sfx('error');
+        showToast('⚠️ Сначала отбейся от теней в Штольне (📸 Вспышка + 🔦 УФ)!');
+        return;
+      }
+      st.tunnelCoreInstalled = true; st.morale += 15;
+      coreRingMat.color.setHex(0x2ec4b6);
+      audio.sfx('volley'); flashScreen('rgba(46,196,182,0.65)', 360);
+      unlockProfileSecret('st_object86_core', 'Сердце Объекта-86');
+      saveState(); updateHUD();
+      setDialogue('АНДРЕЙ', 'Кварцевый сердечник 1986 встал как родной! Ядро стабилизатора вышло на 100% — возвращаемся к Елене за Тактический стол!', null, 'cyan');
+      showButterfly('Ядро Станции 104.7 запитано Сердечником-86 — Залп Отряда и Тактический совет готовы!');
+      return;
+    }
+    if (st.bunkerCoreChecked) {
+      showToast('⛏️ Иди в Штольню «Объект-86» за Ядром — нужен Кварцевый сердечник 1986!');
+      return;
+    }
+    st.bunkerCoreChecked = true;
+    tunnelEntryDoorGrp.position.y = 2.68;
+    audio.sfx('jolt'); camShake = 0.35;
+    saveState(); updateHUD();
+    runVN('⚡ ЯДРО СТАБИЛИЗАТОРА • СГОРЕВШИЙ СЕРДЕЧНИК', 'crimson', 'cold', [
+      { spk: 'АНДРЕЙ', col: 'cyan', active: 'left', left: { id: 'andrey', mood: 'worried' }, right: { id: 'elena', mood: 'worried' }, txt: '«Елена, проблема! Кварцевый сердечник внутри Ядра выгорел дотла — стабилизатор не держит заряд!»' },
+      { spk: 'ЕЛЕНА (104.7)', col: '', active: 'right', left: { id: 'andrey', mood: 'worried' }, right: { id: 'elena', mood: 'scared' }, txt: '«Значит, придётся открыть Объект-86... За Ядром есть ржавая дверь в старую штольню 1986 года. Там лежит резервный Сердечник, но не выключай УФ-фонарь — стены там помнят ту ночь.»', doneLabel: '⛏️ Войти в Штольню-86' }
+    ], () => {
+      showButterfly('Потайная дверь «ОБЪЕКТ-86» за Ядром открыта — спускайся в Штольню!');
+    });
+  }
+
+  function openTunnelBreakerGame() {
+    if (st.tunnelBreakerDone) { showToast('⚡ Аварийный щиток Штольни уже выведен на 12 А!'); return; }
+    openModal('ОБЪЕКТ-86 • БАЛАНС ФАЗ (ЦЕЛЬ: 12 А)', body => {
+      const vals = [2, 3, 4, 5, 6, 1];
+      const on = [false, false, false, false, false, false];
+      body.innerHTML = `
+        <div style="font-size:11.8px;color:var(--muted);line-height:1.38">
+          Замкни <strong style="color:var(--amber)">минимум 3 тумблера</strong>, чтобы суммарный ток составил ровно <strong style="color:var(--cyan)">12 А</strong> — это запитает кодовый замок Камеры Конденсатора:
+        </div>
+        <div id="brkLoad" style="font-family:monospace;font-size:16px;font-weight:900;text-align:center;color:var(--amber)">НАГРУЗКА: 0 / 12 А</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px" id="brkGrid"></div>
+        <button class="btn-main" id="brkApply">⚡ ПОДАТЬ ТОК НА КАМЕРУ</button>
+      `;
+      const grid = body.querySelector('#brkGrid');
+      const loadEl = body.querySelector('#brkLoad');
+      const sync = () => {
+        const sum = vals.reduce((acc, v, i) => acc + (on[i] ? v : 0), 0);
+        const cnt = on.filter(Boolean).length;
+        loadEl.textContent = `НАГРУЗКА: ${sum} / 12 А (тумблеров: ${cnt})`;
+        loadEl.style.color = (sum === 12 && cnt >= 3) ? '#2ec4b6' : (sum > 12 ? '#e63946' : '#ffd166');
+      };
+      vals.forEach((v, i) => {
+        const b = document.createElement('button'); b.className = 'btn-sec';
+        b.textContent = `⬜ ${v} А`;
+        b.onclick = () => {
+          on[i] = !on[i]; audio.sfx('click');
+          b.classList.toggle('active', on[i]);
+          b.textContent = `${on[i] ? '⚡' : '⬜'} ${v} А`;
+          sync();
+        };
+        grid.appendChild(b);
+      });
+      body.querySelector('#brkApply').onclick = () => {
+        const sum = vals.reduce((acc, v, i) => acc + (on[i] ? v : 0), 0);
+        const cnt = on.filter(Boolean).length;
+        if (sum === 12 && cnt >= 3) {
+          st.tunnelBreakerDone = true;
+          breakerLedMat.color.setHex(0x2ec4b6);
+          audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
+          showToast('⚡ Ток 12 А подан! Кодовый замок Камеры Конденсатора активирован!');
+          setDialogue('АНДРЕЙ', 'Щиток гудит, замок Камеры запитан! Теперь надо просветить стены Штольни УФ-фонарём и найти 4-значный код.', null, 'cyan');
+        } else {
+          audio.sfx('error');
+          showToast('❌ Нужно ровно 12 А (и минимум 3 тумблера)!');
+        }
+      };
+    });
+  }
+
+  function openVaultKeypadGame() {
+    if (st.vaultUnlocked) { showToast('🔓 Решётка Камеры Конденсатора уже открыта!'); return; }
+    if (!st.tunnelBreakerDone) {
+      audio.sfx('error');
+      showToast('⚡ Нет питания! Сначала сбалансируй аварийный щиток (12 А) в тоннеле!');
+      return;
+    }
+    openModal('КАМЕРА КОНДЕНСАТОРА • КОД 1986', body => {
+      let code = '';
+      body.innerHTML = `
+        <div style="font-size:11.6px;color:var(--muted);line-height:1.36">
+          Введи 4-значный код доступа (подсказки видны на стенах Штольни в свете <strong style="color:var(--cyan)">УФ-фонаря</strong>):
+        </div>
+        <div id="vkDisp" style="font-family:monospace;font-size:22px;font-weight:900;letter-spacing:8px;text-align:center;padding:8px;border-radius:10px;background:#060c18;border:1px solid var(--cyan);color:#8ae6ff">_ _ _ _</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" id="vkPad"></div>
+      `;
+      const disp = body.querySelector('#vkDisp');
+      const pad = body.querySelector('#vkPad');
+      const upd = () => { disp.textContent = (code + '____').slice(0, 4).split('').join(' '); };
+      ['1','2','3','4','5','6','7','8','9','⌫','0','✓'].forEach(k => {
+        const b = document.createElement('button'); b.className = k === '✓' ? 'btn-main' : 'btn-sec';
+        b.style.padding = '10px 6px'; b.textContent = k;
+        b.onclick = () => {
+          audio.sfx('click');
+          if (k === '⌫') { code = code.slice(0, -1); upd(); return; }
+          if (k === '✓') {
+            if (code === '8617') {
+              st.vaultUnlocked = true;
+              vaultLedMat.color.setHex(0x2ec4b6);
+              vaultGateGrp.position.y = 2.68;
+              audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
+              showToast('🔓 Код 8617 принят! Решётка Камеры Конденсатора поднята!');
+            } else {
+              code = ''; upd(); audio.sfx('error');
+              showToast('❌ Неверный код! Просвети стены Штольни УФ-фонарём.');
+            }
+            return;
+          }
+          if (code.length < 4) { code += k; upd(); }
+        };
+        pad.appendChild(b);
+      });
+    });
+  }
+
+  function startTunnelAmbush() {
+    st.tunnelAmbushActive = true;
+    audio._mode = 'siege';
+    audio.sfx('jolt'); audio.sfx('keeper_whisper');
+    flashScreen('rgba(230,57,70,0.65)', 320);
+    camShake = 0.55;
+    document.getElementById('vignette').classList.add('danger');
+    // Spawn 2 Stalker-86 shadows blocking the exit tunnel!
+    const spawns = [[-44.2, -3.4, 'runner'], [-36.0, 0.2, 'stalker']];
+    for (let i = 0; i < siegeEnemies.length; i++) {
+      const e = siegeEnemies[i];
+      if (i < spawns.length) {
+        const [sx, sz, tp] = spawns[i];
+        e.type = tp; e.stunT = 0; e.g.position.set(sx, 0, sz);
+        e.maxHp = tp === 'runner' ? 1.5 : 2.1; e.hp = e.maxHp;
+        e.shield = tp === 'runner' ? 0.6 : 1.0;
+        e.spd = tp === 'runner' ? 2.15 : 1.45;
+        e.baseScale = tp === 'runner' ? 0.88 : 1.0;
+        e.halo.material.color.setHex(tp === 'runner' ? 0xff9f1c : 0xe63946);
+        e.g.scale.setScalar(e.baseScale); e.bodyMat.color.setHex(0x05040d);
+        e.g.visible = true; e.active = true;
+      } else { e.g.visible = false; e.active = false; }
+    }
+    setDialogue('ХРАНИТЕЛЬ (ШТОЛЬНЯ-86)', 'Ты забрал сердце 1986-го... Из этой темноты ты не выйдешь!', null, 'crimson');
+    showToast('⚠️ ЗАСАДА В ШТОЛЬНЕ! Сорви щит 📸 Вспышкой и сожги Теней 🔦 УФ-лучом!');
+    updateHUD();
+  }
+
+  function pickupTunnelCrystal() {
+    if (st.hasCrystal) return;
+    st.hasCrystal = true;
+    crystalGrp.visible = false;
+    crystalVLight.intensity = 0;
+    audio.sfx('unlock');
+    saveState();
+    startTunnelAmbush();
   }
 
   // =========================================================================
@@ -2729,9 +3066,9 @@
       setTimeout(() => {
         if (!stDead) {
           audio.sfx('keeper_whisper');
-          showToast('📻 [104.7 • ПОМЕХИ 1986]: «...03:16... ТЫ НЕ УДЕРЖИШЬ ЭТОТ УТЁС, АНДРЕЙ...»');
+          setDialogue('ХРАНИТЕЛЬ (104.7)', '...03:16... Ты не удержишь этот утёс, Андрей...', null, 'crimson');
         }
-      }, 650);
+      }, 2400);
     }
   }
   const elStFailOv = document.getElementById('stFailOverlay');
@@ -2751,7 +3088,12 @@
     elStFailOv.classList.remove('active');
     stDead = false; qteFails = 0; flashCd = 0; volleyCd = 0;
     resetInputs();
-    if (stFailKind === 'qte') {
+    if (stFailKind === 'tunnel') {
+      st.cam = { x: -44.6, y: 1.62, z: -8.2, yaw: Math.PI, pitch: -0.02 };
+      camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
+      startTunnelAmbush();
+      showToast('↺ Чекпоинт Камеры Конденсатора — Вспышка и УФ заряжены!');
+    } else if (stFailKind === 'qte') {
       siegeShield = 100;
       activeQte = { taps: 0, goal: 5, timer: 8.0, maxT: 8.0 };
       document.getElementById('actionQteTitle').textContent = '⚡ ФИНАЛЬНЫЙ ИМПУЛЬС СТАНЦИИ 104.7 (0 / 5)';
@@ -2898,11 +3240,12 @@
     st.cam = { x: 0, y: 1.62, z: -1.5, yaw: Math.PI, pitch: -0.02 };
     camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
     [npcElena, npcAlice, npcPavel, npcViktor, npcKatya].forEach(n => { if (n.userData.setSeated) n.userData.setSeated(false); });
-    npcElena.position.set(-2.6, 0, -4.5); npcElena.rotation.y = 0.15;
-    npcAlice.position.set(2.4, 0, -3.8);  npcAlice.rotation.y = -0.18;
-    if (npcPavel.visible)  { npcPavel.position.set(-5.8, 0, -6.2);  npcPavel.rotation.y = 0.45; }
-    if (npcViktor.visible) { npcViktor.position.set(5.8, 0, -6.2);  npcViktor.rotation.y = -0.45; }
-    if (npcKatya.visible)  { npcKatya.position.set(0.0, 0, -8.4);   npcKatya.rotation.y = 0.0; }
+    document.getElementById('clockPill').textContent = '03:16';
+    npcElena.position.set(-3.6, 0, 5.2); npcElena.rotation.y = 0.45;
+    npcAlice.position.set(3.4, 0, 4.8);  npcAlice.rotation.y = -0.45;
+    if (npcPavel.visible)  { npcPavel.position.set(-5.4, 0, 1.5);  npcPavel.rotation.y = 1.1; }
+    if (npcViktor.visible) { npcViktor.position.set(5.4, 0, 1.5);  npcViktor.rotation.y = -1.1; }
+    if (npcKatya.visible)  { npcKatya.position.set(-2.8, 0, -2.5); npcKatya.rotation.y = 0.2; }
     document.getElementById('siegeHud').classList.add('show');
     document.getElementById('btnSquadVolley').classList.add('show');
     document.getElementById('vignette').classList.add('danger');
@@ -2926,7 +3269,8 @@
     siegeEnemies.forEach(e => {
       if (e.active) minD = Math.min(minD, Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z));
     });
-    const isPerfect = st.siegeStarted && minD <= 4.6;
+    const inCombat = st.siegeStarted || st.tunnelAmbushActive;
+    const isPerfect = inCombat && minD <= 4.6;
     if (isPerfect) {
       audio.sfx('flash_perfect');
       if (window.SVTShaders) window.SVTShaders.setFlash(1.50);
@@ -2942,18 +3286,21 @@
       if (window.SVTShaders) window.SVTShaders.setFlash(1.25);
       flashScreen('rgba(255,244,200,0.82)', 240);
       camShake = 0.28;
-      if (st.siegeStarted) flashNegT = 0.14;
+      if (inCombat) flashNegT = 0.14;
     }
     let hits = 0, stripped = 0;
-    const shieldDmg = isPerfect ? 2.5 : 1.15;
-    const hpDmg = isPerfect ? 0.65 : 0.25;
-    const stunDur = isPerfect ? 3.2 : 1.8;
-    const push = isPerfect ? 3.4 : 2.0;
-    const maxFlashRange = isPerfect ? 13.5 : 10.5;
+    const shieldDmg = isPerfect ? 2.4 : 1.05;
+    const hpDmg = isPerfect ? 0.45 : 0.15;
+    const stunDur = isPerfect ? 2.4 : 1.3;
+    const push = isPerfect ? 2.8 : 1.5;
+    const maxFlashRange = isPerfect ? 8.0 : 5.8;
+    const fX = Math.sin(st.cam.yaw), fZ = -Math.cos(st.cam.yaw);
     siegeEnemies.forEach(e => {
       if (e.active) {
-        const dE = Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z);
-        if (dE <= maxFlashRange) {
+        const vx = e.g.position.x - st.cam.x, vz = e.g.position.z - st.cam.z;
+        const dE = Math.hypot(vx, vz) || 1;
+        const inFront = (vx / dE) * fX + (vz / dE) * fZ > 0.35;
+        if (dE <= maxFlashRange && (inFront || dE < 3.2)) {
           if (e.shield > 0) { e.shield = Math.max(0, e.shield - shieldDmg); if (e.shield <= 0) stripped++; }
           e.hp -= hpDmg;
           e.stunT = Math.max(e.stunT, stunDur);
@@ -2964,7 +3311,7 @@
         }
       }
     });
-    if (!st.siegeStarted) {
+    if (!inCombat) {
       showToast('📸 Полароид Алисы: вокруг чисто — теней поблизости нет.');
     } else if (isPerfect) {
       showToast(hits > 0 ? `📸 ВСПЫШКА В УПОР! Сметено: ${hits}, щиты сорваны — добивай УФ!` : `📸 ВСПЫШКА В УПОР! Щиты сорваны (${stripped}), оглушение 3.2с — жги УФ!`);
@@ -2976,16 +3323,17 @@
 
   function fireSquadVolley() {
     if (!st.siegeStarted || volleyCd > 0) return;
-    volleyCd = (st.roles.console === 'katya' ? 5.5 : 7.5) - (st.campfireBuff === 'squad' ? 1.2 : 0);
-    volleyBeamT = 1.4;
-    siegeShield = Math.min(100, siegeShield + (st.roles.flood === 'pavel' ? 18 : 10));
+    volleyCd = (st.roles.console === 'katya' ? 8.5 : 10.5) - (st.campfireBuff === 'squad' ? 1.5 : 0);
+    volleyBeamT = 1.6;
+    volleyBeams.forEach(b => b.lookAt(0, 1.3, 4.5));
+    siegeShield = Math.min(100, siegeShield + (st.roles.flood === 'pavel' ? 16 : 8));
     audio.sfx('volley'); if (window.SVTShaders) window.SVTShaders.setFlash(1.45); flashScreen('rgba(255,228,150,0.75)', 300); camShake = 0.48;
     setDialogue('АНДРЕЙ', 'ЗАЛП ОТРЯДА!! Вся станция 104.7 бьёт одним светом!!', 'st_029_andrey', '');
     siegeEnemies.forEach(e => {
       if (e.active) {
-        e.shield = 0;
-        e.stunT = Math.max(e.stunT, 2.6);
-        e.hp -= (st.roles.flood === 'viktor' ? 1.35 : 0.95);
+        e.shield = Math.max(0, e.shield - 1.6);
+        e.stunT = Math.max(e.stunT, 1.9);
+        e.hp -= (st.roles.flood === 'viktor' ? 0.80 : 0.55);
         e.g.scale.setScalar(e.baseScale * clamp(0.55 + (e.hp / e.maxHp) * 0.45, 0.55, 1.0));
         if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; }
       }
@@ -2994,6 +3342,19 @@
   }
 
   function checkWaveCleared() {
+    if (st.tunnelAmbushActive) {
+      const aliveT = siegeEnemies.filter(e => e.active).length;
+      if (aliveT <= 0) {
+        st.tunnelAmbushActive = false; st.tunnelAmbushCleared = true;
+        st.morale += 10; audio._mode = 'campfire';
+        document.getElementById('vignette').classList.remove('danger');
+        audio.sfx('unlock'); unlockProfileSecret('st_tunnel_survivor', 'Выживший в Объекте-86');
+        saveState(); updateHUD();
+        setDialogue('АНДРЕЙ', 'Чисто! Тени Штольни сожжены — несу Кварцевый сердечник обратно к Ядру бункера!', null, 'cyan');
+        showToast('✅ Засада в Штольне-86 отбита! Возвращайся к Ядру бункера!');
+      }
+      return;
+    }
     if (!st.siegeStarted || activeQte) return;
     const alive = siegeEnemies.filter(e => e.active).length;
     if (alive <= 0) {
@@ -3069,7 +3430,10 @@
     } });
     list.push({ id: 'cliff_binoc', label: '🔭 Бинокль на утёсе — Осмотреть Чёрное озеро и Причал-4', btnText: '🔭 В бинокль', x: 2.2, y: 1.35, z: 11.1, r: 1.0, act: openBinocularsModal });
     if (carry.pavelTrust || carry.victorSaved || carry.katyaAlive) {
-      list.push({ id: 'allies_fire', label: st.alliesPeaceDone ? '🤝 Союзники у костра (готовы к бою ✓)' : '🔥 Союзники у костра (Павел / Виктор / Катя) — Поговорить', btnText: '🤝 Поговорить', x: -2.0, y: 1.3, z: 0.9, r: 1.35, act: openAlliesCampfireVN });
+      list.push({ id: 'allies_fire', label: st.alliesPeaceDone ? '🤝 Союзники у костра (готовы к бою ✓)' : '🔥 Союзники у костра (Павел / Виктор) — Поговорить', btnText: '🤝 Поговорить', x: -2.0, y: 1.3, z: 0.9, r: 1.35, act: openAlliesCampfireVN });
+    }
+    if (carry.katyaAlive) {
+      list.push({ id: 'katya_talk', label: '📡 Катя у входа в Аппаратную — Поговорить', btnText: '📡 К Кате', x: -3.5, y: 1.3, z: -7.2, r: 1.25, act: openAlliesCampfireVN });
     }
     // Station 104.7 Interior
     list.push({ id: 'elena_inside', label: st.elenaTalkDone ? '💛 Елена в Аппаратной (Камертон у тебя ✓)' : '💛 Елена у карты 10 лет — Поговорить по душам', btnText: '💛 К Елене', x: -3.2, y: 1.35, z: -16.8, r: 1.25, act: openElenaHeartToHeart });
@@ -3079,8 +3443,18 @@
     mastCoords.forEach(([mx, mz], i) => {
       list.push({ id: 'mast_' + i, label: st.mastsDone[i] ? `📡 Антенная мачта #${i+1} (настроена ✓)` : `📡 Антенная мачта #${i+1} — Выровнять фазу с Еленой`, btnText: st.mastsDone[i] ? '📡 Готова ✓' : '📡 Настроить', x: mx - 0.85, y: 1.0, z: mz, r: 1.3, act: () => openMastAlignGame(i) });
     });
-    // West Generator Bunker Co-op Panel
-    list.push({ id: 'bunker_vent', label: st.bunkerSolved ? '⚡ Гермодверь открыта — ядро бункера работает ✓' : '🔧 Панель вентиляции у двери бункера — Провести Алису внутрь!', btnText: st.bunkerSolved ? '⚡ Работает ✓' : '🔧 Кооп с Алисой', x: -13.6, y: 1.0, z: -2.4, r: 1.35, act: openBunkerCoopGame });
+    // West Generator Bunker Co-op Panel + Stabilizer Core + Object-86 Tunnel!
+    list.push({ id: 'bunker_vent', label: st.bunkerSolved ? '⚡ Гермодверь бункера открыта ✓' : '🔧 Панель вентиляции у двери бункера — Провести Алису внутрь!', btnText: st.bunkerSolved ? '⚡ Открыто ✓' : '🔧 Кооп с Алисой', x: -13.6, y: 1.0, z: -2.4, r: 1.35, act: openBunkerCoopGame });
+    if (st.bunkerSolved) {
+      list.push({ id: 'bunker_core', label: st.tunnelCoreInstalled ? '⚡ Ядро стабилизатора (Сердечник-86 работает ✓)' : (st.hasCrystal ? '⚡ Вставить Кварцевый сердечник 1986 в Ядро!' : '⚡ Ядро стабилизатора — Осмотреть'), btnText: st.hasCrystal && !st.tunnelCoreInstalled ? '⚡ Вставить!' : '⚡ Осмотреть', x: -27.6, y: 1.3, z: 0, r: 1.55, act: inspectBunkerCore });
+    }
+    if (st.bunkerCoreChecked) {
+      list.push({ id: 'tunnel_breaker', label: st.tunnelBreakerDone ? '⚡ Щиток Штольни-86 (12 А подано ✓)' : '⚡ Аварийный щиток Штольни-86 — Сбалансировать фазы (12 А)', btnText: st.tunnelBreakerDone ? '⚡ 12 А ✓' : '⚡ Щиток', x: -35.6, y: 1.25, z: -2.65, r: 1.35, act: openTunnelBreakerGame });
+      list.push({ id: 'vault_keypad', label: st.vaultUnlocked ? '🔓 Камера Конденсатора (открыта ✓)' : '🔐 Кодовый замок Камеры Конденсатора (УФ-код 1986)', btnText: st.vaultUnlocked ? '🔓 Открыто ✓' : '🔐 Ввести код', x: -41.5, y: 1.15, z: -4.9, r: 1.35, act: openVaultKeypadGame });
+      if (st.vaultUnlocked && !st.hasCrystal) {
+        list.push({ id: 'quartz_crystal', label: '💎 Кварцевый сердечник 1986 — Забрать для Ядра Станции!', btnText: '💎 Забрать', x: -44.6, y: 1.35, z: -9.2, r: 1.45, act: pickupTunnelCrystal });
+      }
+    }
     return list;
   }
 
@@ -3094,11 +3468,17 @@
     const inEast = (nx >= 11.0 && nx <= 30.6 && nz >= -7.6 && nz <= 7.6);
     // 4) West Generator Bunker: blocked at X = -14.15 by jammed steel door until st.bunkerSolved!
     const inWest = st.bunkerSolved
-      ? (nx >= -29.4 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4)
+      ? (nx >= -29.6 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4)
       : (nx >= -14.05 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4);
-    if (!(inCourt || inDoor || inStation || inEast || inWest)) return true;
-    // Campfire pit collider (so player doesn't stand inside flames)
+    // 5) Object-86 Underground Mine Tunnel & Capacitor Vault!
+    const inTunnelDoor = st.bunkerCoreChecked && (nx >= -30.8 && nx <= -29.4 && nz >= -1.45 && nz <= 1.45);
+    const inTunnelMain = st.bunkerCoreChecked && (nx >= -47.7 && nx <= -30.4 && nz >= -2.45 && nz <= 2.45);
+    const inTunnelApproach = st.bunkerCoreChecked && (nx >= -47.7 && nx <= -41.5 && nz >= -5.2 && nz <= -2.3);
+    const inTunnelVault = st.vaultUnlocked && (nx >= -47.7 && nx <= -41.5 && nz >= -11.0 && nz <= -5.0);
+    if (!(inCourt || inDoor || inStation || inEast || inWest || inTunnelDoor || inTunnelMain || inTunnelApproach || inTunnelVault)) return true;
+    // Campfire pit & East Ridge boulder colliders
     if (Math.hypot(nx - 0, nz - 2.0) < 1.08) return true;
+    for (let i = 0; i < ridgeBoulders.length; i++) { if (Math.hypot(nx - ridgeBoulders[i][0], nz - ridgeBoulders[i][1]) < ridgeBoulders[i][2] * 0.95) return true; }
     return false;
   }
 
@@ -3255,7 +3635,12 @@
   function applyLoadedVisuals() {
     camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
     st.mastsDone.forEach((ok, i) => { if (ok) mastBeacons[i].color.setHex(0x2ec4b6); });
-    if (st.bunkerSolved) { ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6); bunkerLockMat.color.setHex(0x2ec4b6); bunkerDoorGrp.position.z = 3.2; }
+    if (st.bunkerSolved) { ventLedMat.color.setHex(0x2ec4b6); bunkerLockMat.color.setHex(0x2ec4b6); bunkerDoorGrp.position.y = 2.68; }
+    if (st.bunkerCoreChecked) { tunnelEntryDoorGrp.position.y = 2.68; }
+    if (st.tunnelBreakerDone) { breakerLedMat.color.setHex(0x2ec4b6); }
+    if (st.vaultUnlocked) { vaultLedMat.color.setHex(0x2ec4b6); vaultGateGrp.position.y = 2.68; }
+    if (st.hasCrystal) { crystalGrp.visible = false; crystalVLight.intensity = 0; }
+    if (st.tunnelCoreInstalled) { coreRingMat.color.setHex(0x2ec4b6); }
     updateHUD();
   }
   if (loadState()) {
@@ -3309,6 +3694,11 @@
       const i = st.mastsDone.indexOf(false);
       tx = mastCoords[i][0]; tz = mastCoords[i][1]; nm = `Антенна #${i+1} (Восток)`;
     } else if (!st.bunkerSolved) { tx = -13.6; tz = -2.4; nm = 'Дверь бункера (с Алисой)'; }
+    else if (!st.bunkerCoreChecked) { tx = -27.6; tz = 0; nm = 'Ядро бункера (внутри)'; }
+    else if (!st.tunnelBreakerDone) { tx = -35.6; tz = -2.65; nm = 'Щиток Штольни-86'; }
+    else if (!st.vaultUnlocked) { tx = -41.5; tz = -4.9; nm = 'Код Камеры-86 (УФ)'; }
+    else if (!st.hasCrystal) { tx = -44.6; tz = -9.2; nm = 'Кварцевый сердечник'; }
+    else if (!st.tunnelCoreInstalled) { tx = -27.6; tz = 0; nm = 'Ядро бункера (вставить)'; }
     const dx = tx - st.cam.x, dz = tz - st.cam.z, dist = Math.round(Math.hypot(dx, dz));
     const ty = Math.atan2(dx, -dz);
     let diff = ty - st.cam.yaw;
@@ -3370,9 +3760,7 @@
         }
       }
       if (ce) {
-        const bp = volleyBeams[0].geometry.attributes.position.array;
-        bp[3] = ce.g.position.x; bp[4] = 1.4; bp[5] = ce.g.position.z;
-        volleyBeams[0].geometry.attributes.position.needsUpdate = true;
+        volleyBeams[0].lookAt(ce.g.position.x, 1.3, ce.g.position.z);
         volleyBeams[0].visible = true;
       } else { volleyBeams[0].visible = false; }
       volleyBeams[1].visible = false; volleyBeams[2].visible = false;
@@ -3381,12 +3769,12 @@
     }
 
     let minSiegeD = 999;
-    if (st.siegeStarted) {
+    if (st.siegeStarted || st.tunnelAmbushActive) {
       siegeEnemies.forEach(e => {
         if (e.active) minSiegeD = Math.min(minSiegeD, Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z));
       });
     }
-    const flashPerfectReady = st.siegeStarted && flashCd <= 0 && minSiegeD <= 4.6;
+    const flashPerfectReady = (st.siegeStarted || st.tunnelAmbushActive) && flashCd <= 0 && minSiegeD <= 4.6;
     if (flashCd > 0) {
       elBtnFl.classList.add('cooling'); elBtnFl.classList.remove('perfect');
       elBtnFl.textContent = `📸 ${Math.ceil(flashCd)}с`;
@@ -3462,17 +3850,64 @@
     }
     rainAttr.needsUpdate = true;
 
+    const underground = st.cam.x < -30.0;
     const indoor = (st.cam.z < -10.0) || (st.cam.x < -14.0);
     rainLines.visible = !indoor;
     elRainEdges.style.opacity = indoor ? '0.03' : '0.22';
-    audio.updateAmbience(sec, indoor);
+    audio.updateAmbience(sec, indoor, underground);
+
+    // Animate Quartz Core, Tunnel Red Strobe, Subterranean Water Drips & UV Clues!
+    if (crystalGrp.visible) { crystalMesh.rotation.y = sec * 1.8; crystalMesh.position.y = Math.sin(sec * 2.6) * 0.08; }
+    tunnelStrobeVLight.intensity = st.tunnelAmbushActive ? (Math.sin(sec * 12) > 0 ? 2.4 : 0.15) : (st.tunnelBreakerDone ? 1.15 : 0.45);
+    if (underground && !blocked && Math.random() < dt * 0.24) audio.sfx('drip');
+    if (underground) {
+      const fX = Math.sin(st.cam.yaw), fZ = -Math.cos(st.cam.yaw);
+      for (let ci = 0; ci < uvClues.length; ci++) {
+        const cl = uvClues[ci];
+        const vx = cl.x - st.cam.x, vz = cl.z - st.cam.z, d = Math.hypot(vx, vz) || 1;
+        const dot = (vx / d) * fX + (vz / d) * fZ;
+        const lit = uvOn && d < 8.5 && dot > 0.72;
+        cl.mat.opacity += ((lit ? 0.96 : 0.04) - cl.mat.opacity) * Math.min(1, dt * 8);
+      }
+    }
 
     let loc = 'Костровой привал на утёсе';
-    if (st.cam.z < -10.0) loc = 'Аппаратная Станции 104.7';
+    if (st.cam.z < -10.0 && st.cam.x > -12.0) loc = 'Аппаратная Станции 104.7';
     else if (st.cam.x > 11.5) loc = 'Восточный хребет • Антенны';
+    else if (st.cam.x < -41.0 && st.cam.z < -4.5) loc = 'Объект-86 • Камера Конденсатора';
+    else if (st.cam.x < -30.0) loc = 'Объект-86 • Заброшенная штольня';
     else if (st.cam.x < -11.5) loc = 'Западный бункер-генераторная';
     else if (st.cam.z > 8.2) loc = 'Смотровой утёс над озером';
     elLocName.textContent = loc;
+
+    // Active Object-86 Tunnel Ambush Simulation (Close-Quarters Stalker-86 Fight!)
+    if (st.tunnelAmbushActive && !blocked) {
+      const fwdX = Math.sin(st.cam.yaw), fwdZ = -Math.cos(st.cam.yaw);
+      const uvPower = st.elenaTalkDone ? 1.45 : 1.0;
+      siegeEnemies.forEach(e => {
+        if (!e.active) return;
+        if (e.shards) e.shards.forEach(sh => { sh.visible = e.shield > 0; });
+        const dx = st.cam.x - e.g.position.x, dz = st.cam.z - e.g.position.z, d = Math.hypot(dx, dz) || 1;
+        if (e.stunT > 0) {
+          e.stunT = Math.max(0, e.stunT - dt);
+        } else if (d > 1.35) {
+          e.g.position.x += (dx / d) * e.spd * dt;
+          e.g.position.z += (dz / d) * e.spd * dt;
+          e.g.lookAt(st.cam.x, 0, st.cam.z);
+        } else {
+          showStFail('tunnel', '03:15 • ОБЪЕКТ-86', 'ЗАСАДА В ШТОЛЬНЕ', 'Тень 1986 года перехватила тебя в узком тоннеле! Срывай её щит 📸 Вспышкой в упор и жги 🔦 УФ-лучом!');
+        }
+        if (uvOn && d < 11.5 && (dx / d) * -fwdX + (dz / d) * -fwdZ > 0.78) {
+          if (e.shield > 0) {
+            e.shield = Math.max(0, e.shield - dt * 0.72 * uvPower);
+          } else {
+            e.hp -= dt * 1.45 * uvPower;
+            e.g.scale.setScalar(e.baseScale * clamp(0.55 + (e.hp / e.maxHp) * 0.45, 0.55, 1.0));
+            if (e.hp <= 0) { e.active = false; e.g.visible = false; audio.sfx('flash'); checkWaveCleared(); }
+          }
+        }
+      });
+    }
 
     // Active 3-Wave Siege Simulation (Real 0% Shield Stakes + Tactical Role Effects!)
     if (st.siegeStarted && !blocked) {
