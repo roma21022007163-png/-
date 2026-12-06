@@ -125,12 +125,12 @@
   }
   .toast.show { opacity: 1; }
   #butterflyBanner {
-    position: fixed; top: max(92px, calc(env(safe-area-inset-top) + 88px)); left: 12px;
-    z-index: 62; max-width: min(330px, 84vw); pointer-events: none;
+    position: fixed; top: max(54px, calc(env(safe-area-inset-top) + 50px)); right: 12px;
+    z-index: 62; max-width: min(300px, 46vw); pointer-events: none;
     background: linear-gradient(135deg, rgba(10,18,34,0.95), rgba(24,17,36,0.95));
-    border: 1.5px solid rgba(240,182,84,0.75); border-left: 4px solid var(--cyan);
-    border-radius: 12px; padding: 8px 12px; display: flex; align-items: center; gap: 9px;
-    opacity: 0; transform: translateX(-18px); transition: opacity 0.35s ease, transform 0.35s ease;
+    border: 1.5px solid rgba(240,182,84,0.75); border-right: 4px solid var(--cyan);
+    border-radius: 12px; padding: 7px 11px; display: flex; align-items: center; gap: 8px;
+    opacity: 0; transform: translateX(18px); transition: opacity 0.35s ease, transform 0.35s ease;
   }
   #butterflyBanner.show { opacity: 1; transform: translateX(0); }
   .bf-tag { font-size: 9px; font-weight: 900; letter-spacing: 1.2px; color: #ffd17a; text-transform: uppercase; }
@@ -630,6 +630,8 @@
     binocularsUsed: false,
     mastsDone: [false, false, false],
     bunkerSolved: false,
+    campfireMomentDone: false,
+    campfireBuff: '',
     rolesAssigned: false,
     roles: { flood: carry.victorSaved ? 'viktor' : 'pavel', console: carry.katyaAlive ? 'katya' : 'elena', flank: 'alice' },
     siegeStarted: false,
@@ -784,6 +786,25 @@
       else if (kind === 'heartbeat') { tone(64, 34, 0.15, 'sine', 0.18); setTimeout(() => tone(54, 30, 0.16, 'sine', 0.13), 210); }
       else if (kind === 'bell') { tone(240, 232, 1.8, 'sine', 0.08); }
       else if (kind === 'jolt') { tone(95, 26, 0.65, 'sawtooth', 0.18); this.vibrate(170); }
+      else if (kind === 'thunder') {
+        tone(68, 22, 1.45, 'sawtooth', 0.16);
+        if (this.noiseBuf) {
+          const ns = this.ctx.createBufferSource(); ns.buffer = this.noiseBuf;
+          const fl = this.ctx.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.setValueAtTime(520, t); fl.frequency.exponentialRampToValueAtTime(95, t + 1.6);
+          const g = this.ctx.createGain(); g.gain.setValueAtTime(0.24, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.7);
+          ns.connect(fl).connect(g).connect(this.master); ns.start(t); ns.stop(t + 1.75);
+        }
+        this.vibrate(210);
+      }
+      else if (kind === 'keeper_whisper') {
+        tone(112, 74, 1.3, 'sine', 0.06);
+        if (this.noiseBuf && this.echoIn) {
+          const ns = this.ctx.createBufferSource(); ns.buffer = this.noiseBuf;
+          const fl = this.ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.setValueAtTime(1450, t); fl.frequency.exponentialRampToValueAtTime(620, t + 1.2); fl.Q.value = 6.5;
+          const g = this.ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.085, t + 0.22); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.35);
+          ns.connect(fl).connect(g).connect(this.echoIn); ns.start(t); ns.stop(t + 1.4);
+        }
+      }
     }
     vibrate(ms) { try { if (window.AndroidNative && window.AndroidNative.vibrate) window.AndroidNative.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (_) {} }
     _startBed(fx) {
@@ -904,16 +925,20 @@
   }
 
   const dlgLog = [];
+  let subFadeT = null;
   function setDialogue(spk, txt, voiceKey = null, col = '') {
     const last = dlgLog[dlgLog.length - 1];
     if (!last || last.txt !== txt) { dlgLog.push({ spk, txt, time: document.getElementById('clockPill').textContent }); if (dlgLog.length > 40) dlgLog.shift(); }
     const tag = document.getElementById('speakerTag');
     tag.textContent = spk; tag.className = 'spk ' + col;
     const row = tag.parentElement;
+    row.style.opacity = '1'; row.style.transition = 'opacity 0.45s ease';
     row.classList.remove('cyan-line', 'crimson-line');
     if (col === 'cyan') row.classList.add('cyan-line');
     else if (col === 'crimson') row.classList.add('crimson-line');
     document.getElementById('dlgText').textContent = txt;
+    clearTimeout(subFadeT);
+    subFadeT = setTimeout(() => { if (!vnActive) row.style.opacity = '0.32'; }, 6800);
     if (voiceKey) audio.playVoice(voiceKey, txt);
   }
 
@@ -1346,6 +1371,56 @@
   }
   addShadow(0, -15.6, 1.65);
 
+  // Stage 3 Interior Detail: Soviet Radio Racks, Cassette Shelf, Elena's Cot & Mug, Cables, Windows!
+  const darkRackM = _fastMat({ color: 0x1c232e, roughness: 0.65, metalness: 0.4 });
+  const ledGrnM = new THREE.MeshBasicMaterial({ color: 0x2ec4b6 });
+  const ledAmbM = new THREE.MeshBasicMaterial({ color: 0xf0b654 });
+  const ledRedM = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  const rackLeds = [];
+  [-4.4, -3.1, 3.1, 4.4].forEach((rx, ri) => {
+    addBox(1.05, 2.35, 0.72, darkRackM, rx, 1.18, -22.2);
+    addBox(0.92, 0.38, 0.06, M.metal, rx, 1.85, -21.82);
+    addBox(0.92, 0.38, 0.06, M.metal, rx, 1.32, -21.82);
+    const lm = (ri % 2 === 0 ? ledGrnM : ledAmbM).clone();
+    addBox(0.12, 0.07, 0.08, lm, rx - 0.25, 1.92, -21.80);
+    rackLeds.push(lm);
+    addBox(0.12, 0.07, 0.08, ledRedM, rx + 0.25, 1.38, -21.80);
+    addShadow(rx, -22.2, 0.72);
+  });
+  // East Wall Cassette & Logbook Shelf + Elena's 10-Year Cot & Desk Lamp (NE Corner)
+  addBox(0.52, 2.15, 3.6, M.wood, 7.62, 1.08, -16.5);
+  [0.55, 1.15, 1.75].forEach(sy => {
+    for (let kz = -17.8; kz <= -15.2; kz += 0.55) {
+      addBox(0.32, 0.26, 0.14, (Math.round(kz*10)%2===0 ? M.metal : M.gold), 7.56, sy + 0.15, kz);
+    }
+  });
+  // Elena's Cot & Sleeping Bag (Lived here for 10 years!)
+  addBox(1.15, 0.42, 2.15, M.metal, 6.75, 0.21, -20.8);
+  addBox(1.04, 0.18, 1.98, _fastMat({ color: 0x263f59, roughness: 0.94 }), 6.75, 0.48, -20.8);
+  addBox(0.75, 0.14, 0.42, _fastMat({ color: 0xd8dce3, roughness: 0.92 }), 6.75, 0.62, -21.55);
+  // Nightstand with Mug & Warm Lamp
+  addBox(0.62, 0.58, 0.55, M.wood, 5.72, 0.29, -21.65);
+  const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.05, 0.11, 10), _fastMat({ color: 0xe6eef5, roughness: 0.4 }));
+  mug.position.set(5.58, 0.64, -21.58); scene.add(mug);
+  const lampShade = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.16, 10), new THREE.MeshBasicMaterial({ color: 0xffd27d }));
+  lampShade.position.set(5.84, 0.82, -21.72); scene.add(lampShade);
+  // Floor Power Cables connecting Radio Desk -> Tactical Table
+  [-0.55, 0.55].forEach(cx => addBox(0.06, 0.03, 5.4, darkRackM, cx, 0.03, -18.6));
+  // Wooden Chairs around Tactical Table & Radio Desk
+  [[-1.85, -15.6, 1.57], [1.85, -15.6, -1.57], [0, -20.4, 0]].forEach(([cx, cz, ry]) => {
+    const ch = new THREE.Group(); ch.position.set(cx, 0, cz); ch.rotation.y = ry;
+    addBox(0.46, 0.06, 0.46, M.wood, 0, 0.46, 0, ch);
+    addBox(0.46, 0.46, 0.06, M.wood, 0, 0.72, 0.20, ch);
+    [[-0.19,-0.19],[0.19,-0.19],[-0.19,0.19],[0.19,0.19]].forEach(([lx, lz]) => addBox(0.05, 0.46, 0.05, M.metal, lx, 0.23, lz, ch));
+    scene.add(ch);
+  });
+  // Framed Night Windows on South Wall flanking the entrance
+  const winGlassM = new THREE.MeshBasicMaterial({ color: 0x162b46, transparent: true, opacity: 0.65 });
+  [-4.8, 4.8].forEach(wx => {
+    addBox(2.2, 1.35, 0.36, M.wood, wx, 2.05, -9.9);
+    addBox(1.96, 1.12, 0.38, winGlassM, wx, 2.05, -9.9);
+  });
+
   // --- ZONE 3: EAST ANTENNA RIDGE (X: +11 .. +31, Z: -8 .. +8) ---
   addBox(21, 0.4, 17, M.ground, 21.0, -0.2, 0);
   const mastCoords = [[17.5, -4.8], [24.0, 4.6], [28.2, -1.2]];
@@ -1364,6 +1439,23 @@
     addShadow(0, 0, 1.35, 0.02, g); scene.add(g);
   });
   regVLight(new THREE.Vector3(23.5, 4.2, 0), 0x58d4ff, 1.6, 22, 2);
+  // Stage 3 East Ridge Detail: Cliff Boulders, Mast Guy-Wires & Junction Box
+  const guyWireMat = new THREE.LineBasicMaterial({ color: 0x5a6d82, transparent: true, opacity: 0.62 });
+  mastCoords.forEach(([mx, mz]) => {
+    [[-2.4, -2.4], [2.4, -2.4], [-2.4, 2.4], [2.4, 2.4]].forEach(([ox, oz]) => {
+      const wg = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(mx, 6.2, mz),
+        new THREE.Vector3(mx + ox, 0.05, mz + oz)
+      ]);
+      scene.add(new THREE.Line(wg, guyWireMat));
+    });
+  });
+  [[13.5, 6.8, 1.3], [19.8, 7.2, 1.6], [27.5, 6.4, 1.4], [29.8, 2.2, 1.8], [29.5, -5.8, 1.5], [21.2, -7.2, 1.4], [14.2, -6.9, 1.2]].forEach(([rx, rz, rs], ri) => {
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), M.rock);
+    rk.position.set(rx, rs * 0.42, rz); rk.scale.set(1.25, 0.72, 1.05); rk.rotation.y = ri * 1.1; scene.add(rk);
+  });
+  addBox(0.85, 1.35, 0.48, M.metal, 15.0, 0.68, 2.8);
+  addBox(0.14, 0.14, 0.08, ledAmbM, 15.0, 1.08, 3.06);
 
   // --- ZONE 4: WEST GENERATOR BUNKER (X: -11 .. -30, Z: -7 .. +7) ---
   addBox(20, 0.4, 14.4, M.concrete, -20.5, -0.2, 0);
@@ -1383,12 +1475,46 @@
     coreBeam.position.set(0, 1.95, 0); bunkerCoreGrp.add(coreBeam);
   }
   scene.add(bunkerCoreGrp);
-  // Vent Coordination Console at (-23.2, 0, -3.2)
-  addBox(1.2, 1.05, 0.65, M.metal, -23.2, 0.52, -3.2);
+  // Heavy Jammed Steel Blast Door sealing West Bunker at X = -14.6 (opens when Alice pulls the inner lever!)
+  addBox(0.36, 4.0, 5.2, M.concrete, -14.6, 2.0, -4.4);
+  addBox(0.36, 4.0, 5.2, M.concrete, -14.6, 2.0,  4.4);
+  addBox(0.36, 1.15, 3.8, M.concrete, -14.6, 3.45, 0);
+  const bunkerDoorGrp = new THREE.Group(); bunkerDoorGrp.position.set(-14.6, 0, 0);
+  addBox(0.28, 2.85, 3.6, M.metal, 0, 1.42, 0, bunkerDoorGrp);
+  addBox(0.34, 0.22, 3.4, M.gold,  0, 1.42, 0, bunkerDoorGrp);
+  const bunkerLockMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.36, 0.28, 0.42, bunkerLockMat, 0.05, 1.42, 0, bunkerDoorGrp);
+  scene.add(bunkerDoorGrp);
+  // External Vent Coordination Console right outside the jammed door at (-13.6, 0, -2.4)
+  addBox(0.72, 1.12, 1.15, M.metal, -13.6, 0.56, -2.4);
   const ventLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
-  addBox(0.38, 0.22, 0.06, ventLedMat, -23.2, 0.92, -2.85);
-  addShadow(-23.2, -3.2, 0.95);
+  addBox(0.08, 0.24, 0.42, ventLedMat, -13.22, 0.96, -2.4);
+  addShadow(-13.6, -2.4, 0.95);
   regVLight(new THREE.Vector3(-25.2, 3.0, 0), 0x2ec4b6, 1.75, 18, 2);
+  // Stage 3 West Bunker Detail: Massive Diesel Generator, Steam Pipes + Red Valves, Alice's Vent Grate & Emergency Lamp!
+  const genM = _fastMat({ color: 0x2b3e36, roughness: 0.72, metalness: 0.38 });
+  const valveRedM = _fastMat({ color: 0xc92a2a, roughness: 0.45, metalness: 0.25 });
+  addBox(4.4, 1.85, 2.1, genM, -21.8, 0.92, -4.8);
+  for (let gx = -23.4; gx <= -20.2; gx += 0.8) {
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.65, 10), M.metal);
+    cyl.position.set(gx, 2.12, -4.8); scene.add(cyl);
+  }
+  // Overhead Steam Pipes running from Generator -> Stabilizer Core with 3 Red Valve Wheels
+  const pipe1 = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 12.5, 10), M.metal);
+  pipe1.rotation.z = Math.PI / 2; pipe1.position.set(-21.5, 3.35, -3.2); scene.add(pipe1);
+  const pipe2 = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 12.5, 10), M.metal);
+  pipe2.rotation.z = Math.PI / 2; pipe2.position.set(-21.5, 3.35, 3.2); scene.add(pipe2);
+  [-17.5, -21.5, -25.2].forEach(vx => {
+    const wh = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 14), valveRedM);
+    wh.position.set(vx, 3.02, -3.2); scene.add(wh);
+  });
+  // External Vent Duct Grate right next to the jammed blast door (where Alice crawls in!)
+  addBox(0.42, 0.95, 1.15, darkRackM, -14.55, 0.65, 2.85);
+  for (let gy = 0.35; gy <= 0.95; gy += 0.18) addBox(0.46, 0.04, 1.02, M.metal, -14.55, gy, 2.85);
+  // Emergency Ceiling Red Beacon
+  const bunkerEmergMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  const bunkerEmerg = new THREE.Mesh(UNIT_SPHERE, bunkerEmergMat);
+  bunkerEmerg.scale.setScalar(0.26); bunkerEmerg.position.set(-21.0, 3.82, 0); scene.add(bunkerEmerg);
 
   // =========================================================================
   // 5. SCULPTED 3D HEROES AT CAMPFIRE + RAIN + FIRE EMBERS + SIEGE SHADOWS!
@@ -1473,14 +1599,17 @@
     const hairM  = _fastMat({ color: opts.hair, roughness: 0.58, metalness: 0.06 });
     const brassM = _fastMat({ color: 0xe6bc58, roughness: 0.26, metalness: 0.85 });
 
-    // Sculpted 2-part legs + cuffed boots + toes
+    // Sculpted 2-part legs + cuffed boots + toes (supports standing & campfire seated poses!)
+    const legPivs = [];
     [-1, 1].forEach(s => {
       const piv = new THREE.Group(); piv.position.set(s * 0.092, 0.72, 0);
       const th = new THREE.Mesh(new THREE.CylinderGeometry(0.066, 0.054, 0.34, 12), pantsM); th.position.y = -0.17; piv.add(th);
-      const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.28, 12), pantsM); cf.position.y = -0.47; piv.add(cf);
-      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.16, 12), bootM); bt.position.y = -0.64; piv.add(bt);
-      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), bootM); toe.scale.set(0.92, 0.62, 1.55); toe.position.set(0, -0.68, 0.062); piv.add(toe);
-      g.add(piv);
+      const knee = new THREE.Group(); knee.position.set(0, -0.34, 0);
+      const cf = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.042, 0.28, 12), pantsM); cf.position.y = -0.13; knee.add(cf);
+      const bt = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.048, 0.16, 12), bootM); bt.position.y = -0.30; knee.add(bt);
+      const toe = new THREE.Mesh(new THREE.SphereGeometry(0.046, 10, 8), bootM); toe.scale.set(0.92, 0.62, 1.55); toe.position.set(0, -0.34, 0.062); knee.add(toe);
+      piv.add(knee); g.add(piv);
+      legPivs.push({ piv, knee });
     });
 
     // Sculpted upper body container (animated for breathing!)
@@ -1563,17 +1692,25 @@
 
     g.scale.setScalar(opts.scale || 1.0);
     addShadow(0, 0, 0.65, 0.02, g);
+    g.userData.setSeated = (seated) => {
+      g.position.y = seated ? -0.32 : 0;
+      legPivs.forEach(({ piv, knee }) => {
+        piv.rotation.x = seated ? -1.42 : 0;
+        knee.rotation.x = seated ? 1.42 : 0;
+      });
+    };
     g.position.set(opts.x, 0, opts.z); g.rotation.y = opts.ry || 0;
+    if (opts.seated) g.userData.setSeated(true);
     scene.add(g);
     npcs3D.push({ g, chest, head: headGrp, baseY: 0, ph: Math.random() * 5 });
     return g;
   }
 
   const npcElena  = buildHero3D({ style: 'elena',  x: -3.2, z: -16.8, ry:  0.8, coat: 0x1e3f66, scarf: 0xe6eef5, beltColor: '#d4aa4c', hair: 0x472b1a, hairHex: '#472b1a', eyeHex: '#346a91', isFemale: true, scale: 1.02 });
-  const npcAlice  = buildHero3D({ style: 'alice',  x:  1.7, z:   3.2, ry: -0.7, coat: 0xc47b26, scarf: 0x232936, pants: 0x203552, hair: 0xe0be68, hairHex: '#c7a25c', eyeHex: '#2b6496', isFemale: true, scale: 0.89 });
+  const npcAlice  = buildHero3D({ style: 'alice',  x:  2.15, z:  2.25, ry: -1.35, coat: 0xc47b26, scarf: 0x232936, pants: 0x203552, hair: 0xe0be68, hairHex: '#c7a25c', eyeHex: '#2b6496', isFemale: true, scale: 0.89, seated: true });
   const npcKatya  = buildHero3D({ style: 'katya',  x: -3.5, z:  -7.2, ry:  0.4, coat: 0x202938, scarf: 0x7a2632, hair: 0x151822, hairHex: '#151822', eyeHex: '#335c56', isFemale: true, scale: 0.96 });
   npcKatya.visible = carry.katyaAlive;
-  const npcPavel  = buildHero3D({ style: 'pavel',  x: -2.5, z:   1.5, ry:  1.2, coat: 0x42382b, scarf: 0x26201a, hair: 0x9aa3b0, hairHex: '#8d96a3', eyeHex: '#3f5a6b', beard: true, beardHex: '#8f98a6', isFemale: false, scale: 1.03 });
+  const npcPavel  = buildHero3D({ style: 'pavel',  x: -2.18, z:  2.20, ry:  1.45, coat: 0x42382b, scarf: 0x26201a, hair: 0x9aa3b0, hairHex: '#8d96a3', eyeHex: '#3f5a6b', beard: true, beardHex: '#8f98a6', isFemale: false, scale: 1.03, seated: true });
   npcPavel.visible = carry.pavelTrust;
   const npcViktor = buildHero3D({ style: 'viktor', x: -1.4, z:   0.2, ry:  2.3, coat: 0x2c4532, scarf: 0x9c6e2c, hair: 0x4a3828, hairHex: '#4a3828', eyeHex: '#3b5946', beard: true, beardHex: '#4a3828', isFemale: false, scale: 1.06 });
   npcViktor.visible = carry.victorSaved;
@@ -1635,9 +1772,9 @@
       g.add(sh); shards.push(sh);
     }
     addShadow(0, 0, 0.76, 0.02, g); g.visible = false; scene.add(g);
-    return { g, bodyMat: bm, headGrp, shards, hp: 1.0, active: false, spd: 2.0 };
+    return { g, bodyMat: bm, headGrp, shards, halo, hp: 2.0, maxHp: 2.0, shield: 1.0, stunT: 0, baseScale: 1.0, type: 'stalker', dmgRate: 9.5, active: false, spd: 2.0 };
   }
-  for (let i = 0; i < 5; i++) siegeEnemies.push(buildShadowEnemy());
+  for (let i = 0; i < 6; i++) siegeEnemies.push(buildShadowEnemy());
 
   // Squad Defense Searchlight Beams (Flash during Volley!)
   const volleyBeams = [[-8, 3.2, -9, 0x2ec4b6], [8, 3.2, -9, 0xf0b654], [0, 4.5, -10, 0x58d4ff]].map(([ox, oy, oz, col]) => {
@@ -2323,17 +2460,42 @@
     });
   }
 
-  // TEAM CO-OP TRIAL #1 (East Ridge): Align 3 Storm Radio Masts guided by Elena!
+  // TEAM CO-OP TRIAL #1 (East Ridge): 3 Distinct Storm Radio Mast Mechanics!
   function openMastAlignGame(idx) {
     if (st.mastsDone[idx]) { showToast(`📡 Мачта #${idx+1} уже в идеальном резонансе!`); return; }
-    const names = ['МАЧТА АЛЬФА (СЕВЕР)', 'МАЧТА БЕТА (ЮГ)', 'МАЧТА ГАММА (ПИК)'];
+    const names = ['МАЧТА АЛЬФА • ПЕЛЕНГ', 'МАЧТА БЕТА • ОБЛЕДЕНЕНИЕ', 'МАЧТА ГАММА • ШТОРМОВОЙ ЗАХВАТ'];
     const targets = [68, 215, 310];
-    const clues = ['«Ищи сигнал чуть севернее востока (между С и В)...»', '«Лови несущую на юго-западе — следи за шкалой 104.7!»', '«Пик резонанса на северо-западе — докручивай по шкале сигнала!»'];
+    const clues = [
+      '«Ищи сигнал чуть севернее востока (между С и В)...»',
+      '«Редуктор обледенел! Сначала сбей лёд, потом лови сигнал на юго-западе!»',
+      '«Ветер сбивает тарелку! Удерживай пик 104.7 на северо-западе, пока шкала захвата не дойдёт до 100%!»'
+    ];
     const targetDeg = targets[idx];
     let curDeg = (targetDeg + 145) % 360;
+    let iceHp = idx === 1 ? 4 : 0;
+    let holdPct = 0;
     if (idx === 0 && !st.mastsDone.some(Boolean)) {
       setDialogue('ЕЛЕНА (104.7)', 'Андрей, я за пультом в аппаратной! На восточном хребте три антенные мачты сбились от бури. Выравнивай их фазу — я диктую сигнал по рации!', 'st_017_elena', 'cyan');
     }
+    const completeMast = () => {
+      st.mastsDone[idx] = true;
+      mastBeacons[idx].color.setHex(0x2ec4b6);
+      audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
+      if (st.mastsDone.every(Boolean)) {
+        st.morale += 10;
+        unlockProfileSecret('st_antennas', 'Повелитель эфира 104.7');
+        flashScreen('rgba(88,212,255,0.45)', 300);
+        if (st.bunkerSolved) {
+          setDialogue('ЕЛЕНА (104.7)', 'Все три мачты в идеальном резонансе, и бункер уже запитан! Бегом к тактическому столу в аппаратной — распределим посты!', 'st_024_elena', 'cyan');
+        } else {
+          setDialogue('ЕЛЕНА (104.7)', 'Все три мачты в идеальном резонансе!! Щит антенного поля запущен — теперь спускайся в западный бункер, там нужна помощь Алисы!', 'st_019_elena', 'cyan');
+        }
+        showButterfly('Все 3 антенные мачты запущены — частота 104.7 прикроет команду в бою!');
+      } else {
+        setDialogue('АНДРЕЙ', 'Антенная мачта выровнена! Чистый несущий сигнал 104.7 пошёл вверх!', 'st_018_andrey', 'cyan');
+        showToast(`📡 Мачта #${idx+1} настроена (${st.mastsDone.filter(Boolean).length}/3)!`);
+      }
+    };
     openModal(`АНТЕННОЕ ПОЛЕ • ${names[idx]}`, body => {
       const row = document.createElement('div'); row.className = 'puzzle-row';
       const c = document.createElement('canvas'); c.width = 180; c.height = 156; c.className = 'puzzle-canvas';
@@ -2345,56 +2507,85 @@
       sigTxt.style.cssText = 'font-family:monospace;font-size:12px;font-weight:900;color:var(--amber);text-align:center';
       const sl = document.createElement('input'); sl.type = 'range'; sl.min = '0'; sl.max = '359'; sl.value = String(curDeg);
       sl.style.cssText = 'width:100%;accent-color:var(--amber);height:28px';
-      const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = '📡 ЗАФИКСИРОВАТЬ ФАЗУ';
+      if (iceHp > 0) sl.disabled = true;
+      const btn = document.createElement('button'); btn.className = 'btn-main';
+      btn.textContent = iceHp > 0 ? `❄️ СБИТЬ ЛЁД (${iceHp})` : (idx === 2 ? '🌪️ УДЕРЖИВАЙ ПИК (0%)' : '📡 ЗАФИКСИРОВАТЬ ФАЗУ');
+      if (idx === 2) btn.disabled = true;
       side.append(hint, sigTxt, sl, btn); row.append(c, side); body.appendChild(row);
       const g = c.getContext('2d');
       const angDiff = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
       let lastPingMs = 0;
       const draw = (withTone = false) => {
         curDeg = parseInt(sl.value, 10);
-        const diff = angDiff(curDeg, targetDeg), ok = diff <= 11;
+        const diff = angDiff(curDeg, targetDeg), ok = diff <= 14;
         const strength = Math.max(0, Math.min(100, Math.round(100 * Math.exp(-(diff * diff) / 1600))));
-        sigTxt.textContent = ok ? `СИГНАЛ 104.7: ${strength}% ✓ ПИК!` : `СИГНАЛ 104.7: ${strength}%`;
-        sigTxt.style.color = ok ? '#aef5ea' : (strength > 60 ? '#ffd166' : '#98abc9');
-        if (withTone && performance.now() - lastPingMs > 95) {
+        if (iceHp > 0) {
+          sigTxt.textContent = `❄️ РЕДУКТОР ЗАМЁРЗ (ЛЁД: ${iceHp}/4)`;
+          sigTxt.style.color = '#8ae6ff';
+        } else if (idx === 2) {
+          sigTxt.textContent = ok ? `🌪️ ЗАХВАТ В БУРЕ: ${Math.round(holdPct)}%` : `СИГНАЛ 104.7: ${strength}% (ВЕТЕР!)`;
+          sigTxt.style.color = ok ? '#aef5ea' : '#ffd166';
+        } else {
+          sigTxt.textContent = ok ? `СИГНАЛ 104.7: ${strength}% ✓ ПИК!` : `СИГНАЛ 104.7: ${strength}%`;
+          sigTxt.style.color = ok ? '#aef5ea' : (strength > 60 ? '#ffd166' : '#98abc9');
+        }
+        if (withTone && iceHp <= 0 && performance.now() - lastPingMs > 95) {
           lastPingMs = performance.now();
           audio.note(220 + strength * 5.2, 0.06, ok ? 'sine' : 'triangle', 0.032);
         }
         g.fillStyle = '#060b16'; g.fillRect(0, 0, 180, 156);
         const cx = 74, cy = 74;
-        g.strokeStyle = 'rgba(155,190,240,0.32)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 52, 0, Math.PI*2); g.stroke();
-        // Cardinal compass marks (no spoiler wedge!)
+        g.strokeStyle = iceHp > 0 ? 'rgba(138,230,255,0.65)' : 'rgba(155,190,240,0.32)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 52, 0, Math.PI*2); g.stroke();
         g.fillStyle = 'rgba(160,195,240,0.75)'; g.font = 'bold 10px monospace'; g.textAlign = 'center';
         g.fillText('С', cx, 16); g.fillText('Ю', cx, 138); g.fillText('З', 14, cy + 4); g.fillText('В', 134, cy + 4);
-        // Dish arrow glows brighter as real signal peaks!
         const ca = (curDeg - 90) * Math.PI / 180;
-        g.strokeStyle = ok ? '#2ec4b6' : (strength > 60 ? '#ffd166' : '#58a6ff'); g.lineWidth = 5; g.lineCap = 'round';
+        g.strokeStyle = iceHp > 0 ? '#8ae6ff' : (ok ? '#2ec4b6' : (strength > 60 ? '#ffd166' : '#58a6ff')); g.lineWidth = 5; g.lineCap = 'round';
         g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ca)*46, cy + Math.sin(ca)*46); g.stroke();
-        // Live vertical Signal Strength bar on right
+        // Vertical bar: signal strength (Masts 0/1) or Storm Lock progress (Mast 2)
         g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(150, 18, 18, 114);
-        const bh = Math.round((strength / 100) * 114);
-        g.fillStyle = ok ? '#2ec4b6' : (strength > 60 ? '#ffd166' : '#58a6ff');
+        const barVal = idx === 2 ? holdPct : strength;
+        const bh = Math.round((barVal / 100) * 114);
+        g.fillStyle = idx === 2 ? '#2ec4b6' : (ok ? '#2ec4b6' : (strength > 60 ? '#ffd166' : '#58a6ff'));
         g.fillRect(150, 132 - bh, 18, bh);
         g.fillStyle = ok ? '#aef5ea' : '#fff'; g.font = '900 12px monospace';
-        g.fillText(`${curDeg}°`, cx, 150);
+        g.fillText(iceHp > 0 ? '❄️ ЛЁД' : `${curDeg}°`, cx, 150);
       };
-      sl.oninput = () => draw(true); draw(false);
-      btn.onclick = () => {
-        if (angDiff(curDeg, targetDeg) <= 12) {
-          st.mastsDone[idx] = true;
-          mastBeacons[idx].color.setHex(0x2ec4b6);
-          audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
-          if (st.mastsDone.every(Boolean)) {
-            st.morale += 10;
-            unlockProfileSecret('st_antennas', 'Повелитель эфира 104.7');
-            flashScreen('rgba(88,212,255,0.45)', 300);
-            setDialogue('ЕЛЕНА (104.7)', 'Все три мачты в идеальном резонансе!! Щит антенного поля запущен — теперь спускайся в западный бункер, там нужна помощь Алисы!', 'st_019_elena', 'cyan');
-            showButterfly('Все 3 антенные мачты запущены — частота 104.7 прикроет команду в бою!');
+      sl.oninput = () => draw(true);
+      draw(false);
+      if (idx === 2) {
+        let stormDir = 1;
+        regModalIv(setInterval(() => {
+          if (!elModal.classList.contains('open')) return;
+          if (Math.random() < 0.08) stormDir *= -1;
+          curDeg = (curDeg + stormDir * 2 + 360) % 360;
+          sl.value = String(curDeg);
+          const diff = angDiff(curDeg, targetDeg);
+          if (diff <= 16) {
+            holdPct = Math.min(100, holdPct + 4.2);
+            btn.textContent = `🌪️ ЗАХВАТ СИГНАЛА (${Math.round(holdPct)}%)`;
+            if (holdPct >= 100) { completeMast(); return; }
           } else {
-            setDialogue('АНДРЕЙ', 'Антенная мачта выровнена! Чистый несущий сигнал 104.7 пошёл вверх!', 'st_018_andrey', 'cyan');
-            showToast(`📡 Мачта #${idx+1} настроена (${st.mastsDone.filter(Boolean).length}/3)!`);
+            holdPct = Math.max(0, holdPct - 1.5);
+            btn.textContent = `🌪️ УДЕРЖИВАЙ ПИК (${Math.round(holdPct)}%)`;
           }
-        } else { audio.sfx('error'); showToast('❌ Сигнал слишком слабый! Докрути отражатель до пика 90%+ по шкале справа!'); }
+          draw(false);
+        }, 70));
+      }
+      btn.onclick = () => {
+        if (iceHp > 0) {
+          iceHp--; audio.sfx('jolt');
+          if (iceHp <= 0) {
+            sl.disabled = false;
+            btn.textContent = '📡 ЗАФИКСИРОВАТЬ ФАЗУ';
+            showToast('🔥 Лёд сбит! Теперь наведи антенну на юго-запад!');
+          } else {
+            btn.textContent = `❄️ СБИТЬ ЛЁД (${iceHp})`;
+          }
+          draw(false);
+          return;
+        }
+        if (angDiff(curDeg, targetDeg) <= 14) completeMast();
+        else { audio.sfx('error'); showToast('❌ Сигнал слишком слабый! Докрути отражатель до пика 90%+ по шкале справа!'); }
       };
     });
   }
@@ -2402,6 +2593,8 @@
   // TEAM CO-OP TRIAL #2 (West Bunker): Guide Alice through the Steam Air-Duct!
   function openBunkerCoopGame() {
     if (st.bunkerSolved) { showToast('⚡ Ядро стабилизатора в бункере уже работает на 100%!'); return; }
+    // Move 3D Alice right up to the jammed bunker door so she is physically present!
+    if (npcAlice.userData.setSeated) npcAlice.userData.setSeated(false); npcAlice.position.set(-13.2, 0, 1.4); npcAlice.rotation.y = -Math.PI * 0.5;
     runVN('🔧 ЗАПАДНЫЙ БУНКЕР • ПРОРЫВ С АЛИСОЙ', 'cyan', 'cold', [
       { spk: 'АЛИСА', voiceKey: 'st_020_alice', col: 'cyan', active: 'right', left: { id: 'andrey', mood: 'calm' }, right: { id: 'alice', mood: 'happy' }, txt: '«Дверь в бункер заклинило, но я пролезу через вентиляцию с браслетом! Пап, ты крути задвижки пара на панели снаружи и свети мне путь!»', doneLabel: '🔧 К пульту вентиляции!' }
     ], () => {
@@ -2414,6 +2607,7 @@
         desc.innerHTML = 'Давление в трубе держит <strong style="color:var(--amber)">только 1 перекрытую задвижку за раз!</strong> Перекрывай пар прямо перед Алисой, пропускай её и стравливай прошлую:';
         const valves = [true, true, true]; // true = steam blocking, false = shut safe!
         let aliceStep = 0; // 0 -> 1 -> 2 -> 3 (Core Lever!)
+        let pressure = 0;  // 0..100% — rises while a valve is closed, vents when all open!
         const vRow = document.createElement('div'); vRow.style.cssText = 'display:flex;gap:5px';
         const syncVBtns = () => {
           vBtns.forEach((bb, j) => {
@@ -2467,8 +2661,29 @@
           const ax = [36, 96, 146, 202][aliceStep];
           g.fillStyle = '#58d4ff'; g.beginPath(); g.arc(ax, 76, 11, 0, Math.PI*2); g.fill();
           g.fillStyle = '#05080e'; g.font = '900 10px sans-serif'; g.textAlign = 'center'; g.fillText('А', ax, 80);
-          g.fillStyle = '#9bf5eb'; g.font = 'bold 10px monospace'; g.fillText('ТЕХКАНАЛ БУНКЕРА -> ЯДРО', 116, 134);
+          // Live Steam Pressure Bar at bottom!
+          g.fillStyle = 'rgba(255,255,255,0.14)'; g.fillRect(14, 118, 204, 12);
+          g.fillStyle = pressure > 75 ? '#e63946' : (pressure > 45 ? '#ffd166' : '#2ec4b6');
+          g.fillRect(14, 118, Math.round(2.04 * pressure), 12);
+          g.fillStyle = '#fff'; g.font = '900 9.5px monospace'; g.textAlign = 'center';
+          g.fillText(`ДАВЛЕНИЕ ПАРА: ${Math.round(pressure)}%`, 116, 127);
         };
+        regModalIv(setInterval(() => {
+          if (!elModal.classList.contains('open')) return;
+          const anyClosed = valves.some(v => !v);
+          if (anyClosed) pressure = Math.min(100, pressure + 2.2);
+          else pressure = Math.max(0, pressure - 4.0);
+          if (pressure >= 100) {
+            pressure = 25;
+            valves[0] = valves[1] = valves[2] = true;
+            if (aliceStep > 0) aliceStep--;
+            syncVBtns();
+            goBtn.textContent = `👧 ВПЕРЁД, АЛИСА! (${aliceStep}/3)`;
+            audio.sfx('jolt');
+            showToast('💥 ПРОРЫВ ПАРА! Давление сбросило задвижки — стравливай пар быстрее!');
+          }
+          draw();
+        }, 120));
         goBtn.onclick = () => {
           if (valves[aliceStep]) {
             audio.sfx('error');
@@ -2480,11 +2695,17 @@
           draw();
           if (aliceStep >= 3) {
             st.bunkerSolved = true; st.morale += 12;
-            ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6);
+            ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6); bunkerLockMat.color.setHex(0x2ec4b6);
+            bunkerDoorGrp.position.z = 3.2; // Blast door slides open!
+            npcAlice.position.set(2.15, 0, 2.25); npcAlice.rotation.y = -1.35; if (npcAlice.userData.setSeated) npcAlice.userData.setSeated(true);
             unlockProfileSecret('st_bunker_coop', 'Дуэт отца и дочери (Бункер)');
             saveState(); closeModal(); updateHUD();
             flashScreen('rgba(46,196,182,0.48)', 320);
-            setDialogue('АЛИСА', 'Есть!! Я дёрнула аварийный рычаг изнутри — ядро стабилизатора запитано! Классная мы команда, пап!', 'st_022_alice', 'cyan');
+            if (st.mastsDone.every(Boolean)) {
+              setDialogue('АЛИСА', 'Есть!! Дверь открыта, ядро запитано, и антенны уже в эфире — бежим к маме за тактический стол!', 'st_022_alice', 'cyan');
+            } else {
+              setDialogue('АЛИСА', 'Есть!! Я дёрнула аварийный рычаг изнутри — дверь открыта и ядро запитано! Осталось выровнять антенны на востоке!', 'st_022_alice', 'cyan');
+            }
             showButterfly('Ядро бункера запущено совместно с Алисой — Залп Отряда заряжен!');
           }
         };
@@ -2497,7 +2718,22 @@
   // 8. TACTICAL SQUAD COUNCIL + LIVE 3-WAVE 3D SIEGE OF STATION 104.7!
   // =========================================================================
   let siegeWave = 0, siegeShield = 100, siegeLeft = 0, uvOn = true, flashCd = 0, flashVis = 0, flashNegT = 0, flashPerfectBurst = 0, flashFovKick = 0, volleyCd = 0, volleyBeamT = 0;
-  let camShake = 0, activeQte = null, stDead = false, stFailKind = 'wave', qteFails = 0, viktorAssistT = 0;
+  let camShake = 0, activeQte = null, stDead = false, stFailKind = 'wave', qteFails = 0, viktorAssistT = 0, lightningT = 0;
+  function triggerLakeLightning(withWhisper = false) {
+    lightningT = 1.0;
+    camShake = Math.max(camShake, 0.55);
+    audio.sfx('thunder');
+    flashScreen('rgba(195,230,255,0.72)', 260);
+    if (window.SVTShaders) window.SVTShaders.setFlash(1.35);
+    if (withWhisper) {
+      setTimeout(() => {
+        if (!stDead) {
+          audio.sfx('keeper_whisper');
+          showToast('📻 [104.7 • ПОМЕХИ 1986]: «...03:16... ТЫ НЕ УДЕРЖИШЬ ЭТОТ УТЁС, АНДРЕЙ...»');
+        }
+      }, 650);
+    }
+  }
   const elStFailOv = document.getElementById('stFailOverlay');
   function showStFail(kind, tag, title, desc) {
     if (stDead) return;
@@ -2536,6 +2772,31 @@
       audio.sfx('error');
       showToast('⚡ Сначала настрой 3 антенны на Востоке и запусти Западный бункер с Алисой!');
       setDialogue('ЕЛЕНА', 'Антенны и бункер готовы? Настрой 3 мачты на Востоке и запусти ядро в Западном бункере — тогда начнём совет отряда!', null, 'cyan');
+      return;
+    }
+    if (!st.campfireMomentDone) {
+      audio.sfx('keeper_whisper');
+      runVN('🕯️ МОМЕНТ ТИШИНЫ • ПОСЛЕДНЯЯ МИНУТА ДО ШТУРМА', '', 'warm', [
+        { spk: 'РАДИО 104.7 (ПОМЕХИ)', col: 'crimson', active: 'right', left: { id: 'andrey', mood: 'worried' }, right: { id: 'keeper', mood: 'calm' }, tone: 'cold', txt: '«...03:16... Костёр гаснет, Андрей. Озеро помнит каждого, кто остался внизу...»' },
+        { spk: 'ЕЛЕНА', col: '', active: 'right', left: { id: 'andrey', mood: 'calm' }, right: { id: 'elena', mood: 'worried' }, txt: '«Хранитель уже пробивается на нашу частоту. Перед тем как открыть заслонки и принять бой — на что мы обопрёмся в эту ночь?»', choices: [
+          {
+            title: '💛 На тепло семьи (Елена и Алиса)',
+            desc: '«Мы ждали этой встречи десять лет. Наш свет сильнее льда.» (+25% мощь УФ-луча, быстрее Вспышка, +10% Духа)',
+            onPick: () => {
+              st.campfireMomentDone = true; st.campfireBuff = 'family'; st.morale += 10; saveState(); updateHUD();
+              showButterfly('Клятва семьи у костра: УФ-луч усилен на 25%, Вспышка перезаряжается быстрее!');
+            }
+          },
+          {
+            title: '🔥 На плечо отряда (Защита периметра)',
+            desc: '«Мы выстояли не поодиночке — выстоим и сейчас.» (-25% урон по щиту, быстрее Залп Отряда, +10% Духа)',
+            onPick: () => {
+              st.campfireMomentDone = true; st.campfireBuff = 'squad'; st.morale += 10; saveState(); updateHUD();
+              showButterfly('Клятва отряда у костра: Щит станции прочнее на 25%, Залп Отряда быстрее!');
+            }
+          }
+        ] }
+      ], () => openTacticalCouncilModal());
       return;
     }
     openModal('ТАКТИЧЕСКИЙ СОВЕТ • ОБОРОНА СТАНЦИИ 104.7', body => {
@@ -2581,21 +2842,53 @@
 
   function spawnSiegeWave(wNum) {
     siegeWave = wNum;
-    const count = wNum === 1 ? 3 : (wNum === 2 ? 4 : 5);
-    siegeLeft = count;
+    const rosters = {
+      1: ['stalker', 'stalker', 'runner', 'stalker'],
+      2: ['runner', 'stalker', 'runner', 'stalker', 'runner'],
+      3: ['brute', 'runner', 'stalker', 'runner', 'stalker', 'brute']
+    };
+    const waveTypes = rosters[wNum] || rosters[3];
+    const pavelSlow = st.roles.flood === 'pavel' ? 0.86 : 1.0;
+    siegeLeft = waveTypes.length;
+    // 360-degree flank spawn points: Cliff South, East Ridge, West Bunker!
+    const flanks = [
+      [0, 11.5], [-6.8, 10.6], [6.8, 10.6],
+      [11.4, 3.2], [-11.4, 2.8], [10.8, -2.5]
+    ];
     for (let i = 0; i < siegeEnemies.length; i++) {
       const e = siegeEnemies[i];
-      if (i < count) {
-        const ang = -0.9 + (i / Math.max(1, count - 1)) * 1.8;
-        e.g.position.set(Math.sin(ang) * 11.2, 0, 2.0 + Math.cos(ang) * 9.8);
-        e.g.scale.setScalar(1.0); e.bodyMat.color.setHex(0x06040e);
-        e.g.visible = true; e.active = true; e.hp = 1.15 + wNum * 0.32; e.spd = (1.35 + wNum * 0.22) * (st.roles.flood === 'pavel' ? 0.86 : 1.0);
+      if (i < waveTypes.length) {
+        const tp = waveTypes[i];
+        e.type = tp; e.stunT = 0;
+        const fl = flanks[(i + wNum) % flanks.length];
+        e.g.position.set(fl[0], 0, fl[1]);
+        if (tp === 'runner') {
+          e.maxHp = 1.65; e.hp = 1.65; e.shield = 0.65; e.spd = 2.65 * pavelSlow; e.baseScale = 0.86; e.dmgRate = 8.0;
+          e.halo.material.color.setHex(0xff9f1c);
+        } else if (tp === 'brute') {
+          e.maxHp = 4.6; e.hp = 4.6; e.shield = 2.2; e.spd = 1.15 * pavelSlow; e.baseScale = 1.32; e.dmgRate = 14.5;
+          e.halo.material.color.setHex(0xa855f7);
+        } else {
+          e.maxHp = 2.4; e.hp = 2.4; e.shield = 1.1; e.spd = 1.55 * pavelSlow; e.baseScale = 1.0; e.dmgRate = 9.5;
+          e.halo.material.color.setHex(0xe63946);
+        }
+        e.g.scale.setScalar(e.baseScale); e.bodyMat.color.setHex(0x05040d);
+        e.g.visible = true; e.active = true;
       } else { e.g.visible = false; e.active = false; }
     }
     document.getElementById('siegeLabel').textContent = `🔥 ВОЛНА ${wNum}/3 • ЩИТ СТАНЦИИ:`;
-    if (wNum === 1) setDialogue('ЕГЕРЬ ВИКТОР (104.7)', 'Первая волна теней лезет со скалы! Встречаем их огнём и светом — держи центр, Андрей!', 'st_026_viktor', 'crimson');
-    else if (wNum === 2) setDialogue('КАТЯ (104.7)', 'Частота 104.7 держится! Жми Залп Отряда, когда накопится заряд — мы ударим все вместе!', 'st_027_katya', 'cyan');
-    else setDialogue('ПАВЕЛ (104.7)', 'Прожектор на полную мощность! Не дайте этим тварям дойти до костра и антенн!', 'st_028_pavel', 'crimson');
+    if (wNum === 1) {
+      if (carry.victorSaved) setDialogue('ЕГЕРЬ ВИКТОР (104.7)', 'Первая волна теней лезет со скалы! Встречаем их огнём и светом — держи центр, Андрей!', 'st_026_viktor', 'crimson');
+      else if (carry.pavelTrust) setDialogue('ПАВЕЛ (104.7)', 'Первая волна лезет со скалы! Держу прожектор, Андрей — не подпускай их к костру!', 'st_028_pavel', 'crimson');
+      else setDialogue('ЕЛЕНА (104.7)', 'Первая волна теней поднимается со скалы! Держи центр, Андрей — мы с Алисой прикроем!', null, 'crimson');
+    } else if (wNum === 2) {
+      if (carry.katyaAlive) setDialogue('КАТЯ (104.7)', 'Частота 104.7 держится! Жми Залп Отряда, когда накопится заряд — мы ударим все вместе!', 'st_027_katya', 'cyan');
+      else setDialogue('ЕЛЕНА (104.7)', 'Вторая волна заходит с флангов! Частота 104.7 заряжена — бей Залпом Отряда!', null, 'cyan');
+    } else {
+      triggerLakeLightning(true);
+      if (carry.pavelTrust) setDialogue('ПАВЕЛ (104.7)', 'Прожектор на полную мощность! Не дайте этим тварям дойти до костра и антенн!', 'st_028_pavel', 'crimson');
+      else setDialogue('АНДРЕЙ', 'Последняя волна! Все силы на прорыв — держим станцию до конца!', 'st_025_andrey', 'crimson');
+    }
   }
 
   function startSiegeClimax() {
@@ -2604,7 +2897,12 @@
     // Teleport Andrey to the courtyard bonfire perimeter facing the cliff!
     st.cam = { x: 0, y: 1.62, z: -1.5, yaw: Math.PI, pitch: -0.02 };
     camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
-    npcElena.position.set(-2.4, 0, -4.5); npcAlice.position.set(2.2, 0, -3.5);
+    [npcElena, npcAlice, npcPavel, npcViktor, npcKatya].forEach(n => { if (n.userData.setSeated) n.userData.setSeated(false); });
+    npcElena.position.set(-2.6, 0, -4.5); npcElena.rotation.y = 0.15;
+    npcAlice.position.set(2.4, 0, -3.8);  npcAlice.rotation.y = -0.18;
+    if (npcPavel.visible)  { npcPavel.position.set(-5.8, 0, -6.2);  npcPavel.rotation.y = 0.45; }
+    if (npcViktor.visible) { npcViktor.position.set(5.8, 0, -6.2);  npcViktor.rotation.y = -0.45; }
+    if (npcKatya.visible)  { npcKatya.position.set(0.0, 0, -8.4);   npcKatya.rotation.y = 0.0; }
     document.getElementById('siegeHud').classList.add('show');
     document.getElementById('btnSquadVolley').classList.add('show');
     document.getElementById('vignette').classList.add('danger');
@@ -2616,7 +2914,7 @@
   function fireAliceFlash() {
     if (vnActive || elModal.classList.contains('open')) return;
     if (flashCd > 0) { audio.sfx('click'); showToast(`📸 Заряд вспышки (${Math.ceil(flashCd)}с)...`); return; }
-    const cdDur = st.roles.flank === 'alice' ? 3.2 : 4.8;
+    const cdDur = (st.roles.flank === 'alice' ? 3.2 : 4.8) - (st.campfireBuff === 'family' ? 0.6 : 0);
     flashCd = cdDur;
     flashVis = 0.45;
     setTimeout(() => {
@@ -2646,39 +2944,49 @@
       camShake = 0.28;
       if (st.siegeStarted) flashNegT = 0.14;
     }
-    let hits = 0;
-    const dmg = isPerfect ? 1.45 : 0.78;
-    const push = isPerfect ? 3.6 : 2.4;
-    const maxFlashRange = isPerfect ? 15.0 : 12.5;
+    let hits = 0, stripped = 0;
+    const shieldDmg = isPerfect ? 2.5 : 1.15;
+    const hpDmg = isPerfect ? 0.65 : 0.25;
+    const stunDur = isPerfect ? 3.2 : 1.8;
+    const push = isPerfect ? 3.4 : 2.0;
+    const maxFlashRange = isPerfect ? 13.5 : 10.5;
     siegeEnemies.forEach(e => {
       if (e.active) {
         const dE = Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z);
         if (dE <= maxFlashRange) {
-          e.hp -= dmg;
-          e.g.position.z += push;
-          e.g.scale.setScalar(clamp(0.45 + e.hp * 0.55, 0.45, 1.15));
+          if (e.shield > 0) { e.shield = Math.max(0, e.shield - shieldDmg); if (e.shield <= 0) stripped++; }
+          e.hp -= hpDmg;
+          e.stunT = Math.max(e.stunT, stunDur);
+          const dx = e.g.position.x - 0, dz = e.g.position.z - 2.0, d = Math.hypot(dx, dz) || 1;
+          e.g.position.x += (dx / d) * push; e.g.position.z += (dz / d) * push;
+          e.g.scale.setScalar(e.baseScale * clamp(0.55 + (e.hp / e.maxHp) * 0.45, 0.55, 1.0));
           if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; hits++; }
         }
       }
     });
-    if (isPerfect) {
-      showToast(hits > 0 ? `📸 ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Сметено теней: ${hits}, щит +12% + рывок!` : '📸 ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Щит +12% + рывок скорости!');
+    if (!st.siegeStarted) {
+      showToast('📸 Полароид Алисы: вокруг чисто — теней поблизости нет.');
+    } else if (isPerfect) {
+      showToast(hits > 0 ? `📸 ВСПЫШКА В УПОР! Сметено: ${hits}, щиты сорваны — добивай УФ!` : `📸 ВСПЫШКА В УПОР! Щиты сорваны (${stripped}), оглушение 3.2с — жги УФ!`);
     } else {
-      showToast(hits > 0 ? `📸 Вспышка Алисы смела теней (${hits})!` : '📸 Вспышка Алисы ослепила и отбросила теней!');
+      showToast(stripped > 0 ? `📸 Вспышка сорвала теневой щит (${stripped}) и оглушила — добивай УФ!` : '📸 Вспышка оглушила и отбросила теней — жги их УФ-лучом!');
     }
     checkWaveCleared();
   }
 
   function fireSquadVolley() {
     if (!st.siegeStarted || volleyCd > 0) return;
-    volleyCd = st.roles.console === 'katya' ? 5.5 : 7.5;
+    volleyCd = (st.roles.console === 'katya' ? 5.5 : 7.5) - (st.campfireBuff === 'squad' ? 1.2 : 0);
     volleyBeamT = 1.4;
     siegeShield = Math.min(100, siegeShield + (st.roles.flood === 'pavel' ? 18 : 10));
     audio.sfx('volley'); if (window.SVTShaders) window.SVTShaders.setFlash(1.45); flashScreen('rgba(255,228,150,0.75)', 300); camShake = 0.48;
     setDialogue('АНДРЕЙ', 'ЗАЛП ОТРЯДА!! Вся станция 104.7 бьёт одним светом!!', 'st_029_andrey', '');
     siegeEnemies.forEach(e => {
       if (e.active) {
-        e.hp -= (st.roles.flood === 'viktor' ? 1.55 : 1.15);
+        e.shield = 0;
+        e.stunT = Math.max(e.stunT, 2.6);
+        e.hp -= (st.roles.flood === 'viktor' ? 1.35 : 0.95);
+        e.g.scale.setScalar(e.baseScale * clamp(0.55 + (e.hp / e.maxHp) * 0.45, 0.55, 1.0));
         if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; }
       }
     });
@@ -2772,7 +3080,7 @@
       list.push({ id: 'mast_' + i, label: st.mastsDone[i] ? `📡 Антенная мачта #${i+1} (настроена ✓)` : `📡 Антенная мачта #${i+1} — Выровнять фазу с Еленой`, btnText: st.mastsDone[i] ? '📡 Готова ✓' : '📡 Настроить', x: mx - 0.85, y: 1.0, z: mz, r: 1.3, act: () => openMastAlignGame(i) });
     });
     // West Generator Bunker Co-op Panel
-    list.push({ id: 'bunker_vent', label: st.bunkerSolved ? '⚡ Ядро бункера (запитано с Алисой ✓)' : '🔧 Панель вентиляции бункера — Провести Алису к ядру!', btnText: st.bunkerSolved ? '⚡ Работает ✓' : '🔧 Кооп с Алисой', x: -23.2, y: 1.0, z: -3.2, r: 1.35, act: openBunkerCoopGame });
+    list.push({ id: 'bunker_vent', label: st.bunkerSolved ? '⚡ Гермодверь открыта — ядро бункера работает ✓' : '🔧 Панель вентиляции у двери бункера — Провести Алису внутрь!', btnText: st.bunkerSolved ? '⚡ Работает ✓' : '🔧 Кооп с Алисой', x: -13.6, y: 1.0, z: -2.4, r: 1.35, act: openBunkerCoopGame });
     return list;
   }
 
@@ -2784,8 +3092,10 @@
     const inStation = (nx >= -7.5 && nx <= 7.5 && nz >= -22.2 && nz <= -10.3);
     // 3) East Antenna Ridge: X [11.0..30.6], Z [-7.6..7.6]
     const inEast = (nx >= 11.0 && nx <= 30.6 && nz >= -7.6 && nz <= 7.6);
-    // 4) West Generator Bunker: X [-29.4..-11.0], Z [-6.4..6.4]
-    const inWest = (nx >= -29.4 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4);
+    // 4) West Generator Bunker: blocked at X = -14.15 by jammed steel door until st.bunkerSolved!
+    const inWest = st.bunkerSolved
+      ? (nx >= -29.4 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4)
+      : (nx >= -14.05 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4);
     if (!(inCourt || inDoor || inStation || inEast || inWest)) return true;
     // Campfire pit collider (so player doesn't stand inside flames)
     if (Math.hypot(nx - 0, nz - 2.0) < 1.08) return true;
@@ -2945,7 +3255,7 @@
   function applyLoadedVisuals() {
     camTarget.yaw = st.cam.yaw; camTarget.pitch = st.cam.pitch;
     st.mastsDone.forEach((ok, i) => { if (ok) mastBeacons[i].color.setHex(0x2ec4b6); });
-    if (st.bunkerSolved) { ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6); }
+    if (st.bunkerSolved) { ventLedMat.color.setHex(0x2ec4b6); coreRingMat.color.setHex(0x2ec4b6); bunkerLockMat.color.setHex(0x2ec4b6); bunkerDoorGrp.position.z = 3.2; }
     updateHUD();
   }
   if (loadState()) {
@@ -2998,7 +3308,7 @@
     else if (!st.mastsDone.every(Boolean)) {
       const i = st.mastsDone.indexOf(false);
       tx = mastCoords[i][0]; tz = mastCoords[i][1]; nm = `Антенна #${i+1} (Восток)`;
-    } else if (!st.bunkerSolved) { tx = -23.2; tz = -3.2; nm = 'Западный бункер (с Алисой)'; }
+    } else if (!st.bunkerSolved) { tx = -13.6; tz = -2.4; nm = 'Дверь бункера (с Алисой)'; }
     const dx = tx - st.cam.x, dz = tz - st.cam.z, dist = Math.round(Math.hypot(dx, dz));
     const ty = Math.atan2(dx, -dz);
     let diff = ty - st.cam.yaw;
@@ -3048,7 +3358,27 @@
     }
     if (volleyCd > 0) volleyCd = Math.max(0, volleyCd - dt);
     if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.6);
-    if (volleyBeamT > 0) { volleyBeamT = Math.max(0, volleyBeamT - dt); volleyBeams.forEach(l => { l.visible = volleyBeamT > 0; }); }
+    if (volleyBeamT > 0) {
+      volleyBeamT = Math.max(0, volleyBeamT - dt);
+      volleyBeams.forEach(l => { l.visible = volleyBeamT > 0; });
+    } else if (st.siegeStarted) {
+      let ce = null, cd = 999;
+      for (let i = 0; i < siegeEnemies.length; i++) {
+        if (siegeEnemies[i].active) {
+          const d = Math.hypot(siegeEnemies[i].g.position.x, siegeEnemies[i].g.position.z - 2.0);
+          if (d < cd) { cd = d; ce = siegeEnemies[i]; }
+        }
+      }
+      if (ce) {
+        const bp = volleyBeams[0].geometry.attributes.position.array;
+        bp[3] = ce.g.position.x; bp[4] = 1.4; bp[5] = ce.g.position.z;
+        volleyBeams[0].geometry.attributes.position.needsUpdate = true;
+        volleyBeams[0].visible = true;
+      } else { volleyBeams[0].visible = false; }
+      volleyBeams[1].visible = false; volleyBeams[2].visible = false;
+    } else {
+      volleyBeams.forEach(l => { l.visible = false; });
+    }
 
     let minSiegeD = 999;
     if (st.siegeStarted) {
@@ -3070,16 +3400,37 @@
     elBtnVl.classList.toggle('cooling', volleyCd > 0);
     elBtnVl.textContent = volleyCd > 0 ? `🤝 ${Math.ceil(volleyCd)}с` : '🤝 ЗАЛП ОТРЯДА';
 
-    // Animate Bonfire, Embers, Rain, Masts, Core & NPCs
-    fireCone1.scale.set(0.92 + Math.sin(sec*13)*0.10, 0.90 + Math.sin(sec*17)*0.16, 0.92 + Math.cos(sec*11)*0.10);
-    fireCone2.scale.set(0.90 + Math.cos(sec*15)*0.12, 0.92 + Math.sin(sec*19)*0.15, 0.90);
-    fireVLight.intensity = 2.4 + Math.sin(sec*11)*0.35;
+    // Animate Bonfire (Diegetic Dimming as Siege Shield Drops!) & Lake Lightning Flash
+    const fireLife = st.siegeStarted ? clamp(0.22 + (siegeShield / 100) * 0.78, 0.22, 1.0) : 1.0;
+    fireCone1.scale.set((0.92 + Math.sin(sec*13)*0.10) * fireLife, (0.90 + Math.sin(sec*17)*0.16) * fireLife, (0.92 + Math.cos(sec*11)*0.10) * fireLife);
+    fireCone2.scale.set((0.90 + Math.cos(sec*15)*0.12) * fireLife, (0.92 + Math.sin(sec*19)*0.15) * fireLife, 0.90 * fireLife);
+    fireHalo.material.opacity = 0.75 * fireLife;
+    fireVLight.intensity = (2.4 + Math.sin(sec*11)*0.35) * fireLife;
+    if (lightningT > 0.005) {
+      lightningT = Math.max(0, lightningT - dt * 2.4);
+      moonDir.intensity = 0.62 + lightningT * 3.2;
+      hemi.intensity = 0.68 + lightningT * 1.4;
+    } else if (moonDir.intensity !== 0.62) {
+      moonDir.intensity = 0.62; hemi.intensity = 0.68;
+    }
     tacHolo.rotation.y = sec * 1.4; coreRing.rotation.z = sec * (st.bunkerSolved ? 2.2 : 0.4);
     mastDishes.forEach((d, i) => { d.rotation.y = st.mastsDone[i] ? 0.5 : Math.sin(sec * 0.8 + i) * 0.6; });
     npcs3D.forEach(n => {
       if (n.chest) n.chest.position.y = Math.sin(sec * 2.0 + n.ph) * 0.012;
-      if (n.head) n.head.rotation.y = Math.sin(sec * 0.85 + n.ph) * 0.14;
+      if (n.head) {
+        const dx = st.cam.x - n.g.position.x, dz = st.cam.z - n.g.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 5.5 && !st.siegeStarted) {
+          let rel = Math.atan2(dx, dz) - n.g.rotation.y;
+          while (rel > Math.PI) rel -= Math.PI * 2; while (rel < -Math.PI) rel += Math.PI * 2;
+          n.head.rotation.y = clamp(rel, -0.75, 0.75);
+        } else {
+          n.head.rotation.y = Math.sin(sec * 0.85 + n.ph) * 0.14;
+        }
+      }
     });
+    bunkerEmergMat.color.setHex(Math.sin(sec * 4.5) > 0 ? 0xe63946 : 0x3b0d12);
+    rackLeds.forEach((lm, li) => { lm.color.setHex(Math.sin(sec * 3.2 + li * 1.7) > -0.2 ? (li % 2 === 0 ? 0x2ec4b6 : 0xf0b654) : 0x102026); });
     siegeEnemies.forEach((e, ei) => {
       if (!e.active) return;
       if (e.headGrp) e.headGrp.rotation.z = 0.16 + Math.sin(sec * 4.5 + ei) * 0.10;
@@ -3126,28 +3477,36 @@
     // Active 3-Wave Siege Simulation (Real 0% Shield Stakes + Tactical Role Effects!)
     if (st.siegeStarted && !blocked) {
       const fwdX = Math.sin(st.cam.yaw), fwdZ = -Math.cos(st.cam.yaw);
-      const uvPower = (st.elenaTalkDone ? 1.45 : 1.0) * (st.roles.flank === 'elena' ? 1.35 : 1.0);
+      const uvPower = (st.elenaTalkDone ? 1.45 : 1.0) * (st.roles.flank === 'elena' ? 1.35 : 1.0) * (st.campfireBuff === 'family' ? 1.25 : 1.0);
       let anyAtFire = false, closestEnemy = null, closestD = 999;
       siegeEnemies.forEach(e => {
         if (!e.active) return;
         const dx = 0 - e.g.position.x, dz = 2.0 - e.g.position.z, d = Math.hypot(dx, dz);
         if (d < closestD) { closestD = d; closestEnemy = e; }
-        if (d > 1.55) {
+        if (e.shards) e.shards.forEach(sh => { sh.visible = e.shield > 0; });
+        if (e.stunT > 0) {
+          e.stunT = Math.max(0, e.stunT - dt);
+        } else if (d > 1.55) {
           e.g.position.x += (dx / d) * e.spd * dt;
           e.g.position.z += (dz / d) * e.spd * dt;
           e.g.lookAt(0, 0, 2.0);
         } else {
           anyAtFire = true;
-          siegeShield = Math.max(0, siegeShield - dt * (st.roles.console === 'elena' ? 6.5 : 9.5));
-          camShake = Math.max(camShake, 0.25);
+          const drain = (e.dmgRate || 9.5) * (st.roles.console === 'elena' ? 0.72 : 1.0) * (st.campfireBuff === 'squad' ? 0.75 : 1.0);
+          siegeShield = Math.max(0, siegeShield - dt * drain);
+          camShake = Math.max(camShake, 0.28);
         }
-        // Burn shadow with UV flashlight!
+        // Burn shadow with UV flashlight (shield first, then exposed HP melts fast!)
         if (uvOn) {
           const vx = e.g.position.x - st.cam.x, vz = e.g.position.z - st.cam.z, vd = Math.hypot(vx, vz);
-          if (vd < 12.5 && (vx/Math.max(0.01,vd))*fwdX + (vz/Math.max(0.01,vd))*fwdZ > 0.78) {
-            e.hp -= dt * 0.92 * uvPower;
-            e.g.scale.setScalar(clamp(0.45 + e.hp * 0.55, 0.45, 1.15));
-            if (e.hp <= 0) { e.active = false; e.g.visible = false; audio.sfx('flash'); checkWaveCleared(); }
+          if (vd < 12.5 && (vx/Math.max(0.01,vd))*fwdX + (vz/Math.max(0.01,vd))*fwdZ > 0.80) {
+            if (e.shield > 0) {
+              e.shield = Math.max(0, e.shield - dt * 0.65 * uvPower);
+            } else {
+              e.hp -= dt * 1.45 * uvPower;
+              e.g.scale.setScalar(e.baseScale * clamp(0.55 + (e.hp / e.maxHp) * 0.45, 0.55, 1.0));
+              if (e.hp <= 0) { e.active = false; e.g.visible = false; audio.sfx('flash'); checkWaveCleared(); }
+            }
           }
         }
       });
@@ -3237,7 +3596,7 @@
 
     // Tactile 3D Flashlight Motion, Lens Flash & Live Status LED
     let stFlTrX = 0, stFlTrY = 0;
-    if (st.siegeActive) {
+    if (st.siegeStarted) {
       let minEd = 99;
       for (let i = 0; i < siegeEnemies.length; i++) {
         if (siegeEnemies[i].active) {
