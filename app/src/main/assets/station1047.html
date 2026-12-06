@@ -631,6 +631,17 @@
     mastsDone: [false, false, false],
     bunkerSolved: false,
     bunkerCoreChecked: false,
+    hasPickaxe: false,
+    rubbleCleared: false,
+    hasCrowbar: false,
+    gratePried: false,
+    scrapFound: [false, false, false],
+    keyPlateForged: false,
+    hasFuse: false,
+    engineerNoteRead: false,
+    scareHallDone: false,
+    scareSilhouetteDone: false,
+    scareFuseDone: false,
     tunnelBreakerDone: false,
     vaultUnlocked: false,
     hasCrystal: false,
@@ -759,9 +770,10 @@
       const ns = this.ctx.createBufferSource(); ns.buffer = this.noiseBuf;
       const fl = this.ctx.createBiquadFilter(); fl.type = 'bandpass';
       const g = this.ctx.createGain();
-      const freq = surf === 'metal' ? 1420 : (surf === 'wood' ? 520 : 880);
-      fl.frequency.setValueAtTime(freq * jit, t); fl.Q.value = surf === 'metal' ? 3.0 : 1.3;
-      g.gain.setValueAtTime(0.055, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.07);
+      const freq = surf === 'water' ? 680 : (surf === 'metal' ? 1420 : (surf === 'wood' ? 520 : 880));
+      fl.frequency.setValueAtTime(freq * jit, t); fl.Q.value = surf === 'water' ? 0.9 : (surf === 'metal' ? 3.0 : 1.3);
+      g.gain.setValueAtTime(surf === 'water' ? 0.085 : 0.055, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (surf === 'water' ? 0.14 : 0.07));
       if (this.ctx.createStereoPanner) {
         const pn = this.ctx.createStereoPanner(); pn.pan.value = this._stepFoot * 0.15;
         ns.connect(fl).connect(g).connect(pn).connect(this.master);
@@ -800,6 +812,16 @@
         o.connect(g).connect(this.echoIn || this.master); o.start(t); o.stop(t + 0.13);
       }
       else if (kind === 'jolt') { tone(95, 26, 0.65, 'sawtooth', 0.18); this.vibrate(170); }
+      else if (kind === 'pickaxe') { tone(310, 82, 0.18, 'triangle', 0.14); tone(1480, 520, 0.11, 'square', 0.07); this.vibrate(70); }
+      else if (kind === 'metal_scrape') {
+        tone(420, 190, 0.95, 'sawtooth', 0.06);
+        if (this.noiseBuf && this.echoIn) {
+          const ns = this.ctx.createBufferSource(); ns.buffer = this.noiseBuf;
+          const fl = this.ctx.createBiquadFilter(); fl.type = 'bandpass'; fl.frequency.setValueAtTime(1650, t); fl.frequency.exponentialRampToValueAtTime(520, t + 0.9); fl.Q.value = 5.0;
+          const g = this.ctx.createGain(); g.gain.setValueAtTime(0.075, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.95);
+          ns.connect(fl).connect(g).connect(this.echoIn); ns.start(t); ns.stop(t + 1.0);
+        }
+      }
       else if (kind === 'thunder') {
         tone(68, 22, 1.45, 'sawtooth', 0.16);
         if (this.noiseBuf) {
@@ -1125,15 +1147,41 @@
       g.fillStyle = '#58d4ff'; g.font = '800 22px monospace'; g.fillText('МЕТЕО-РАДИОПОСТ «ОЗЁРНЫЙ» • 1986–2026', w/2, 126);
     }),
     mapBoard: makeTex(512, 320, (g, w, h) => {
-      g.fillStyle = '#3b291a'; g.fillRect(0, 0, w, h);
-      g.fillStyle = '#6b4e32'; g.fillRect(14, 14, w-28, h-28);
-      g.fillStyle = '#f0e7d2'; g.fillRect(36, 36, 120, 96); g.fillRect(194, 42, 130, 90); g.fillRect(356, 40, 118, 100);
-      g.fillStyle = '#dcecf7'; g.fillRect(120, 168, 270, 114);
-      g.strokeStyle = '#e63946'; g.lineWidth = 4;
-      g.beginPath(); g.moveTo(96, 84); g.lineTo(256, 86); g.lineTo(410, 90); g.lineTo(255, 224); g.closePath(); g.stroke();
-      g.fillStyle = '#141822'; g.font = '900 22px monospace'; g.textAlign = 'center';
-      g.fillText('1986', 96, 92); g.fillText('2016', 258, 92); g.fillText('03:17', 415, 96);
-      g.fillStyle = '#182436'; g.font = 'bold 20px sans-serif'; g.fillText('КАРТА ЕЛЕНЫ • 10 ЛЕТ В ЭФИРЕ', 255, 230);
+      g.fillStyle = '#24180f'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#4e3722'; g.fillRect(14, 14, w-28, h-28);
+      for (let i = 0; i < 600; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(0,0,0,0.16)' : 'rgba(255,220,170,0.06)';
+        g.fillRect(14 + Math.random()*(w-28), 14 + Math.random()*(h-28), 4, 4);
+      }
+      // Aged Polaroids & Documents with subtle tilt
+      const drawNote = (x, y, nw, nh, rot, bg, title, sub) => {
+        g.save(); g.translate(x, y); g.rotate(rot);
+        g.fillStyle = 'rgba(0,0,0,0.38)'; g.fillRect(-nw/2+4, -nh/2+5, nw, nh);
+        g.fillStyle = bg; g.fillRect(-nw/2, -nh/2, nw, nh);
+        g.fillStyle = '#1d2736'; g.fillRect(-nw/2+8, -nh/2+8, nw-16, nh*0.52);
+        g.fillStyle = '#141822'; g.font = '900 18px monospace'; g.textAlign = 'center';
+        g.fillText(title, 0, nh*0.26);
+        g.fillStyle = '#524438'; g.font = 'bold 11px sans-serif'; g.fillText(sub, 0, nh*0.42);
+        g.restore();
+      };
+      drawNote(98, 86, 118, 98, -0.05, '#dfd4be', '1986', 'ОБЪЕКТ-86');
+      drawNote(258, 84, 126, 94, 0.03, '#e5dcc8', '2016', 'РАЗЛОМ');
+      drawNote(416, 90, 116, 100, -0.04, '#d8d0be', '03:17', 'ПРИЧАЛ-4');
+      // Central Lake Blueprint Map
+      g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(116, 166, 286, 120);
+      g.fillStyle = '#152538'; g.fillRect(112, 162, 286, 120);
+      g.strokeStyle = 'rgba(88,212,255,0.45)'; g.lineWidth = 1.5;
+      for (let gx = 132; gx < 390; gx += 26) { g.beginPath(); g.moveTo(gx, 164); g.lineTo(gx, 280); g.stroke(); }
+      for (let gy = 182; gy < 280; gy += 24) { g.beginPath(); g.moveTo(114, gy); g.lineTo(396, gy); g.stroke(); }
+      g.fillStyle = '#8ae6ff'; g.font = '900 15px monospace'; g.textAlign = 'center';
+      g.fillText('ЧЁРНОЕ ОЗЕРО • ПОСТ 104.7', 255, 224);
+      g.fillStyle = '#ffd166'; g.font = 'bold 12px monospace'; g.fillText('10 ЛЕТ В ЭФИРЕ • СИГНАЛ ЖИВ', 255, 250);
+      // Red detective string & pushpins
+      g.strokeStyle = '#d93848'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(98, 44); g.lineTo(258, 44); g.lineTo(416, 48); g.lineTo(255, 174); g.closePath(); g.stroke();
+      [[98,44],[258,44],[416,48],[255,174]].forEach(([px, py]) => {
+        g.fillStyle = '#ff4d5a'; g.beginPath(); g.arc(px, py, 5, 0, Math.PI*2); g.fill();
+      });
     }),
     bokeh: makeTex(128, 128, (g, s) => {
       const gr = g.createRadialGradient(s/2, s/2, 2, s/2, s/2, s/2);
@@ -1184,6 +1232,58 @@
       return _fastMat({ map: rt, bumpMap: makeBump(rt, 1.45), bumpScale: 0.04, roughness: 0.95, metalness: 0.0 });
     })(),
     cyanGlow: _fastMat({ color: 0x58d4ff, emissive: 0x1b74a6, emissiveIntensity: 0.72, roughness: 0.25 }),
+    slate: (() => {
+      const stTex = makeTex(256, 256, (g, s) => {
+        g.fillStyle = '#141920'; g.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 22) {
+          const sh = (y % 44 === 0 ? 5 : -4);
+          g.fillStyle = `rgb(${22+sh},${27+sh},${34+sh})`;
+          g.fillRect(0, y, s, 20);
+          g.fillStyle = 'rgba(0,0,0,0.52)'; g.fillRect(0, y, s, 2);
+        }
+        for (let i = 0; i < 700; i++) {
+          g.fillStyle = i % 3 === 0 ? 'rgba(255,255,255,0.04)' : 'rgba(5,8,12,0.28)';
+          g.fillRect(Math.random()*s, Math.random()*s, 14 + Math.random()*24, 2 + Math.random()*3);
+        }
+        for (let w = 0; w < 14; w++) {
+          const x = Math.random()*s, y = Math.random()*s, r = 18 + Math.random()*32;
+          const gr = g.createRadialGradient(x, y, 2, x, y, r);
+          gr.addColorStop(0, 'rgba(6,10,16,0.48)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+          g.fillStyle = gr; g.fillRect(x-r, y-r, r*2, r*2);
+        }
+      }, 3, 2);
+      return _fastMat({ map: stTex, bumpMap: makeBump(stTex, 1.5), bumpScale: 0.042, roughness: 0.94, metalness: 0.0 });
+    })(),
+    rust: (() => {
+      const ruTex = makeTex(256, 256, (g, s) => {
+        g.fillStyle = '#363230'; g.fillRect(0, 0, s, s);
+        for (let y = 0; y < s; y += 64) { g.fillStyle = 'rgba(0,0,0,0.48)'; g.fillRect(0, y, s, 2); }
+        for (let x = 0; x < s; x += 64) { g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, 0, 2, s); }
+        for (let i = 0; i < 320; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(138,62,24,0.36)' : 'rgba(92,40,18,0.28)';
+          g.fillRect(Math.random()*s, Math.random()*s, 12 + Math.random()*22, 6 + Math.random()*12);
+        }
+        for (let y = 16; y < s; y += 64) for (let x = 16; x < s; x += 64) {
+          g.fillStyle = '#1a1818'; g.beginPath(); g.arc(x, y, 3, 0, Math.PI*2); g.fill();
+        }
+      }, 2, 2);
+      return _fastMat({ map: ruTex, bumpMap: makeBump(ruTex, 1.35), bumpScale: 0.032, roughness: 0.72, metalness: 0.30 });
+    })(),
+    furnace: (() => {
+      const fTex = makeTex(256, 256, (g, s) => {
+        g.fillStyle = '#1b1412'; g.fillRect(0, 0, s, s);
+        for (let r = 0; r < 10; r++) {
+          const y = r * 26;
+          for (let c = 0; c < 6; c++) {
+            const x = c * 44 + (r % 2 ? 22 : 0);
+            g.fillStyle = `rgb(${36 + (r+c)%10},${24 + (r%6)},${20})`;
+            g.fillRect(x - 20, y + 2, 40, 22);
+          }
+        }
+      });
+      return _fastMat({ map: fTex, bumpMap: makeBump(fTex, 1.4), bumpScale: 0.035, emissive: 0x260a02, emissiveIntensity: 0.4, roughness: 0.88 });
+    })(),
+    waterDeep: _fastMat({ color: 0x0b1f30, roughness: 0.22, metalness: 0.35, transparent: true, opacity: 0.84 }),
     shadow: new THREE.MeshBasicMaterial({ map: TEX.shadow, transparent: true, depthWrite: false, opacity: 0.74 })
   };
 
@@ -1547,9 +1647,17 @@
   addBox(16.4, 0.32, 14.6, M.metal, -22.5, 4.05, 0);
   // Bunker Stabilizer Core & Alice Vent Panel at (-26.5, 0, 0)
   const bunkerCoreGrp = new THREE.Group(); bunkerCoreGrp.position.set(-27.6, 0, 0);
-  const coreCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.2, 16), M.metal); coreCyl.position.y = 1.6; bunkerCoreGrp.add(coreCyl);
+  const coreCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 1.05, 3.2, 16), M.rust); coreCyl.position.y = 1.6; bunkerCoreGrp.add(coreCyl);
+  // Cooling fins, copper coils & floor grate base for compound silhouette
+  addBox(2.5, 0.12, 2.5, M.metal, 0, 0.06, 0, bunkerCoreGrp);
+  for (let fi = 0; fi < 6; fi++) {
+    const a = (fi / 6) * Math.PI * 2;
+    const fin = new THREE.Mesh(UNIT_BOX, M.metal);
+    fin.scale.set(0.14, 2.6, 0.42); fin.position.set(Math.cos(a)*1.02, 1.5, Math.sin(a)*1.02); fin.rotation.y = -a;
+    bunkerCoreGrp.add(fin);
+  }
   const coreRingMat = new THREE.MeshBasicMaterial({ color: 0xf0b654 });
-  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 10, 24), coreRingMat); coreRing.rotation.x = Math.PI/2; coreRing.position.y = 1.8; bunkerCoreGrp.add(coreRing);
+  const coreRing = new THREE.Mesh(new THREE.TorusGeometry(1.16, 0.08, 10, 24), coreRingMat); coreRing.rotation.x = Math.PI/2; coreRing.position.y = 1.8; bunkerCoreGrp.add(coreRing);
   if (window.SVTShaders) {
     const coreBeam = window.SVTShaders.createLightConeMesh(0.42, 1.45, 3.8, {
       color: 0x2ec4b6, opacity: 0.15, edgePower: 1.50, dustSpeed: 0.62
@@ -1598,90 +1706,185 @@
   const bunkerEmerg = new THREE.Mesh(UNIT_SPHERE, bunkerEmergMat);
   bunkerEmerg.scale.setScalar(0.26); bunkerEmerg.position.set(-21.0, 3.82, 0); scene.add(bunkerEmerg);
 
-  // --- ZONE 5: "ОБЪЕКТ-86" ABANDONED UNDERGROUND MINE TUNNEL & CAPACITOR VAULT (X: -48..-30) ---
-  // Main Tunnel Corridor: X [-48.2 .. -30.2], Z [-2.9 .. +2.9], Height 3.6m
-  addBox(18.4, 0.36, 6.2, M.rock, -39.2, -0.18, 0);
-  addBox(18.4, 0.36, 6.2, M.concrete, -39.2, 3.68, 0);
-  addBox(18.4, 3.8, 0.32, M.rock, -39.2, 1.8,  2.95); // South Tunnel Wall
-  addBox(11.0, 3.8, 0.32, M.rock, -35.6, 1.8, -2.95); // North Tunnel Wall (East of Vault branch)
-  addBox(0.32, 3.8, 6.2,  M.rock, -48.3, 1.8,  0);    // West Dead-End Wall
+  // --- ZONE 5: "ОБЪЕКТ-86: ГЛУБИНА" (5-ZONE UNDERGROUND COMPLEX!) ---
+  // 5A. Entrance Tunnel (X: -42.0 .. -30.2, Z: -2.9 .. +2.9) — South opening to Storage Room (5B) at X: -35.8..-32.8
+  addBox(12.2, 0.36, 6.2, M.slate, -36.2, -0.18, 0);
+  addBox(12.2, 0.36, 6.2, M.slate, -36.2,  3.68, 0);
+  addBox(12.2, 3.8, 0.32, M.slate, -36.2,  1.8, -2.95); // North wall 5A
+  addBox(3.0,  3.8, 0.32, M.slate, -31.5,  1.8,  2.95); // South wall East of 5B door
+  addBox(5.8,  3.8, 0.32, M.slate, -39.2,  1.8,  2.95); // South wall West of 5B door
+  addBox(3.4, 1.15, 0.32, M.slate, -34.5,  3.4,  2.95); // Header over 5B door
 
-  // Timber Mine Support Frames + Rusted Twin Rails & Sleepers
-  for (let tx = -32.2; tx >= -47.4; tx -= 3.8) {
+  // Timber Mine Support Frames + Rusted Twin Rails & Sleepers (5A)
+  for (let tx = -32.0; tx >= -41.6; tx -= 3.2) {
     addBox(0.24, 3.55, 0.24, M.bark, tx, 1.77, -2.65);
     addBox(0.24, 3.55, 0.24, M.bark, tx, 1.77,  2.65);
     addBox(0.26, 0.26, 5.55, M.bark, tx, 3.42,  0);
   }
-  [-0.65, 0.65].forEach(rz => addBox(17.2, 0.08, 0.08, M.metal, -39.0, 0.04, rz));
-  for (let sx = -31.5; sx >= -47.0; sx -= 1.25) addBox(0.18, 0.04, 1.75, M.bark, sx, 0.02, 0);
+  [-0.65, 0.65].forEach(rz => addBox(22.0, 0.08, 0.08, M.rust, -41.5, 0.04, rz));
+  for (let sx = -31.2; sx >= -51.5; sx -= 1.35) addBox(0.18, 0.04, 1.75, M.bark, sx, 0.02, 0);
 
-  // Overturned Rusted Mine Cart + Spilled Rocks at (-37.6, 0, 1.65)
-  const cartGrp = new THREE.Group(); cartGrp.position.set(-37.6, 0.42, 1.65); cartGrp.rotation.set(0.42, 0.35, 0.18);
-  addBox(1.45, 0.72, 0.92, M.metal, 0, 0, 0, cartGrp);
+  // Overturned Rusted Mine Cart (Scrap #1 inside!) at (-34.8, 0, -1.65)
+  const cartGrp = new THREE.Group(); cartGrp.position.set(-34.8, 0.42, -1.65); cartGrp.rotation.set(-0.38, 0.28, -0.15);
+  addBox(1.45, 0.72, 0.92, M.rust, 0, 0, 0, cartGrp);
   addBox(1.32, 0.12, 0.78, M.rock, 0, 0.32, 0, cartGrp);
-  scene.add(cartGrp); addShadow(-37.6, 1.65, 1.05);
+  scene.add(cartGrp); addShadow(-34.8, -1.65, 1.05);
 
-  // Dark Reflective Floor Puddles (Zero Z-fighting!)
-  const puddleM = new THREE.MeshBasicMaterial({ map: TEX.shadow, color: 0x1a3048, transparent: true, opacity: 0.55, depthWrite: false });
-  [[-34.0, 0.4, 1.4], [-42.5, -0.5, 1.7], [-44.5, -6.8, 1.3]].forEach(([px, pz, pr]) => {
-    const pm = new THREE.Mesh(UNIT_PLANE, puddleM);
-    pm.rotation.x = -Math.PI / 2; pm.position.set(px, 0.016, pz); pm.scale.set(pr*2, pr*1.5, 1); scene.add(pm);
+  // 3D Stone Rubble Cave-In blocking tunnel at X = -38.4 (broken with Pickaxe!)
+  const rubbleGrp = new THREE.Group(); rubbleGrp.position.set(-38.4, 0, 0);
+  [[0, 0.7, -1.5, 1.1], [0.2, 0.85, 0, 1.35], [-0.1, 0.75, 1.5, 1.15], [0.1, 1.85, -0.7, 1.05], [-0.2, 1.9, 0.8, 1.0]].forEach(([rx, ry, rz, rs], ri) => {
+    const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(rs, 0), M.rock);
+    rk.position.set(rx, ry, rz); rk.scale.set(0.85, 0.95, 1.1); rk.rotation.set(ri, ri*0.7, 0); rubbleGrp.add(rk);
+  });
+  scene.add(rubbleGrp);
+
+  // 5B. Mine Storage Room (South alcove: X -37.2..-31.8, Z +2.9..+7.8)
+  addBox(5.8, 0.36, 5.2, M.concrete, -34.5, -0.18, 5.4);
+  addBox(5.8, 0.36, 5.2, M.concrete, -34.5,  3.68, 5.4);
+  addBox(0.32, 3.8, 5.2, M.slate,    -37.3,  1.8,  5.4);
+  addBox(0.32, 3.8, 5.2, M.slate,    -31.7,  1.8,  5.4);
+  addBox(5.8,  3.8, 0.32, M.slate,   -34.5,  1.8,  7.9);
+  // Storage Workbench + Miner's Pickaxe + Engineer-1986 Logbook
+  addBox(2.2, 0.88, 0.85, M.wood, -34.5, 0.44, 7.1);
+  addBox(0.45, 0.04, 0.32, _fastMat({ color: 0xe5dcc8, roughness: 0.9 }), -33.9, 0.90, 7.05);
+  const pickaxeGrp = new THREE.Group(); pickaxeGrp.position.set(-35.1, 0.98, 7.05); pickaxeGrp.rotation.set(0.15, 0.4, 0.3);
+  addBox(0.06, 0.95, 0.06, M.bark, 0, 0, 0, pickaxeGrp);
+  addBox(0.62, 0.08, 0.08, M.rust, 0, 0.42, 0, pickaxeGrp);
+  scene.add(pickaxeGrp);
+
+  // 5C. Scrap Hall & Old Induction Furnace (X: -54.2..-42.0, Z: -4.2..+4.2)
+  addBox(12.6, 0.36, 8.8, M.slate, -48.1, -0.18, 0);
+  addBox(12.6, 0.36, 8.8, M.concrete, -48.1, 4.18, 0);
+  addBox(0.32, 4.3, 8.8,  M.slate, -54.3,  2.1,  0);    // West wall
+  addBox(0.32, 4.3, 2.2,  M.slate, -42.0,  2.1, -3.4);  // East wall north of tunnel
+  addBox(0.32, 4.3, 2.2,  M.slate, -42.0,  2.1,  3.4);  // East wall south of tunnel
+  addBox(4.2,  4.3, 0.32, M.slate, -44.0,  2.1, -4.3);  // North wall East of Vault
+  addBox(5.6,  4.3, 0.32, M.slate, -44.8,  2.1,  4.3);  // South wall East of Collector
+
+  // Old Induction Smelting Furnace at (-52.2, 0, 0)
+  const furnaceGrp = new THREE.Group(); furnaceGrp.position.set(-52.2, 0, 0);
+  addBox(2.2, 2.9, 2.4, M.furnace, 0, 1.45, 0, furnaceGrp);
+  addBox(0.75, 1.6, 0.75, M.rust, 0, 3.5, 0, furnaceGrp); // Chimney stack
+  const furnaceGlowMat = new THREE.MeshBasicMaterial({ color: 0xff6b1a });
+  addBox(0.14, 0.72, 1.05, furnaceGlowMat, 1.08, 1.05, 0, furnaceGrp);
+  scene.add(furnaceGrp); addShadow(-52.2, 0, 1.6);
+
+  // Crowbar (Лом) leaning on crate in Scrap Hall (-44.0, 0, 3.4)
+  addBox(0.9, 0.75, 0.9, M.wood, -44.0, 0.38, 3.4);
+  const crowbarGrp = new THREE.Group(); crowbarGrp.position.set(-44.0, 0.85, 3.05); crowbarGrp.rotation.set(0.35, 0.2, 0.45);
+  addBox(0.06, 0.92, 0.06, M.rust, 0, 0, 0, crowbarGrp);
+  addBox(0.22, 0.06, 0.06, _fastMat({ color: 0xc92a2a, roughness: 0.5 }), 0.08, 0.44, 0, crowbarGrp);
+  scene.add(crowbarGrp);
+
+  // Main Phase Breaker Box (12 А) on North Wall of Scrap Hall (-44.2, 1.25, -4.05)
+  addBox(0.92, 1.15, 0.28, M.rust, -44.2, 1.25, -4.12);
+  const breakerLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
+  addBox(0.24, 0.14, 0.08, breakerLedMat, -44.2, 1.62, -3.96);
+
+  // 5D. Flooded Collector (South branch from Scrap Hall: X -53.2..-47.4, Z +4.2..+14.8)
+  addBox(6.2, 0.36, 10.8, M.slate, -50.3, -0.18, 9.5);
+  addBox(6.2, 0.36, 10.8, M.concrete, -50.3, 3.68, 9.5);
+  addBox(0.32, 3.8, 10.8, M.slate, -53.3, 1.8, 9.5);
+  addBox(0.32, 3.8, 10.8, M.slate, -47.3, 1.8, 9.5);
+  addBox(6.2,  3.8, 0.32, M.slate, -50.3, 1.8, 14.9);
+  // Shallow dark water plane across Flooded Collector
+  const collWater = new THREE.Mesh(UNIT_PLANE, M.waterDeep);
+  collWater.rotation.x = -Math.PI / 2; collWater.position.set(-50.3, 0.06, 9.6); collWater.scale.set(5.8, 10.4, 1); scene.add(collWater);
+
+  // Rusted Iron Grate sealing Collector at Z = +4.3 (pried open with Crowbar!)
+  const collectorGrateGrp = new THREE.Group(); collectorGrateGrp.position.set(-50.3, 0, 4.3);
+  addBox(5.8, 0.18, 0.16, M.rust, 0, 2.75, 0, collectorGrateGrp);
+  addBox(5.8, 0.18, 0.16, M.rust, 0, 1.35, 0, collectorGrateGrp);
+  for (let gx = -2.5; gx <= 2.5; gx += 0.62) addBox(0.08, 2.85, 0.08, M.rust, gx, 1.42, 0, collectorGrateGrp);
+  scene.add(collectorGrateGrp);
+
+  // Copper Fuse Box at far end of Flooded Collector (-50.3, 0.9, 13.8)
+  addBox(0.75, 0.95, 0.45, M.rust, -50.3, 0.48, 14.3);
+  const fuseGrp = new THREE.Group(); fuseGrp.position.set(-50.3, 1.05, 14.2);
+  const fuseMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.34, 10), M.gold);
+  fuseMesh.rotation.z = Math.PI / 2; fuseGrp.add(fuseMesh); scene.add(fuseGrp);
+
+  // 3 Glowing Titanium Scrap Pieces (Cart, Scrap Hall, Collector)
+  const scrapCoords = [[-34.8, 0.92, -1.65], [-49.2, 0.25, 2.85], [-48.6, 0.28, 8.8]];
+  const scrapMeshes = scrapCoords.map(([sx, sy, sz]) => {
+    const sm = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), M.cyanGlow);
+    sm.position.set(sx, sy, sz); sm.scale.set(1.4, 0.5, 1.1); scene.add(sm); return sm;
   });
 
-  // Phase Balance Breaker Box on North Tunnel Wall (-35.6, 1.25, -2.65)
-  addBox(0.82, 1.05, 0.28, M.metal, -35.6, 1.25, -2.72);
-  const breakerLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
-  addBox(0.24, 0.14, 0.08, breakerLedMat, -35.6, 1.56, -2.56);
+  // Tier 1.5 Horror Silhouette in Flooded Collector (vanishes after 1.2s!)
+  const scareSilhouette = new THREE.Group(); scareSilhouette.position.set(-50.3, 0, 13.4);
+  addBox(0.48, 1.85, 0.32, new THREE.MeshBasicMaterial({ color: 0x05030a }), 0, 0.92, 0, scareSilhouette);
+  [-0.08, 0.08].forEach(ex => addBox(0.05, 0.04, 0.04, new THREE.MeshBasicMaterial({ color: 0xff3b4e }), ex, 1.68, -0.17, scareSilhouette));
+  scareSilhouette.visible = false; scene.add(scareSilhouette);
 
-  // 3 Hidden UV-Only Detective Clues on Tunnel Walls (Visible when sweeping UV Flashlight!)
+  // Organic Rock Buttresses, Stalactites, Sagging Cable & Underground Mist
+  [[-33.0, -2.75, 0.85], [-40.2, -2.75, 0.95], [-53.8, 3.2, 1.1], [-53.8, -3.2, 1.0], [-47.6, 11.2, 0.95]].forEach(([bx, bz, bs], bi) => {
+    const bt = new THREE.Mesh(new THREE.DodecahedronGeometry(bs, 0), M.rock);
+    bt.position.set(bx, 0.85 + (bi%2)*0.4, bz); bt.scale.set(1.15, 1.8, 0.5); bt.rotation.y = bi * 0.9; scene.add(bt);
+  });
+  for (let stx = -32.0; stx >= -52.0; stx -= 4.0) {
+    const stCone = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.70, 7), M.rock);
+    stCone.rotation.x = Math.PI; stCone.position.set(stx, 3.35, (Math.round(stx)%2===0 ? 1.4 : -1.4)); scene.add(stCone);
+  }
+  if (window.SVTShaders) {
+    scene.add(window.SVTShaders.createMistLayer(4,
+      { xMin: -53.0, xMax: -31.0, zMin: -10.0, zMax: 13.0, yBase: 0.22 },
+      { color: 0x3b526e, opacity: 0.16, speed: 0.18, scale: 0.28, planeW: 10.0, planeD: 8.0 }
+    ));
+  }
+
+  // 3 Hidden UV-Only Detective Clues (Zero Spoilers! Spread across Scrap Hall & Collector!)
   function makeUvClueMesh(line1, line2, x, y, z, ry) {
     const tex = makeTex(512, 192, (g, w, h) => {
       g.clearRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(88,212,255,0.85)'; g.lineWidth = 4; g.strokeRect(10, 10, w-20, h-20);
-      g.fillStyle = '#8ae6ff'; g.font = '900 42px monospace'; g.textAlign = 'center'; g.fillText(line1, w/2, 82);
-      g.fillStyle = '#ffd166'; g.font = '900 32px monospace'; g.fillText(line2, w/2, 138);
+      g.strokeStyle = 'rgba(88,212,255,0.55)'; g.lineWidth = 3;
+      g.beginPath(); g.moveTo(24, 24); g.lineTo(w-24, 20); g.moveTo(20, h-22); g.lineTo(w-26, h-24); g.stroke();
+      g.fillStyle = '#7ce2ff'; g.font = '900 32px monospace'; g.textAlign = 'center'; g.fillText(line1, w/2, 80);
+      g.fillStyle = '#ffd166'; g.font = '900 28px monospace'; g.fillText(line2, w/2, 134);
     });
-    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending });
+    const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.04, depthWrite: false, blending: THREE.AdditiveBlending });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.9), mat);
     m.position.set(x, y, z); m.rotation.y = ry; scene.add(m);
     return { m, mat, x, y, z };
   }
   const uvClues = [
-    makeUvClueMesh('1986: ГОД РАЗЛОМА', 'КОД: 8 6 _ _', -33.2, 1.65, -2.75, 0),
-    makeUvClueMesh('03:17: МИНУТА ШВА', 'КОД: _ _ 1 7', -40.8, 1.65,  2.75, Math.PI),
-    makeUvClueMesh('КАМЕРА: 8617', 'НЕ ГАСИ СВЕТ!', -48.08, 1.70, 0.0, Math.PI / 2)
+    makeUvClueMesh('1986: ГОД РАЗЛОМА', 'КОД: 8 6 _ _', -48.2, 1.75, -4.08, 0),
+    makeUvClueMesh('03:17: МИНУТА ШВА', 'КОД: _ _ 1 7', -53.05, 1.65, 9.8, Math.PI / 2),
+    makeUvClueMesh('СЛОЖИ ГОД И МИНУТУ', 'НЕ ГАСИ ФОНАРЬ!', -54.05, 1.75, 2.2, Math.PI / 2)
   ];
 
-  // North Branch: Capacitor Vault (X: -48.2 .. -41.0, Z: -11.5 .. -2.9)
-  addBox(7.4, 0.36, 8.8, M.concrete, -44.6, -0.18, -7.2);
-  addBox(7.4, 0.36, 8.8, M.concrete, -44.6,  3.68, -7.2);
-  addBox(0.32, 3.8, 8.8, M.concrete, -48.3,  1.8,  -7.2);
-  addBox(0.32, 3.8, 8.8, M.concrete, -41.0,  1.8,  -7.2);
-  addBox(7.4,  3.8, 0.32, M.concrete, -44.6, 1.8, -11.5);
+  // 5E. North Branch: Capacitor Vault (X: -53.2 .. -45.8, Z: -12.5 .. -4.2)
+  addBox(7.6, 0.36, 8.6, M.concrete, -49.5, -0.18, -8.4);
+  addBox(7.6, 0.36, 8.6, M.concrete, -49.5,  3.68, -8.4);
+  addBox(0.32, 3.8, 8.6, M.concrete, -53.3,  1.8,  -8.4);
+  addBox(0.32, 3.8, 8.6, M.concrete, -45.7,  1.8,  -8.4);
+  addBox(7.6,  3.8, 0.32, M.concrete, -49.5, 1.8, -12.6);
 
   // Iron Barred Vault Gate at Z = -5.6 (Retracts upward when st.vaultUnlocked!)
-  const vaultGateGrp = new THREE.Group(); vaultGateGrp.position.set(-44.6, 0, -5.6);
-  addBox(7.1, 0.18, 0.16, M.metal, 0, 2.75, 0, vaultGateGrp);
-  addBox(7.1, 0.18, 0.16, M.metal, 0, 1.40, 0, vaultGateGrp);
-  for (let bx = -3.2; bx <= 3.2; bx += 0.64) addBox(0.08, 2.85, 0.08, M.metal, bx, 1.42, 0, vaultGateGrp);
+  const vaultGateGrp = new THREE.Group(); vaultGateGrp.position.set(-49.5, 0, -5.6);
+  addBox(7.2, 0.18, 0.16, M.rust, 0, 2.75, 0, vaultGateGrp);
+  addBox(7.2, 0.18, 0.16, M.rust, 0, 1.40, 0, vaultGateGrp);
+  for (let bx = -3.2; bx <= 3.2; bx += 0.64) addBox(0.08, 2.85, 0.08, M.rust, bx, 1.42, 0, vaultGateGrp);
   scene.add(vaultGateGrp);
-  // Vault Keypad Console right outside the gate (-41.5, 1.15, -4.9)
-  addBox(0.45, 1.15, 0.45, M.metal, -41.5, 0.58, -4.9);
+  // Vault Keypad Console right outside the gate (-46.2, 1.15, -4.8)
+  addBox(0.45, 1.15, 0.45, M.rust, -46.2, 0.58, -4.8);
   const vaultLedMat = new THREE.MeshBasicMaterial({ color: 0xe63946 });
-  addBox(0.18, 0.18, 0.08, vaultLedMat, -41.5, 1.05, -4.66);
+  addBox(0.18, 0.18, 0.08, vaultLedMat, -46.2, 1.05, -4.56);
 
-  // Golden Quartz Core 1986 on Pedestal inside Vault (-44.6, 0, -9.2)
-  addBox(1.1, 0.92, 1.1, M.metal, -44.6, 0.46, -9.2);
-  const crystalGrp = new THREE.Group(); crystalGrp.position.set(-44.6, 1.38, -9.2);
+  // Golden Quartz Core 1986 on Pedestal inside Vault (-49.5, 0, -10.2)
+  addBox(1.1, 0.92, 1.1, M.rust, -49.5, 0.46, -10.2);
+  const crystalGrp = new THREE.Group(); crystalGrp.position.set(-49.5, 1.38, -10.2);
   const crystalMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
   crystalGrp.add(crystalMesh);
   const crystalHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.bokeh, color: 0xffd166, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
   crystalHalo.scale.set(2.4, 2.4, 1); crystalGrp.add(crystalHalo);
   scene.add(crystalGrp);
 
-  // 2 Virtual Lights for Tunnel & Vault (Zero extra GPU PointLights!)
-  const tunnelStrobeVLight = regVLight(new THREE.Vector3(-39.0, 2.9, 0), 0xe63946, 1.55, 18, 2);
-  const crystalVLight = regVLight(new THREE.Vector3(-44.6, 2.2, -9.2), 0xffd166, 1.85, 16, 2);
+  // Virtual Lights for all 5 Subterranean Zones (Zero extra GPU PointLights!)
+  const tunnelStrobeVLight = regVLight(new THREE.Vector3(-38.0, 2.9, 0), 0xe63946, 1.45, 18, 2);
+  const furnaceVLight = regVLight(new THREE.Vector3(-50.5, 1.8, 0), 0xff7b29, 1.65, 16, 2);
+  const collectorVLight = regVLight(new THREE.Vector3(-50.3, 2.4, 10.0), 0x38bdf8, 1.35, 16, 2);
+  const crystalVLight = regVLight(new THREE.Vector3(-49.5, 2.2, -10.2), 0xffd166, 1.85, 16, 2);
 
   // =========================================================================
   // 5. SCULPTED 3D HEROES AT CAMPFIRE + RAIN + FIRE EMBERS + SIEGE SHADOWS!
@@ -1860,10 +2063,10 @@
     g.scale.setScalar(opts.scale || 1.0);
     addShadow(0, 0, 0.65, 0.02, g);
     g.userData.setSeated = (seated) => {
-      g.position.y = seated ? -0.17 : 0;
+      g.position.y = seated ? -0.11 : 0;
       legPivs.forEach(({ piv, knee }) => {
-        piv.rotation.x = seated ? -1.18 : 0;
-        knee.rotation.x = seated ? 1.18 : 0;
+        piv.rotation.x = seated ? -0.92 : 0;
+        knee.rotation.x = seated ? 0.92 : 0;
       });
     };
     g.position.set(opts.x, 0, opts.z); g.rotation.y = opts.ry || 0;
@@ -1943,12 +2146,18 @@
   }
   for (let i = 0; i < 6; i++) siegeEnemies.push(buildShadowEnemy());
 
-  // Squad Defense Volumetric 3D Searchlight Cones!
-  const beamConeGeo = new THREE.ConeGeometry(1.15, 14, 14, 1, true);
-  beamConeGeo.translate(0, -7, 0); beamConeGeo.rotateX(Math.PI / 2);
+  // Grounded 3D Tripod Searchlights + Crisp Volumetric Cones!
+  [[-5.2, 1.5], [5.2, 1.5]].forEach(([sx, sz]) => {
+    addBox(0.10, 1.75, 0.10, M.metal, sx, 0.88, sz);
+    addBox(0.55, 0.10, 0.55, M.metal, sx, 0.06, sz);
+    addBox(0.36, 0.34, 0.42, darkRackM, sx, 1.80, sz);
+    addShadow(sx, sz, 0.65);
+  });
+  const beamConeGeo = new THREE.ConeGeometry(0.85, 13, 14, 1, true);
+  beamConeGeo.translate(0, -6.5, 0); beamConeGeo.rotateX(Math.PI / 2);
   const volleyBeams = [[-5.2, 1.8, 1.5, 0x2ec4b6], [5.2, 1.8, 1.5, 0xf0b654], [0, 3.2, -8.5, 0x58d4ff]].map(([ox, oy, oz, col]) => {
     const m = new THREE.Mesh(beamConeGeo, new THREE.MeshBasicMaterial({
-      map: TEX.beam, color: col, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
+      map: TEX.beam, color: col, transparent: true, opacity: 0.28, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide
     }));
     m.position.set(ox, oy, oz); m.visible = false; scene.add(m); return m;
   });
@@ -2881,7 +3090,7 @@
   }
 
   // =========================================================================
-  // 7B. OBJECT-86 UNDERGROUND TUNNEL QUESTLINE (CORE -> BREAKER -> UV CODE -> AMBUSH!)
+  // 7B. OBJECT-86: DEPTH — 6 INTERCONNECTED SUBTERRANEAN QUESTS & HORROR!
   // =========================================================================
   function inspectBunkerCore() {
     if (st.tunnelCoreInstalled) {
@@ -2904,7 +3113,7 @@
       return;
     }
     if (st.bunkerCoreChecked) {
-      showToast('⛏️ Иди в Штольню «Объект-86» за Ядром — нужен Кварцевый сердечник 1986!');
+      showToast('⛏️ Спускайся в Штольню «Объект-86» за Ядром — нужен Кварцевый сердечник 1986!');
       return;
     }
     st.bunkerCoreChecked = true;
@@ -2919,14 +3128,126 @@
     });
   }
 
+  function openRubbleDigGame() {
+    if (st.rubbleCleared) return;
+    if (!st.hasPickaxe) {
+      audio.sfx('error');
+      showToast('⛏️ Голыми руками завал не разобрать! Поищи Шахтёрскую кирку в Кладовой слева.');
+      return;
+    }
+    openModal('ОБЪЕКТ-86 • РАСКОПКА ЗАВАЛА КИРКОЙ', body => {
+      let hp = 8;
+      body.innerHTML = `
+        <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">
+          Каменный завал перекрыл путь в Цех металлолома!<br>Бей <strong style="color:var(--amber)">Шахтёрской киркой</strong> по трещинам породы:
+        </div>
+        <div id="digProg" style="font-family:monospace;font-size:18px;font-weight:900;text-align:center;color:var(--amber)">ПРОЧНОСТЬ ЗАВАЛА: 100%</div>
+        <button class="btn-main" id="btnDigHit" style="padding:16px;font-size:15px">⛏️ УДАРИТЬ КИРКОЙ!</button>
+      `;
+      const prog = body.querySelector('#digProg');
+      body.querySelector('#btnDigHit').onclick = () => {
+        hp--; audio.sfx('pickaxe'); camShake = 0.25;
+        prog.textContent = `ПРОЧНОСТЬ ЗАВАЛА: ${Math.max(0, Math.round((hp / 8) * 100))}%`;
+        if (hp <= 0) {
+          st.rubbleCleared = true; rubbleGrp.visible = false;
+          audio.sfx('jolt'); saveState(); closeModal(); updateHUD();
+          flashScreen('rgba(240,182,84,0.35)', 240);
+          setDialogue('АНДРЕЙ', 'Пробил! За завалом старый Цех металлолома и плавильная печь... Пахнет сыростью и озоном.', null, 'cyan');
+          showToast('⛏️ Завал разобран! Путь в Цех металлолома открыт!');
+        }
+      };
+    });
+  }
+
+  function openGratePryGame() {
+    if (st.gratePried) return;
+    if (!st.hasCrowbar) {
+      audio.sfx('error');
+      showToast('🔧 Засов намертво прикипел! Найди Монтировку (Лом) на ящиках в Цехе.');
+      return;
+    }
+    openModal('ЗАТОПЛЕННЫЙ КОЛЛЕКТОР • ВЗЛОМ РЕШЁТКИ', body => {
+      let pulls = 0;
+      body.innerHTML = `
+        <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">
+          Вставь <strong style="color:var(--amber)">Лом</strong> в ржавый засов и сорви решётку рывками!
+        </div>
+        <div id="pryProg" style="font-family:monospace;font-size:18px;font-weight:900;text-align:center;color:var(--cyan)">ЗАСОВ: 0 / 5</div>
+        <button class="btn-main" id="btnPryHit" style="padding:16px;font-size:15px">🔧 РВАНУТЬ ЛОМОМ!</button>
+      `;
+      body.querySelector('#btnPryHit').onclick = () => {
+        pulls++; audio.sfx('metal_scrape'); camShake = 0.28;
+        body.querySelector('#pryProg').textContent = `ЗАСОВ: ${pulls} / 5`;
+        if (pulls >= 5) {
+          st.gratePried = true; collectorGrateGrp.position.y = 2.68;
+          audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
+          setDialogue('АНДРЕЙ', 'Решётка поддалась! Внизу стоит вода... и кажется, в конце коллектора кто-то ходит.', null, 'cyan');
+          showToast('🔧 Решётка взломана! Доступ в Затопленный коллектор открыт!');
+        }
+      };
+    });
+  }
+
+  function openFurnaceSmeltGame() {
+    if (st.keyPlateForged) { showToast('🔥 Металлическая ключ-пластина уже отлита!'); return; }
+    const cnt = st.scrapFound.filter(Boolean).length;
+    if (cnt < 3) {
+      audio.sfx('error');
+      showToast(`🔩 Мало металла (${cnt}/3)! Найди 3 обломка титанового сплава (Вагонетка, Цех, Коллектор).`);
+      return;
+    }
+    openModal('СТАРАЯ ПЛАВИЛЬНЯ • ОТЛИВКА КЛЮЧ-ПЛАСТИНЫ', body => {
+      let temp = 30, prog = 0;
+      body.innerHTML = `
+        <div style="font-size:11.6px;color:var(--muted);text-align:center;line-height:1.36">
+          Удерживай жар печи в зоне <strong style="color:var(--green)">60–85%</strong> (поддувай мехами), чтобы отлить <strong style="color:var(--amber)">Ключ-пластину</strong> для щитка:
+        </div>
+        <div id="smTemp" style="font-family:monospace;font-size:14px;font-weight:900;text-align:center;color:var(--amber)">ЖАР ПЕЧИ: 30% • ОТЛИВКА: 0%</div>
+        <div style="width:100%;height:14px;border-radius:99px;background:rgba(255,255,255,0.14);overflow:hidden;position:relative">
+          <div style="position:absolute;left:60%;width:25%;top:0;bottom:0;background:rgba(46,196,182,0.35)"></div>
+          <div id="smBar" style="height:100%;width:30%;background:#ff7b29;transition:width 0.08s"></div>
+        </div>
+        <button class="btn-main" id="btnBellows" style="padding:14px;font-size:14px">🔥 ПОДДУТЬ МЕХАМИ (+14%)</button>
+      `;
+      const tEl = body.querySelector('#smTemp'), bEl = body.querySelector('#smBar');
+      body.querySelector('#btnBellows').onclick = () => { temp = Math.min(100, temp + 14); audio.sfx('click'); };
+      regModalIv(setInterval(() => {
+        if (!elModal.classList.contains('open')) return;
+        temp = Math.max(15, temp - 2.6);
+        if (temp >= 60 && temp <= 85) prog = Math.min(100, prog + 4.8);
+        else if (temp > 92) prog = Math.max(0, prog - 2.0);
+        bEl.style.width = `${Math.round(temp)}%`;
+        bEl.style.background = (temp >= 60 && temp <= 85) ? '#2ec4b6' : (temp > 85 ? '#e63946' : '#ff7b29');
+        tEl.textContent = `ЖАР ПЕЧИ: ${Math.round(temp)}% • ОТЛИВКА: ${Math.round(prog)}%`;
+        if (prog >= 100) {
+          st.keyPlateForged = true; st.morale += 8;
+          audio.sfx('volley'); saveState(); closeModal(); updateHUD();
+          flashScreen('rgba(255,165,65,0.48)', 300);
+          setDialogue('АНДРЕЙ', 'Готово! Горячая титановая ключ-пластина отлита — теперь можно вскрыть крышку Главного щитка!', null, 'cyan');
+          showButterfly('Титановая ключ-пластина отлита в Старой плавильне!');
+        }
+      }, 100));
+    });
+  }
+
   function openTunnelBreakerGame() {
-    if (st.tunnelBreakerDone) { showToast('⚡ Аварийный щиток Штольни уже выведен на 12 А!'); return; }
+    if (st.tunnelBreakerDone) { showToast('⚡ Главный щиток Штольни уже выведен на 12 А!'); return; }
+    if (!st.keyPlateForged) {
+      audio.sfx('error');
+      showToast('🔩 Крышка щитка заблокирована! Отлей Ключ-пластину в Старой плавильне (нужно 3 обломка металла).');
+      return;
+    }
+    if (!st.hasFuse) {
+      audio.sfx('error');
+      showToast('⚡ В щитке сгорел Медный предохранитель! Найди целый в конце Затопленного коллектора.');
+      return;
+    }
     openModal('ОБЪЕКТ-86 • БАЛАНС ФАЗ (ЦЕЛЬ: 12 А)', body => {
       const vals = [2, 3, 4, 5, 6, 1];
       const on = [false, false, false, false, false, false];
       body.innerHTML = `
         <div style="font-size:11.8px;color:var(--muted);line-height:1.38">
-          Замкни <strong style="color:var(--amber)">минимум 3 тумблера</strong>, чтобы суммарный ток составил ровно <strong style="color:var(--cyan)">12 А</strong> — это запитает кодовый замок Камеры Конденсатора:
+          Предохранитель и Ключ-пластина вставлены! Замкни <strong style="color:var(--amber)">минимум 3 тумблера</strong> на сумму ровно <strong style="color:var(--cyan)">12 А</strong>:
         </div>
         <div id="brkLoad" style="font-family:monospace;font-size:16px;font-weight:900;text-align:center;color:var(--amber)">НАГРУЗКА: 0 / 12 А</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px" id="brkGrid"></div>
@@ -2959,7 +3280,7 @@
           breakerLedMat.color.setHex(0x2ec4b6);
           audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
           showToast('⚡ Ток 12 А подан! Кодовый замок Камеры Конденсатора активирован!');
-          setDialogue('АНДРЕЙ', 'Щиток гудит, замок Камеры запитан! Теперь надо просветить стены Штольни УФ-фонарём и найти 4-значный код.', null, 'cyan');
+          setDialogue('АНДРЕЙ', 'Щиток гудит, замок Камеры запитан! Вводим 4-значный УФ-код из Цеха и Коллектора.', null, 'cyan');
         } else {
           audio.sfx('error');
           showToast('❌ Нужно ровно 12 А (и минимум 3 тумблера)!');
@@ -2972,14 +3293,14 @@
     if (st.vaultUnlocked) { showToast('🔓 Решётка Камеры Конденсатора уже открыта!'); return; }
     if (!st.tunnelBreakerDone) {
       audio.sfx('error');
-      showToast('⚡ Нет питания! Сначала сбалансируй аварийный щиток (12 А) в тоннеле!');
+      showToast('⚡ Нет питания! Сначала запусти Главный щиток (12 А) в Цехе металлолома!');
       return;
     }
     openModal('КАМЕРА КОНДЕНСАТОРА • КОД 1986', body => {
       let code = '';
       body.innerHTML = `
         <div style="font-size:11.6px;color:var(--muted);line-height:1.36">
-          Введи 4-значный код доступа (подсказки видны на стенах Штольни в свете <strong style="color:var(--cyan)">УФ-фонаря</strong>):
+          Введи 4-значный код доступа (подсказки видны на стенах Цеха и Коллектора в свете <strong style="color:var(--cyan)">УФ-фонаря</strong>):
         </div>
         <div id="vkDisp" style="font-family:monospace;font-size:22px;font-weight:900;letter-spacing:8px;text-align:center;padding:8px;border-radius:10px;background:#060c18;border:1px solid var(--cyan);color:#8ae6ff">_ _ _ _</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px" id="vkPad"></div>
@@ -3002,7 +3323,7 @@
               showToast('🔓 Код 8617 принят! Решётка Камеры Конденсатора поднята!');
             } else {
               code = ''; upd(); audio.sfx('error');
-              showToast('❌ Неверный код! Просвети стены Штольни УФ-фонарём.');
+              showToast('❌ Неверный код! Просвети стены Цеха и Коллектора УФ-фонарём.');
             }
             return;
           }
@@ -3017,16 +3338,16 @@
     st.tunnelAmbushActive = true;
     audio._mode = 'siege';
     audio.sfx('jolt'); audio.sfx('keeper_whisper');
-    flashScreen('rgba(230,57,70,0.65)', 320);
-    camShake = 0.55;
+    flashScreen('rgba(230,57,70,0.75)', 420);
+    camShake = 0.65;
     document.getElementById('vignette').classList.add('danger');
-    // Spawn 2 Stalker-86 shadows blocking the exit tunnel!
-    const spawns = [[-44.2, -3.4, 'runner'], [-36.0, 0.2, 'stalker']];
+    // Fair Spawn in Scrap Hall & Tunnel with 1.4s materialization window!
+    const spawns = [[-46.5, -1.5, 'runner'], [-39.0, 0.0, 'stalker']];
     for (let i = 0; i < siegeEnemies.length; i++) {
       const e = siegeEnemies[i];
       if (i < spawns.length) {
         const [sx, sz, tp] = spawns[i];
-        e.type = tp; e.stunT = 0; e.g.position.set(sx, 0, sz);
+        e.type = tp; e.stunT = 1.4; e.g.position.set(sx, 0, sz);
         e.maxHp = tp === 'runner' ? 1.5 : 2.1; e.hp = e.maxHp;
         e.shield = tp === 'runner' ? 0.6 : 1.0;
         e.spd = tp === 'runner' ? 2.15 : 1.45;
@@ -3089,7 +3410,7 @@
     stDead = false; qteFails = 0; flashCd = 0; volleyCd = 0;
     resetInputs();
     if (stFailKind === 'tunnel') {
-      st.cam = { x: -44.6, y: 1.62, z: -8.2, yaw: Math.PI, pitch: -0.02 };
+      st.cam = { x: -49.5, y: 1.62, z: -8.5, yaw: Math.PI, pitch: -0.02 };
       camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
       startTunnelAmbush();
       showToast('↺ Чекпоинт Камеры Конденсатора — Вспышка и УФ заряжены!');
@@ -3248,6 +3569,8 @@
     if (npcKatya.visible)  { npcKatya.position.set(-2.8, 0, -2.5); npcKatya.rotation.y = 0.2; }
     document.getElementById('siegeHud').classList.add('show');
     document.getElementById('btnSquadVolley').classList.add('show');
+    document.getElementById('objPill').style.display = 'none';
+    document.getElementById('compassPill').classList.add('hidden');
     document.getElementById('vignette').classList.add('danger');
     setDialogue('АНДРЕЙ', 'План утверждён! Все по позициям — волна Забвения уже бьётся о край утёса!', 'st_025_andrey', 'crimson');
     updateHUD();
@@ -3387,6 +3710,8 @@
     st.siegeWon = true; st.siegeStarted = false; audio._mode = 'campfire';
     document.getElementById('siegeHud').classList.remove('show');
     document.getElementById('btnSquadVolley').classList.remove('show');
+    document.getElementById('objPill').style.display = '';
+    if (compassOn) document.getElementById('compassPill').classList.remove('hidden');
     document.getElementById('vignette').classList.remove('danger');
     document.getElementById('vignette').classList.add('warm');
     chaptersMeta.stationCompleted = true; saveChaptersMeta();
@@ -3449,10 +3774,63 @@
       list.push({ id: 'bunker_core', label: st.tunnelCoreInstalled ? '⚡ Ядро стабилизатора (Сердечник-86 работает ✓)' : (st.hasCrystal ? '⚡ Вставить Кварцевый сердечник 1986 в Ядро!' : '⚡ Ядро стабилизатора — Осмотреть'), btnText: st.hasCrystal && !st.tunnelCoreInstalled ? '⚡ Вставить!' : '⚡ Осмотреть', x: -27.6, y: 1.3, z: 0, r: 1.55, act: inspectBunkerCore });
     }
     if (st.bunkerCoreChecked) {
-      list.push({ id: 'tunnel_breaker', label: st.tunnelBreakerDone ? '⚡ Щиток Штольни-86 (12 А подано ✓)' : '⚡ Аварийный щиток Штольни-86 — Сбалансировать фазы (12 А)', btnText: st.tunnelBreakerDone ? '⚡ 12 А ✓' : '⚡ Щиток', x: -35.6, y: 1.25, z: -2.65, r: 1.35, act: openTunnelBreakerGame });
-      list.push({ id: 'vault_keypad', label: st.vaultUnlocked ? '🔓 Камера Конденсатора (открыта ✓)' : '🔐 Кодовый замок Камеры Конденсатора (УФ-код 1986)', btnText: st.vaultUnlocked ? '🔓 Открыто ✓' : '🔐 Ввести код', x: -41.5, y: 1.15, z: -4.9, r: 1.35, act: openVaultKeypadGame });
+      // 5B Storage: Pickaxe & Engineer-1986 Logbook
+      if (!st.hasPickaxe) {
+        list.push({ id: 'pickaxe_item', label: '⛏️ Шахтёрская кирка — Забрать для раскопки завала', btnText: '⛏️ Взять', x: -35.1, y: 0.98, z: 7.05, r: 1.25, act: () => {
+          st.hasPickaxe = true; pickaxeGrp.visible = false; audio.sfx('unlock'); saveState(); updateHUD();
+          showToast('⛏️ Шахтёрская кирка получена! Иди к каменному завалу в тоннеле.');
+        } });
+      }
+      list.push({ id: 'eng_note', label: '📓 Журнал инженера-1986 — Прочитать запись', btnText: '📓 Читать', x: -33.9, y: 0.92, z: 7.05, r: 1.15, act: () => {
+        st.engineerNoteRead = true; saveState();
+        openModal('ЖУРНАЛ ИНЖЕНЕРА • ОБЪЕКТ-86 (1986)', b => {
+          b.innerHTML = `<div style="font-size:12.5px;line-height:1.5;color:#dce8f7">«14 ноября 1986, 03:17. Частота 104.7 пробила лёд. Мы заварили решётку коллектора и вынули предохранитель, чтобы никто не спустился к Сердечнику.<br><br><strong style="color:var(--amber)">Запомни, Павел:</strong> код от Камеры — год Разлома + минута Шва. Мы нанесли цифры УФ-краской в Цехе и Коллекторе. Не гаси свет.»</div>`;
+        });
+      } });
+      // 5A Stone Rubble
+      if (!st.rubbleCleared) {
+        list.push({ id: 'tunnel_rubble', label: st.hasPickaxe ? '⛏️ Каменный завал — Разобрать киркой!' : '🪨 Каменный завал (нужна кирка из Кладовой)', btnText: '⛏️ Раскопать', x: -37.8, y: 1.2, z: 0, r: 1.8, act: openRubbleDigGame });
+      }
+      // 3 Titanium Scrap Pieces
+      scrapCoords.forEach(([sx, sy, sz], si) => {
+        if (!st.scrapFound[si]) {
+          list.push({ id: 'scrap_' + si, label: `🔩 Обломок титанового сплава (${st.scrapFound.filter(Boolean).length}/3) — Забрать для плавильни`, btnText: '🔩 Забрать', x: sx, y: sy, z: sz, r: 1.25, act: () => {
+            st.scrapFound[si] = true; scrapMeshes[si].visible = false; audio.sfx('unlock'); saveState(); updateHUD();
+            const c = st.scrapFound.filter(Boolean).length;
+            showToast(c >= 3 ? '🔩 Все 3 обломка собраны! Неси их в Старую плавильню!' : `🔩 Собран обломок титана (${c}/3)!`);
+          } });
+        }
+      });
+      // 5C Scrap Hall: Crowbar, Furnace, Breaker Box
+      if (st.rubbleCleared) {
+        if (!st.hasCrowbar) {
+          list.push({ id: 'crowbar_item', label: '🔧 Монтировка (Лом) — Забрать для взлома решётки', btnText: '🔧 Взять лом', x: -44.0, y: 0.95, z: 3.15, r: 1.3, act: () => {
+            st.hasCrowbar = true; crowbarGrp.visible = false; audio.sfx('unlock'); saveState(); updateHUD();
+            showToast('🔧 Монтировка получена! Взломай решётку в Затопленный коллектор.');
+          } });
+        }
+        if (!st.gratePried) {
+          list.push({ id: 'coll_grate', label: st.hasCrowbar ? '🔧 Ржавая решётка Коллектора — Взломать ломом!' : '🔒 Решётка Затопленного коллектора (нужен лом)', btnText: '🔧 Взломать', x: -50.3, y: 1.3, z: 4.1, r: 1.6, act: openGratePryGame });
+        }
+        list.push({ id: 'old_furnace', label: st.keyPlateForged ? '🔥 Старая плавильня (Ключ-пластина отлита ✓)' : '🔥 Старая плавильня — Отлить Ключ-пластину из 3 обломков', btnText: st.keyPlateForged ? '🔥 Готово ✓' : '🔥 Плавить', x: -51.1, y: 1.2, z: 0, r: 1.6, act: openFurnaceSmeltGame });
+        list.push({ id: 'tunnel_breaker', label: st.tunnelBreakerDone ? '⚡ Главный щиток (12 А подано ✓)' : '⚡ Главный щиток 12 А (нужны Ключ-пластина + Предохранитель)', btnText: st.tunnelBreakerDone ? '⚡ 12 А ✓' : '⚡ Щиток', x: -44.2, y: 1.25, z: -4.05, r: 1.4, act: openTunnelBreakerGame });
+        list.push({ id: 'vault_keypad', label: st.vaultUnlocked ? '🔓 Камера Конденсатора (открыта ✓)' : '🔐 Кодовый замок Камеры Конденсатора (УФ-код 1986)', btnText: st.vaultUnlocked ? '🔓 Открыто ✓' : '🔐 Ввести код', x: -46.2, y: 1.15, z: -4.8, r: 1.4, act: openVaultKeypadGame });
+      }
+      // 5D Collector: Copper Fuse (+ Tier 2 Scare!)
+      if (st.gratePried && !st.hasFuse) {
+        list.push({ id: 'copper_fuse', label: '⚡ Медный предохранитель — Забрать для Главного щитка', btnText: '⚡ Забрать', x: -50.3, y: 1.05, z: 14.1, r: 1.45, act: () => {
+          st.hasFuse = true; fuseGrp.visible = false; audio.sfx('unlock'); saveState(); updateHUD();
+          if (!st.scareFuseDone) {
+            st.scareFuseDone = true; audio.sfx('jolt'); camShake = 0.5;
+            flashScreen('rgba(5,8,16,0.94)', 680);
+            setDialogue('АНДРЕЙ', 'Чёрт!! Кто-то ударил по решётке за спиной! Быстро обратно в Цех к щитку!', null, 'crimson');
+          }
+          showToast('⚡ Медный предохранитель найден! Вставь его в Главный щиток (12 А).');
+        } });
+      }
+      // 5E Vault: Quartz Core 1986
       if (st.vaultUnlocked && !st.hasCrystal) {
-        list.push({ id: 'quartz_crystal', label: '💎 Кварцевый сердечник 1986 — Забрать для Ядра Станции!', btnText: '💎 Забрать', x: -44.6, y: 1.35, z: -9.2, r: 1.45, act: pickupTunnelCrystal });
+        list.push({ id: 'quartz_crystal', label: '💎 Кварцевый сердечник 1986 — Забрать для Ядра Станции!', btnText: '💎 Забрать', x: -49.5, y: 1.35, z: -10.2, r: 1.5, act: pickupTunnelCrystal });
       }
     }
     return list;
@@ -3470,12 +3848,17 @@
     const inWest = st.bunkerSolved
       ? (nx >= -29.6 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4)
       : (nx >= -14.05 && nx <= -11.0 && nz >= -6.4 && nz <= 6.4);
-    // 5) Object-86 Underground Mine Tunnel & Capacitor Vault!
+    // 5) Object-86: Depth — 5-Zone Subterranean Complex (5A..5E)!
     const inTunnelDoor = st.bunkerCoreChecked && (nx >= -30.8 && nx <= -29.4 && nz >= -1.45 && nz <= 1.45);
-    const inTunnelMain = st.bunkerCoreChecked && (nx >= -47.7 && nx <= -30.4 && nz >= -2.45 && nz <= 2.45);
-    const inTunnelApproach = st.bunkerCoreChecked && (nx >= -47.7 && nx <= -41.5 && nz >= -5.2 && nz <= -2.3);
-    const inTunnelVault = st.vaultUnlocked && (nx >= -47.7 && nx <= -41.5 && nz >= -11.0 && nz <= -5.0);
-    if (!(inCourt || inDoor || inStation || inEast || inWest || inTunnelDoor || inTunnelMain || inTunnelApproach || inTunnelVault)) return true;
+    const inTunnel5A = st.bunkerCoreChecked && (nx >= (st.rubbleCleared ? -42.4 : -37.2) && nx <= -30.4 && nz >= -2.45 && nz <= 2.45);
+    const inStorageDoor = st.bunkerCoreChecked && (nx >= -35.8 && nx <= -33.2 && nz >= 2.2 && nz <= 3.3);
+    const inStorage5B = st.bunkerCoreChecked && (nx >= -36.8 && nx <= -32.2 && nz >= 2.8 && nz <= 7.4);
+    const inScrapHall5C = st.rubbleCleared && (nx >= -53.6 && nx <= -42.0 && nz >= -3.9 && nz <= 3.9);
+    const inCollDoor = st.gratePried && (nx >= -52.6 && nx <= -47.9 && nz >= 3.5 && nz <= 4.9);
+    const inCollector5D = st.gratePried && (nx >= -52.7 && nx <= -47.8 && nz >= 4.4 && nz <= 14.2);
+    const inVaultApproach = st.rubbleCleared && (nx >= -52.6 && nx <= -46.2 && nz >= -5.3 && nz <= -3.5);
+    const inVault5E = st.vaultUnlocked && (nx >= -52.7 && nx <= -46.2 && nz >= -12.0 && nz <= -5.0);
+    if (!(inCourt || inDoor || inStation || inEast || inWest || inTunnelDoor || inTunnel5A || inStorageDoor || inStorage5B || inScrapHall5C || inCollDoor || inCollector5D || inVaultApproach || inVault5E)) return true;
     // Campfire pit & East Ridge boulder colliders
     if (Math.hypot(nx - 0, nz - 2.0) < 1.08) return true;
     for (let i = 0; i < ridgeBoulders.length; i++) { if (Math.hypot(nx - ridgeBoulders[i][0], nz - ridgeBoulders[i][1]) < ridgeBoulders[i][2] * 0.95) return true; }
@@ -3637,6 +4020,12 @@
     st.mastsDone.forEach((ok, i) => { if (ok) mastBeacons[i].color.setHex(0x2ec4b6); });
     if (st.bunkerSolved) { ventLedMat.color.setHex(0x2ec4b6); bunkerLockMat.color.setHex(0x2ec4b6); bunkerDoorGrp.position.y = 2.68; }
     if (st.bunkerCoreChecked) { tunnelEntryDoorGrp.position.y = 2.68; }
+    if (st.hasPickaxe) { pickaxeGrp.visible = false; }
+    if (st.rubbleCleared) { rubbleGrp.visible = false; }
+    if (st.hasCrowbar) { crowbarGrp.visible = false; }
+    if (st.gratePried) { collectorGrateGrp.position.y = 2.68; }
+    if (st.hasFuse) { fuseGrp.visible = false; }
+    st.scrapFound.forEach((f, i) => { if (f && scrapMeshes[i]) scrapMeshes[i].visible = false; });
     if (st.tunnelBreakerDone) { breakerLedMat.color.setHex(0x2ec4b6); }
     if (st.vaultUnlocked) { vaultLedMat.color.setHex(0x2ec4b6); vaultGateGrp.position.y = 2.68; }
     if (st.hasCrystal) { crystalGrp.visible = false; crystalVLight.intensity = 0; }
@@ -3695,9 +4084,18 @@
       tx = mastCoords[i][0]; tz = mastCoords[i][1]; nm = `Антенна #${i+1} (Восток)`;
     } else if (!st.bunkerSolved) { tx = -13.6; tz = -2.4; nm = 'Дверь бункера (с Алисой)'; }
     else if (!st.bunkerCoreChecked) { tx = -27.6; tz = 0; nm = 'Ядро бункера (внутри)'; }
-    else if (!st.tunnelBreakerDone) { tx = -35.6; tz = -2.65; nm = 'Щиток Штольни-86'; }
-    else if (!st.vaultUnlocked) { tx = -41.5; tz = -4.9; nm = 'Код Камеры-86 (УФ)'; }
-    else if (!st.hasCrystal) { tx = -44.6; tz = -9.2; nm = 'Кварцевый сердечник'; }
+    else if (!st.hasPickaxe) { tx = -35.1; tz = 7.05; nm = 'Кирка (Кладовая 5Б)'; }
+    else if (!st.rubbleCleared) { tx = -37.8; tz = 0; nm = 'Каменный завал (Кирка)'; }
+    else if (!st.hasCrowbar) { tx = -44.0; tz = 3.15; nm = 'Лом (Цех металлолома)'; }
+    else if (!st.gratePried) { tx = -50.3; tz = 4.1; nm = 'Решётка Коллектора (Лом)'; }
+    else if (!st.scrapFound.every(Boolean)) {
+      const si = st.scrapFound.indexOf(false);
+      tx = scrapCoords[si][0]; tz = scrapCoords[si][2]; nm = `Металл (${st.scrapFound.filter(Boolean).length}/3)`;
+    } else if (!st.keyPlateForged) { tx = -51.1; tz = 0; nm = 'Старая плавильня (Ключ)'; }
+    else if (!st.hasFuse) { tx = -50.3; tz = 14.1; nm = 'Предохранитель (Коллектор)'; }
+    else if (!st.tunnelBreakerDone) { tx = -44.2; tz = -4.05; nm = 'Главный щиток (12 А)'; }
+    else if (!st.vaultUnlocked) { tx = -46.2; tz = -4.8; nm = 'Код Камеры-86 (УФ)'; }
+    else if (!st.hasCrystal) { tx = -49.5; tz = -10.2; nm = 'Кварцевый сердечник'; }
     else if (!st.tunnelCoreInstalled) { tx = -27.6; tz = 0; nm = 'Ядро бункера (вставить)'; }
     const dx = tx - st.cam.x, dz = tz - st.cam.z, dist = Math.round(Math.hypot(dx, dz));
     const ty = Math.atan2(dx, -dz);
@@ -3805,10 +4203,25 @@
     mastDishes.forEach((d, i) => { d.rotation.y = st.mastsDone[i] ? 0.5 : Math.sin(sec * 0.8 + i) * 0.6; });
     npcs3D.forEach(n => {
       if (n.chest) n.chest.position.y = Math.sin(sec * 2.0 + n.ph) * 0.012;
-      if (n.head) {
+      if (st.siegeStarted && n.g.visible) {
+        let nearE = null, nearD = 999;
+        for (let i = 0; i < siegeEnemies.length; i++) {
+          if (siegeEnemies[i].active) {
+            const d = Math.hypot(siegeEnemies[i].g.position.x - n.g.position.x, siegeEnemies[i].g.position.z - n.g.position.z);
+            if (d < nearD) { nearD = d; nearE = siegeEnemies[i]; }
+          }
+        }
+        if (nearE) {
+          const wantY = Math.atan2(nearE.g.position.x - n.g.position.x, nearE.g.position.z - n.g.position.z);
+          let diffY = wantY - n.g.rotation.y;
+          while (diffY > Math.PI) diffY -= Math.PI * 2; while (diffY < -Math.PI) diffY += Math.PI * 2;
+          n.g.rotation.y += diffY * Math.min(1, dt * 4.5);
+        }
+        if (n.head) n.head.rotation.y = 0;
+      } else if (n.head) {
         const dx = st.cam.x - n.g.position.x, dz = st.cam.z - n.g.position.z;
         const dist = Math.hypot(dx, dz);
-        if (dist < 5.5 && !st.siegeStarted) {
+        if (dist < 5.5) {
           let rel = Math.atan2(dx, dz) - n.g.rotation.y;
           while (rel > Math.PI) rel -= Math.PI * 2; while (rel < -Math.PI) rel += Math.PI * 2;
           n.head.rotation.y = clamp(rel, -0.75, 0.75);
@@ -3871,10 +4284,25 @@
       }
     }
 
+    // Tier 1 & Tier 1.5 Subterranean Horror Triggers (One-shot, zero spam!)
+    if (st.rubbleCleared && !st.scareHallDone && st.cam.x < -42.5) {
+      st.scareHallDone = true; audio.sfx('metal_scrape');
+      setDialogue('АНДРЕЙ', 'Слышали этот скрежет металла? Мы здесь точно не одни...', null, 'cyan');
+    }
+    if (st.gratePried && !st.scareSilhouetteDone && st.cam.z > 6.0 && st.cam.x < -47.0) {
+      st.scareSilhouetteDone = true; scareSilhouette.visible = true;
+      audio.sfx('keeper_whisper');
+      setTimeout(() => { scareSilhouette.visible = false; }, 1250);
+    }
+    furnaceVLight.intensity = 1.45 + Math.sin(sec * 9) * 0.25 + (st.keyPlateForged ? 0.5 : 0);
+
     let loc = 'Костровой привал на утёсе';
     if (st.cam.z < -10.0 && st.cam.x > -12.0) loc = 'Аппаратная Станции 104.7';
     else if (st.cam.x > 11.5) loc = 'Восточный хребет • Антенны';
-    else if (st.cam.x < -41.0 && st.cam.z < -4.5) loc = 'Объект-86 • Камера Конденсатора';
+    else if (st.cam.x < -45.5 && st.cam.z < -4.5) loc = 'Объект-86 • Камера Конденсатора';
+    else if (st.cam.x < -47.0 && st.cam.z > 4.2) loc = 'Объект-86 • Затопленный коллектор';
+    else if (st.cam.x < -42.0) loc = 'Объект-86 • Цех и Старая плавильня';
+    else if (st.cam.x < -31.5 && st.cam.z > 2.8) loc = 'Объект-86 • Шахтная кладовая';
     else if (st.cam.x < -30.0) loc = 'Объект-86 • Заброшенная штольня';
     else if (st.cam.x < -11.5) loc = 'Западный бункер-генераторная';
     else if (st.cam.z > 8.2) loc = 'Смотровой утёс над озером';
@@ -4006,7 +4434,7 @@
         walkBob += dt * (isSprinting ? 12 : 9);
         bobAmp += (Math.min(1, curSpd/2.2) - bobAmp) * (1 - Math.exp(-10*dt));
         if (curSpd > 0.65 && nowMs - lastStep > (isSprinting ? 290 : 400)) {
-          lastStep = nowMs; audio.playStep(st.cam.x < -12 ? 'metal' : (st.cam.z < -10 ? 'wood' : 'stone'));
+          lastStep = nowMs; audio.playStep((st.cam.x < -47.0 && st.cam.z > 4.2) ? 'water' : (st.cam.x < -12 ? 'metal' : (st.cam.z < -10 ? 'wood' : 'stone')));
         }
       } else { bobAmp *= Math.exp(-12*dt); }
 
