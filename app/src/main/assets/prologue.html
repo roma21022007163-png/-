@@ -2136,7 +2136,7 @@
       g.beginPath(); g.moveTo(380, 512); g.lineTo(465, 512); g.lineTo(512, 445); g.lineTo(512, 365); g.closePath(); g.fill();
       g.restore();
     }),
-    aliceMirror: makeTex(512, (g, s) => {
+    aliceMirror: makeTex(256, (g, s) => {
       g.clearRect(0, 0, s, s);
       const cx = 256, cy = 228;
 
@@ -2693,28 +2693,56 @@
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustArr, 3));
   const dustPts = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffe4aa, map: _pDotTex, size: 0.052, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending }));
   homeGroup.add(dustPts);
-  // Nightmare Watcher figure (Upgraded: elongated dark arms + orbiting ice shards!)
-  const nightmareWatcher = new THREE.Group();
-  const nwMat = new THREE.MeshBasicMaterial({ color: 0x02050a });
-  const nwBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.34, 1.72, 12), nwMat); nwBody.position.y = 1.02; nightmareWatcher.add(nwBody);
-  const nwHead = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), nwMat); nwHead.position.y = 2.02; nightmareWatcher.add(nwHead);
-  const nwArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.028, 1.05, 8), nwMat);
-  nwArmL.position.set(-0.28, 1.42, 0.24); nwArmL.rotation.set(0.68, 0, 0.26); nightmareWatcher.add(nwArmL);
-  const nwArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.028, 1.05, 8), nwMat);
-  nwArmR.position.set( 0.28, 1.42, 0.24); nwArmR.rotation.set(0.68, 0, -0.26); nightmareWatcher.add(nwArmR);
-  const nwShardGeo = new THREE.OctahedronGeometry(0.09, 0);
-  const nwShardMat = new THREE.MeshBasicMaterial({ color: 0x7ce8ff, transparent: true, opacity: 0.72 });
-  const nwShards = [];
-  for (let si = 0; si < 4; si++) {
-    const sh = new THREE.Mesh(nwShardGeo, nwShardMat);
-    sh.scale.set(0.55, 1.8, 0.55);
-    nightmareWatcher.add(sh);
-    nwShards.push(sh);
+  // Sculpted Multi-Layered Horror Shadow Builder (Tattered Cloak, Tilted Head, Gaunt Claws, Halo & 6 Orbiting Ice Shards!)
+  const _shShardGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const _shShardMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.76 });
+  const _shHaloTex = (window.SVTTextures && window.SVTTextures.glowHalo) ? window.SVTTextures.glowHalo('cold') : _pDotTex;
+  function buildHorrorShadowFigure(bodyMat, withPointLight) {
+    const grp = new THREE.Group();
+    const pts = [
+      new THREE.Vector2(0.42, 0.02), new THREE.Vector2(0.32, 0.42),
+      new THREE.Vector2(0.24, 0.96), new THREE.Vector2(0.29, 1.48),
+      new THREE.Vector2(0.16, 1.76), new THREE.Vector2(0.07, 1.84)
+    ];
+    const cloak = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), bodyMat);
+    cloak.scale.set(1.06, 1.0, 0.78); grp.add(cloak);
+    const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.44, 10, 1, true), bodyMat);
+    mantle.position.set(0, 1.54, -0.02); mantle.rotation.x = 0.12; grp.add(mantle);
+    const headGrp = new THREE.Group();
+    headGrp.position.set(0, 2.00, 0.04); headGrp.rotation.z = 0.18;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bodyMat);
+    head.scale.set(0.86, 1.18, 0.92); headGrp.add(head);
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xb6f5ff });
+    const eL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeM); eL.position.set(-0.052, 0.02, 0.142); headGrp.add(eL);
+    const eR = eL.clone(); eR.position.x = 0.052; headGrp.add(eR);
+    grp.add(headGrp);
+    [-1, 1].forEach(side => {
+      const uArm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.028, 0.56, 8), bodyMat);
+      uArm.position.set(side * 0.28, 1.48, 0.14); uArm.rotation.set(0.55, 0, side * -0.22); grp.add(uArm);
+      const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.014, 0.62, 8), bodyMat);
+      fArm.position.set(side * 0.31, 1.18, 0.42); fArm.rotation.set(1.05, 0, side * -0.08); grp.add(fArm);
+    });
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: _shHaloTex, color: 0x5cc8ff, transparent: true, opacity: 0.34,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    halo.position.set(0, 1.45, -0.18); halo.scale.set(2.15, 2.85, 1); grp.add(halo);
+    const shards = [];
+    for (let si = 0; si < 6; si++) {
+      const sh = new THREE.Mesh(_shShardGeo, _shShardMat);
+      sh.scale.set(0.48, 1.65 + (si % 2) * 0.45, 0.48);
+      grp.add(sh); shards.push(sh);
+    }
+    if (withPointLight) {
+      const gl = new THREE.PointLight(0x4cc9f0, 2.5, 8.2, 1.4); gl.position.set(0, 1.75, 0.35); grp.add(gl);
+    }
+    grp.userData.shards = shards;
+    grp.userData.headGrp = headGrp;
+    return grp;
   }
-  const nwEyeM = new THREE.MeshBasicMaterial({ color: 0x9bf0ff });
-  const nwEL = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 8), nwEyeM); nwEL.position.set(-0.06, 2.04, 0.16); nightmareWatcher.add(nwEL);
-  const nwER = nwEL.clone(); nwER.position.x = 0.06; nightmareWatcher.add(nwER);
-  const nwGlow = new THREE.PointLight(0x4cc9f0, 2.5, 8.2, 1.4); nwGlow.position.set(0, 1.75, 0.35); nightmareWatcher.add(nwGlow);
+  const nwMat = new THREE.MeshBasicMaterial({ color: 0x02050a });
+  const nightmareWatcher = buildHorrorShadowFigure(nwMat, true);
+  const nwShards = nightmareWatcher.userData.shards;
   nightmareWatcher.position.set(3.85, 0.16, -2.05);
   nightmareWatcher.visible = false;
   homeGroup.add(nightmareWatcher);
@@ -3044,8 +3072,24 @@
     addBox(0.14, 0.52, 0.86, radMat, 2.32, 0.36, rz, schoolGroup);
   });
   addBox(0.86, 0.52, 0.14, radMat, 0, 0.36, -13.02, schoolGroup);
-  // Forgotten school bag resting on right corridor bench
+  // Forgotten school bag + scattered physics sheets micro-vignette on right corridor bench
   addBox(0.24, 0.32, 0.16, _fastMat({ color: 0x385273, roughness: 0.82 }), 2.08, 0.65, -4.65, schoolGroup);
+  const schSheet1 = addBox(0.22, 0.008, 0.28, _fastMat({ color: 0xede6d5, roughness: 0.92 }), 2.04, 0.50, -4.22, schoolGroup);
+  schSheet1.rotation.y = 0.28;
+  const schSheet2 = addBox(0.20, 0.008, 0.26, _fastMat({ color: 0xe6dec8, roughness: 0.92 }), 1.72, 0.009, -8.35, schoolGroup);
+  schSheet2.rotation.y = -0.44;
+  // Slightly ajar locker #12 door & forgotten red scarf corner peeking out (organic lived-in hallway!)
+  const ajarDoor = addBox(0.05, 1.86, 0.96, _fastMat({ color: 0x3c5268, roughness: 0.62, metalness: 0.25 }), -1.80, 0.96, -2.28, schoolGroup);
+  ajarDoor.rotation.y = 0.24;
+  addBox(0.14, 0.06, 0.18, _fastMat({ color: 0x8f2d38, roughness: 0.94 }), -1.84, 0.82, -2.35, schoolGroup);
+  // Hero Landmark Foreshadowing: Distant Pier-4 Clock Tower & faint 104.7 beacon glimpsed outside the sunset window!
+  let schoolDistantTower = null;
+  if (window.SVTProps && window.SVTProps.buildDistantLandmark) {
+    schoolDistantTower = window.SVTProps.buildDistantLandmark({ x: 3.6, y: -1.8, z: -31.0 });
+    schoolDistantTower.scale.setScalar(0.72);
+    schoolDistantTower.traverse(ch => { if (ch.isSprite && ch.material) ch.material.fog = false; });
+    schoolGroup.add(schoolDistantTower);
+  }
   // Wall Clock with painted dial
   const sClockTex = makeTex(128, (g, s) => {
     g.fillStyle = '#2b323d'; g.fillRect(0, 0, s, s);
@@ -3853,10 +3897,10 @@
   });
   pathGroup.add(fallenBranch);
 
-  // Trouble #2: Eerie Watcher Shadow darting between trees near z = -12.5!
-  const pathShadow = makePersonMesh(0x060911, 0x030509, null, 1.92, false);
-  const pathShadowMat = new THREE.MeshBasicMaterial({ color: 0x04070e, transparent: true, opacity: 0.86 });
-  pathShadow.traverse(ch => { if (ch.isMesh && ch.material) { ch.material = pathShadowMat; } });
+  // Trouble #2 & Storm Stalker: Sculpted Horror Watcher Silhouette with Orbiting Shards!
+  const pathShadowMat = new THREE.MeshBasicMaterial({ color: 0x03060d, transparent: true, opacity: 0.90 });
+  const pathShadow = buildHorrorShadowFigure(pathShadowMat, false);
+  const psShards = pathShadow.userData.shards;
   pathShadow.position.set(-2.4, 0, -13.2);
   pathShadow.visible = false;
   pathGroup.add(pathShadow);
@@ -4618,9 +4662,16 @@
                 g.fillText('«Нашему солнышку Алисе»', 0, 70);
               },
               () => {
+                const prevMode = audio.mode;
+                audio.mode = 'silence';
                 audio.sfx('pick');
-                showButterfly('На обороте рамки найдена гравировка «А + Е • 2006»!');
-                setDialogue('АЛИСА', 'Подожди... На обратной стороне рамки выцарапано «А + Е • 2006»... Кто же она?', 'alice', 'cyan');
+                audio.playSpatial('distant_bell_echo', -0.82);
+                setTimeout(() => audio.playSpatial('whisper_pan', 0.78), 320);
+                const frEl = document.getElementById('frostOverlay');
+                if (frEl) { frEl.classList.add('show'); setTimeout(() => { if (pState.act !== 'nightmare') frEl.classList.remove('show'); }, 1900); }
+                setTimeout(() => { if (audio.mode === 'silence') audio.mode = prevMode; }, 2400);
+                showButterfly('На обороте рамки найдена гравировка «А + Е • 2006»');
+                setDialogue('АЛИСА', '«А + Е • 2006»... Нашему солнышку Алисе. Почему у меня в голове ледяная пустота, как только я пытаюсь вспомнить её лицо?..', 'alice', 'cyan');
               }
             );
             const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:8px';
@@ -5074,12 +5125,14 @@
             showToast('❌ Защёлка не поддаётся. Проверь порядок символов на фото!');
           }
         };
+        let hintClicks = 0;
         body.querySelector('#bHint').onclick = () => {
           audio.sfx('click');
+          hintClicks++;
           const hb = body.querySelector('#bHintBox');
-          hb.textContent = pState.photoChecked
-            ? '💡 На семейном фото были три знака: 🌊 Озеро → 🌙 Луна → ⚓ Причал!'
-            : '💡 Посмотри рамку со старой фотографией на тумбе у окна: там 🌊 Озеро → 🌙 Луна → ⚓ Причал.';
+          hb.textContent = (pState.photoChecked || hintClicks >= 2)
+            ? '💡 Порядок знаков с семейного фото 1986 года: 🌊 Озеро → 🌙 Луна → ⚓ Причал.'
+            : '💡 Я сама нарисовала порядок трёх знаков на уголке старого фото папы и дяди Максима (тумба у окна).';
           hb.classList.add('show');
         };
       };
@@ -5099,7 +5152,7 @@
     setTimeout(() => { audio.sfx('glass_knock'); }, 110);
     setTimeout(() => { schoolWinShadow.visible = false; }, 680);
     savePrologueProgress();
-    setDialogue('АЛИСА', 'АЙ!! По стеклу кто-то стукнул снаружи — и посмотри на снимок: внизу у школьного забора стоит чёрная фигура!!', 'alice', 'crimson');
+    setDialogue('АЛИСА', 'Кто-то ударил по стеклу снаружи... А на снимке — внизу у школьного забора стоит чёрная фигура и смотрит прямо вверх.', 'alice', 'crimson');
     setTimeout(() => {
     openModal('СНИМОК НА «ПОЛАРОИД» • 14:29', body => {
       const wrap = document.createElement('div');
@@ -5187,13 +5240,19 @@
   let dutyTimerIv = null;
   function openRoom204DutyPuzzle() {
     clearInterval(dutyTimerIv);
-    openModal('⚡ АВАРИЯ В КАБИНЕТЕ 204', body => {
+    openModal('📡 КАБИНЕТ ФИЗИКИ 204 • ПРОРЫВ 104.7', body => {
+      const devices = [
+        { n: 1, name: 'Приёмник',    tag: 'Шёпот 104.7', hum: 'Средний гул' },
+        { n: 2, name: 'Диапроектор', tag: 'Синий блик',  hum: 'Тихий треск' },
+        { n: 3, name: 'Осциллограф', tag: 'Пик 03:17',   hum: 'Громкий вой' }
+      ];
       const targetSeq = [3, 1, 2];
       let seq = [];
       let winClosed = false;
-      let timeLeft = 12.0;
-      audio.sfx('spark');
-      flashScreen('rgba(255, 195, 90, 0.25)', 180);
+      let timeLeft = 14.0;
+      audio.sfx('mirror_glitch');
+      audio.playSpatial('whisper_pan', 0.6);
+      flashScreen('rgba(88, 199, 235, 0.24)', 200);
 
       const startCountdown = () => {
         clearInterval(dutyTimerIv);
@@ -5202,14 +5261,14 @@
           timeLeft -= 0.1;
           const bar = body.querySelector('#dutyFill');
           const lbl = body.querySelector('#dutyTimeTxt');
-          if (bar) bar.style.width = `${Math.max(0, (timeLeft / 12.0) * 100).toFixed(1)}%`;
+          if (bar) bar.style.width = `${Math.max(0, (timeLeft / 14.0) * 100).toFixed(1)}%`;
           if (lbl) lbl.textContent = `${Math.max(0, timeLeft).toFixed(1)} с`;
-          if (Math.random() < 0.08) audio.sfx('spark');
+          if (Math.random() < 0.06) audio.playSpatial('hum_anomaly', (Math.random() - 0.5) * 1.4);
           if (timeLeft <= 0) {
-            timeLeft = 12.0; seq = []; winClosed = false;
-            audio.sfx('error'); audio.sfx('spark');
-            flashScreen('rgba(230, 57, 70, 0.45)', 240);
-            showToast('⚡ КОРОТКОЕ ЗАМЫКАНИЕ! Попробуй обесточить быстрее (3 → 1 → 2 + форточка)!');
+            timeLeft = 14.0; seq = []; winClosed = false;
+            audio.sfx('error'); audio.sfx('mirror_glitch');
+            flashScreen('rgba(88, 199, 235, 0.42)', 240);
+            showToast('📡 Резонанс 104.7 захлестнул кабинет! Заглуши от громкого к тихому (3 → 1 → 2) + окно!');
             render();
           }
         }, 100);
@@ -5217,19 +5276,19 @@
 
       const render = () => {
         body.innerHTML = `
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:900;color:#ff8a93">
-            <span>⚡ СТЕНД ИСКРИТ! ДО ЗАМЫКАНИЯ:</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:900;color:#8be2ff">
+            <span>📡 ПРИБОРЫ САМИ ВКЛЮЧИЛИСЬ НА 104.7:</span>
             <span id="dutyTimeTxt" style="font-family:monospace;font-size:14px">${timeLeft.toFixed(1)} с</span>
           </div>
-          <div class="duty-timer-bar"><div class="duty-timer-fill" id="dutyFill" style="width:${Math.max(0,(timeLeft/12)*100).toFixed(1)}%"></div></div>
-          <div class="paper-note" style="padding:10px 13px">
-            <h4>ИНСТРУКЦИЯ ДЕЖУРНОГО • КАБ. 204</h4>
-            <p style="font-size:12.8px">1. Срочно обесточь стенды по порядку: <strong>Стенд 3 → Стенд 1 → Стенд 2</strong>.<br>2. Закрой форточку от ливня!</p>
+          <div class="duty-timer-bar"><div class="duty-timer-fill" id="dutyFill" style="width:${Math.max(0,(timeLeft/14)*100).toFixed(1)}%"></div></div>
+          <div class="paper-note" style="padding:9px 12px">
+            <h4>КАБИНЕТ ФИЗИКИ • 14:42</h4>
+            <p style="font-size:12.4px">Шквал с озера распахнул окно — из динамиков идёт холодный шёпот. Выключай приборы <strong>от самого громкого к тихому</strong> (Осциллограф → Приёмник → Диапроектор) и захлопни раму!</p>
           </div>
           <div class="switch-grid">
-            ${[1,2,3].map(n => `<button class="sw-btn ${seq.includes(n) ? 'on' : ''}" data-sw="${n}">⚡ Стенд ${n}<br><small>${seq.includes(n) ? 'ВЫКЛ ✓' : 'ИСКРИТ!'}</small></button>`).join('')}
+            ${devices.map(d => `<button class="sw-btn ${seq.includes(d.n) ? 'on' : ''}" data-sw="${d.n}">${d.name}<br><small>${seq.includes(d.n) ? 'ЗАГЛУШЕН ✓' : d.hum}</small></button>`).join('')}
           </div>
-          <button class="btn-sec" id="btnWinClose" style="${winClosed ? 'border-color:var(--green);color:#9bf5eb' : 'border-color:var(--amber)'}">🪟 ${winClosed ? 'Форточка закрыта ✓' : 'Закрыть форточку от ветра'}</button>
+          <button class="btn-sec" id="btnWinClose" style="${winClosed ? 'border-color:var(--green);color:#9bf5eb' : 'border-color:var(--cyan)'}">🪟 ${winClosed ? 'Рама захлопнута ✓' : 'Захлопнуть окно от ледяного ветра'}</button>
         `;
         body.querySelectorAll('[data-sw]').forEach(btn => {
           btn.onclick = () => {
@@ -5240,35 +5299,33 @@
               render();
               checkDone();
             } else {
-              seq = []; audio.sfx('error'); audio.sfx('spark');
-              showToast('❌ Неверный порядок! Нужно: Стенд 3 → Стенд 1 → Стенд 2');
+              seq = []; audio.sfx('error'); audio.sfx('mirror_glitch');
+              showToast('❌ Сначала глуши самый громкий сигнал: Осциллограф → Приёмник → Диапроектор!');
               render();
             }
           };
         });
         body.querySelector('#btnWinClose').onclick = () => {
-          winClosed = true; audio.sfx('click'); render(); checkDone();
+          winClosed = true; audio.sfx('glass_knock'); render(); checkDone();
         };
       };
       const checkDone = () => {
         if (seq.length === 3 && winClosed) {
           clearInterval(dutyTimerIv);
-          audio.sfx('unlock'); audio.vibrate(45);
+          audio.sfx('unlock'); audio.vibrate(40);
           closeModal();
-          startCutscene([
-            {
-              time: '14:42', pillClass: 'alert', title: 'ПОКА ШЛО ДЕЖУРСТВО', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'fake_note_write',
-              text: 'Пока Алиса спасала проводку в кабинете 204, в пустом коридоре ослеплённая обидой Катя вырвала лист из тетради, написала печатными буквами записку от имени Егора и просунула её в решётку шкафчика №14...'
-            }
-          ], () => {
-            pState.dutyDone = true;
-            katyaShadowNpc.visible = false;
-            egorNpc.visible = false;
-            fakeNoteMesh.visible = true;
-            updateHUD();
-            showToast('✉️ 14:55 • Дежурство окончено! В дверце шкафчика №14 торчит записка.');
-            setDialogue('АЛИСА', 'Стенды обесточены... Погоди — в дверце моего шкафчика №14 что-то белеет.', 'alice', '', false, 'prologue_039_alice');
+          pState.dutyDone = true;
+          katyaShadowNpc.visible = false;
+          egorNpc.visible = false;
+          fakeNoteMesh.visible = true;
+          updateHUD();
+          setTimeout(() => { audio.sfx('locker_slam'); pCamShake = 0.24; }, 220);
+          setTimeout(() => audio.playSpatial('twig_snap', -0.7), 460);
+          [620, 860, 1120, 1400].forEach(ms => {
+            setTimeout(() => { audio.sfx('step_tile'); }, ms);
           });
+          showToast('🚪 В коридоре хлопнула дверца, и кто-то убежал к лестнице! Проверь шкафчик №14.');
+          setDialogue('АЛИСА', 'Тишина... Погоди — кто-то только что убежал от моего шкафчика №14, и в дверце белеет сложенный лист.', 'alice', 'cyan');
         }
       };
       render();
@@ -5277,37 +5334,68 @@
   }
 
   function openLampRelayPuzzle() {
-    openModal('ЩИТОК УЛИЧНОГО ФОНАРЯ', body => {
-      const vals = [70, 90, 60, 110];
-      const on = [false, false, false, false];
-      const render = () => {
-        const sum = vals.reduce((acc, v, idx) => acc + (on[idx] ? v : 0), 0);
-        body.innerHTML = `
-          <div style="text-align:center;font-size:12px;color:var(--muted)">Собери напряжение ровно <strong style="color:var(--amber)">220 В</strong>, чтобы зажечь фонарь и разогнать туман!</div>
-          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 220 ? 'var(--green)' : (sum > 220 ? 'var(--crimson)' : 'var(--amber)')}">${sum} В / 220 В</div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
-            ${vals.map((v, i) => `<button class="sw-btn ${on[i] ? 'on' : ''}" data-r="${i}">⚡ Линия ${i+1}<br><strong>+${v} В</strong></button>`).join('')}
-          </div>
-        `;
-        body.querySelectorAll('[data-r]').forEach(b => {
-          b.onclick = () => {
-            const idx = parseInt(b.dataset.r, 10);
-            on[idx] = !on[idx]; audio.sfx('click');
-            const newSum = vals.reduce((acc, v, j) => acc + (on[j] ? v : 0), 0);
-            if (newSum === 220) {
-              pState.lampFixed = true;
-              relayLedMat.color.setHex(0x2ec4b6);
-              audio.sfx('unlock'); audio.vibrate(50);
-              closeModal(); updateHUD();
-              showToast('💡 220 В! Фонарь ярко вспыхнул — туман впереди рассеялся.');
-              setDialogue('АЛИСА', 'Есть! Свет вернулся, теперь видна старая табличка у дороги и ворота Причала-4.', 'alice');
-            } else {
-              render();
-            }
-          };
-        });
+    openModal('ФОТОРЕЛЕ УЛИЧНОГО ФОНАРЯ', body => {
+      const targets = [72, 38, 64];
+      const vals = [25, 82, 20];
+      let ph = 0, solved = false, iv = null;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px';
+      const c = document.createElement('canvas'); c.width = 210; c.height = 148;
+      c.style.cssText = 'height:min(148px,38vh);width:auto;max-width:100%;border-radius:10px;background:#070c16;border:1.5px solid rgba(240,177,75,0.45)';
+      const side = document.createElement('div');
+      side.style.cssText = 'flex:1 1 170px;display:flex;flex-direction:column;gap:7px;min-width:165px';
+      const labels = ['🔆 Чувствительность', '⚡ Дроссель дуги', '🔋 Конденсатор'];
+      side.innerHTML = '<div style="font-size:11.2px;color:var(--muted);line-height:1.32">Выведи 3 регулятора в <strong style="color:#9bf5eb">зелёную зону</strong>, чтобы лампа перестала мигать!</div>';
+      labels.forEach((lb, i) => {
+        const w = document.createElement('div');
+        w.innerHTML = `<div style="display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:#dbe7f7"><span>${lb}</span><span id="rlV${i}" style="font-family:monospace;color:var(--amber)">${vals[i]}%</span></div><input type="range" min="0" max="100" value="${vals[i]}" style="width:100%;accent-color:var(--amber);height:22px">`;
+        const inp = w.querySelector('input');
+        inp.oninput = () => {
+          vals[i] = parseInt(inp.value, 10);
+          const ok = Math.abs(vals[i] - targets[i]) <= 8;
+          const vSpan = w.querySelector(`#rlV${i}`);
+          vSpan.textContent = ok ? '✓ НОРМА' : `${vals[i]}%`;
+          vSpan.style.color = ok ? '#2ec4b6' : '#f0b14b';
+          if (ok && Math.random() < 0.35) audio.sfx('click');
+          if (!solved && vals.every((v, k) => Math.abs(v - targets[k]) <= 8)) {
+            solved = true;
+            if (iv) clearInterval(iv);
+            pState.lampFixed = true;
+            relayLedMat.color.setHex(0x2ec4b6);
+            audio.sfx('unlock'); audio.vibrate(50);
+            closeModal(); updateHUD();
+            showToast('💡 Фотореле поймало дугу! Фонарь ярко вспыхнул над тропой.');
+            setDialogue('АЛИСА', 'Свет ровный. Теперь видно старую табличку у обочины и ворота Причала-4.', 'alice');
+          }
+        };
+        side.appendChild(w);
+      });
+      row.append(c, side); body.appendChild(row);
+      const g = c.getContext('2d');
+      const draw = () => {
+        if (!elModal.classList.contains('open')) { clearInterval(iv); return; }
+        ph += 0.22;
+        const errs = vals.map((v, i) => Math.min(1, Math.abs(v - targets[i]) / 40));
+        const stab = 1 - (errs[0] + errs[1] + errs[2]) / 3;
+        g.fillStyle = '#070c16'; g.fillRect(0, 0, 210, 148);
+        const rg = g.createRadialGradient(105, 52, 4, 105, 52, 34 + stab * 26);
+        const flk = stab > 0.85 ? 1 : (0.35 + 0.65 * Math.abs(Math.sin(ph * (4 - stab * 2))));
+        rg.addColorStop(0, `rgba(255, 232, 160, ${(0.25 + stab * 0.72) * flk})`);
+        rg.addColorStop(1, 'rgba(255, 180, 70, 0)');
+        g.fillStyle = rg; g.fillRect(35, 4, 140, 96);
+        g.strokeStyle = stab > 0.8 ? '#2ec4b6' : '#f0b14b'; g.lineWidth = 2.4;
+        g.beginPath(); g.arc(105, 52, 17, 0, Math.PI * 2); g.stroke();
+        for (let i = 0; i < 3; i++) {
+          const ok = Math.abs(vals[i] - targets[i]) <= 8;
+          const bx = 24 + i * 62, fill = Math.max(0.08, 1 - errs[i]);
+          g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(bx, 110, 38, 12);
+          g.fillStyle = ok ? '#2ec4b6' : '#f0b14b'; g.fillRect(bx, 110, 38 * fill, 12);
+        }
+        g.fillStyle = stab > 0.82 ? '#9bf5eb' : '#d8e3f2'; g.font = '800 11px monospace'; g.textAlign = 'center';
+        g.fillText(`СТАБИЛЬНОСТЬ: ${Math.round(stab * 100)}%`, 105, 138);
       };
-      render();
+      iv = setInterval(draw, 45);
+      draw();
     });
   }
 
@@ -6794,8 +6882,8 @@
   function playEgorKatyaCutscene() {
     pState.egorTalked = true;
     const katyaHurtLine = pState.promiseChoice === 'lie'
-      ? '«Значит, вот как... Вчера смотрела мне прямо в глаза и клялась, что тебе никто не нравится! Попросила подождать её, а сама за моей спиной назначаешь ему свидания?!»'
-      : '«Значит, вот почему ты вчера ушла от ответа про контрольную... Знала, что он мне полгода нравится — и даже не предупредила лучшую подругу!»';
+      ? '«Вот значит как... Вчера смотрела мне в глаза и клялась, что тебе никто не нравится. Попросила подождать, а сама за спиной с ним договариваешься.»'
+      : '«Вот почему ты вчера перевела тему на контрольную... Знала, что я полгода не решаюсь к нему подойти, и даже словом не обмолвилась.»';
     startCutscene([
       {
         time: '14:25', title: 'У ОКНА В КОРИДОРЕ', spk: 'ЕГОР', spkClass: 'cyan', voice: 'egor', set3d: 'school_win', camShot: 'sch_both',
@@ -6933,7 +7021,7 @@
     document.getElementById('vignette').classList.add('danger');
     updateHUD();
     showToast('⚡ БЕГИ К ДВЕРИ! Тень идёт от зеркала!');
-    setDialogue('АЛИСА', 'Нет!! Оно сошло с зеркала и идёт прямо ко мне!! Бегу к входной двери — надо вырвать защёлку!!', 'alice', 'crimson');
+    setDialogue('АЛИСА', 'Оно вышло из зеркала... Дышать нечем — нужно добежать до двери и сорвать защёлку.', 'alice', 'crimson');
   }
 
   function playKatyaYesterdayFlashback(afterCb) {
@@ -7033,8 +7121,8 @@
       camTarget.yaw = 0.38; camTarget.pitch = -0.04;
 
       const wakeLine = openedDoor
-        ? '«Господи... Я вырвала дверь — а за ней снова было то ледяное зеркало!! Руки трясутся, в ушах звенит колокол... Зачем Катя вообще вчера рассказала про этот Причал-4?»'
-        : '«Господи... Оно почти дотянулось до меня!! Фух, это был просто кошмар... Руки ледяные, в ушах звенит колокол. Зачем Катя вообще вчера рассказала про этот Причал-4?»';
+        ? '«Я вырвала дверь — а за порогом снова стояло ледяное зеркало... Руки дрожат, в ушах до сих пор гудит колокол. Зачем Катя вчера заговорила про этот Причал-4?»'
+        : '«Оно почти дотянулось... Это просто сон. Руки ледяные, а в ушах всё ещё звенит колокол. Зачем Катя вчера заговорила про этот Причал-4?»';
 
       startCutscene([
         {
@@ -7137,7 +7225,7 @@
         if (pState.act === 'storm_return') pathShadow.position.z = Math.min(2.0, pState.cam.z + 12.5);
       }, 220);
       showToast('⚡ ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Тень отброшена на 7с + рывок дыхания!');
-      setDialogue('АЛИСА', 'Сработало!! Оно боится вспышки «Полароида»! Бегу на мокрые доски за папиным браслетом!!', 'alice', 'cyan');
+      setDialogue('АЛИСА', 'В самый упор... Свет обжёг его. Не оборачивайся, Алиса, беги на пирс!', 'alice', 'cyan');
     } else if (dist < 13.5) {
       shadowStunTimer = 4.8;
       shadowNegTimer = 0.20;
@@ -7147,7 +7235,13 @@
         if (pState.act === 'storm_return') pathShadow.position.z = Math.min(2.0, pState.cam.z + 9.5);
       }, 180);
       showToast('📸 ВСПЫШКА ОСЛЕПИЛА ТЕНЬ! У тебя 5 секунд бежать к браслету на пирсе!');
-      setDialogue('АЛИСА', 'Сработало!! Оно боится вспышки «Полароида»! Бегу на мокрые доски за папиным браслетом!!', 'alice', 'cyan');
+      window._pFlashCnt = (window._pFlashCnt || 0) + 1;
+      const fLines = [
+        'Оно боится вспышки «Полароида»! У меня пара секунд добежать до досок.',
+        'Заряжайся, ну же... Папин браслет уже светится в конце пирса.',
+        'Не отпущу этот браслет. Ещё немного — почти добежала!'
+      ];
+      setDialogue('АЛИСА', fLines[(window._pFlashCnt - 1) % fLines.length], 'alice', 'cyan');
     } else {
       showToast('📸 Вспышка озарила туман впереди — в конце пирса светится папин браслет!');
     }
@@ -7224,7 +7318,7 @@
       startCutscene([
         {
           time: '20:42', pillClass: 'alert', title: 'ЛОВУШКА НА ПИРСЕ', spk: 'АЛИСА', spkClass: 'crimson', voice: 'alice', art: 'mirror_mark_flash', sfx: 'bell', musicMode: 'silence',
-          text: '«Вот он! Папин браслет!! Бегу обратно... НЕТ!! Вспышка не сработала — туман сомкнулся вокруг башни, и стекло затягивает меня внутрь!! ПАПА!!»'
+          text: '«Вот он, папин браслет... Бегу назад — нет, вспышка не щёлкает! Туман сомкнулся вокруг башни, стекло тянет меня внутрь... ПАПА!»'
         },
         {
           time: '21:14', pillClass: 'alert', title: 'ТО САМОЕ СМС', spk: 'РАССКАЗЧИК', spkClass: 'crimson', voice: 'narrator', art: 'storm_bridge', sfx: 'thunder', musicMode: 'tense',
@@ -7253,20 +7347,36 @@
         text: 'Под мигающим фонарём у ворот стоит знакомый силуэт. Но когда фигура шагает навстречу из тумана, Алиса замирает — это вовсе не Егор.'
       },
       {
-        time: '18:06', pillClass: 'cold', title: 'ОБМАН У ПРИЧАЛА-4', spk: 'КАТЯ', spkClass: 'crimson', voice: 'katya', mood: 'angry', set3d: 'pier', camShot: 'pier_katya',
-        text: '«Ждала его, Алиса? Записку написала я! Хотела посмотреть, как быстро ты забудешь про лучшую подругу и про своё вчерашнее обещание!»'
+        time: '18:06', pillClass: 'cold', title: 'ОБИДА У ВОРОТ', spk: 'КАТЯ', spkClass: 'crimson', voice: 'katya', mood: 'angry', set3d: 'pier', camShot: 'pier_katya',
+        text: '«Ждала Егора, Алиса? Записку написала я. Я не верю в эти школьные страшилки про причал — просто хотела поговорить с тобой там, куда он точно не придёт.»'
       },
       {
         time: '18:08', pillClass: 'cold', title: 'РАЗГОВОР В ТУМАНЕ', spk: 'АЛИСА', voice: 'alice', mood: 'sad', set3d: 'pier', camShot: 'pier_alice',
-        text: '«Кать, ты с ума сошла?! Я сама хотела всё тебе рассказать — я не хотела делать тебе больно! Ты же мне как сестра!»'
+        text: '«Кать, ну послушай меня... Я боялась тебя ранить и сама собиралась всё рассказать. Не надо так — ты же мне как сестра.»'
       },
       {
-        time: '18:10', pillClass: 'cold', title: 'КОЛОКОЛ НА БАШНЕ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', set3d: 'pier', camShot: 'pier_both', sfx: 'bell',
-        text: 'В этот миг с чёрного озера накатил ледяной туман, и на старой башне у причала сам собой ударил колокол...'
+        time: '18:10', pillClass: 'cold', title: 'КОЛОКОЛ НА БАШНЕ', spk: 'КАТЯ', spkClass: 'cyan', voice: 'katya', mood: 'scared', set3d: 'pier', camShot: 'pier_both', sfx: 'bell',
+        text: '«Стой... Алис, ты это слышала? Колокол на старой башне ударил сам... Мне холодно, давай уйдём отсюда.»'
       },
       {
-        time: '20:15', pillClass: 'alert', title: 'ЗЕРКАЛО В БАШНЕ', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'mirror_mark_flash', sfx: 'thunder',
-        text: 'Помирившись со слезами, подруги дошли по туманному пирсу до старой башни. Катя вспомнила легенду и в шутку шепнула зеркалу своё имя — а Алиса щёлкнула «Полароидом». Вспышка озарила чужую тень за стеклом и обожгла запястье Кати чёрной меткой...'
+        time: '20:14', pillClass: 'alert', title: 'У ЗЕРКАЛА БАШНИ', spk: 'АЛИСА', spkClass: 'cyan', voice: 'alice', art: 'mirror_mark_flash', sfx: 'mirror_glitch',
+        text: '«Катя с нервным смехом прошептала стеклу своё имя — и стекло вдруг почернело. За её плечом что-то шевельнулось... Щёлкну «Полароидом», чтобы осветить комнату!»',
+        choices: [
+          {
+            label: '📸 СДЕЛАТЬ КАДР У ЗЕРКАЛА (Спуск «Полароида»)',
+            onPick: () => {
+              audio.sfx('polaroid_flash');
+              setTimeout(() => audio.sfx('polaroid_eject'), 140);
+              setTimeout(() => audio.sfx('screamer_boom'), 210);
+              flashScreen('rgba(235, 250, 255, 0.96)', 340);
+              pCamShake = 0.62;
+            }
+          }
+        ]
+      },
+      {
+        time: '20:15', pillClass: 'alert', title: 'ЧЁРНАЯ МЕТКА', spk: 'РАССКАЗЧИК', spkClass: 'cyan', voice: 'narrator', art: 'mirror_mark_flash', sfx: 'thunder',
+        text: 'Вспышка выхватила из темноты чужие глаза за стеклом и обожгла запястье Кати тремя чёрными полумесяцами. Девушки бросились прочь со старого пирса...'
       },
       {
         time: '20:35', pillClass: 'alert', title: 'ПОТЕРЯННЫЙ БРАСЛЕТ', spk: 'РАССКАЗЧИК', spkClass: 'crimson', voice: 'narrator', art: 'lost_bracelet_pier', sfx: 'sms',
@@ -7849,9 +7959,17 @@
       }
       spatialTimer -= dt;
       if (spatialTimer <= 0) {
-        spatialTimer = 9.0 + Math.random() * 8.0;
+        spatialTimer = pState.act === 'nightmare' ? (4.8 + Math.random() * 3.0) : (7.5 + Math.random() * 6.5);
         const side = Math.random() < 0.5 ? -0.85 : 0.85;
-        if (pState.act === 'path' || pState.act === 'storm_return') {
+        if (pState.act === 'nightmare') {
+          audio.playSpatial('whisper_pan', 0.85);
+        } else if (pState.act === 'storm_return' && pState.cam.z < -10.5) {
+          const toBrX = 0.0 - pState.cam.x, toBrZ = -23.4 - pState.cam.z;
+          const rightX = Math.cos(pState.cam.yaw), rightZ = Math.sin(pState.cam.yaw);
+          const brLen = Math.hypot(toBrX, toBrZ) || 1;
+          const brPan = clamp((toBrX * rightX + toBrZ * rightZ) / brLen, -0.95, 0.95);
+          audio.playSpatial('glass_chime_echo', brPan);
+        } else if (pState.act === 'path' || pState.act === 'storm_return') {
           audio.playSpatial(Math.random() < 0.68 ? 'twig_snap' : 'distant_bell_echo', side);
         }
       }
@@ -7942,13 +8060,14 @@
         katyaFallback.userData.rig.update(sec, dt, 0.25);
       }
       sDustPts.position.y = Math.sin(sec * 0.45) * 0.08;
+      if (schoolDistantTower && schoolDistantTower.userData.update) schoolDistantTower.userData.update(sec);
       // Locker #16 Slam Screamer on walk back from Egor!
       if (pState.egorTalked && !pState.locker16ScareDone && !cut.active && !elModal.classList.contains('open') && pState.cam.z > -8.5 && pState.cam.z < -5.8) {
         pState.locker16ScareDone = true;
         sketch16Mesh.visible = true;
         triggerScare(2, { sfx: 'locker_slam', flash: 'rgba(255, 195, 110, 0.34)', shake: 0.50 });
         showToast('💥 Шкафчик №16 с грохотом распахнулся! На пол выпал рисунок.');
-        setDialogue('АЛИСА', 'Ай!! Шкафчик №16 сам распахнулся! Из него выпал какой-то скомканный листок...', 'alice', 'crimson');
+        setDialogue('АЛИСА', 'Шкафчик №16 распахнулся сам по себе... На плитку выпал скомканный листок.', 'alice', 'crimson');
         savePrologueProgress();
       }
       // Sunset Window Ghost Silhouette after Room 204 emergency!
@@ -7969,11 +8088,16 @@
       }
     } else if (pState.act === 'home') {
       dustPts.position.y = Math.sin(sec * 0.4) * 0.06;
+      if (!pState.momFrameChecked && !cut.active && !elModal.classList.contains('open') && Math.hypot(2.95 - pState.cam.x, -4.38 - pState.cam.z) < 2.2) {
+        spatialTimer -= dt;
+        if (spatialTimer <= 0) { spatialTimer = 4.2; audio.playSpatial('hum_anomaly', 0.35); }
+      }
     }
     if (pState.act === 'nightmare' && !cut.active && !nmEnding) {
       // Orbiting ice shards & sparkling carpet wire trap
+      if (nightmareWatcher.userData.headGrp) nightmareWatcher.userData.headGrp.rotation.z = 0.18 + Math.sin(sec * 4.5) * 0.10;
       for (let si = 0; si < nwShards.length; si++) {
-        const a = sec * 2.8 + (si * Math.PI * 0.5);
+        const a = sec * 2.8 + (si * Math.PI / 3);
         nwShards[si].position.set(Math.cos(a) * 0.55, 1.35 + Math.sin(sec * 3.5 + si) * 0.28, Math.sin(a) * 0.55);
         nwShards[si].rotation.y = a;
       }
@@ -8033,7 +8157,7 @@
         audio.sfx('lamp_pop'); pCamShake = 0.28;
         extraLamp1.dead = true;
         showToast('💥 За спиной лопнул первый фонарь! Беги к воротам Причала-4!');
-        setDialogue('АЛИСА', 'Ай! Что со светом?! Фонари гаснут один за другим за моей спиной — надо бежать к воротам!!', 'alice', 'crimson');
+        setDialogue('АЛИСА', 'Фонари лопаются один за другим прямо за спиной... Быстрее к воротам!', 'alice', 'crimson');
       }
       if (pState.blackoutTriggered && blackoutTimer > 0 && blackoutTimer < 6.0) {
         const prevB = blackoutTimer;
@@ -8162,14 +8286,23 @@
         updateHUD();
         audio.sfx('sms'); audio.vibrate(95);
         showToast('💬 Катя (20:40): «СТОЙ!! Не заходи в туман у причала, ОН ПРОСНУЛСЯ!!»');
-        setDialogue('АЛИСА', 'Катя пишет «не заходи в туман»... Прости, Кать, я уже вижу браслет на пирсе! Только бы хватило заряда вспышки!!', 'alice', 'crimson');
+        setDialogue('АЛИСА', 'Катя пишет: «не заходи в туман»... Прости, Кать, я уже вижу браслет. Только бы хватило заряда.', 'alice', 'crimson');
       }
 
-      // Storm lightning & heavy 3D rain
+      // Physically realistic storm: blinding lightning flash first, thunder boom 0.45-0.85s later!
       if (Math.random() < 0.0045 && stormLightning <= 0) {
         stormLightning = 1.0;
-        if (window.SVTShaders) window.SVTShaders.setFlash(1.15);
-        audio.sfx('thunder'); pCamShake = 0.25;
+        if (window.SVTShaders) window.SVTShaders.setFlash(1.22);
+        const thDelay = 450 + Math.floor(Math.random() * 400);
+        setTimeout(() => { if (pState.act === 'storm_return' && !cut.active) { audio.sfx('thunder'); pCamShake = Math.max(pCamShake, 0.26); } }, thDelay);
+      }
+      if (psShards && pathShadow.visible) {
+        for (let si = 0; si < psShards.length; si++) {
+          const a = sec * 2.9 + (si * Math.PI / 3);
+          psShards[si].position.set(Math.cos(a) * 0.58, 1.32 + Math.sin(sec * 3.4 + si) * 0.26, Math.sin(a) * 0.58);
+          psShards[si].rotation.y = a;
+        }
+        if (pathShadow.userData.headGrp) pathShadow.userData.headGrp.rotation.z = 0.18 + Math.sin(sec * 4.2) * 0.10;
       }
       if (stormLightning > 0) stormLightning = Math.max(0, stormLightning - dt * 2.4);
       scene.background.setRGB(0.015 + stormLightning * 0.22, 0.032 + stormLightning * 0.26, 0.070 + stormLightning * 0.34);
@@ -8451,7 +8584,17 @@
     const pShkY = pCamShake > 0 ? (Math.random() - 0.5) * 0.055 * pCamShake : 0;
     heldCamRig.visible = !cut.active && ((pState.lockerOpen && (pState.act === 'school' || pState.act === 'path')) || pState.act === 'storm_return');
     if (heldCamRig.visible) {
-      heldCamRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp + (pState.act === 'storm_return' ? 0.03 : 0) + camRecoil * 0.018;
+      let camTremorX = 0, camTremorY = 0;
+      if (pState.act === 'storm_return' && pathShadow.visible && shadowStunTimer <= 0) {
+        const dTr = Math.hypot(pathShadow.position.x - pState.cam.x, pathShadow.position.z - pState.cam.z);
+        if (dTr < 6.8) {
+          const tAmp = (1 - dTr / 6.8) * 0.0075;
+          camTremorX = (Math.random() - 0.5) * tAmp;
+          camTremorY = (Math.random() - 0.5) * tAmp;
+        }
+      }
+      heldCamRig.position.x = 0.25 + camTremorX;
+      heldCamRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp + (pState.act === 'storm_return' ? 0.03 : 0) + camRecoil * 0.018 + camTremorY;
       heldCamRig.position.z = -0.42 + camRecoil * 0.068;
       heldCamRig.rotation.x = 0.14 + camRecoil * 0.26;
       // Live 3D status LED: Red (discharged) -> Blinking Amber (charging) -> Bright Green (READY)

@@ -573,32 +573,27 @@
   }
   @media (orientation: portrait) { #bridgeQteWrap { width: min(340px, 88vw); } }
 
-  /* Chapter II 4.0: Fullscreen Screamer, Cold/EMF Pill & Quest Mini-Games */
+  /* Cinematic Cracked-Mirror Shock Overlay (No cheap oval head!) + Cold/EMF Pill */
   #scareOverlay {
     position: fixed; inset: 0; z-index: 94; pointer-events: none;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 42%, rgba(28, 72, 112, 0.36) 0%, rgba(4, 7, 14, 0.94) 68%, #020308 100%);
-    opacity: 0; transform: scale(0.86);
-    transition: opacity 0.09s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background:
+      linear-gradient(128deg, transparent 48.6%, rgba(205, 244, 255, 0.72) 49.0%, transparent 49.6%),
+      linear-gradient(36deg, transparent 49.2%, rgba(255, 110, 125, 0.55) 49.6%, transparent 50.2%),
+      linear-gradient(164deg, transparent 52.0%, rgba(160, 232, 255, 0.58) 52.3%, transparent 52.8%),
+      radial-gradient(circle at 50% 48%, rgba(22, 68, 108, 0.28) 0%, rgba(3, 6, 14, 0.88) 64%, #020308 100%);
+    opacity: 0; transform: scale(0.94);
+    transition: opacity 0.08s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  #scareOverlay.active { opacity: 1; transform: scale(1.06); animation: c2ScareShake 0.11s steps(2) infinite; }
+  #scareOverlay.active { opacity: 1; transform: scale(1.04); animation: c2ScareShake 0.10s steps(2) infinite; }
   @keyframes c2ScareShake {
-    0% { transform: scale(1.06) translate(-6px, 3px); }
-    50% { transform: scale(1.09) translate(7px, -4px); }
-    100% { transform: scale(1.05) translate(-4px, -2px); }
+    0% { transform: scale(1.04) translate(-6px, 3px); }
+    50% { transform: scale(1.07) translate(7px, -4px); }
+    100% { transform: scale(1.03) translate(-4px, -2px); }
   }
-  .c2-scare-fig {
-    position: relative; width: min(260px, 52vw); height: min(320px, 76vh);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-  }
-  .c2-scare-head {
-    width: 114px; height: 134px; border-radius: 50%;
-    background: #02040a; box-shadow: 0 0 44px rgba(76,201,240,0.52); position: relative;
-  }
-  .c2-scare-eyes { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; }
-  .c2-scare-eye { width: 14px; height: 14px; border-radius: 50%; background: #d8f9ff; box-shadow: 0 0 22px #4cc9f0, 0 0 40px #e63946; }
-  .c2-scare-shoulders { width: 224px; height: 150px; margin-top: -16px; border-radius: 90px 90px 18px 18px; background: linear-gradient(180deg, #02040a 0%, rgba(2,4,10,0.3) 100%); }
-  .c2-scare-stamp { position: absolute; bottom: 12px; font-family: monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: rgba(155, 240, 255, 0.85); text-shadow: 0 0 18px #4cc9f0; }
+  .c2-scare-fracture { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .c2-scare-glare { width: min(320px, 72vw); height: 3px; border-radius: 99px; background: linear-gradient(90deg, transparent, #9beeff, #ffffff, #ff6b78, transparent); box-shadow: 0 0 26px rgba(76, 201, 240, 0.88); }
+  .c2-scare-stamp { font-family: monospace; font-size: clamp(36px, 9vw, 62px); font-weight: 900; letter-spacing: 8px; color: rgba(210, 248, 255, 0.94); text-shadow: -3px 0 12px rgba(230, 57, 70, 0.85), 3px 0 16px rgba(76, 201, 240, 0.92); }
 
   #coldMeter {
     display: inline-flex; align-items: center; gap: 4px;
@@ -809,10 +804,10 @@
   <div id="frostOverlay"></div>
   <div id="glitchOverlay"></div>
   <div id="scareOverlay">
-    <div class="c2-scare-fig">
-      <div class="c2-scare-head"><div class="c2-scare-eyes"><div class="c2-scare-eye"></div><div class="c2-scare-eye"></div></div></div>
-      <div class="c2-scare-shoulders"></div>
+    <div class="c2-scare-fracture">
+      <div class="c2-scare-glare"></div>
       <div class="c2-scare-stamp">03:17</div>
+      <div class="c2-scare-glare"></div>
     </div>
   </div>
   <div id="fxFlash"></div>
@@ -2002,7 +1997,7 @@
       g.fillStyle = '#0f2419'; g.fillRect(0, 0, s, s);
       for (let i = 0; i < 1400; i++) { g.strokeStyle = i % 2 === 0 ? '#1b3d2b' : '#091710'; g.beginPath(); const x = Math.random()*s, y = Math.random()*s; g.moveTo(x,y); g.lineTo(x+(Math.random()-0.5)*12,y+9); g.stroke(); }
     }),
-    busSide: makeTex(512, (g, s) => {
+    busSide: makeTex(256, (g, s) => {
       // Classic Soviet PAZ-672 weathered cream-ochre & faded turquoise lower body with rust streaks!
       g.fillStyle = '#b8a278'; g.fillRect(0, 0, s, s * 0.44);
       g.fillStyle = '#2d5c66'; g.fillRect(0, s * 0.44, s, s * 0.56);
@@ -2015,7 +2010,7 @@
       g.fillStyle = 'rgba(235, 225, 195, 0.72)'; g.font = '900 28px monospace'; g.textAlign = 'center';
       g.fillText('ЛАГЕРЬ «ОЗЁРНЫЙ» • 1986', s/2, s * 0.68);
     }),
-    busSideSpook: makeTex(512, (g, s) => {
+    busSideSpook: makeTex(256, (g, s) => {
       g.fillStyle = '#3a2220'; g.fillRect(0, 0, s, s * 0.44);
       g.fillStyle = '#121822'; g.fillRect(0, s * 0.44, s, s * 0.56);
       g.fillStyle = '#b82534'; g.fillRect(0, s * 0.42, s, 14);
@@ -2743,23 +2738,44 @@
   // 4F. WATCHER (ХРАНИТЕЛЬ ТЕНИ) — Upgraded with Reaching Claws & Orbiting Ice Shards!
   // =========================================================================
   const watcher = new THREE.Group();
-  const wMat = new THREE.MeshBasicMaterial({ color: 0x04070d, transparent: true, opacity: 0.94 });
-  const wBody = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 1.75, 12), wMat); wBody.position.y = 0.96; watcher.add(wBody);
-  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), wMat); wHead.position.y = 2.02; watcher.add(wHead);
-  const wArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.10, 8), wMat);
-  wArmL.position.set(-0.29, 1.44, 0.26); wArmL.rotation.set(0.72, 0, 0.24); watcher.add(wArmL);
-  const wArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.10, 8), wMat);
-  wArmR.position.set( 0.29, 1.44, 0.26); wArmR.rotation.set(0.72, 0, -0.24); watcher.add(wArmR);
+  const wMat = new THREE.MeshBasicMaterial({ color: 0x03060c, transparent: true, opacity: 0.95 });
+  const _wPts = [
+    new THREE.Vector2(0.42, 0.02), new THREE.Vector2(0.32, 0.42),
+    new THREE.Vector2(0.24, 0.96), new THREE.Vector2(0.29, 1.48),
+    new THREE.Vector2(0.16, 1.76), new THREE.Vector2(0.07, 1.84)
+  ];
+  const wCloak = new THREE.Mesh(new THREE.LatheGeometry(_wPts, 14), wMat);
+  wCloak.scale.set(1.06, 1.0, 0.78); watcher.add(wCloak);
+  const wMantle = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.44, 10, 1, true), wMat);
+  wMantle.position.set(0, 1.54, -0.02); wMantle.rotation.x = 0.12; watcher.add(wMantle);
+  const wHeadGrp = new THREE.Group();
+  wHeadGrp.position.set(0, 2.02, 0.04); wHeadGrp.rotation.z = 0.18;
+  const wHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), wMat);
+  wHead.scale.set(0.86, 1.18, 0.92); wHeadGrp.add(wHead);
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0xb6f5ff });
+  const wEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eyeM); wEyeL.position.set(-0.052, 0.02, 0.142); wHeadGrp.add(wEyeL);
+  const wEyeR = wEyeL.clone(); wEyeR.position.x = 0.052; wHeadGrp.add(wEyeR);
+  watcher.add(wHeadGrp);
+  watcher.userData.headGrp = wHeadGrp;
+  [-1, 1].forEach(side => {
+    const uA = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.028, 0.56, 8), wMat);
+    uA.position.set(side * 0.28, 1.48, 0.14); uA.rotation.set(0.55, 0, side * -0.22); watcher.add(uA);
+    const fA = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.014, 0.62, 8), wMat);
+    fA.position.set(side * 0.31, 1.18, 0.42); fA.rotation.set(1.05, 0, side * -0.08); watcher.add(fA);
+  });
+  const _wHaloTex = (window.SVTTextures && window.SVTTextures.glowHalo) ? window.SVTTextures.glowHalo('cold') : _c2DotTex;
+  const wHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: _wHaloTex, color: 0x5cc8ff, transparent: true, opacity: 0.34,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  wHalo.position.set(0, 1.45, -0.18); wHalo.scale.set(2.15, 2.85, 1); watcher.add(wHalo);
   const watcherShards = [];
-  const _wShardGeo = new THREE.OctahedronGeometry(0.09, 0);
-  const _wShardMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.72 });
-  for (let si = 0; si < 4; si++) {
-    const sh = new THREE.Mesh(_wShardGeo, _wShardMat); sh.scale.set(0.55, 1.8, 0.55);
+  const _wShardGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const _wShardMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.76 });
+  for (let si = 0; si < 6; si++) {
+    const sh = new THREE.Mesh(_wShardGeo, _wShardMat); sh.scale.set(0.48, 1.65 + (si % 2) * 0.45, 0.48);
     watcher.add(sh); watcherShards.push(sh);
   }
-  const eyeM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
-  const wEyeL = new THREE.Mesh(new THREE.SphereGeometry(0.030, 8, 8), eyeM); wEyeL.position.set(-0.06, 2.04, 0.17); watcher.add(wEyeL);
-  const wEyeR = wEyeL.clone(); wEyeR.position.x = 0.06; watcher.add(wEyeR);
   const watcherLight = new THREE.PointLight(0x4cc9f0, 1.9, 7.4, 1.5); watcherLight.position.set(0, 1.8, 0.25); watcher.add(watcherLight);
   watcher.position.set(2.5, 0, -39.0);
   scene.add(watcher);
@@ -3058,7 +3074,7 @@
   }
 
   // Tall Warm Trail-End Lantern Post & Wooden Signpost ("↑ СТОРОЖКА ПАВЛА") at Yard Entrance (z = -74.2) so Cabin is ALWAYS visible!
-  const yardSignTex = makeTex(512, (g, s) => {
+  const yardSignTex = makeTex(256, (g, s) => {
     g.fillStyle = '#1d140e'; g.fillRect(0, 0, s, s);
     g.strokeStyle = '#c48a32'; g.lineWidth = 14; g.strokeRect(14, 14, s-28, s-28);
     g.fillStyle = '#ffd580'; g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.fillText('СТОРОЖКА', s/2, 215);
@@ -3824,7 +3840,7 @@
       `;
       b.querySelector('#ppOk').onclick = () => { audio.sfx('click'); closeModal(); };
     });
-    setDialogue('АНДРЕЙ', 'Павел хранил эти снимки тридцать лет... И запись про 2016 год — он знал про Елену с самого начала!', 'andrey', 'cyan');
+    setDialogue('АНДРЕЙ', 'Павел хранил эти снимки сорок лет... И запись про 2016 год — он знал про Елену с самого начала.', 'andrey', 'cyan');
   }
 
   function triggerKppRadioEvent() {
@@ -4410,24 +4426,24 @@
       {
         spk: 'ПАВЕЛ', voice: 'pavel', col: 'crimson', active: 'right',
         left: { id: 'andrey', mood: 'scared' }, right: { id: 'pavel', mood: 'scared' },
-        txt: '«Андрей! Берег провалился!! Я сорвался — держусь одной рукой, а рядом кассета твоей жены скатывается в обрыв!!»',
+        txt: '«Андрей, край берега обвалился! Я держусь за корень одной рукой, а кассета твоей жены скатывается вниз!»',
         choices: [
           {
-            title: '🤝 Вытянуть Павла из пропасти (простить)',
+            title: '🤝 Вытянуть Павла наверх (простить)',
             desc: 'Спасёт Павла: он поддержит тебя на Причале-4 и раскроет тайну башни.',
             onPick: () => {
               st.pavelTrust = 'forgive'; st.elenaTapeTaken = false;
               try { localStorage.setItem('svt_ch2_pavel_trust', 'forgive'); } catch (_) {}
-              showButterfly('Вы спасли Павла на краю обрыва — он станет союзником в Главе III!');
+              showButterfly('Вы спасли Павла на краю обрыва — он станет союзником в Главе III');
             }
           },
           {
-            title: '📼 Схватить кассету Елены (бросить Павла в ярости)',
-            desc: 'Ты получишь запись голоса матери/жены 2016 года, но Павел ожесточится.',
+            title: '📼 Схватить кассету Елены (оставить Павла на уступе)',
+            desc: 'Ты заберёшь запись голоса Елены 2016 года, но раненый Павел выберется сам и ожесточится.',
             onPick: () => {
               st.pavelTrust = 'angry'; st.elenaTapeTaken = true;
               try { localStorage.setItem('svt_ch2_pavel_trust', 'angry'); } catch (_) {}
-              showButterfly('Вы выбрали кассету Елены вместо руки Павла — отношения разрушены!');
+              showButterfly('Вы выбрали кассету Елены вместо руки Павла — старик выкарабкался сам, но доверие разрушено');
             }
           }
         ]
@@ -4436,15 +4452,15 @@
         spk: 'АНДРЕЙ', voice: 'andrey', col: 'cyan', active: 'left',
         left: { id: 'andrey', mood: 'angry' }, right: { id: 'pavel', mood: 'worried' },
         txt: () => st.pavelTrust === 'forgive'
-          ? '«Держи мою руку, Павел! К чёрту кассету — тяну тебя наверх, мы выберемся вместе!»'
-          : '«Эта кассета — единственный голос Елены! Выбирайся сам, Павел — ты слишком долго врал мне!»'
+          ? '«Держи мою руку, Павел! К чёрту кассету — тяну тебя наверх, выберемся вместе.»'
+          : '«Эта кассета — единственный голос Елены. Цепляйся за корни, Павел — ты слишком долго врал мне.»'
       },
       {
         spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
         left: { id: 'andrey', mood: 'worried' }, right: { id: 'pavel', mood: 'sad' },
         txt: () => st.pavelTrust === 'forgive'
-          ? '«Ты вытащил меня... после всего, что я натворил. Клянусь жизнью, Андрей — на Причале-4 я прикрою тебя до конца!»'
-          : '«Я запомню это, Андрей... Посмотрим, что ты сделаешь, когда услышишь всю правду на этой плёнке...»',
+          ? '«Ты вытащил меня... после всего, что я натворил. На Причале-4 я прикрою тебя до конца.»'
+          : '«Кх-х... Я вылезу на этот уступ сам, даже со сломанным плечом. Но я запомню это, Андрей...»',
         doneLabel: '⚓ Шагнуть к Причалу-4'
       }
     ], () => {
@@ -4476,7 +4492,7 @@
       {
         spk: 'ПАВЕЛ', voice: 'pavel', col: 'crimson', active: 'right',
         left: { id: 'andrey', mood: 'angry' }, right: { id: 'pavel', mood: 'sad' },
-        txt: '«Думаешь, я хотел запирать дверь в восемьдесят шестом и жечь бумаги сегодня?! Это ТВОЯ ЖЕНА ЕЛЕНА схватила меня за рукав!»'
+        txt: '«Я писал тебе то письмо днём, когда ещё не знал, что зеркало забрало Алису! А когда увидел туман у башни — испугался, что ты пойдёшь следом, и бросил архив в печь!»'
       },
       {
         spk: 'ПАВЕЛ', voice: 'pavel', col: '', active: 'right',
@@ -4905,15 +4921,34 @@
       const render = () => {
         const sum = relays.reduce((acc, r, idx) => acc + (on[idx] ? r.v : 0), 0);
         body.innerHTML = `
-          <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">
-            Подбери комбинацию реле ровно на <strong style="color:var(--amber)">24 В</strong> (перегрузка &gt;24 В выбьет щиток!), чтобы запитать фары (18с) и усилить ⚡ УФ!
+          <div style="font-size:11.6px;color:var(--muted);text-align:center;line-height:1.34">
+            Выведи стрелку вольтметра ПАЗ-672 ровно на <strong style="color:var(--amber)">24 В</strong> (выше 24 В выбьет реле!).
           </div>
-          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 24 ? 'var(--green)' : (sum > 24 ? 'var(--crimson)' : 'var(--amber)')}">${sum} В / 24 В</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px">
+            <canvas id="busVoltGauge" width="200" height="132" style="height:min(132px,36vh);width:auto;max-width:100%;border-radius:10px;background:#070c16;border:1.5px solid rgba(232,168,56,0.45)"></canvas>
+            <div id="busRelayCol" style="flex:1 1 185px;display:flex;flex-direction:column;gap:5px;min-width:175px"></div>
+          </div>
         `;
+        const c = body.querySelector('#busVoltGauge'), g = c.getContext('2d');
+        g.fillStyle = '#070c16'; g.fillRect(0, 0, 200, 132);
+        g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 10;
+        g.beginPath(); g.arc(100, 108, 66, Math.PI, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(46,196,182,0.55)'; g.beginPath(); g.arc(100, 108, 66, Math.PI + Math.PI * 0.68, Math.PI + Math.PI * 0.80); g.stroke();
+        g.strokeStyle = 'rgba(230,57,70,0.62)'; g.beginPath(); g.arc(100, 108, 66, Math.PI + Math.PI * 0.80, Math.PI * 2); g.stroke();
+        const ang = Math.PI + Math.min(1, sum / 32) * Math.PI;
+        g.strokeStyle = sum === 24 ? '#2ec4b6' : (sum > 24 ? '#ff5c6c' : '#ffd166'); g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(100, 108); g.lineTo(100 + Math.cos(ang) * 54, 108 + Math.sin(ang) * 54); g.stroke();
+        g.fillStyle = '#dce6f5'; g.beginPath(); g.arc(100, 108, 6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = sum === 24 ? '#9bf5eb' : '#fff'; g.font = '900 22px monospace'; g.textAlign = 'center';
+        g.fillText(`${sum} В`, 100, 82);
+        g.fillStyle = '#97a8c2'; g.font = '700 10px sans-serif'; g.fillText('НОРМА: 24 В', 100, 124);
+
+        const col = body.querySelector('#busRelayCol');
         relays.forEach((r, i) => {
           const b = document.createElement('button');
           b.className = 'wire-step' + (on[i] ? ' done' : '');
-          b.innerHTML = `<span>${r.name}</span><span>${on[i] ? `✓ +${r.v} В` : `+${r.v} В`}</span>`;
+          b.style.padding = '7px 10px';
+          b.innerHTML = `<span style="font-size:11.2px">${r.name}</span><span style="font-size:11.5px">${on[i] ? `✓ +${r.v} В` : `+${r.v} В`}</span>`;
           b.onclick = () => {
             on[i] = !on[i];
             const nextSum = relays.reduce((acc, rr, j) => acc + (on[j] ? rr.v : 0), 0);
@@ -4932,12 +4967,12 @@
               saveCh2(); closeModal(); updateHUD();
               triggerCh2Scare(2, { sfx: 'wire_zap', flash: 'rgba(130, 225, 255, 0.56)' });
               showToast('⚡ 24 В! ПАЗ-672 усилен: клаксон держит Тень 18с + ускорен заряд ⚡ УФ!');
-              setDialogue('АНДРЕЙ', 'Чёрт!! В зеркале водителя на миг мелькнуло лицо Тени... Зато фары и гудок теперь в полной силе!', 'andrey', 'crimson');
+              setDialogue('АНДРЕЙ', 'В зеркале водителя на миг мелькнуло лицо Тени... Зато фары и гудок теперь в полной силе.', 'andrey', 'crimson');
             } else {
               render();
             }
           };
-          body.appendChild(b);
+          col.appendChild(b);
         });
       };
       render();
@@ -6134,7 +6169,9 @@
     const windGust = audio.updateWind(sec, wasInside ? 0.18 : 1.05) || 0.45;
     for (let i = 0; i < pines.length; i++) pines[i].grp.rotation.z = Math.sin(sec * 1.4 + pines[i].phase) * (0.016 + windGust * 0.026);
     if (Math.random() < 0.0022 && lightning <= 0) {
-      lightning = 1.0; audio.sfx('thunder');
+      lightning = 1.0;
+      const thMs = 450 + Math.floor(Math.random() * 400);
+      setTimeout(() => { if (!wasInside) audio.sfx('thunder'); }, thMs);
       window._ch2BusSpookT = 0.90;
     }
     if (window._ch2BusSpookT > 0) {
@@ -6148,12 +6185,21 @@
       const sn = window._ch2Sens;
       sn.spT -= dt;
       if (sn.spT <= 0) {
-        sn.spT = 8.0 + Math.random() * 8.5;
-        const pan = Math.random() < 0.5 ? -0.88 : 0.88;
-        const r = Math.random();
-        if (r < 0.55) audio.playSpatial('twig_snap', pan);
-        else if (r < 0.82) audio.sfx('forest_creak');
-        else audio.playSpatial('distant_bell_echo', pan * 0.7);
+        if (watcher.visible && uvWatcherStun <= 0 && Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z) < 16.0) {
+          sn.spT = 3.6 + Math.random() * 2.2;
+          const toWx = watcher.position.x - st.cam.x, toWz = watcher.position.z - st.cam.z;
+          const wLen = Math.hypot(toWx, toWz) || 1;
+          const rX = Math.cos(st.cam.yaw), rZ = Math.sin(st.cam.yaw);
+          const wPan = Math.max(-0.95, Math.min(0.95, (toWx * rX + toWz * rZ) / wLen));
+          audio.playSpatial('whisper_pan', wPan);
+        } else {
+          sn.spT = 8.0 + Math.random() * 8.5;
+          const pan = Math.random() < 0.5 ? -0.88 : 0.88;
+          const r = Math.random();
+          if (r < 0.55) audio.playSpatial('twig_snap', pan);
+          else if (r < 0.82) audio.sfx('forest_creak');
+          else audio.playSpatial('distant_bell_echo', pan * 0.7);
+        }
       }
       sn.brT += dt;
       if (sn.brT > 4.6) {
@@ -6206,10 +6252,11 @@
     // Orbiting dark-ice shards around Watcher
     if (watcher.visible) {
       for (let si = 0; si < watcherShards.length; si++) {
-        const a = sec * 2.8 + si * Math.PI * 0.5;
+        const a = sec * 2.8 + si * (Math.PI / 3);
         watcherShards[si].position.set(Math.cos(a) * 0.58, 1.40 + Math.sin(sec * 3.4 + si) * 0.28, Math.sin(a) * 0.58);
         watcherShards[si].rotation.y = a;
       }
+      if (watcher.userData.headGrp) watcher.userData.headGrp.rotation.z = 0.18 + Math.sin(sec * 4.4) * 0.10;
     }
     if (uvPulseVis > 0) uvPulseVis = Math.max(0, uvPulseVis - dt);
     if (uvWatcherStun > 0) uvWatcherStun = Math.max(0, uvWatcherStun - dt);
@@ -6863,6 +6910,16 @@
     if (heldPlankRig.visible) heldPlankRig.position.y = -0.26 + Math.cos(walkBob) * 0.011 * bobAmp;
     if (heldFuelRig.visible) heldFuelRig.position.y = -0.26 + Math.cos(walkBob) * 0.011 * bobAmp;
     if (heldFlareRig.visible) heldFlareRig.position.y = -0.22 + Math.cos(walkBob) * 0.009 * bobAmp;
+    let c2FlTrX = 0, c2FlTrY = 0;
+    if (watcher.visible && uvWatcherStun <= 0) {
+      const dTr = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+      if (dTr < 6.2) {
+        const amp = (1 - dTr / 6.2) * 0.008;
+        c2FlTrX = (Math.random() - 0.5) * amp; c2FlTrY = (Math.random() - 0.5) * amp;
+      }
+    }
+    flashRig.position.x = 0.24 + Math.cos(walkBob * 0.5) * 0.008 * bobAmp + c2FlTrX;
+    flashRig.position.y = -0.23 + Math.sin(walkBob) * 0.010 * bobAmp + c2FlTrY;
 
     const horrorTilt = (threatLvl > 8 || inSprintChase) ? Math.sin(sec * 2.8) * (0.04 + (threatLvl / 100) * 0.08) : 0;
     const targetRoll = (-curStrafe * 0.025) + horrorTilt;

@@ -1001,44 +1001,36 @@
   }
   #btnUvPulse:active { transform: scale(0.93); }
 
-  /* Peak 3D-Silhouette Screamer Overlay + Cold/EMF Anomaly Pill + Music Box UI */
+  /* Cinematic Cracked-Mirror Shock Overlay (No cheap oval head!) + Cold/EMF Pill */
   #scareOverlay {
     position: fixed; inset: 0; z-index: 94; pointer-events: none;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 42%, rgba(28, 72, 112, 0.36) 0%, rgba(4, 7, 14, 0.94) 68%, #020308 100%);
-    opacity: 0; transform: scale(0.86);
-    transition: opacity 0.09s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background:
+      linear-gradient(128deg, transparent 48.6%, rgba(205, 244, 255, 0.72) 49.0%, transparent 49.6%),
+      linear-gradient(36deg, transparent 49.2%, rgba(255, 110, 125, 0.55) 49.6%, transparent 50.2%),
+      linear-gradient(164deg, transparent 52.0%, rgba(160, 232, 255, 0.58) 52.3%, transparent 52.8%),
+      radial-gradient(circle at 50% 48%, rgba(22, 68, 108, 0.28) 0%, rgba(3, 6, 14, 0.88) 64%, #020308 100%);
+    opacity: 0; transform: scale(0.94);
+    transition: opacity 0.08s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  #scareOverlay.active { opacity: 1; transform: scale(1.06); animation: ch1ScareShake 0.11s steps(2) infinite; }
+  #scareOverlay.active { opacity: 1; transform: scale(1.04); animation: ch1ScareShake 0.10s steps(2) infinite; }
   @keyframes ch1ScareShake {
-    0% { transform: scale(1.06) translate(-6px, 3px); }
-    50% { transform: scale(1.09) translate(7px, -4px); }
-    100% { transform: scale(1.05) translate(-4px, -2px); }
+    0% { transform: scale(1.04) translate(-6px, 3px); }
+    50% { transform: scale(1.07) translate(7px, -4px); }
+    100% { transform: scale(1.03) translate(-4px, -2px); }
   }
-  .ch1-scare-fig {
-    position: relative; width: min(260px, 52vw); height: min(320px, 76vh);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  .ch1-scare-fracture {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
   }
-  .ch1-scare-head {
-    width: 114px; height: 134px; border-radius: 50%;
-    background: #02040a; box-shadow: 0 0 44px rgba(76,201,240,0.52);
-    position: relative;
-  }
-  .ch1-scare-eyes {
-    position: absolute; top: 48px; left: 50%; transform: translateX(-50%);
-    display: flex; gap: 30px;
-  }
-  .ch1-scare-eye {
-    width: 14px; height: 14px; border-radius: 50%;
-    background: #d8f9ff; box-shadow: 0 0 22px #4cc9f0, 0 0 40px #e63946;
-  }
-  .ch1-scare-shoulders {
-    width: 224px; height: 150px; margin-top: -16px; border-radius: 90px 90px 18px 18px;
-    background: linear-gradient(180deg, #02040a 0%, rgba(2,4,10,0.3) 100%);
+  .ch1-scare-glare {
+    width: min(320px, 72vw); height: 3px; border-radius: 99px;
+    background: linear-gradient(90deg, transparent, #9beeff, #ffffff, #ff6b78, transparent);
+    box-shadow: 0 0 26px rgba(76, 201, 240, 0.88);
   }
   .ch1-scare-stamp {
-    position: absolute; bottom: 12px; font-family: monospace; font-size: 28px; font-weight: 900;
-    letter-spacing: 5px; color: rgba(155, 240, 255, 0.85); text-shadow: 0 0 18px #4cc9f0;
+    font-family: monospace; font-size: clamp(36px, 9vw, 62px); font-weight: 900;
+    letter-spacing: 8px; color: rgba(210, 248, 255, 0.94);
+    text-shadow: -3px 0 12px rgba(230, 57, 70, 0.85), 3px 0 16px rgba(76, 201, 240, 0.92);
   }
   #coldMeter {
     display: none; align-items: center; gap: 5px;
@@ -1211,10 +1203,10 @@
   <div id="frostOverlay"></div>
   <div id="glitchOverlay"></div>
   <div id="scareOverlay">
-    <div class="ch1-scare-fig">
-      <div class="ch1-scare-head"><div class="ch1-scare-eyes"><div class="ch1-scare-eye"></div><div class="ch1-scare-eye"></div></div></div>
-      <div class="ch1-scare-shoulders"></div>
+    <div class="ch1-scare-fracture">
+      <div class="ch1-scare-glare"></div>
       <div class="ch1-scare-stamp">03:17</div>
+      <div class="ch1-scare-glare"></div>
     </div>
   </div>
   <div id="fxFlash"></div>
@@ -2249,7 +2241,7 @@
     { a: 'katya_chat', b: 'photo_pier', result: 'ded_katya_lies', msg: 'Катя была на Причале-4 и носит чёрную метку. Она точно знает, что произошло!' },
     { a: 'uv_footprints', b: 'uv_wall_1986', result: 'ded_debt_1986', msg: 'Босые следы обрываются у стекла, а на стене — 1986 год... Он забрал Алису, чтобы выманить на Причал-4 меня!' },
     { a: 'tape_1986', b: 'alice_basement_note', result: 'ded_alice_sacrifice', msg: 'Господи... Алиса узнала про Максима из моего сейфа и пошла на Причал-4 сама, чтобы защитить меня!' },
-    { a: 'mom_ring', b: 'uv_wall_1986', result: 'ded_erased_mom', msg: 'Боже... У Алисы была мама — Елена! Зеркало стёрло её из нашей памяти! Если часы пробьют 03:17, завтра я забуду даже собственную дочь!!' }
+    { a: 'mom_ring', b: 'uv_wall_1986', result: 'ded_erased_mom', msg: 'Елена... У Алисы была мать, и зеркало стёрло её из нашей памяти. Если часы пробьют 03:17, завтра я забуду собственную дочь.' }
   ];
 
   function getPrologueMemory() {
@@ -4298,9 +4290,22 @@
     g.strokeStyle = '#d62839'; g.lineWidth = 5;
     g.beginPath(); g.arc(26 + 4 * 34, 102 + 2 * 38 - 6, 17, 0, Math.PI * 2); g.stroke();
   });
-  addBox(0.52, 0.66, 0.025, _fastMat({ map: calTex, roughness: 0.72 }), -1.35, 1.72, 1.87, scene, false);
-  addBox(0.76, 0.96, 0.04, MAT.wood, -2.55, 1.76, 1.87, scene, false);
-  addBox(0.66, 0.86, 0.02, _fastMat({ color: 0x264663, roughness: 0.65 }), -2.55, 1.76, 1.84, scene, false);
+  addBox(0.52, 0.66, 0.025, _fastMat({ map: calTex, roughness: 0.72 }), -1.25, 1.72, 1.87, scene, false);
+  // Interior Door leading deeper into the house (Hallway & Kitchen) so house feels architecturally real!
+  const hallDoorGrp = new THREE.Group();
+  hallDoorGrp.position.set(-2.38, 0.16, 1.87);
+  addBox(1.02, 2.16, 0.08, MAT.woodDark, 0, 1.08, 0, hallDoorGrp, false);
+  addBox(0.88, 2.02, 0.06, MAT.wood, 0, 1.06, -0.02, hallDoorGrp, false);
+  addBox(0.05, 0.05, 0.12, MAT.brass, 0.34, 0.98, -0.06, hallDoorGrp, false);
+  // Small brass umbrella stand & cane beside the hallway door
+  const umbStand = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.44, 12), _fastMat({ color: 0x2a3542, roughness: 0.55, metalness: 0.45 }));
+  umbStand.position.set(0.66, 0.22, -0.14); hallDoorGrp.add(umbStand);
+  const umbStick = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.72, 8), _fastMat({ color: 0x1e2430, roughness: 0.7 }));
+  umbStick.position.set(0.68, 0.44, -0.14); umbStick.rotation.z = -0.12; hallDoorGrp.add(umbStick);
+  scene.add(hallDoorGrp);
+  addContactShadow(1.15, 0.42, -2.38, 0.165, 1.76, 0.55);
+  addBox(0.76, 0.96, 0.04, MAT.wood, -3.72, 1.76, 1.87, scene, false);
+  addBox(0.66, 0.86, 0.02, _fastMat({ color: 0x264663, roughness: 0.65 }), -3.72, 1.76, 1.84, scene, false);
 
   // E) Narrow Tall Bookcase between Mirror and Radio Cabinet (fills right wall!)
   const bkGrp = new THREE.Group();
@@ -4591,6 +4596,10 @@
     addBox(0.08, 2.95, 0.08, MAT.woodDark, sx, 1.48, 3.24, basementGroup, false);
   });
   addBox(1.46, 0.10, 1.22, MAT.woodDark, 0, 2.88, 3.02, basementGroup, false);
+  // Warm light slit leaking through the floorboards from Alice's room above (vanishes when hatch slams!)
+  const hatchSlitMat = new THREE.MeshBasicMaterial({ color: 0xffd28a, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending });
+  const hatchSlit = new THREE.Mesh(new THREE.PlaneGeometry(1.24, 0.10), hatchSlitMat);
+  hatchSlit.rotation.x = Math.PI / 2; hatchSlit.position.set(0, 2.815, 2.46); basementGroup.add(hatchSlit);
 
   // Hanging Industrial Basement Bulb (lights up warmly when Breaker Panel power is restored!)
   const bCord = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.62, 8), _fastMat({ color: 0x16181f }));
@@ -4801,29 +4810,50 @@
   });
   makeUvDecal(1.35, 0.92, uvElenaTex, 39.9, 1.58, -3.49, 0, 0, 0, scene);
 
-  // Reusable 3D Shadow Watcher Builder (Upgraded: elongated reaching arms + orbiting ice glass shards!)
+  // Sculpted Multi-Layered Horror Shadow Builder (Tattered Lathe Cloak, Tilted Head, Gaunt Claws, Cold Halo & 6 Shards!)
   const _shShardGeo = new THREE.OctahedronGeometry(0.085, 0);
-  const _shShardMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.72 });
+  const _shShardMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.76 });
+  const _shHaloTex = (window.SVTTextures && window.SVTTextures.glowHalo) ? window.SVTTextures.glowHalo('cold') : _dustDotTex;
   function makeShadowEntity() {
     const g = new THREE.Group();
     const bm = new THREE.MeshBasicMaterial({ color: 0x020409, transparent: true, opacity: 0.95 });
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 1.74, 12), bm); body.position.y = 0.96; g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), bm); head.position.y = 2.00; g.add(head);
-    const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.08, 8), bm);
-    armL.position.set(-0.29, 1.42, 0.26); armL.rotation.set(0.72, 0, 0.24); g.add(armL);
-    const armR = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.08, 8), bm);
-    armR.position.set( 0.29, 1.42, 0.26); armR.rotation.set(0.72, 0, -0.24); g.add(armR);
+    const pts = [
+      new THREE.Vector2(0.42, 0.02), new THREE.Vector2(0.32, 0.42),
+      new THREE.Vector2(0.24, 0.96), new THREE.Vector2(0.29, 1.48),
+      new THREE.Vector2(0.16, 1.76), new THREE.Vector2(0.07, 1.84)
+    ];
+    const cloak = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), bm);
+    cloak.scale.set(1.06, 1.0, 0.78); g.add(cloak);
+    const mantle = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.44, 10, 1, true), bm);
+    mantle.position.set(0, 1.54, -0.02); mantle.rotation.x = 0.12; g.add(mantle);
+    const headGrp = new THREE.Group();
+    headGrp.position.set(0, 2.00, 0.04); headGrp.rotation.z = 0.18;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bm);
+    head.scale.set(0.86, 1.18, 0.92); headGrp.add(head);
+    const em = new THREE.MeshBasicMaterial({ color: 0xb6f5ff });
+    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), em); e1.position.set(-0.052, 0.02, 0.142); headGrp.add(e1);
+    const e2 = e1.clone(); e2.position.x = 0.052; headGrp.add(e2);
+    g.add(headGrp);
+    [-1, 1].forEach(side => {
+      const uArm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.028, 0.56, 8), bm);
+      uArm.position.set(side * 0.28, 1.48, 0.14); uArm.rotation.set(0.55, 0, side * -0.22); g.add(uArm);
+      const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.014, 0.62, 8), bm);
+      fArm.position.set(side * 0.31, 1.18, 0.42); fArm.rotation.set(1.05, 0, side * -0.08); g.add(fArm);
+    });
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: _shHaloTex, color: 0x5cc8ff, transparent: true, opacity: 0.34,
+      depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    halo.position.set(0, 1.45, -0.18); halo.scale.set(2.15, 2.85, 1); g.add(halo);
     const shards = [];
-    for (let si = 0; si < 4; si++) {
+    for (let si = 0; si < 6; si++) {
       const sh = new THREE.Mesh(_shShardGeo, _shShardMat);
-      sh.scale.set(0.55, 1.75, 0.55);
+      sh.scale.set(0.48, 1.65 + (si % 2) * 0.45, 0.48);
       g.add(sh); shards.push(sh);
     }
-    const em = new THREE.MeshBasicMaterial({ color: 0x9bf0ff });
-    const e1 = new THREE.Mesh(new THREE.SphereGeometry(0.030, 8, 8), em); e1.position.set(-0.06, 2.02, 0.17); g.add(e1);
-    const e2 = e1.clone(); e2.position.x = 0.06; g.add(e2);
     const gl = new THREE.PointLight(0x4cc9f0, 2.1, 7.6, 1.45); gl.position.set(0, 1.8, 0.30); g.add(gl);
     g.userData.shards = shards;
+    g.userData.headGrp = headGrp;
     g.userData.bodyMat = bm;
     return g;
   }
@@ -5694,9 +5724,22 @@
     if (state.drawers.night_bot > 0.55 && !state.solved.phoneTaken) {
       list.push({
         id: 'item_phone', label: 'Резервный смартфон Алисы — Взять', btnText: '📱 Взять телефон', x: -4.05 + n2, y: 0.27, z: -1.85, r: 0.34, priority: 2,
-        act: () => { state.solved.phoneTaken = true; audio.sfx('clue'); audio.vibrate(45); saveState(); updateHUD(); setDialogue('АНДРЕЙ', 'Вот он — второй смартфон Алисы! Заблокирован 4-значным PIN-кодом. Открой его кнопкой «Смартфон» внизу.', 'andrey'); showToast('📱 Взят смартфон Алисы!'); }
+        act: () => { state.solved.phoneTaken = true; audio.sfx('clue'); audio.vibrate(45); saveState(); updateHUD(); setDialogue('АНДРЕЙ', 'Второй смартфон Алисы... Заблокирован четырёхзначным кодом. Подсказка должна быть где-то в комнате.', 'andrey'); showToast('📱 Взят смартфон Алисы!'); }
       });
     }
+
+    // Interior Door into rest of house (Hallway & Kitchen)
+    list.push({
+      id: 'inner_hall_door',
+      label: 'Дверь в коридор и кухню — Приоткрыть',
+      btnText: '🚪 Коридор',
+      x: -2.38, y: 1.22, z: 1.80, r: 0.78,
+      act: () => {
+        audio.sfx('creak_slow');
+        setDialogue('АНДРЕЙ', 'В коридоре и на кухне темно, на столе ещё остывает утренний чай... Сейчас важнее комната Алисы.', 'andrey');
+        showToast('🏠 Остальные комнаты дома пусты — ищи следы здесь и в подвале');
+      }
+    });
 
     // Wall Light Switch inside doorway
     list.push({
@@ -6107,22 +6150,48 @@
         setDialogue('АНДРЕЙ', 'Предохранитель выгорел. Кажется, запасной лежал в ящике комода под старым радиоприёмником.', 'andrey');
         return;
       }
-      const amps = [4, 7, 5, 6];
+      const amps = [4, 7, 5, 6]; // 4 + 5 + 6 = 15A exact without overloading!
       const sw = [false, false, false, false];
       const render = () => {
         const sum = amps.reduce((a, v, idx) => a + (sw[idx] ? v : 0), 0);
         body.innerHTML = `
-          <div style="text-align:center;font-size:12px;color:var(--muted)">Предохранитель вставлен! Подбери комбинацию тумблеров ровно на <strong style="color:var(--amber)">15 А</strong>, чтобы подать ток в подвал:</div>
-          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 15 ? 'var(--green)' : (sum > 15 ? 'var(--crimson)' : 'var(--amber)')}">${sum} А / 15 А</div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
-            ${amps.map((v, idx) => `<button class="sw-btn ${sw[idx] ? 'on' : ''}" data-bk="${idx}">⚡ Линия ${idx+1}<br><strong>+${v} А</strong></button>`).join('')}
+          <div style="text-align:center;font-size:11.6px;color:var(--muted);line-height:1.34">Предохранитель вставлен! Выведи стрелку амперметра ровно на <strong style="color:var(--amber)">15 А</strong> (выше 15 А выбьет автомат!).</div>
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px">
+            <canvas id="bkGauge" width="210" height="136" style="height:min(136px,36vh);width:auto;max-width:100%;border-radius:10px;background:#070c16;border:1.5px solid rgba(232,168,56,0.45)"></canvas>
+            <div style="flex:1;min-width:165px;display:grid;grid-template-columns:repeat(2,1fr);gap:7px">
+              ${amps.map((v, idx) => `<button class="sw-btn ${sw[idx] ? 'on' : ''}" data-bk="${idx}">⚡ Линия ${idx+1}<br><strong>+${v} А</strong></button>`).join('')}
+            </div>
           </div>
         `;
+        const c = body.querySelector('#bkGauge'), g = c.getContext('2d');
+        g.fillStyle = '#070c16'; g.fillRect(0, 0, 210, 136);
+        // Scale arc + green 15A zone + red overload zone
+        g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 10;
+        g.beginPath(); g.arc(105, 112, 70, Math.PI, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(46,196,182,0.55)'; g.beginPath(); g.arc(105, 112, 70, Math.PI + Math.PI * 0.65, Math.PI + Math.PI * 0.78); g.stroke();
+        g.strokeStyle = 'rgba(230,57,70,0.60)'; g.beginPath(); g.arc(105, 112, 70, Math.PI + Math.PI * 0.78, Math.PI * 2); g.stroke();
+        // Analog needle
+        const ang = Math.PI + Math.min(1, sum / 21) * Math.PI;
+        g.strokeStyle = sum === 15 ? '#2ec4b6' : (sum > 15 ? '#ff5c6c' : '#ffd166'); g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(105, 112); g.lineTo(105 + Math.cos(ang) * 58, 112 + Math.sin(ang) * 58); g.stroke();
+        g.fillStyle = '#dce6f5'; g.beginPath(); g.arc(105, 112, 6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = sum === 15 ? '#9bf5eb' : '#fff'; g.font = '900 22px monospace'; g.textAlign = 'center';
+        g.fillText(`${sum} А`, 105, 86);
+        g.fillStyle = '#97a8c2'; g.font = '700 10px sans-serif'; g.fillText('НОРМА: 15 А', 105, 128);
+
         body.querySelectorAll('[data-bk]').forEach(btn => {
           btn.onclick = () => {
             const idx = parseInt(btn.dataset.bk, 10);
-            sw[idx] = !sw[idx]; audio.sfx('click');
+            sw[idx] = !sw[idx];
             const total = amps.reduce((a, v, j) => a + (sw[j] ? v : 0), 0);
+            if (total > 15) {
+              for (let k = 0; k < sw.length; k++) sw[k] = false;
+              audio.sfx('spark'); audio.sfx('error');
+              flashScreen('rgba(230, 57, 70, 0.36)');
+              showToast('⚡ ПЕРЕГРУЗКА (>15 А)! Автомат выбило — собери ровно 15 А!');
+              render(); return;
+            }
+            audio.sfx('click');
             if (total === 15) {
               state.solved.powerRestored = true;
               audio.sfx('unlock'); audio.vibrate(55);
@@ -6145,42 +6214,80 @@
         body.innerHTML = `<div style="text-align:center;padding:14px;color:#9bf5eb;font-weight:800;line-height:1.5">🗺️ Схема тропы к сторожке Павла и Причалу-4 восстановлена и сохранена для Главы II!</div>`;
         return;
       }
+      // Pre-render genuine 1986 topographic map (240x240) and split into 4 rotatable torn quadrants!
+      const srcC = document.createElement('canvas'); srcC.width = 240; srcC.height = 240;
+      const sg = srcC.getContext('2d');
+      sg.fillStyle = '#d8ccb2'; sg.fillRect(0, 0, 240, 240);
+      // Black Lake bay covering upper-right & right edge
+      sg.fillStyle = '#1b3b54';
+      sg.beginPath(); sg.moveTo(118, 0); sg.quadraticCurveTo(106, 78, 152, 134); sg.quadraticCurveTo(188, 178, 240, 176); sg.lineTo(240, 0); sg.closePath(); sg.fill();
+      // Forest contours & pines on left/bottom-left
+      sg.fillStyle = '#2d4a34';
+      [[34,42],[68,36],[46,78],[28,156],[66,184],[88,150]].forEach(([tx, ty]) => {
+        sg.beginPath(); sg.moveTo(tx, ty - 14); sg.lineTo(tx - 10, ty + 6); sg.lineTo(tx + 10, ty + 6); sg.closePath(); sg.fill();
+      });
+      // Red dashed secret forest trail crossing all 4 quadrants: Forest (BL) -> Cabin (TL) -> Pier (TR) -> Tower (BR)
+      sg.strokeStyle = '#a82632'; sg.lineWidth = 4; sg.setLineDash([7, 5]);
+      sg.beginPath(); sg.moveTo(32, 212); sg.quadraticCurveTo(56, 132, 64, 92); sg.quadraticCurveTo(96, 86, 168, 86); sg.quadraticCurveTo(188, 142, 188, 198); sg.stroke();
+      sg.setLineDash([]);
+      // Landmarks & crisp Soviet map labels
+      sg.fillStyle = '#241c14'; sg.font = '900 10px monospace'; sg.textAlign = 'center';
+      sg.fillRect(54, 82, 18, 16); sg.fillText('СТОРОЖКА', 63, 75);
+      sg.fillStyle = '#e8c068'; sg.fillRect(142, 81, 46, 10);
+      sg.fillStyle = '#dbeeff'; sg.fillText('ПРИЧАЛ-4', 176, 68);
+      sg.fillStyle = '#241c14'; sg.fillText('ЛЕС 1986', 54, 226);
+      sg.fillStyle = '#8c1e28'; sg.beginPath(); sg.arc(188, 198, 9, 0, Math.PI * 2); sg.fill();
+      sg.fillStyle = '#241c14'; sg.fillText('БАШНЯ 03:17', 182, 222);
+
       const rots = [90, 180, 270, 90];
-      const labels = ['🌲 Лесная тропа', '🏠 Сторожка Павла', '⚓ Старый пирс', '🗼 Башня (03:17)'];
-      const render = () => {
-        body.innerHTML = `
-          <div style="text-align:center;font-size:12px;color:var(--muted)">Нажимай на фрагменты карты, чтобы повернуть их ровно (<strong style="color:var(--amber)">0°</strong>) и восстановить маршрут:</div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:6px 0">
-            ${rots.map((r, i) => `
-              <button class="sw-btn ${r === 0 ? 'on' : ''}" data-mp="${i}" style="padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:6px">
-                <span style="display:inline-block;font-size:24px;transform:rotate(${r}deg);transition:transform 0.2s">⬆️</span>
-                <span>${labels[i]}</span>
-                <small style="opacity:0.75">${r === 0 ? 'Выровнено ✓' : r + '°'}</small>
-              </button>
-            `).join('')}
-          </div>
-        `;
-        body.querySelectorAll('[data-mp]').forEach(btn => {
-          btn.onclick = () => {
-            const idx = parseInt(btn.dataset.mp, 10);
-            rots[idx] = (rots[idx] + 90) % 360;
-            audio.sfx('click');
-            if (rots.every(r => r === 0)) {
-              state.solved.mapPuzzleSolved = true;
-              try { localStorage.setItem('svt_has_pier_map', '1'); } catch (_) {}
-              unlockProfileSecret('has_pier_map', 'Схема Причала-4 из подвала');
-              audio.sfx('unlock'); audio.vibrate(55);
-              addClue('pier_map_1986');
-              closeModal();
-              showToast('🗺️ Схема тропы восстановлена! Короткий путь к сторожке открыт для Главы II.');
-              setDialogue('АНДРЕЙ', 'Готово! Теперь у меня есть старая схема короткой тропы к сторожке Павла и Причалу-4.', 'andrey', 'cyan');
-            } else {
-              render();
-            }
-          };
-        });
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px';
+      const c = document.createElement('canvas'); c.width = 240; c.height = 240;
+      c.style.cssText = 'height:min(176px,42vh);width:auto;max-width:100%;border-radius:10px;border:2px solid rgba(232,168,56,0.55);cursor:pointer;touch-action:none';
+      const side = document.createElement('div');
+      side.style.cssText = 'flex:1 1 150px;display:flex;flex-direction:column;gap:7px;font-size:11.8px;color:var(--muted);line-height:1.42';
+      side.innerHTML = '<div>Нажимай на <strong style="color:var(--amber)">4 порванных фрагмента</strong> карты, чтобы состыковать берег озера и красную пунктирную тропу от леса к башне <strong style="color:#fff">03:17</strong>.</div><div id="mpStat" style="font-family:monospace;color:var(--cyan);font-weight:800">Собрано: 0 / 4</div>';
+      row.append(c, side); body.appendChild(row);
+      const g = c.getContext('2d');
+      const draw = () => {
+        g.fillStyle = '#090e18'; g.fillRect(0, 0, 240, 240);
+        for (let i = 0; i < 4; i++) {
+          const col = i % 2, rw = Math.floor(i / 2);
+          const cx = col * 120 + 60, cy = rw * 120 + 60;
+          g.save();
+          g.translate(cx, cy); g.rotate((rots[i] * Math.PI) / 180);
+          g.drawImage(srcC, col * 120, rw * 120, 120, 120, -60, -60, 120, 120);
+          g.restore();
+          g.strokeStyle = rots[i] === 0 ? 'rgba(46,196,182,0.85)' : 'rgba(20,24,34,0.85)';
+          g.lineWidth = rots[i] === 0 ? 3 : 2;
+          g.strokeRect(col * 120 + 1, rw * 120 + 1, 118, 118);
+        }
+        const okCnt = rots.filter(r => r === 0).length;
+        const st = side.querySelector('#mpStat');
+        if (st) st.textContent = `Совпало фрагментов: ${okCnt} / 4`;
       };
-      render();
+      c.addEventListener('pointerdown', e => {
+        const rc = c.getBoundingClientRect();
+        const x = ((e.clientX - rc.left) / rc.width) * 240;
+        const y = ((e.clientY - rc.top) / rc.height) * 240;
+        const idx = (y >= 120 ? 2 : 0) + (x >= 120 ? 1 : 0);
+        rots[idx] = (rots[idx] + 90) % 360;
+        audio.sfx('click');
+        draw();
+        if (rots.every(r => r === 0)) {
+          state.solved.mapPuzzleSolved = true;
+          try { localStorage.setItem('svt_has_pier_map', '1'); } catch (_) {}
+          unlockProfileSecret('has_pier_map', 'Схема Причала-4 из подвала');
+          audio.sfx('unlock'); audio.vibrate(55);
+          addClue('pier_map_1986');
+          setTimeout(() => {
+            closeModal();
+            showToast('🗺️ Схема тропы восстановлена! Короткий путь к сторожке открыт для Главы II.');
+            setDialogue('АНДРЕЙ', 'Готово. Старая тропа ведёт прямо от сторожки Павла к Причалу-4.', 'andrey', 'cyan');
+          }, 340);
+        }
+      });
+      draw();
     });
   }
 
@@ -6290,38 +6397,50 @@
     });
   }
 
-  function openRing3DInspector() {
+  function openRing3DInspector(onRevealCb) {
     openModal('3D-ОСМОТР • ОБРУЧАЛЬНОЕ КОЛЬЦО', body => {
       const stage = document.createElement('div'); stage.className = 'inspect3d-stage';
-      const c = document.createElement('canvas'); c.width = 380; c.height = 250;
+      const c = document.createElement('canvas'); c.width = 380; c.height = 230;
       const hint = document.createElement('div'); hint.className = 'inspect3d-hint';
-      hint.textContent = '👆 Вращай кольцо, чтобы увидеть гравировку внутри ободка';
+      hint.textContent = '👆 Поверни кольцо пальцем, чтобы заглянуть внутрь ободка';
       stage.appendChild(c); stage.appendChild(hint); body.appendChild(stage);
       const g = c.getContext('2d');
-      let ang = 0.25, drag = false, lx = 0;
+      let ang = 0.08, drag = false, lx = 0, revealed = false;
+      const btn = document.createElement('button'); btn.className = 'btn-main';
+      btn.textContent = onRevealCb ? 'Поверни кольцо, чтобы прочитать гравировку...' : 'Закрыть осмотр';
       const draw = () => {
-        g.clearRect(0, 0, 380, 250);
-        const tilt = 0.35 + Math.abs(Math.sin(ang)) * 0.45;
-        g.save(); g.translate(190, 125);
+        g.clearRect(0, 0, 380, 230);
+        const tilt = 0.30 + Math.abs(Math.sin(ang)) * 0.50;
+        g.save(); g.translate(190, 115);
         g.strokeStyle = '#d9a43c'; g.lineWidth = 22;
         g.beginPath(); g.ellipse(0, 0, 86, 86 * tilt, 0, 0, Math.PI * 2); g.stroke();
         g.strokeStyle = '#fff0b8'; g.lineWidth = 4;
         g.beginPath(); g.ellipse(0, -4, 86, 86 * tilt, 0, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
-        if (tilt > 0.52) {
-          g.fillStyle = '#58c7eb'; g.font = 'italic bold 18px Georgia, serif'; g.textAlign = 'center';
-          g.fillText('А + Е  •  2006', 0, 6);
-          hint.textContent = '💍 ВНУТРИ ОБОДКА: «А + Е • 2006»';
+        if (tilt > 0.54) {
+          g.fillStyle = '#7ce8ff'; g.font = 'italic bold 18px Georgia, serif'; g.textAlign = 'center';
+          g.fillText('А + Е  •  14.07.2006', 0, 6);
+          hint.textContent = '💍 ВНУТРИ ОБОДКА: «А + Е • 14.07.2006»';
+          if (!revealed) {
+            revealed = true;
+            audio.playSpatial('distant_bell_echo', -0.82);
+            setTimeout(() => audio.playSpatial('whisper_pan', 0.78), 320);
+            btn.textContent = onRevealCb ? '💍 Вспомнить, кто она...' : 'Закрыть осмотр';
+          }
         } else {
           hint.textContent = '👆 Поверни кольцо, чтобы заглянуть внутрь';
         }
         g.restore();
       };
       stage.addEventListener('pointerdown', e => { drag = true; lx = e.clientX; stage.setPointerCapture(e.pointerId); });
-      stage.addEventListener('pointermove', e => { if (!drag) return; ang += (e.clientX - lx) * 0.015; lx = e.clientX; draw(); });
+      stage.addEventListener('pointermove', e => { if (!drag) return; ang += (e.clientX - lx) * 0.016; lx = e.clientX; draw(); });
       const endD = () => { drag = false; };
       stage.addEventListener('pointerup', endD); stage.addEventListener('pointercancel', endD);
-      const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = 'Закрыть осмотр';
-      btn.onclick = () => { audio.sfx('click'); closeModal(); };
+      btn.onclick = () => {
+        audio.sfx('click');
+        if (onRevealCb && !revealed) { ang = Math.PI * 0.5; draw(); return; }
+        closeModal();
+        if (onRevealCb) onRevealCb();
+      };
       body.appendChild(btn);
       draw();
     });
@@ -6675,7 +6794,7 @@
         // Push Andrey back from mirror
         state.cam.x = Math.max(-1.0, state.cam.x - 1.35);
         showToast('💨 Ты вырвался из хватки зеркала! Стекло снова застыло.');
-        setDialogue('АНДРЕЙ', 'Чёрт!! Оно чуть не затащило меня прямо в стекло!! Теперь я точно знаю — Алиса жива по ту сторону!', 'andrey', 'crimson');
+        setDialogue('АНДРЕЙ', 'Руки ледяные... Оно чуть не затащило меня в стекло. Но Алиса там, по ту сторону.', 'andrey', 'crimson');
       } else if (k === 'basement_lever') {
         escapeBasementTrap();
       } else if (k === 'porch_siege') {
@@ -6781,40 +6900,44 @@
     showToast('📞 Звонок оборвался — но на экране «НЕТ СЕТИ»!');
   };
 
-  // --- EVENT 2: MOM'S RING MEMORY-LOSS VN FLASHBACK ---
+  // --- EVENT 2: MOM'S RING 3D INSPECT -> AUDIO VACUUM -> GROUNDED MEMORY-LOSS SHOCK ---
   function openMomRingFlashback() {
-    state.solved.momRingTaken = true;
-    try { localStorage.setItem('svt_found_mom_ring', '1'); } catch (_) {}
-    unlockProfileSecret('found_mom_ring', 'Обручальное кольцо «А + Е»');
-    if (getPrologueMemory().momHint) showButterfly('Пустая рамка из Пролога совпала с кольцом «А + Е»!');
-    addClue('mom_ring');
-    audio.sfx('mystic'); triggerGlitch(0.45); camShake = 0.32;
-    flashScreen('rgba(232,168,56,0.30)');
-    const mem = getPrologueMemory();
-    const extraRef = mem.momHint
-      ? 'Утром Алиса смотрела на пустую серебряную рамку... А теперь я держу обручальное кольцо с гравировкой «А + Е • 2006»!'
-      : 'Внутри кольца выгравировано «А + Е • 2006»... На моём безымянном пальце до сих пор белая полоса от него!';
+    openRing3DInspector(() => {
+      state.solved.momRingTaken = true;
+      try { localStorage.setItem('svt_found_mom_ring', '1'); } catch (_) {}
+      unlockProfileSecret('found_mom_ring', 'Обручальное кольцо «А + Е»');
+      if (getPrologueMemory().momHint) showButterfly('Пустая рамка из Пролога совпала с кольцом «А + Е»');
+      addClue('mom_ring');
+      const prevM = audio.musicEnabled;
+      if (prevM) { audio.musicEnabled = false; applyMusicVolume(); setTimeout(() => { audio.musicEnabled = prevM; applyMusicVolume(); }, 3200); }
+      audio.sfx('mystic'); triggerGlitch(0.45); camShake = 0.30;
+      flashScreen('rgba(232,168,56,0.28)');
+      const mem = getPrologueMemory();
+      const extraRef = mem.momHint
+        ? 'Утром Алиса держала пустую рамку... А теперь на моей ладони обручальное кольцо «А + Е • 2006».'
+        : 'На моём безымянном пальце до сих пор светлая полоса от кольца... «А + Е • 14.07.2006».';
 
-    const ov = document.getElementById('vnOverlay');
-    document.body.classList.add('vn-blur-3d', 'cinema-mode');
-    ov.classList.add('active');
-    document.getElementById('vnCloseBtn').style.display = 'none';
-    const badge = document.getElementById('vnTopBadge');
-    badge.textContent = '💍 СТЁРТАЯ ПАМЯТЬ • НАХОДКА'; badge.className = 'vn-badge';
-    document.getElementById('vnTopRight').textContent = 'А + Е • 2006';
-    setVNChars({ id: 'andrey', mood: 'sad' }, null, 'left', 'noir');
-    const card = document.getElementById('vnCard'), spk = document.getElementById('vnSpk');
-    card.className = 'vn-card cyan'; spk.className = 'vn-nameplate cyan'; spk.textContent = 'АНДРЕЙ (В ШОКЕ)';
-    const fullLine = `«${extraRef} Кто такая "Е."?! Почему в моей голове ледяная пустота, как только я пытаюсь вспомнить её лицо?! Сопоставлю это кольцо с надписью 1986 года на Доске улик!»`;
-    vnTypeText(document.getElementById('vnLine'), fullLine);
-    setDialogue('АНДРЕЙ', fullLine, 'andrey', 'cyan');
-    const chBox = document.getElementById('vnChoices'); chBox.classList.remove('show'); chBox.innerHTML = '';
-    const ctrl = document.getElementById('vnCtrlRow');
-    ctrl.innerHTML = `<button class="btn-main" id="vnRingOk">💍 Убрать кольцо в улики</button>`;
-    ctrl.querySelector('#vnRingOk').onclick = () => {
-      audio.sfx('click'); closeVNOverlay();
-      showToast('💡 Открой Доску улик ⚡ и соедини «Обручальное кольцо» + «УФ-надпись 1986»!');
-    };
+      const ov = document.getElementById('vnOverlay');
+      document.body.classList.add('vn-blur-3d', 'cinema-mode');
+      ov.classList.add('active');
+      document.getElementById('vnCloseBtn').style.display = 'none';
+      const badge = document.getElementById('vnTopBadge');
+      badge.textContent = '💍 СТЁРТАЯ ПАМЯТЬ'; badge.className = 'vn-badge';
+      document.getElementById('vnTopRight').textContent = 'А + Е • 2006';
+      setVNChars({ id: 'andrey', mood: 'sad' }, null, 'left', 'noir');
+      const card = document.getElementById('vnCard'), spk = document.getElementById('vnSpk');
+      card.className = 'vn-card cyan'; spk.className = 'vn-nameplate cyan'; spk.textContent = 'АНДРЕЙ';
+      const fullLine = `«${extraRef} Кто она?.. Как только я пытаюсь вспомнить её лицо, в голове остаётся только шум дождя и холод.»`;
+      vnTypeText(document.getElementById('vnLine'), fullLine);
+      setDialogue('АНДРЕЙ', fullLine, 'andrey', 'cyan');
+      const chBox = document.getElementById('vnChoices'); chBox.classList.remove('show'); chBox.innerHTML = '';
+      const ctrl = document.getElementById('vnCtrlRow');
+      ctrl.innerHTML = `<button class="btn-main" id="vnRingOk">💍 Сжать кольцо в ладони</button>`;
+      ctrl.querySelector('#vnRingOk').onclick = () => {
+        audio.sfx('click'); closeVNOverlay();
+        showToast('💡 Доска улик ⚡: соедини «Обручальное кольцо» + «УФ-надпись 1986»');
+      };
+    });
   }
 
   // --- EVENT 3: SPONTANEOUS RADIO 104.7 BROADCAST (ELENA'S WARNING) ---
@@ -6826,7 +6949,7 @@
     lampAnomalyTimer = 2.2; triggerGlitch(0.38);
     flashScreen('rgba(76,201,240,0.22)');
     showToast('📻 Старое радио на комоде само включилось на 104.7 МГц!');
-    setDialogue('ЖЕНСКИЙ ГОЛОС (104.7 МГц)', '«...ш-ш-ш... Андрей!! Не дай ему стереть Алису, как оно стёрло меня!! Беги на Причал-4 до трёх семнадцати... ш-ш-ш...»', 'elena', 'cyan');
+    setDialogue('ЖЕНСКИЙ ГОЛОС (104.7 МГц)', '«...Андрей... Не дай ему стереть Алису, как оно стёрло меня. Причал-4... до трёх семнадцати...»', 'elena', 'cyan');
   }
 
   // --- EVENT 4: FULL PLAYABLE BASEMENT HORROR TRAP & SURVIVAL ESCAPE ---
@@ -6854,7 +6977,7 @@
     triggerGlitch(0.65); camShake = 0.68;
     flashScreen('rgba(230, 57, 70, 0.55)');
     showToast('🚨 ЛЮК ЗАХЛОПНУЛСЯ! Лампа лопнула — ослепляй Тень (⚡ УФ) и сорви красный рычаг у лестницы!');
-    setDialogue('АНДРЕЙ', 'Чёрт!! Люк захлопнулся, а лампа лопнула! Оно здесь, в темноте!! Добегу до красного рычага у лестницы и вырвусь наверх!!', 'andrey', 'crimson');
+    setDialogue('АНДРЕЙ', 'Люк захлопнулся, лампа лопнула... Оно здесь, в темноте. Нужно дотянуться до красного рычага у лестницы.', 'andrey', 'crimson');
     updateHUD();
   }
 
@@ -6877,33 +7000,41 @@
     toggleBasementTransition(false);
     setTimeout(() => {
       showToast('💨 Ты вырвался из подвала и захлопнул люк прямо перед Тенью!');
-      setDialogue('АНДРЕЙ', 'Еле успел!! Захлопнул люк прямо перед его лицом... Теперь я знаю всю правду о 1986 годе. Нужно закончить расследование и спасти Алису!', 'andrey', 'cyan');
+      setDialogue('АНДРЕЙ', 'Едва успел захлопнуть люк... Теперь я знаю, что случилось в восемьдесят шестом. Нужно закончить здесь и вытащить Алису.', 'andrey', 'cyan');
     }, 1150);
   }
 
-  // --- EVENT 5: EXPLOSIVE PORCH SIEGE CLIMAX BEFORE CHAPTER I CLIFFHANGER ---
+  // --- EVENT 5: DIEGETIC BLACKOUT -> PORCH SIEGE CLIMAX BEFORE CHAPTER I CLIFFHANGER ---
   function startPorchSiegeClimax(ch) {
     ch1Hits = 0; ch1Dead = false;
     porchSiegeChoice = ch;
-    porchSiegeActive = true;
-    // Place Andrey on the porch facing the dark stormy yard!
     state.inBasement = false;
     state.cam = { x: 0.0, y: 1.62, z: 3.15, yaw: Math.PI, pitch: -0.02 };
     camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
-    porchSiegeWatcher.visible = true;
-    porchSiegeWatcher.position.set(0.0, 0, 10.6);
-    porchLight.intensity = 0.08;
-    deskLight.intensity = 0.0;
-    elBtnUvPulse.classList.add('show');
-    elDangerBanner.textContent = '🌪️ ЧЁРНЫЙ ТУМАН ОКРУЖАЕТ ДОМ! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!';
-    elDangerBanner.className = 'show';
-    audio.sfx('bulb_pop'); audio.sfx('thunder'); audio.sfx('mystic');
-    triggerGlitch(0.65); camShake = 0.65;
-    flashScreen('rgba(230, 57, 70, 0.52)');
-    setDialogue(ch === 'with_katya' ? 'КАТЯ' : 'АНДРЕЙ', ch === 'with_katya'
-      ? 'Андрей Сергеевич, свет во всём доме погас — ОНО У КАЛИТКИ!! Прорываемся к лесной тропе!!'
-      : 'Свет в доме погас, а за калиткой встаёт чёрная стена тумана!! Прорываюсь на тропу к Причалу-4!!', ch === 'with_katya' ? 'katya' : 'andrey', 'crimson');
-    startCh1QTE('porch_siege', '🌪️ ОСАДА КРЫЛЬЦА! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!', '🏃 ПРОРВАТЬСЯ СКВОЗЬ ТУМАН!', 4, 7.0, 'cyan');
+    porchSiegeWatcher.position.set(0.0, 0, 11.2);
+    // 1.1s diegetic blackout buildup: porch bulb flickers & shatters, darkness drops, then the Watcher emerges!
+    audio.sfx('spark');
+    porchLight.intensity = 3.8;
+    setTimeout(() => {
+      audio.sfx('bulb_pop'); audio.sfx('thunder');
+      porchLight.intensity = 0.05; deskLight.intensity = 0.0;
+      camShake = 0.42; triggerGlitch(0.45);
+      showToast('💥 Фонарь крыльца лопнул! Из-за калитки поднимается чёрный туман...');
+    }, 360);
+    setTimeout(() => {
+      porchSiegeActive = true;
+      porchSiegeWatcher.visible = true;
+      elBtnUvPulse.classList.add('show');
+      elDangerBanner.textContent = '🌪️ ЧЁРНЫЙ ТУМАН ОКРУЖАЕТ ДОМ! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!';
+      elDangerBanner.className = 'show';
+      audio.sfx('mystic');
+      camShake = 0.55;
+      flashScreen('rgba(230, 57, 70, 0.48)');
+      setDialogue(ch === 'with_katya' ? 'КАТЯ' : 'АНДРЕЙ', ch === 'with_katya'
+        ? 'Андрей Сергеевич, свет в доме погас... Оно у калитки! Прорываемся к лесной тропе!'
+        : 'Свет в доме погас, а за калиткой встаёт стена тумана. Прорываюсь на тропу к Причалу-4.', ch === 'with_katya' ? 'katya' : 'andrey', 'crimson');
+      startCh1QTE('porch_siege', '🌪️ ОСАДА КРЫЛЬЦА! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!', '🏃 ПРОРВАТЬСЯ СКВОЗЬ ТУМАН!', 4, 7.2, 'cyan');
+    }, 1050);
   }
 
   function finishPorchSiege() {
@@ -7421,7 +7552,7 @@
             if (selected.length !== 2) { showToast('Выбери ровно 2 улики'); return; }
             const [a, b] = selected;
             const m = DEDUCTION_RECIPES.find(r => (r.a === a && r.b === b) || (r.a === b && r.b === a));
-            if (m && !state.clues.includes(m.result)) { addClue(m.result); setDialogue('ДЕДУКЦИЯ', m.msg, 'andrey', 'cyan'); selected = []; renderList(); }
+            if (m && !state.clues.includes(m.result)) { addClue(m.result); if (m.result === 'ded_erased_mom') { triggerCh1Scare(2, { sfx: 'glass_crack', flash: 'rgba(140,230,255,0.45)', shake: 0.45 }); } setDialogue('ДЕДУКЦИЯ', m.msg, 'andrey', 'cyan'); selected = []; renderList(); }
             else { audio.sfx('error'); showToast('Эта пара не даёт нового вывода'); selected = []; renderList(); }
           };
           body.appendChild(deduceBtn);
@@ -9068,15 +9199,16 @@
       glitchTimer = Math.max(0, glitchTimer - dt);
       if (glitchTimer <= 0) elGlitch.classList.remove('active');
     }
-    // Orbiting dark-ice shards on any visible Watcher entity
+    // Orbiting 6 dark-ice shards & eerie tilted listening head on any visible Watcher entity
     [yardWatcher, basementWatcher, porchSiegeWatcher, winStalker].forEach(w => {
       if (w && w.visible && w.userData.shards) {
         const shs = w.userData.shards;
         for (let si = 0; si < shs.length; si++) {
-          const a = sec * 2.9 + si * Math.PI * 0.5;
+          const a = sec * 2.9 + si * (Math.PI / 3);
           shs[si].position.set(Math.cos(a) * 0.56, 1.38 + Math.sin(sec * 3.4 + si) * 0.28, Math.sin(a) * 0.56);
           shs[si].rotation.y = a;
         }
+        if (w.userData.headGrp) w.userData.headGrp.rotation.z = 0.18 + Math.sin(sec * 4.4) * 0.10;
       }
     });
     if (bSteamTimer > 0) {
@@ -9171,7 +9303,7 @@
           MAT.mirror.map = TEX.mirrorSpook; MAT.mirror.needsUpdate = true;
           audio.sfx('glass_crack');
           triggerCh1Scare(3, { sfx: 'screamer_boom', dur: 0.55, flash: 'rgba(140, 232, 255, 0.65)' });
-          setDialogue('АНДРЕЙ', 'ЧЁРТ!! РУКИ ИЗ ЗЕРКАЛА!! Оно тянет меня внутрь стекла!!', 'andrey', 'crimson');
+          setDialogue('АНДРЕЙ', 'Руки из зеркала... Отпусти!!', 'andrey', 'crimson');
           startCh1QTE('mirror_grab', '🪞 ТЕНЬ ТЯНЕТ ТЕБЯ В ЗЕРКАЛО!', '⚡ ОТТОЛКНУТЬСЯ ОТ СТЕКЛА!', 4, 5.5, '');
         }
       }
@@ -9185,7 +9317,7 @@
         triggerCh1Scare(2, { sfx: 'window_bang', flash: 'rgba(180, 238, 255, 0.55)', shake: 0.56 });
         saveState();
         showToast('👁️ КТО-ТО УДАРИЛ В СТЕКЛО СНАРУЖИ! На окне проступил иней 03:17!');
-        setDialogue('АНДРЕЙ', 'Чёрт!! За окном только что кто-то ударил ладонями по стеклу — и оставил на нём ледяной след 03:17!!', 'andrey', 'crimson');
+        setDialogue('АНДРЕЙ', 'Кто-то ударил ладонями по стеклу снаружи... На окне остался ледяной след — 03:17.', 'andrey', 'crimson');
       }
     }
     if (winStalkerTimer > 0) {
@@ -9203,6 +9335,7 @@
     if (state.inBasement) {
       if (basementTrapActive) {
         basementLight.intensity = 0.04;
+        hatchSlitMat.opacity = 0.0;
         baseBulbMat.color.setHex(0x161922);
         if (baseConeMat.uniforms) baseConeMat.uniforms.uOpacity.value = 0.0; else baseConeMat.opacity = 0.0;
         if (basePudMat) basePudMat.uniforms.uLampStrength.value = 0.08;
@@ -9253,6 +9386,7 @@
         }
       } else {
         const horrorFlick = basementHorrorTimer > 0 ? (Math.sin(sec * 58) > 0.15 ? 1.0 : 0.08) : 1.0;
+        hatchSlitMat.opacity = 0.42;
         basementLight.intensity = state.solved.powerRestored ? ((2.15 + Math.sin(sec * 7.5) * 0.08) * horrorFlick) : 0.14;
         baseBulbMat.color.setHex(state.solved.powerRestored && horrorFlick > 0.5 ? 0xffdf9a : 0x282520);
         const _bConeOp = (state.solved.powerRestored && horrorFlick > 0.5) ? 0.13 : 0.0;
@@ -9293,7 +9427,25 @@
       const sn = window._ch1Sens;
       if (state.inBasement) {
         sn.dripT -= dt;
-        if (sn.dripT <= 0) { sn.dripT = 5.5 + Math.random() * 6.5; audio.playSpatial('drip_echo', (Math.random() - 0.5) * 1.6); }
+        if (sn.dripT <= 0) {
+          if (basementTrapActive && basementWatcher.visible && basementWatcherStun <= 0) {
+            sn.dripT = 3.2 + Math.random() * 2.0;
+            const toWx = basementWatcher.position.x - state.cam.x, toWz = basementWatcher.position.z - state.cam.z;
+            const wLen = Math.hypot(toWx, toWz) || 1;
+            const rX = Math.cos(state.cam.yaw), rZ = Math.sin(state.cam.yaw);
+            const wPan = Math.max(-0.95, Math.min(0.95, (toWx * rX + toWz * rZ) / wLen));
+            audio.playSpatial('whisper_pan', wPan);
+          } else {
+            sn.dripT = 5.5 + Math.random() * 6.5;
+            audio.playSpatial('drip_echo', (Math.random() - 0.5) * 1.6);
+          }
+        }
+      } else if (wasOutside) {
+        sn.dripT -= dt;
+        if (sn.dripT <= 0) {
+          sn.dripT = 8.5 + Math.random() * 7.5;
+          audio.playSpatial('twig_snap', Math.random() < 0.5 ? -0.82 : 0.82);
+        }
       } else if (!wasOutside && !sn.atticDone && state.solved.deskSolved && Math.hypot(state.cam.x - 2.2, state.cam.z - (-2.0)) < 3.4) {
         sn.atticDone = true;
         audio.sfx('ceiling_steps');
@@ -9314,7 +9466,10 @@
       if (sn.clockT > 0) {
         sn.clockT -= dt;
         if (sn.clockT <= 0 && elClockPill) { elClockPill.textContent = sn.clockOld || elClockPill.textContent; elClockPill.classList.remove('anom'); }
-      } else if (nearIceMirror && Math.random() < 0.004 && elClockPill) {
+      } else if (!wasOutside && !state.inBasement && state.solved.mirrorSolved && Math.random() < 0.0014) {
+        audio.playSpatial(Math.random() < 0.55 ? 'glass_chime_echo' : 'whisper_pan', 0.72);
+      }
+      if (sn.clockT <= 0 && nearIceMirror && Math.random() < 0.004 && elClockPill) {
         sn.clockOld = elClockPill.textContent;
         elClockPill.textContent = Math.random() < 0.5 ? '71:30' : '03:17';
         elClockPill.classList.add('anom'); sn.clockT = 0.52; audio.sfx('click');
@@ -9462,8 +9617,17 @@
       heldKeyRig.rotation.z = -0.25 + Math.sin(sec * 2.2) * 0.04;
     }
     if (flashRecoil > 0) flashRecoil = Math.max(0, flashRecoil - dt * 6.5);
-    flashRig.position.x = 0.24 + Math.cos(walkBob * 0.5) * 0.009 * bobAmp;
-    flashRig.position.y = -0.22 + Math.sin(walkBob) * 0.011 * bobAmp - flashRecoil * 0.018;
+    let flTremX = 0, flTremY = 0;
+    if (basementTrapActive && basementWatcher.visible && basementWatcherStun <= 0) {
+      const dTr = Math.hypot(basementWatcher.position.x - state.cam.x, basementWatcher.position.z - state.cam.z);
+      if (dTr < 5.5) {
+        const amp = (1 - dTr / 5.5) * 0.008;
+        flTremX = (Math.random() - 0.5) * amp;
+        flTremY = (Math.random() - 0.5) * amp;
+      }
+    }
+    flashRig.position.x = 0.24 + Math.cos(walkBob * 0.5) * 0.009 * bobAmp + flTremX;
+    flashRig.position.y = -0.22 + Math.sin(walkBob) * 0.011 * bobAmp - flashRecoil * 0.018 + flTremY;
     flashRig.rotation.x = 0.05 - flashRecoil * 0.12;
     flashCone.visible = state.flashlightOn;
     const uvActive = state.flashlightOn && state.uvMode;
@@ -9631,7 +9795,7 @@
     // Atmospheric lightning & light flicker (also adds gentle distant storm glow on Title Preview!)
     if (Math.random() < (onTitle ? 0.0014 : 0.0018) && lightning <= 0 && (state.started || onTitle)) {
       lightning = onTitle ? 0.65 : 1.0;
-      if (!onTitle && state.cam.z > 1.8) { audio.sfx('thunder'); camShake = 0.28; }
+      if (!onTitle && state.cam.z > 1.8) { const thMs = 450 + Math.floor(Math.random() * 400); setTimeout(() => { if (!state.inBasement && state.cam.z > 1.8) { audio.sfx('thunder'); camShake = Math.max(camShake, 0.28); } }, thMs); }
     }
     if (lightning > 0) {
       lightning = Math.max(0, lightning - dt * 2.2);

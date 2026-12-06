@@ -650,32 +650,27 @@
     text-align: center; gap: 12px; overflow-y: auto; -webkit-overflow-scrolling: touch;
   }
 
-  /* Chapter III 4.0: Fullscreen Screamer, Cold/EMF Pill & Maritime Quest Mini-Games */
+  /* Cinematic Cracked-Mirror Shock Overlay (No cheap oval head!) + Cold/EMF Pill */
   #scareOverlay {
     position: fixed; inset: 0; z-index: 94; pointer-events: none;
-    display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at 50% 42%, rgba(28, 72, 112, 0.36) 0%, rgba(4, 7, 14, 0.94) 68%, #020308 100%);
-    opacity: 0; transform: scale(0.86);
-    transition: opacity 0.09s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
+    display: flex; align-items: center; justify-content: center; overflow: hidden;
+    background:
+      linear-gradient(128deg, transparent 48.6%, rgba(205, 244, 255, 0.72) 49.0%, transparent 49.6%),
+      linear-gradient(36deg, transparent 49.2%, rgba(255, 110, 125, 0.55) 49.6%, transparent 50.2%),
+      linear-gradient(164deg, transparent 52.0%, rgba(160, 232, 255, 0.58) 52.3%, transparent 52.8%),
+      radial-gradient(circle at 50% 48%, rgba(22, 68, 108, 0.28) 0%, rgba(3, 6, 14, 0.88) 64%, #020308 100%);
+    opacity: 0; transform: scale(0.94);
+    transition: opacity 0.08s ease, transform 0.14s cubic-bezier(0.16, 1, 0.3, 1);
   }
-  #scareOverlay.active { opacity: 1; transform: scale(1.06); animation: c3ScareShake 0.11s steps(2) infinite; }
+  #scareOverlay.active { opacity: 1; transform: scale(1.04); animation: c3ScareShake 0.10s steps(2) infinite; }
   @keyframes c3ScareShake {
-    0% { transform: scale(1.06) translate(-6px, 3px); }
-    50% { transform: scale(1.09) translate(7px, -4px); }
-    100% { transform: scale(1.05) translate(-4px, -2px); }
+    0% { transform: scale(1.04) translate(-6px, 3px); }
+    50% { transform: scale(1.07) translate(7px, -4px); }
+    100% { transform: scale(1.03) translate(-4px, -2px); }
   }
-  .c3-scare-fig {
-    position: relative; width: min(260px, 52vw); height: min(320px, 76vh);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-  }
-  .c3-scare-head {
-    width: 114px; height: 134px; border-radius: 50%;
-    background: #02040a; box-shadow: 0 0 44px rgba(76,201,240,0.52); position: relative;
-  }
-  .c3-scare-eyes { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); display: flex; gap: 30px; }
-  .c3-scare-eye { width: 14px; height: 14px; border-radius: 50%; background: #d8f9ff; box-shadow: 0 0 22px #4cc9f0, 0 0 40px #e63946; }
-  .c3-scare-shoulders { width: 224px; height: 150px; margin-top: -16px; border-radius: 90px 90px 18px 18px; background: linear-gradient(180deg, #02040a 0%, rgba(2,4,10,0.3) 100%); }
-  .c3-scare-stamp { position: absolute; bottom: 12px; font-family: monospace; font-size: 28px; font-weight: 900; letter-spacing: 5px; color: rgba(155, 240, 255, 0.85); text-shadow: 0 0 18px #4cc9f0; }
+  .c3-scare-fracture { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+  .c3-scare-glare { width: min(320px, 72vw); height: 3px; border-radius: 99px; background: linear-gradient(90deg, transparent, #9beeff, #ffffff, #ff6b78, transparent); box-shadow: 0 0 26px rgba(76, 201, 240, 0.88); }
+  .c3-scare-stamp { font-family: monospace; font-size: clamp(36px, 9vw, 62px); font-weight: 900; letter-spacing: 8px; color: rgba(210, 248, 255, 0.94); text-shadow: -3px 0 12px rgba(230, 57, 70, 0.85), 3px 0 16px rgba(76, 201, 240, 0.92); }
 
   #coldMeter {
     display: inline-flex; align-items: center; gap: 4px;
@@ -803,10 +798,10 @@
   <div id="underwaterOverlay"><div class="o2-box"><span>🫧 КИСЛОРОД:</span><div class="o2-track"><div class="o2-fill" id="o2Fill"></div></div><span id="o2Pct">100%</span></div></div>
   <div id="glitchOverlay"></div>
   <div id="scareOverlay">
-    <div class="c3-scare-fig">
-      <div class="c3-scare-head"><div class="c3-scare-eyes"><div class="c3-scare-eye"></div><div class="c3-scare-eye"></div></div></div>
-      <div class="c3-scare-shoulders"></div>
+    <div class="c3-scare-fracture">
+      <div class="c3-scare-glare"></div>
       <div class="c3-scare-stamp">03:17</div>
+      <div class="c3-scare-glare"></div>
     </div>
   </div>
   <div id="fxFlash"></div>
@@ -3000,25 +2995,46 @@
   const mistEmbers = new THREE.Points(embGeo, new THREE.PointsMaterial({ color: 0x8be8ff, map: _dustDotTex, size: 0.080, transparent: true, opacity: 0.46, depthWrite: false, blending: THREE.AdditiveBlending }));
   scene.add(mistEmbers);
 
-  // Watcher Shadow emerging from the lake (Upgraded: reaching claws + 4 orbiting ice shards!)
+  // Sculpted Multi-Layered Watcher Shadow (Tattered Lathe cloak, tilted head, gaunt claws, cold halo & 6 shards!)
   const watcher = new THREE.Group();
-  const wM = new THREE.MeshBasicMaterial({ color: 0x03060c, transparent: true, opacity: 0.94 });
-  const wB = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.85, 12), wM); wB.position.y = 0.96; watcher.add(wB);
-  const wH = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), wM); wH.position.y = 2.05; watcher.add(wH);
-  const wArmL = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.12, 8), wM);
-  wArmL.position.set(-0.30, 1.46, 0.26); wArmL.rotation.set(0.72, 0, 0.24); watcher.add(wArmL);
-  const wArmR = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.12, 8), wM);
-  wArmR.position.set( 0.30, 1.46, 0.26); wArmR.rotation.set(0.72, 0, -0.24); watcher.add(wArmR);
+  const wM = new THREE.MeshBasicMaterial({ color: 0x03060c, transparent: true, opacity: 0.95 });
+  const _wPts = [
+    new THREE.Vector2(0.42, 0.02), new THREE.Vector2(0.32, 0.42),
+    new THREE.Vector2(0.24, 0.96), new THREE.Vector2(0.29, 1.48),
+    new THREE.Vector2(0.16, 1.76), new THREE.Vector2(0.07, 1.84)
+  ];
+  const wCloak = new THREE.Mesh(new THREE.LatheGeometry(_wPts, 14), wM);
+  wCloak.scale.set(1.06, 1.0, 0.78); watcher.add(wCloak);
+  const wMantle = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.44, 10, 1, true), wM);
+  wMantle.position.set(0, 1.54, -0.02); wMantle.rotation.x = 0.12; watcher.add(wMantle);
+  const wHeadGrp = new THREE.Group();
+  wHeadGrp.position.set(0, 2.04, 0.04); wHeadGrp.rotation.z = 0.18;
+  const wH = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), wM);
+  wH.scale.set(0.86, 1.18, 0.92); wHeadGrp.add(wH);
+  const eM = new THREE.MeshBasicMaterial({ color: 0xb6f5ff });
+  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), eM); eL.position.set(-0.052, 0.02, 0.142); wHeadGrp.add(eL);
+  const eR = eL.clone(); eR.position.x = 0.052; wHeadGrp.add(eR);
+  watcher.add(wHeadGrp);
+  watcher.userData.headGrp = wHeadGrp;
+  [-1, 1].forEach(side => {
+    const uA = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.028, 0.56, 8), wM);
+    uA.position.set(side * 0.28, 1.48, 0.14); uA.rotation.set(0.55, 0, side * -0.22); watcher.add(uA);
+    const fA = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.014, 0.62, 8), wM);
+    fA.position.set(side * 0.31, 1.18, 0.42); fA.rotation.set(1.05, 0, side * -0.08); watcher.add(fA);
+  });
+  const _wHaloTex = (window.SVTTextures && window.SVTTextures.glowHalo) ? window.SVTTextures.glowHalo('cold') : _dustDotTex;
+  const wHalo = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: _wHaloTex, color: 0x5cc8ff, transparent: true, opacity: 0.34,
+    depthWrite: false, blending: THREE.AdditiveBlending
+  }));
+  wHalo.position.set(0, 1.45, -0.18); wHalo.scale.set(2.15, 2.85, 1); watcher.add(wHalo);
   const watcherShards = [];
-  const _wShGeo = new THREE.OctahedronGeometry(0.09, 0);
-  const _wShMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.72 });
-  for (let si = 0; si < 4; si++) {
-    const sh = new THREE.Mesh(_wShGeo, _wShMat); sh.scale.set(0.55, 1.8, 0.55);
+  const _wShGeo = new THREE.OctahedronGeometry(0.085, 0);
+  const _wShMat = new THREE.MeshBasicMaterial({ color: 0x8beeff, transparent: true, opacity: 0.76 });
+  for (let si = 0; si < 6; si++) {
+    const sh = new THREE.Mesh(_wShGeo, _wShMat); sh.scale.set(0.48, 1.65 + (si % 2) * 0.45, 0.48);
     watcher.add(sh); watcherShards.push(sh);
   }
-  const eM = new THREE.MeshBasicMaterial({ color: 0x8be6ff });
-  const eL = new THREE.Mesh(new THREE.SphereGeometry(0.030, 8, 8), eM); eL.position.set(-0.06, 2.08, 0.18); watcher.add(eL);
-  const eR = eL.clone(); eR.position.x = 0.06; watcher.add(eR);
   const wPt = new THREE.PointLight(0x4cc9f0, 2.0, 7.8, 1.45); wPt.position.set(0, 1.85, 0.25); watcher.add(wPt);
   watcher.visible = false; scene.add(watcher);
 
@@ -4565,14 +4581,29 @@
       const render = () => {
         const sum = volts.reduce((a, v, i) => a + (on[i] ? v : 0), 0);
         body.innerHTML = `
-          <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.4">
-            Подай на прожектор арки ровно <strong style="color:var(--amber)">220 В</strong> (перегрузка &gt;220 В выбьет автомат!), чтобы открыть отсек с защитным факелом:
+          <div style="text-align:center;font-size:11.6px;color:var(--muted);line-height:1.34">
+            Выведи стрелку судового вольтметра ровно на <strong style="color:var(--amber)">220 В</strong> (выше 220 В выбьет автомат!).
           </div>
-          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 220 ? 'var(--green)' : (sum > 220 ? 'var(--crimson)' : 'var(--amber)')}">${sum} В / 220 В</div>
-          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px">
-            ${volts.map((v, i) => `<button class="quest-step ${on[i] ? 'done' : ''}" data-pf="${i}"><span>⚡ Фаза ${i+1}</span><strong>+${v} В</strong></button>`).join('')}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px">
+            <canvas id="pierVoltGauge" width="200" height="132" style="height:min(132px,36vh);width:auto;max-width:100%;border-radius:10px;background:#070c16;border:1.5px solid rgba(232,168,56,0.45)"></canvas>
+            <div style="flex:1 1 180px;display:grid;grid-template-columns:repeat(2,1fr);gap:6px;min-width:170px">
+              ${volts.map((v, i) => `<button class="quest-step ${on[i] ? 'done' : ''}" data-pf="${i}" style="padding:7px 8px"><span>⚡ Ф${i+1}</span><strong>+${v} В</strong></button>`).join('')}
+            </div>
           </div>
         `;
+        const c = body.querySelector('#pierVoltGauge'), g = c.getContext('2d');
+        g.fillStyle = '#070c16'; g.fillRect(0, 0, 200, 132);
+        g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 10;
+        g.beginPath(); g.arc(100, 108, 66, Math.PI, Math.PI * 2); g.stroke();
+        g.strokeStyle = 'rgba(46,196,182,0.55)'; g.beginPath(); g.arc(100, 108, 66, Math.PI + Math.PI * 0.68, Math.PI + Math.PI * 0.80); g.stroke();
+        g.strokeStyle = 'rgba(230,57,70,0.62)'; g.beginPath(); g.arc(100, 108, 66, Math.PI + Math.PI * 0.80, Math.PI * 2); g.stroke();
+        const ang = Math.PI + Math.min(1, sum / 300) * Math.PI;
+        g.strokeStyle = sum === 220 ? '#2ec4b6' : (sum > 220 ? '#ff5c6c' : '#ffd166'); g.lineWidth = 3.2; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(100, 108); g.lineTo(100 + Math.cos(ang) * 54, 108 + Math.sin(ang) * 54); g.stroke();
+        g.fillStyle = '#dce6f5'; g.beginPath(); g.arc(100, 108, 6, 0, Math.PI * 2); g.fill();
+        g.fillStyle = sum === 220 ? '#9bf5eb' : '#fff'; g.font = '900 21px monospace'; g.textAlign = 'center';
+        g.fillText(`${sum} В`, 100, 82);
+        g.fillStyle = '#97a8c2'; g.font = '700 10px sans-serif'; g.fillText('СУДОВАЯ СЕТЬ: 220 В', 100, 124);
         body.querySelectorAll('[data-pf]').forEach(b => {
           b.onclick = () => {
             const idx = parseInt(b.dataset.pf, 10);
@@ -6078,10 +6109,11 @@
     } else { arcTrapLight.intensity = (st.arcTrapArmed && !st.arcTrapFired) ? (0.8 + Math.sin(sec * 6) * 0.3) : 0; }
     if (watcher.visible) {
       for (let si = 0; si < watcherShards.length; si++) {
-        const a = sec * 2.9 + si * Math.PI * 0.5;
+        const a = sec * 2.9 + si * (Math.PI / 3);
         watcherShards[si].position.set(Math.cos(a) * 0.58, 1.44 + Math.sin(sec * 3.5 + si) * 0.28, Math.sin(a) * 0.58);
         watcherShards[si].rotation.y = a;
       }
+      if (watcher.userData.headGrp) watcher.userData.headGrp.rotation.z = 0.18 + Math.sin(sec * 4.4) * 0.10;
     }
     if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
     if (uvPulseCooldown > 0) {
@@ -6122,7 +6154,7 @@
     // Update #2.5: Dynamic Lake Wind Swell + P.T. Lightning Archway Sign Swap + Binaural Bell Echo & Boathouse Drips!
     const windGust = audio.updateWind(sec, (st.cam.x < -1.85 || st.cam.x > 4.65 || st.cam.z < TOWER_Z + 5.1) ? 0.20 : 1.10) || 0.45;
     if (!cineOpen && !endOpen && Math.random() < 0.0032 && stormLightning <= 0) {
-      stormLightning = 1.0; audio.sfx('thunder'); camShake = Math.max(camShake, 0.20);
+      stormLightning = 1.0; const thMs = 450 + Math.floor(Math.random() * 400); setTimeout(() => { audio.sfx('thunder'); camShake = Math.max(camShake, 0.20); }, thMs);
       window._ch3SignSpookT = 0.88;
     }
     if (window._ch3SignSpookT > 0) {
@@ -6136,10 +6168,19 @@
       const sn = window._ch3Sens;
       sn.spT -= dt;
       if (sn.spT <= 0) {
-        const inWet = (st.cam.x < -1.85 || st.cam.x > 4.65);
-        sn.spT = inWet ? (4.5 + Math.random() * 5.0) : (9.5 + Math.random() * 9.0);
-        const pan = (Math.random() - 0.5) * 1.7;
-        audio.playSpatial(inWet ? 'drip_echo' : (Math.random() < 0.55 ? 'distant_bell_echo' : 'whisper_pan'), pan);
+        if (watcher.visible && watcherStun <= 0 && Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z) < 16.0) {
+          sn.spT = 3.6 + Math.random() * 2.2;
+          const toWx = watcher.position.x - st.cam.x, toWz = watcher.position.z - st.cam.z;
+          const wLen = Math.hypot(toWx, toWz) || 1;
+          const rX = Math.cos(st.cam.yaw), rZ = Math.sin(st.cam.yaw);
+          const wPan = Math.max(-0.95, Math.min(0.95, (toWx * rX + toWz * rZ) / wLen));
+          audio.playSpatial('whisper_pan', wPan);
+        } else {
+          const inWet = (st.cam.x < -1.85 || st.cam.x > 4.65);
+          sn.spT = inWet ? (4.5 + Math.random() * 5.0) : (9.5 + Math.random() * 9.0);
+          const pan = (Math.random() - 0.5) * 1.7;
+          audio.playSpatial(inWet ? 'drip_echo' : (Math.random() < 0.55 ? 'distant_bell_echo' : 'whisper_pan'), pan);
+        }
       }
       sn.brT += dt;
       if (sn.brT > 4.4) {
@@ -6618,7 +6659,16 @@
     } else {
       fLedMat.color.setHex(0x2a3140); fLedGlow.material.opacity = 0.0;
     }
-    flashRig.position.y = -0.23 + Math.cos(walkBob) * 0.009 * bobAmp;
+    let c3FlTrX = 0, c3FlTrY = 0;
+    if (watcher.visible && watcherStun <= 0) {
+      const dTr = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
+      if (dTr < 6.5) {
+        const amp = (1 - dTr / 6.5) * 0.008;
+        c3FlTrX = (Math.random() - 0.5) * amp; c3FlTrY = (Math.random() - 0.5) * amp;
+      }
+    }
+    flashRig.position.x = 0.24 + Math.cos(walkBob * 0.5) * 0.008 * bobAmp + c3FlTrX;
+    flashRig.position.y = -0.23 + Math.cos(walkBob) * 0.009 * bobAmp + c3FlTrY;
     beamDust.visible = st.flashlightOn && settings.graphics !== 'low';
     if (beamDust.visible) beamDust.rotation.z = sec * 0.22;
     flareRig.position.y = -0.24 + Math.cos(walkBob + 1.2) * 0.008 * bobAmp;
