@@ -267,6 +267,12 @@
     background: linear-gradient(135deg, rgba(168,85,247,0.52), rgba(76,29,149,0.74));
     box-shadow: 0 0 18px rgba(168,85,247,0.55);
   }
+  #btnUvPulse.perfect {
+    border-color: #ffe08a;
+    background: linear-gradient(135deg, rgba(240,177,75,0.78), rgba(168,85,247,0.74));
+    box-shadow: 0 0 28px rgba(255,214,120,0.90);
+    animation: qtePulse 0.44s ease-in-out infinite;
+  }
   #btnAliceFlash {
     display: none;
     border: 2px solid #ffd166;
@@ -346,6 +352,18 @@
   }
   @keyframes qtePulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
   .qte-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.2); overflow: hidden; }
+  .ch4-gauge-track {
+    position: relative; width: 100%; height: 26px; border-radius: 13px;
+    background: #090e1c; border: 1.5px solid rgba(135,175,225,0.38); overflow: hidden;
+  }
+  .ch4-gauge-zone {
+    position: absolute; top: 0; bottom: 0; left: 36%; width: 28%;
+    background: rgba(46, 196, 182, 0.36); border-left: 2px solid var(--green); border-right: 2px solid var(--green);
+  }
+  .ch4-gauge-needle {
+    position: absolute; top: 2px; bottom: 2px; width: 6px; border-radius: 4px;
+    background: #ffd166; box-shadow: 0 0 12px #ffd166; left: 12%; transform: translateX(-50%);
+  }
   .qte-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffd166, #58d4ff); transition: width 0.08s linear; }
 
   /* VN-Stage v3.5 (Zero-Overlap!) */
@@ -693,6 +711,9 @@
   }
 </style>
 <script src="libs/three.min.js"></script>
+<script src="js/svt_shaders.js"></script>
+<script src="js/svt_textures.js"></script>
+<script src="js/svt_props.js"></script>
 </head>
 <body>
 <div id="app">
@@ -916,6 +937,7 @@
   const ch2PavelTrust = (() => { try { return localStorage.getItem('svt_ch2_pavel_trust') || 'forgive'; } catch (_) { return 'forgive'; } })();
   const ch2VictorSaved = (() => { try { return localStorage.getItem('svt_ch2_victor_saved') === '1'; } catch (_) { return false; } })();
   const hadCh3Barge   = (() => { try { return !!getProfile().secrets.ch3_barge_sonar; } catch (_) { return false; } })();
+  const ch3DoppelPath = (() => { try { return localStorage.getItem('svt_ch3_doppel_path') || ''; } catch (_) { return ''; } })();
 
   const st = {
     cam: { x: 0.0, y: 1.62, z: 3.6, yaw: 0.0, pitch: -0.02 },
@@ -1124,6 +1146,12 @@
         tone(1850, 320, 0.26, 'square', 0.10);
         setTimeout(() => tone(640, 1620, 0.32, 'sine', 0.085), 55);
         this.vibrate(95);
+      }
+      else if (kind === 'uv_perfect') {
+        tone(112, 42, 0.38, 'triangle', 0.16);
+        tone(760, 1220, 0.24, 'sine', 0.085);
+        setTimeout(() => tone(1174.66, 1567.98, 0.34, 'triangle', 0.075), 90);
+        this.vibrate(150);
       }
       else if (kind === 'polaroid_flash') {
         tone(2200, 420, 0.06, 'square', 0.11);
@@ -1409,8 +1437,12 @@
         }
       } catch (_) {}
     }
-    speak(text, char = 'andrey', fxHint = null) {
-      if (!this.voiceOn || !text) return;
+    speak(text, char = 'andrey', fxHint = null, explicitVoiceId = null) {
+      if (!this.voiceOn || (!text && !explicitVoiceId)) return;
+      if (explicitVoiceId) {
+        this.playVoice(explicitVoiceId, text, char, fxHint || 'normal');
+        return;
+      }
       const hit = this._lookupVoice(text);
       if (hit) {
         this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
@@ -1490,6 +1522,44 @@
       const pr = el.play();
       if (pr && typeof pr.catch === 'function') pr.catch(goFb);
     }
+    startUvCharge(durSec = 2.6) {
+      this.stopUvCharge();
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running' || !this.musicOn) return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(860, now);
+        osc.frequency.exponentialRampToValueAtTime(2680, now + durSec);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2200, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.014 * vol, now + 0.18);
+        g.gain.setValueAtTime(0.015 * vol, now + Math.max(0.25, durSec - 0.16));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+        osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + durSec + 0.04);
+        this._uvOsc = osc; this._uvGain = g;
+        osc.onended = () => { if (this._uvOsc === osc) { this._uvOsc = null; this._uvGain = null; } };
+      } catch (_) {}
+    }
+    stopUvCharge() {
+      if (this._uvOsc) {
+        try {
+          if (this._uvGain && this.ctx) {
+            this._uvGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this._uvGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          this._uvOsc.stop(this.ctx ? this.ctx.currentTime + 0.05 : 0);
+        } catch (_) {}
+        this._uvOsc = null; this._uvGain = null;
+      }
+    }
     stopSpeak() {
       this._voicePlaying = false;
       this._stopVoiceBed();
@@ -1551,7 +1621,7 @@
     }, 24);
   }
 
-  function setDialogue(spk, text, voice = 'andrey', col = '', silent = false) {
+  function setDialogue(spk, text, voice = 'andrey', col = '', silent = false, voiceId = null) {
     clearTimeout(dlgTimer);
     const t = document.getElementById('clockPill').textContent;
     const last = dlgHistory[dlgHistory.length - 1];
@@ -1566,7 +1636,7 @@
       else if (col === 'gold') row.classList.add('gold-line');
     }
     document.getElementById('dlgText').textContent = text;
-    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 30);
+    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice, null, voiceId), 30);
   }
   const elModal = document.getElementById('modalBackdrop');
   let activeModalIv = [];
@@ -1580,7 +1650,7 @@
     elModal.classList.add('open');
     fn(b);
   }
-  function closeModal() { clearAllModalTimers(); elModal.classList.remove('open'); }
+  function closeModal() { clearAllModalTimers(); audio.stopUvCharge(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -1648,6 +1718,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.10;
+  if (window.SVTTextures) window.SVTTextures.init(renderer);
 
   const scene = new THREE.Scene();
   // === STAGE 1 PERF + ANTI-PLASTIC SHADING: Fast Phong Material Adapter ===
@@ -1804,6 +1875,15 @@
   const fBez = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.gold); fBez.rotation.x = Math.PI/2; fBez.position.z = -0.17; flashRig.add(fBez);
   const fLensMat = new THREE.MeshBasicMaterial({ color: 0xb8f0ff });
   const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
+  // Pass 3 Tactile 3D Flashlight Status LED (Phase + UV capacitor readout directly on body)
+  const fLedMat = new THREE.MeshBasicMaterial({ color: 0xf0b14b });
+  const fLed = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 8, 8), fLedMat);
+  fLed.position.set(0.0, 0.024, -0.055); flashRig.add(fLed);
+  const fLedGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: window.SVTTextures ? window.SVTTextures.softBokeh() : undefined,
+    color: 0xf0b14b, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  fLedGlow.position.set(0.0, 0.028, -0.055); fLedGlow.scale.set(0.036, 0.036, 1); flashRig.add(fLedGlow);
   const _coneFadeTex = makeTex(64, (g, s) => {
     const gr = g.createLinearGradient(0, 0, 0, s);
     gr.addColorStop(0.0, 'rgba(255,255,255,0.0)');
@@ -1831,19 +1911,41 @@
   heldCrystalRig.add(heldGem);
   const heldRing = new THREE.Mesh(new THREE.TorusGeometry(0.072, 0.005, 6, 18), M.gold);
   heldCrystalRig.add(heldRing);
+  const heldGemGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: window.SVTTextures ? window.SVTTextures.softBokeh() : undefined,
+    color: 0x58d4ff, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  heldGemGlow.scale.set(0.16, 0.16, 1); heldCrystalRig.add(heldGemGlow);
   camera.add(heldCrystalRig);
 
-  // Starry Abyss Sky Dome + GIANT OVERHEAD CLOCKWORK & FLOATING MIRROR SHARDS!
-  const skyTex = makeTex(512, (g, s) => {
-    const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0.0, '#040310'); gr.addColorStop(0.45, '#110d2e'); gr.addColorStop(0.75, '#091830'); gr.addColorStop(1.0, '#03020a');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 240; i++) {
-      g.fillStyle = i % 3 === 0 ? 'rgba(130,225,255,0.75)' : (i % 3 === 1 ? 'rgba(220,175,255,0.65)' : 'rgba(255,230,170,0.65)');
-      g.fillRect(Math.random()*s, Math.random()*s, 1.8, 1.8);
-    }
-  });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(85, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  // Pass 2 Graphics: Living GLSL Starry Abyss Sky Dome + Drifting Void Mist + Overhead Clockwork!
+  let ch4SkyDome, ch4SkyMat = null;
+  if (window.SVTShaders) {
+    ch4SkyDome = window.SVTShaders.createSkyDomeMesh(85, {
+      zenithColor: 0x050312, midColor: 0x160d30, horizonColor: 0x0b081c,
+      sunDir: [0.0, 0.42, -0.90], sunColor: 0xb496ff,
+      haloPower: 10.0, cloudStrength: 0.48, starStrength: 0.82
+    });
+    ch4SkyMat = ch4SkyDome.userData.svtShaderMat;
+  } else {
+    const skyTex = makeTex(256, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, 0, s);
+      gr.addColorStop(0.0, '#040310'); gr.addColorStop(0.45, '#110d2e'); gr.addColorStop(0.75, '#091830'); gr.addColorStop(1.0, '#03020a');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 240; i++) {
+        g.fillStyle = i % 3 === 0 ? 'rgba(130,225,255,0.75)' : (i % 3 === 1 ? 'rgba(220,175,255,0.65)' : 'rgba(255,230,170,0.65)');
+        g.fillRect(Math.random()*s, Math.random()*s, 1.8, 1.8);
+      }
+    });
+    ch4SkyDome = new THREE.Mesh(new THREE.SphereGeometry(85, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  }
+  scene.add(ch4SkyDome);
+  if (window.SVTShaders) {
+    scene.add(window.SVTShaders.createMistLayer(7,
+      { xMin: -24.0, xMax: 24.0, zMin: -26.0, zMax: 22.0, yBase: -0.95 },
+      { color: 0x4c5fa8, opacity: 0.20, speed: 0.24, scale: 0.22, planeW: 18.0, planeD: 14.0 }
+    ));
+  }
 
   // Colossal Sky Clock Dial & Counter-Rotating Gears Overhead!
   const skyDial = new THREE.Mesh(
@@ -1928,23 +2030,39 @@
     gm.position.set(px, 1.42, 0); gm.visible = false; altarGrp.add(gm);
     return gm;
   });
+  if (window.SVTShaders) {
+    const altarBeam = window.SVTShaders.createLightConeMesh(0.45, 2.35, 6.2, {
+      color: 0x7ce0ff, opacity: 0.13, edgePower: 1.55, dustSpeed: 0.42
+    });
+    altarBeam.position.set(0, 3.2, 0);
+    altarGrp.add(altarBeam);
+  }
   scene.add(altarGrp);
 
-  // Golden Rift Portal Gate at (0, 0, -5.6)
+  // Golden Rift Portal Gate at (0, 0, -5.6) — Upgraded with GLSL Anomaly Glass!
   const riftGrp = new THREE.Group(); riftGrp.position.set(0, 0, -5.6);
   addBox(0.32, 4.4, 0.32, M.gold, -1.75, 2.2, 0, riftGrp);
   addBox(0.32, 4.4, 0.32, M.gold,  1.75, 2.2, 0, riftGrp);
   addBox(3.85, 0.32, 0.32, M.gold,  0,    4.35, 0, riftGrp);
-  const vortexTex = makeTex(256, (g, s) => {
-    const gr = g.createRadialGradient(s/2, s/2, 8, s/2, s/2, s*0.52);
-    gr.addColorStop(0.0, '#ffffff'); gr.addColorStop(0.22, '#7ce6ff'); gr.addColorStop(0.58, '#4a2696'); gr.addColorStop(1.0, '#070a1c');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    g.strokeStyle = 'rgba(255, 224, 145, 0.45)'; g.lineWidth = 4;
-    for (let k = 0; k < 5; k++) {
-      g.beginPath(); g.arc(s/2, s/2, 24 + k * 22, k * 0.8, k * 0.8 + Math.PI * 1.35); g.stroke();
-    }
-  });
-  const riftCoreMat = new THREE.MeshBasicMaterial({ map: vortexTex, color: 0x8ad8ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  let riftAnomalyMat = null, riftCoreMat;
+  if (window.SVTShaders) {
+    riftAnomalyMat = window.SVTShaders.createAnomalyGlass({
+      colorA: 0x0c1438, colorB: 0x3b2a88, rimColor: 0x8ae8ff,
+      intensity: 0.88, speed: 1.25, opacity: 0.88
+    });
+    riftCoreMat = riftAnomalyMat;
+  } else {
+    const vortexTex = makeTex(256, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 8, s/2, s/2, s*0.52);
+      gr.addColorStop(0.0, '#ffffff'); gr.addColorStop(0.22, '#7ce6ff'); gr.addColorStop(0.58, '#4a2696'); gr.addColorStop(1.0, '#070a1c');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      g.strokeStyle = 'rgba(255, 224, 145, 0.45)'; g.lineWidth = 4;
+      for (let k = 0; k < 5; k++) {
+        g.beginPath(); g.arc(s/2, s/2, 24 + k * 22, k * 0.8, k * 0.8 + Math.PI * 1.35); g.stroke();
+      }
+    });
+    riftCoreMat = new THREE.MeshBasicMaterial({ map: vortexTex, color: 0x8ad8ff, transparent: true, opacity: 0.82, side: THREE.DoubleSide });
+  }
   const riftCore = new THREE.Mesh(new THREE.CircleGeometry(1.56, 28), riftCoreMat);
   // Neon Truth Conduits running along West & East Causeways (ignite brightly in TRUTH phase!)
   const truthBridgeGlow = tagTruth(new THREE.Group());
@@ -2084,10 +2202,21 @@
   unityGem.position.y = 1.85; unityAltar.add(unityGem);
   const unityHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldHaloTex, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
   unityHalo.position.y = 1.85; unityHalo.scale.set(3.2, 3.2, 1); unityAltar.add(unityHalo);
+  if (window.SVTShaders) {
+    const unityBeam = window.SVTShaders.createLightConeMesh(0.32, 1.85, 5.4, {
+      color: 0xffd166, opacity: 0.14, edgePower: 1.5, dustSpeed: 0.48
+    });
+    unityBeam.position.set(0, 2.9, 0);
+    unityAltar.add(unityBeam);
+  }
 
   // =========================================================================
   // 3B. ISLAND I (WEST: X = -16 .. -30) — ПЕРЕВЁРНУТЫЙ ДОМ (2016)
   // =========================================================================
+  if (window.SVTProps) {
+    scene.add(window.SVTProps.buildOldMailbox({ x: -17.3, y: 0.0, z: 4.5, rotY: -2.4, label: 'ДОМ 2016', sublabel: 'А + Е' }));
+    scene.add(window.SVTProps.buildCrateCluster({ x: -28.6, y: 0.0, z: 4.3, rotY: 0.35 }));
+  }
   // West Crystal Causeway (X: -6.5 .. -16.5)
   addBox(9.62, 0.28, 3.4, M.obsidian, -11.425, -0.145, 0);
   // Island I Platform + Warm South Memory Balcony overlooking the Abyss!
@@ -2254,6 +2383,13 @@
   const cocoonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   cocoonHalo.position.set(0, 1.45, 0); cocoonHalo.scale.set(3.8, 4.2, 1); cocoonGrp.add(cocoonHalo);
   const cocoonGlow = new THREE.PointLight(0x58d4ff, 2.6, 10.0, 1.4); cocoonGlow.position.set(-0.6, 1.6, 0); cocoonGrp.add(cocoonGlow);
+  if (window.SVTShaders) {
+    const cocBeam = window.SVTShaders.createLightConeMesh(0.35, 1.65, 4.6, {
+      color: 0x58d4ff, opacity: 0.16, edgePower: 1.45, dustSpeed: 0.55
+    });
+    cocBeam.position.set(0, 2.4, 0);
+    cocoonGrp.add(cocBeam);
+  }
   scene.add(cocoonGrp);
 
   // =========================================================================
@@ -2305,13 +2441,27 @@
     const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 1.3 + (pi%3)*0.45, 8), M.woodDark);
     pil.position.set(px, 0.55, pz); pil.rotation.z = (pi%2===0 ? 0.08 : -0.07); scene.add(pil);
   });
-  // Lantern Glow Halo on the 1986 Kerosene Lantern
+  // Lantern Glow Halo & Living GLSL Flame on the 1986 Kerosene Lantern
   const lan86Halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: goldHaloTex, transparent: true, opacity: 0.65, depthWrite: false, blending: THREE.AdditiveBlending }));
   lan86Halo.position.set(3.4, 0.35, -23.2); lan86Halo.scale.set(1.5, 1.5, 1); scene.add(lan86Halo);
-  const lan86Flame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 10), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.92 }));
-  lan86Flame.position.set(3.4, 0.54, -23.2); lan86Flame.visible = false; scene.add(lan86Flame);
+  const lan86Flame = window.SVTShaders
+    ? window.SVTShaders.createFlameMesh(0.32, 0.56, { sway: 0.12, coreColor: 0xfff8cc, outerColor: 0xff8c24, opacity: 0.96 })
+    : new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 10), new THREE.MeshBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.92 }));
+  lan86Flame.position.set(3.4, 0.34, -23.2); lan86Flame.visible = false; scene.add(lan86Flame);
   const lan86Light = new THREE.PointLight(0xffb84c, 0.0, 14.0, 1.35);
   lan86Light.position.set(3.4, 0.85, -23.2); scene.add(lan86Light);
+
+  // Pass 2 Level Design: 1986 Shore Forest Remnants, Pier Crates & Boot Trail to Pavel's Lockbox
+  if (window.SVTProps) {
+    [[-6.4, -31.8, 0.95], [6.4, -31.8, 1.05], [-6.6, -20.0, 0.86], [6.5, -20.2, 0.90]].forEach(([px, pz, sc], pi) => {
+      scene.add(window.SVTProps.buildMultiPine({
+        x: px, y: 0.0, z: pz, scale: sc,
+        leanX: pi % 2 === 0 ? 0.05 : -0.05, leanZ: 0.03, foliageColor: 0x102226
+      }));
+    });
+    scene.add(window.SVTProps.buildCrateCluster({ x: 5.2, y: 0.0, z: -25.6, rotY: -0.6 }));
+    scene.add(window.SVTProps.buildBootTrail({ start: { x: 0.4, z: -21.2 }, end: { x: -3.0, z: -23.0 }, steps: 7, y: 0.024, opacity: 0.52 }));
+  }
 
   // QUEST 6 (Island III): Pavel's Torn 1986 Watchman Lockbox beside PAZ Wreck (-3.35, 0, -22.2)
   const pavelBoxGrp = new THREE.Group(); pavelBoxGrp.position.set(-3.35, 0, -22.2); pavelBoxGrp.rotation.y = 0.45; scene.add(pavelBoxGrp);
@@ -2323,12 +2473,18 @@
   // 3 Shore Storm Memory Beacons around 1986 Shore (Calm the Keeper's Oblivion Storm!)
   const shoreBeaconCoords = [[-4.2, -20.8], [4.2, -21.2], [0.0, -27.2]];
   const shoreBeaconMats = [];
+  const shoreBeaconFlames = [];
   const shoreBeaconMeshes = shoreBeaconCoords.map(([bx, bz]) => {
     addBox(0.54, 0.95, 0.54, M.obsidian, bx, 0.48, bz);
     const bm = new THREE.MeshBasicMaterial({ color: 0x58d4ff });
     shoreBeaconMats.push(bm);
     const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), bm);
     cr.position.set(bx, 1.32, bz); scene.add(cr);
+    const bf = window.SVTShaders
+      ? window.SVTShaders.createFlameMesh(0.34, 0.58, { sway: 0.10, coreColor: 0xfff7c8, outerColor: 0xf0922b, opacity: 0.92 })
+      : new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), M.gold);
+    bf.position.set(bx, 1.38, bz); bf.visible = false; scene.add(bf);
+    shoreBeaconFlames.push(bf);
     return cr;
   });
   const altar3 = new THREE.Group(); altar3.position.set(0, 0, -29.8);
@@ -2336,6 +2492,13 @@
   const a3Crystal = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), M.violetCrystal); a3Crystal.position.y = 1.7; altar3.add(a3Crystal);
   const a3Halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   a3Halo.position.y = 1.7; a3Halo.scale.set(2.8, 2.8, 1); altar3.add(a3Halo);
+  if (window.SVTShaders) {
+    const a3Beam = window.SVTShaders.createLightConeMesh(0.38, 1.95, 5.6, {
+      color: 0xa855f7, opacity: 0.14, edgePower: 1.5, dustSpeed: 0.45
+    });
+    a3Beam.position.set(0, 3.0, 0);
+    altar3.add(a3Beam);
+  }
   scene.add(altar3);
 
   // =========================================================================
@@ -2475,6 +2638,7 @@
   function makeShardShadow() {
     const g = new THREE.Group();
     const bm = new THREE.MeshBasicMaterial({ color: 0x050410, transparent: true, opacity: 0.94 });
+    g.userData.bodyMat = bm;
     const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.36, 1.82, 12), bm); body.position.y = 0.96; g.add(body);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), bm); head.position.y = 2.02; g.add(head);
     const armL = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.026, 1.12, 8), bm);
@@ -2498,8 +2662,14 @@
   const shoreShadow  = makeShardShadow(); shoreShadow.position.set(2.5, 0, -25.0); shoreShadow.visible = false; scene.add(shoreShadow);
 
 
-  // === STAGE 2: DYNAMIC PHASE-SHIFT BRIDGE BARRIERS (Solid in Забвение, Dissolve in Истина!) ===
-  const pBarMat = new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
+  // === STAGE 2 + PASS 2: GLSL ANOMALY PHASE-SHIFT BRIDGE BARRIERS ===
+  const pBarShaderMat = window.SVTShaders
+    ? window.SVTShaders.createAnomalyGlass({
+        colorA: 0x3b0b18, colorB: 0x9e1b32, rimColor: 0xff7b88,
+        intensity: 0.92, speed: 1.65, opacity: 0.52
+      })
+    : null;
+  const pBarMat = pBarShaderMat || new THREE.MeshBasicMaterial({ color: 0xe63946, transparent: true, opacity: 0.42, side: THREE.DoubleSide, depthWrite: false });
   function makePhaseBarrier(xPos) {
     const g = new THREE.Group(); g.position.set(xPos, 0, 0);
     const wall = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 3.2), pBarMat);
@@ -3022,6 +3192,7 @@
 
   let vnTypeT = null;
   function runVN(badgeText, badgeCol, tone, slides, onDone) {
+    audio.stopUvCharge();
     if (typeof resetInputs === 'function') resetInputs();
     const ov = document.getElementById('vnOverlay');
     const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
@@ -3102,7 +3273,7 @@
   // =========================================================================
   // 5. PHASE-SHIFT, COMBAT SKILLS, PUZZLES & DETECTIVE TRIALS
   // =========================================================================
-  let glitchTimer = 0, uvCooldown = 0, flashCooldown = 0, bridgeSolidTimer = 0;
+  let glitchTimer = 0, uvCooldown = 0, uvPulseVis = 0, uvNegTimer = 0, uvPerfectBurst = 0, flashCooldown = 0, bridgeSolidTimer = 0;
   let shadowStunTimer = 0, oblivionLvl = 0, camShake = 0, lastBeat = 0, collapseActive = false;
   // Stage 2: Reality Erosion & Memory Anchor Shield
   let memAnchorCooldown = 0, memShieldTimer = 0, oblivCollapsed = false, phantomEdgeT = 0, erodeWhisperT = 3.5, barrierHintCd = 0, barrierVoiceDone = false;
@@ -3154,7 +3325,7 @@
       const render = () => {
         body.innerHTML = `
           <div style="text-align:center;font-size:12px;color:var(--muted);line-height:1.45">
-            Песок сыпется вверх и ускоряет Забвение! Выстави на трёх кольцах роковую минуту <strong style="color:var(--cyan)">3 — 1 — 7</strong> (03:17), чтобы замедлить эрозию реальности на 35%:
+            Песок сыпется вверх и ускоряет Забвение! Выстави на трёх кольцах <strong style="color:var(--cyan)">час и минуты рокового Разлома</strong> на башне Причала-4 (замедлит эрозию на 35%):
           </div>
           <div class="hg-grid">
             ${rings.map((v, i) => `
@@ -3165,7 +3336,11 @@
               </div>
             `).join('')}
           </div>
-          <button class="btn-main" id="btnHgLock">⏳ Стабилизировать время</button>
+          <div style="display:flex;gap:8px">
+            <button class="btn-main" id="btnHgLock" style="flex:2">⏳ Стабилизировать</button>
+            <button class="btn-sec" id="btnHgHint" style="flex:1">💡 Подсказка</button>
+          </div>
+          <div id="hgHintTxt" style="display:none;font-size:11.2px;color:#ffe29e;text-align:center">⏳ Помни время на замёрзшем зеркале и в небе Храма: 03:17 → 3 — 1 — 7!</div>
         `;
         body.querySelectorAll('[data-hg]').forEach(b => {
           b.onclick = () => {
@@ -3174,6 +3349,7 @@
             audio.sfx('hourglass_tick'); render();
           };
         });
+        const hgb = body.querySelector('#btnHgHint'); if (hgb) hgb.onclick = () => { audio.sfx('click'); body.querySelector('#hgHintTxt').style.display = 'block'; };
         body.querySelector('#btnHgLock').onclick = () => {
           if (rings[0] === 3 && rings[1] === 1 && rings[2] === 7) {
             st.hourglassSynced = true;
@@ -3499,6 +3675,7 @@
     if (st.shoreBeacons[idx]) { audio.sfx('click'); showToast('Маячок уже горит золотым огнём.'); return; }
     st.shoreBeacons[idx] = true;
     shoreBeaconMats[idx].color.setHex(0xffd166);
+    if (shoreBeaconFlames[idx]) shoreBeaconFlames[idx].visible = true;
     oblivionLvl = Math.max(0, oblivionLvl - 30);
     audio.sfx('memory_flame');
     flashScreen('rgba(255, 215, 120, 0.40)', 240);
@@ -3526,18 +3703,29 @@
         body.innerHTML = `<div style="text-align:center;color:#9bf5eb;font-weight:800;padding:12px">🎵 Шкатулка открыта! Осколок Тепла ${st.warmthCharmReady ? 'готов спасти тебя от 100% Забвения!' : 'уже спас тебя в пути'}.</div>`;
         return;
       }
-      let turns = 0;
-      const render = () => {
-        body.innerHTML = `
-          <div style="text-align:center;font-size:12.5px;color:var(--muted);line-height:1.45">
-            Заведи старую музыкальную шкатулку Елены <strong style="color:var(--cyan)">3 оборотами ключа</strong>, чтобы извлечь Осколок Тепла:
-          </div>
-          <div style="text-align:center;font-size:26px">${'🎵'.repeat(turns)}${'▫️'.repeat(3 - turns)}</div>
-          <button class="btn-main" id="btnMbWind">🔑 Повернуть ключ (${turns} / 3)</button>
-        `;
-        body.querySelector('#btnMbWind').onclick = () => {
-          turns++;
+      let turns = 0, pos = 12, dir = 1, spd = 2.0;
+      body.innerHTML = `
+        <div style="text-align:center;font-size:12.2px;color:var(--muted);line-height:1.45">
+          Пружина хрупкая от холода! Поверни ключ в <strong style="color:#aef5ea">зелёной зоне резонанса</strong> 3 раза, чтобы достать Осколок Тепла:
+        </div>
+        <div id="mbNotes" style="text-align:center;font-size:26px">▫️▫️▫️</div>
+        <div class="ch4-gauge-track"><div class="ch4-gauge-zone"></div><div class="ch4-gauge-needle" id="mbNeedle"></div></div>
+        <button class="btn-main" id="btnMbWind">🔑 ПОВЕРНУТЬ КЛЮЧ! (0 / 3)</button>
+      `;
+      const needle = body.querySelector('#mbNeedle'), notesEl = body.querySelector('#mbNotes'), btn = body.querySelector('#btnMbWind');
+      regModalIv(setInterval(() => {
+        if (!elModal.classList.contains('open')) return;
+        pos += dir * spd;
+        if (pos >= 95) { pos = 95; dir = -1; }
+        else if (pos <= 5) { pos = 5; dir = 1; }
+        needle.style.left = `${pos.toFixed(1)}%`;
+      }, 22));
+      btn.onclick = () => {
+        if (pos >= 35 && pos <= 65) {
+          turns++; spd = 2.0 + turns * 0.55;
           audio.sfx('glass_chime_rise');
+          notesEl.textContent = '🎵'.repeat(turns) + '▫️'.repeat(3 - turns);
+          btn.textContent = `🔑 ПОВЕРНУТЬ КЛЮЧ! (${turns} / 3)`;
           if (turns >= 3) {
             st.musicBoxOpened = true; st.warmthCharmReady = true;
             mbLidMat.color.setHex(0xffd166);
@@ -3547,10 +3735,12 @@
             showButterfly('Осколок Тепла автоматически спасёт тебя при 100% Забвения!');
             showToast('👁️ ЗА ОКНОМ МЕЛЬКНУЛА ТЕНЬ! Но ты забрал «Осколок Тепла» (защита от эрозии)!');
             setDialogue('АНДРЕЙ', 'Чёрт!! За шторами кто-то прижался к стеклу... Зато тёплый талисман шкатулки теперь со мной!', 'andrey', 'crimson');
-          } else render();
-        };
+          }
+        } else {
+          audio.sfx('error');
+          showToast('❄️ Пружина проскользнула — поворачивай ключ в зелёной зоне!');
+        }
       };
-      render();
     });
   }
 
@@ -3561,22 +3751,27 @@
         body.innerHTML = `<div style="text-align:center;color:#aef5ea;font-weight:800;padding:12px">📸 Все 3 шкафчика открыты! Запасная плёнка «Полароида» продлевает мост Алисы до 13.5 сек!</div>`;
         return;
       }
-      const order = [
-        { code: '№14', label: 'Шкафчик №14 — Рисунок Алисы (2026)' },
-        { code: '2045', label: 'Шкафчик 2045 — Запасная кассета Полароида' },
-        { code: '0317', label: 'Шкафчик 0317 — Ледяной замок Зазеркалья' }
+      const lockers = [
+        { ord: 2, label: 'Шкафчик 0317 — Ночь у зеркала (03:17)' },
+        { ord: 0, label: 'Шкафчик №14 — Школьное утро Алисы (10:15)' },
+        { ord: 1, label: 'Шкафчик 2045 — Сумерки на набережной (20:45)' }
       ];
       let opened = st.lockersDone || 0;
       const render = () => {
-        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">Открой школьные шкафчики строго по порядку событий (<strong style="color:var(--cyan)">№14 → 2045 → 0317</strong>), чтобы найти запасную плёнку для «Полароида» Алисы!</div>`;
-        order.forEach((lk, i) => {
-          const isDone = i < opened;
+        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">Шкафчики перемешаны! Открой их в <strong style="color:var(--cyan)">хронологическом порядке дня исчезновения</strong> (утро → вечер → глубокая ночь), чтобы забрать плёнку «Полароида»!</div>`;
+        lockers.forEach(lk => {
+          const isDone = lk.ord < opened;
           const b = document.createElement('button');
           b.className = 'quest-step' + (isDone ? ' done' : '');
           b.innerHTML = `<span>🚪 ${lk.label}</span><span>${isDone ? '✓ ОТКРЫТ' : 'Открыть'}</span>`;
           b.onclick = () => {
             if (isDone) return;
-            if (i !== opened) { audio.sfx('error'); showToast('Открывай шкафчики строго по порядку: №14 → 2045 → 0317!'); return; }
+            if (lk.ord !== opened) {
+              opened = 0; st.lockersDone = 0;
+              audio.sfx('locker_slam');
+              showToast('💥 Дверцы захлопнулись! Иди строго по часам дня: утро → вечер → 03:17!');
+              render(); return;
+            }
             opened++;
             st.lockersDone = opened;
             if (opened >= 3) {
@@ -3637,36 +3832,61 @@
         body.innerHTML = `<div style="text-align:center;color:#ffe5a3;font-weight:800;padding:12px">📖 Тайна Павла (1986) раскрыта! Ты получил +2.5с запаса на финальную битву в Храме.</div>`;
         return;
       }
-      const steps = [false, false, false];
-      const lines = [
-        '1. Сорвать ржавую пломбу ящика лесничества 1986 года',
-        '2. Развернуть вырванную страницу: «03:16 — Я сам запер дверь башни снаружи...»',
-        '3. Прочитать признание: «Если бы я впустил Андрея обратно, зеркало забрало бы ОБОИХ мальчишек!»'
-      ];
+      const seal = [0, 0, 0]; // Target: 3 - 1 - 6 (one minute before 03:17!)
+      let unlocked = false;
       const render = () => {
-        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">В обломках автобуса лежит железный пенал Павла из 1986 года. Прочитай признание смотрителя (1 → 3):</div>`;
-        lines.forEach((ln, i) => {
-          const b = document.createElement('button');
-          b.className = 'quest-step' + (steps[i] ? ' done' : '');
-          b.innerHTML = `<span>📄 ${ln}</span><span>${steps[i] ? '✓ ПРОЧИТАНО' : 'Открыть'}</span>`;
-          b.onclick = () => {
-            if (steps[i]) return;
-            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Читай по порядку (1 → 3)!'); return; }
-            steps[i] = true; audio.sfx('click');
-            if (steps.every(Boolean)) {
-              st.pavelDiaryFound = true;
-              pavelBoxLedMat.color.setHex(0x2ec4b6);
-              try { localStorage.setItem('svt_ch4_pavel_secret', '1'); } catch (_) {}
-              unlockProfileSecret('ch4_pavel_secret', 'Исповедь смотрителя (1986)');
-              audio.sfx('anchor_bloom'); flashScreen('rgba(255, 210, 120, 0.36)', 260);
-              saveCh4(); closeModal(); updateHUD();
-              showButterfly('Тайна Павла 1986 года раскрыта — откроет особую ветку в финале и Главе V!');
-              showToast('📖 Признание Павла найдено! +2.5с к таймерам финального прорыва в Храме!');
-              setDialogue('АНДРЕЙ', 'Господи... Павел не опоздал в 1986-м — он сам запер дверь на минуту, чтобы зеркало не затянуло меня вслед за Максимом!!', 'andrey', 'crimson');
-            } else render();
+        if (!unlocked) {
+          body.innerHTML = `
+            <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.45">
+              Железный пенал Павла (1986) заперт кодовой пломбой.<br>
+              На крышке царапина: <strong style="color:var(--amber)">«За одну минуту до Разлома я повернул ключ...»</strong>
+            </div>
+            <div class="hg-grid">
+              ${seal.map((v, i) => `
+                <div class="hg-col">
+                  <div style="font-size:9.5px;color:var(--muted);font-weight:800">ДИСК ${i+1}</div>
+                  <div class="hg-val">${v}</div>
+                  <button class="btn-sec" style="width:100%;padding:6px 4px" data-ps="${i}">▲ +1</button>
+                </div>
+              `).join('')}
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn-main" id="btnPsOpen" style="flex:2">🔓 Вскрыть пенал</button>
+              <button class="btn-sec" id="btnPsHint" style="flex:1">💡 Подсказка</button>
+            </div>
+            <div id="psHintTxt" style="display:none;font-size:11.2px;color:#ffe29e;text-align:center">📖 За минуту до 03:17 — это 03:16 → 3 — 1 — 6!</div>
+          `;
+          body.querySelectorAll('[data-ps]').forEach(b => {
+            b.onclick = () => { const idx = parseInt(b.dataset.ps, 10); seal[idx] = (seal[idx] + 1) % 10; audio.sfx('hourglass_tick'); render(); };
+          });
+          body.querySelector('#btnPsHint').onclick = () => { audio.sfx('click'); body.querySelector('#psHintTxt').style.display = 'block'; };
+          body.querySelector('#btnPsOpen').onclick = () => {
+            if (seal[0] === 3 && seal[1] === 1 && seal[2] === 6) {
+              unlocked = true; audio.sfx('unlock'); render();
+            } else {
+              audio.sfx('error'); showToast('❌ Пломба не поддалась! Вспомни время за 1 минуту до 03:17.');
+            }
           };
-          body.appendChild(b);
-        });
+        } else {
+          body.innerHTML = `
+            <div style="font-size:12.4px;color:#f3ead8;line-height:1.5;background:rgba(42,30,18,0.88);border:1.5px solid rgba(232,168,56,0.55);border-radius:11px;padding:12px;font-family:Georgia,serif;font-style:italic">
+              <strong style="color:#ffd166;font-style:normal;font-family:monospace">ИЮЛЬ 1986 • 03:16 — ИСПОВЕДЬ ПАВЛА</strong><br><br>
+              «Я не опоздал... Я сам запер дверь Часовой башни снаружи ровно в 03:16. Андрей рвался внутрь за Максимом — если бы я пустил его на порог, зеркало забрало бы ОБОИХ мальчишек!»
+            </div>
+            <button class="btn-main" id="btnPsTake">📖 Забрать страницу (+2.5с на финал)</button>
+          `;
+          body.querySelector('#btnPsTake').onclick = () => {
+            st.pavelDiaryFound = true;
+            pavelBoxLedMat.color.setHex(0x2ec4b6);
+            try { localStorage.setItem('svt_ch4_pavel_secret', '1'); } catch (_) {}
+            unlockProfileSecret('ch4_pavel_secret', 'Исповедь смотрителя (1986)');
+            audio.sfx('anchor_bloom'); flashScreen('rgba(255, 210, 120, 0.36)', 260);
+            saveCh4(); closeModal(); updateHUD();
+            showButterfly('Тайна Павла 1986 года раскрыта — откроет особую ветку в Станции 104.7 и Гранд-финале!');
+            showToast('📖 Признание Павла найдено! +2.5с к таймерам финального прорыва в Храме!');
+            setDialogue('АНДРЕЙ', 'Господи... Павел не опоздал в 1986-м — он сам запер дверь на минуту, чтобы зеркало не затянуло меня вслед за Максимом!!', 'andrey', 'crimson');
+          };
+        }
       };
       render();
     });
@@ -3679,18 +3899,29 @@
         body.innerHTML = `<div style="text-align:center;color:#ffe5a3;font-weight:800;padding:12px">🏮 Фонарь 1986 года горит золотым пламенем! Забвение на берегу остановлено (+3.5с на финал)!</div>`;
         return;
       }
-      let sparks = 0;
-      const render = () => {
-        body.innerHTML = `
-          <div style="text-align:center;font-size:12.5px;color:var(--muted);line-height:1.45">
-            Тот самый фонарь, за которым ты бежал в 1986-м. Зажги его <strong style="color:var(--amber)">3 искрами памяти</strong>, чтобы прогнать холод с берега Максима!
-          </div>
-          <div style="text-align:center;font-size:28px">${'🏮'.repeat(sparks)}${'▫️'.repeat(3 - sparks)}</div>
-          <button class="btn-main" id="btnLanSpark">🔥 Зажечь фонарь 1986 (${sparks} / 3)</button>
-        `;
-        body.querySelector('#btnLanSpark').onclick = () => {
-          sparks++;
+      let sparks = 0, pos = 10, dir = 1, spd = 2.1;
+      body.innerHTML = `
+        <div style="text-align:center;font-size:12.2px;color:var(--muted);line-height:1.45">
+          Шторм 1986 года задувает фитиль! Чиркни спичкой ровно в <strong style="color:#aef5ea">зелёном затишье ветра</strong> 3 раза!
+        </div>
+        <div id="lanIcons" style="text-align:center;font-size:26px">▫️▫️▫️</div>
+        <div class="ch4-gauge-track"><div class="ch4-gauge-zone"></div><div class="ch4-gauge-needle" id="lanNeedle"></div></div>
+        <button class="btn-main" id="btnLanSpark">🔥 ЧИРКНУТЬ СПИЧКОЙ! (0 / 3)</button>
+      `;
+      const needle = body.querySelector('#lanNeedle'), icons = body.querySelector('#lanIcons'), btn = body.querySelector('#btnLanSpark');
+      regModalIv(setInterval(() => {
+        if (!elModal.classList.contains('open')) return;
+        pos += dir * spd;
+        if (pos >= 95) { pos = 95; dir = -1; }
+        else if (pos <= 5) { pos = 5; dir = 1; }
+        needle.style.left = `${pos.toFixed(1)}%`;
+      }, 22));
+      btn.onclick = () => {
+        if (pos >= 35 && pos <= 65) {
+          sparks++; spd = 2.1 + sparks * 0.55;
           audio.sfx(sparks >= 3 ? 'memory_flame' : 'hourglass_tick');
+          icons.textContent = '🏮'.repeat(sparks) + '▫️'.repeat(3 - sparks);
+          btn.textContent = `🔥 ЧИРКНУТЬ СПИЧКОЙ! (${sparks} / 3)`;
           if (sparks >= 3) {
             st.lanternRelit = true;
             lan86Flame.visible = true; lan86Light.intensity = 3.2;
@@ -3701,10 +3932,12 @@
             flashScreen('rgba(255, 200, 90, 0.45)', 300);
             showToast('🏮 Фонарь 1986 года вспыхнул! Забвение на берегу погашено +3.5с к финалу Храма!');
             setDialogue('МАКСИМ (ШЁПОТ В ПЛАМЕНИ)', '«Ты всё-таки принёс фонарь, брат... Теперь иди — выводи их к свету!»', 'maxim', 'gold');
-          } else render();
-        };
+          }
+        } else {
+          audio.sfx('error');
+          showToast('💨 Порыв ветра сбил пламя — лови зелёную зону затишья!');
+        }
       };
-      render();
     });
   }
 
@@ -3811,14 +4044,22 @@
     audio.sfx('click');
     clearCh4ScareOverlays();
     elOblivDeathOv.classList.remove('active');
+    const wasRiftQte = !!activeQte;
+    activeQte = null; qteFails = 0; elQteWrap.classList.remove('show');
     oblivCollapsed = false; oblivionLvl = 10; memShieldTimer = 3.0;
     st.phase = 'illusion'; applyPhaseVisuals(false);
     st.cam = { x: 0.0, y: 1.62, z: 3.2, yaw: 0.0, pitch: -0.02 };
     camTarget.yaw = 0.0; camTarget.pitch = -0.02;
     canvas.style.filter = '';
-    showToast('✨ Ты очнулся у Алтаря Храма! Используй 💫 ВСПОМНИТЬ, чтобы сбивать Эрозию.');
+    if (wasRiftQte) {
+      st.riftOpened = false; collapseActive = false;
+      startHubRiftFinale();
+      showToast('↺ Чекпоинт у Алтаря — повтори прорыв Золотого Разлома!');
+    } else {
+      showToast('✨ Ты очнулся у Алтаря Храма! Используй 💫 ВСПОМНИТЬ, чтобы сбивать Эрозию.');
+    }
   };
-  let activeQte = null;
+  let activeQte = null, qteFails = 0;
 
   const elGlitch = document.getElementById('glitchOverlay');
   const elOblivWrap = document.getElementById('oblivWrap');
@@ -3842,7 +4083,14 @@
     scene.background.setHex(isT ? 0x050d22 : 0x0b081c);
     fog.color.setHex(isT ? 0x050d22 : 0x0b081c);
     hemi.color.setHex(isT ? 0x58c8ff : 0x8f75ff);
+    if (ch4SkyMat) {
+      ch4SkyMat.uniforms.uZenithColor.value.setHex(isT ? 0x030816 : 0x050312);
+      ch4SkyMat.uniforms.uMidColor.value.setHex(isT ? 0x081a38 : 0x160d30);
+      ch4SkyMat.uniforms.uHorizonColor.value.setHex(isT ? 0x050d22 : 0x0b081c);
+      ch4SkyMat.uniforms.uSunColor.value.setHex(isT ? 0x7ce8ff : 0xb496ff);
+    }
     if (withFx) {
+      if (window.SVTShaders) window.SVTShaders.setFlash(0.85);
       audio.sfx('phase_shift');
       audio.playSpatial('whisper_pan', isT ? -0.9 : 0.9);
       triggerGlitch(0.24);
@@ -3864,18 +4112,41 @@
   }
 
   function fireUvPulse() {
-    if (uvCooldown > 0 || elModal.classList.contains('open')) return;
-    uvCooldown = st.uvBonus ? 3.2 : 4.6;
-    oblivionLvl = Math.max(0, oblivionLvl - 45);
+    if (elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active') || oblivCollapsed) return;
+    if (uvCooldown > 0) { audio.sfx('click'); showToast(`⚡ Заряд УФ (${Math.ceil(uvCooldown)}с)...`); return; }
+    const cdDur = st.uvBonus ? 4.2 : 5.2;
+    uvCooldown = cdDur;
+    uvPulseVis = 0.48;
+    oblivionLvl = Math.max(0, oblivionLvl - 38);
     audio.sfx('uv_burst');
+    setTimeout(() => {
+      if (uvCooldown > 0.5 && !elModal.classList.contains('open') && !document.getElementById('vnOverlay').classList.contains('active') && !oblivCollapsed) {
+        audio.startUvCharge(Math.max(1.0, cdDur - 0.55));
+      }
+    }, 440);
+    if (window.SVTShaders) window.SVTShaders.setFlash(1.15);
     flashScreen('rgba(168,85,247,0.62)', 220);
     triggerGlitch(0.25);
     camShake = 0.32;
-    const d1 = Math.hypot(schoolShadow.position.x - st.cam.x, schoolShadow.position.z - st.cam.z);
-    const d2 = Math.hypot(shoreShadow.position.x - st.cam.x, shoreShadow.position.z - st.cam.z);
-    if ((schoolShadow.visible && d1 < 11) || (shoreShadow.visible && d2 < 11)) {
-      const stDur = st.schoolBoardSolved ? 6.5 : 4.2;
+    const d1 = schoolShadow.visible ? Math.hypot(schoolShadow.position.x - st.cam.x, schoolShadow.position.z - st.cam.z) : 999;
+    const d2 = shoreShadow.visible ? Math.hypot(shoreShadow.position.x - st.cam.x, shoreShadow.position.z - st.cam.z) : 999;
+    const minD = Math.min(d1, d2);
+    if (minD <= 4.6) {
+      const pStun = (st.schoolBoardSolved ? 5.2 : 4.5) + (ch3DoppelPath === 'fury' ? 0.6 : 0);
+      shadowStunTimer = pStun;
+      oblivionLvl = Math.max(0, oblivionLvl - 30);
+      uvNegTimer = 0.26;
+      uvPerfectBurst = 2.5;
+      camShake = 0.52;
+      scareFovKick = Math.max(scareFovKick, 6.8);
+      audio.sfx('uv_perfect');
+      if (window.SVTShaders) window.SVTShaders.setFlash(1.50);
+      unlockProfileSecret('ch4_perfect_uv', 'УФ-импульс в упор (Зазеркалье)');
+      showToast(`⚡ ИДЕАЛЬНЫЙ УФ В УПОР! Тень ослеплена (${pStun.toFixed(1)}с), Забвение -68% + рывок!`);
+    } else if (minD < 11) {
+      const stDur = st.schoolBoardSolved ? 3.6 : 3.0;
       shadowStunTimer = stDur;
+      uvNegTimer = 0.16;
       showToast(`⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ (${stDur.toFixed(1)}с) И РАЗОГНАЛ ЗАБВЕНИЕ!`);
     } else {
       showToast('⚡ Импульс УФ очистил разум от тумана Забвения!');
@@ -3884,16 +4155,17 @@
 
   function fireAliceFlash() {
     if (!st.anchor2 || flashCooldown > 0 || elModal.classList.contains('open')) return;
-    flashCooldown = st.lockersDone >= 3 ? 2.4 : 3.8;
+    flashCooldown = st.lockersDone >= 3 ? 4.2 : 5.4;
     bridgeSolidTimer = st.lockersDone >= 3 ? 13.5 : 8.5;
     audio.sfx('polaroid_flash');
+    if (window.SVTShaders) window.SVTShaders.setFlash(1.35);
     flashScreen('rgba(255,246,210,0.82)', 220);
     camShake = 0.25;
     const d1 = Math.hypot(schoolShadow.position.x - st.cam.x, schoolShadow.position.z - st.cam.z);
     const d2 = Math.hypot(shoreShadow.position.x - st.cam.x, shoreShadow.position.z - st.cam.z);
     if ((schoolShadow.visible && d1 < 13) || (shoreShadow.visible && d2 < 13)) {
-      shadowStunTimer = 5.0;
-      showToast('📸 ВСПЫШКА АЛИСЫ ОСЛЕПИЛА ТЕНЬ (5с) И ПРОЯВИЛА ХРУСТАЛЬНЫЙ МОСТ!');
+      shadowStunTimer = 3.2;
+      showToast('📸 ВСПЫШКА АЛИСЫ ОСЛЕПИЛА ТЕНЬ (3.2с) И ПРОЯВИЛА ХРУСТАЛЬНЫЙ МОСТ!');
     } else {
       showToast(`📸 Алиса щёлкнула «Полароидом»! Хрустальный мост на север проявлен на ${bridgeSolidTimer.toFixed(1)} сек!`);
     }
@@ -4313,7 +4585,15 @@
     audio.sfx('rift_open');
     flashScreen('rgba(255, 224, 140, 0.92)', 450);
     anchorGems.forEach(g => { g.visible = true; });
-    riftCoreMat.color.setHex(0xffd166); riftCoreMat.opacity = 0.92;
+    if (riftAnomalyMat) {
+      riftAnomalyMat.uniforms.uColorA.value.setHex(0x3a2006);
+      riftAnomalyMat.uniforms.uColorB.value.setHex(0xd99226);
+      riftAnomalyMat.uniforms.uRimColor.value.setHex(0xfff2b2);
+      riftAnomalyMat.uniforms.uIntensity.value = 1.35;
+      riftAnomalyMat.uniforms.uOpacity.value = 0.95;
+    } else {
+      riftCoreMat.color.setHex(0xffd166); riftCoreMat.opacity = 0.92;
+    }
     riftLight.intensity = 5.5;
     hubLight.color.setHex(0xffc966);
     camShake = 0.72;
@@ -4387,6 +4667,7 @@
   };
 
   function finishChapter4() {
+    audio.stopUvCharge();
     clearCh4ScareOverlays();
     st.finaleDone = true;
     st.timeMin = 3 * 60 + 15;
@@ -4412,7 +4693,7 @@
         ? '💛 Принял вину — Максим станет союзником в Гранд-финале'
         : '🔥 Разбил двойника силой — жёсткая схватка в Гранд-финале';
       document.getElementById('endSummary').innerHTML = `
-        <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px;margin-bottom:6px">✨ ИТОГИ ГЛАВЫ IV • ПЕРЕНОС В ГРАНД-ФИНАЛ (ГЛАВА V: 03:17)</div>
+        <div style="font-size:11px;font-weight:900;color:var(--cyan);letter-spacing:1px;margin-bottom:6px">✨ ИТОГИ ГЛАВЫ IV • ПЕРЕНОС В ГЛАВУ V (СТАНЦИЯ 104.7)</div>
         <div class="conseq-row"><span class="conseq-ico">💍</span><div><strong>Осколок I (Дом 2016):</strong> Иллюзия сломана — Елена спасена! ${st.uvBonus ? '• ⚡ Бонус УФ за кольцо/медальон' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">📸</span><div><strong>Осколок II (Школа №4):</strong> Алиса освобождена из ледяного кокона — комбо «Отец + Дочь»!</div></div>
         <div class="conseq-row"><span class="conseq-ico">🪞</span><div><strong>Осколок III (Берег 1986):</strong> Маска Хранителя сорвана! ${ch4Lbl}</div></div>
@@ -4420,7 +4701,7 @@
         <div class="conseq-row"><span class="conseq-ico">⚡</span><div><strong>Второй поворот (Храм):</strong> ${st.mimicTwistDone ? '✅ Ложная Елена-Мимик разоблачена вспышкой Алисы!' : 'Мимик побеждён'}${st.pavelDiaryFound ? ' • 📖 Раскрыта тайна Павла (1986)' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">📋</span><div><strong>Квесты Зазеркалья:</strong> ${getCh4QuestStats().doneCount} / ${getCh4QuestStats().total}${st.hourglassSynced ? ' • ⏳ Часы' : ''}${st.portraitRestored ? ' • 🖼️ Портрет' : ''}${st.musicBoxOpened ? ' • 🎵 Шкатулка' : ''}${st.lockersDone >= 3 ? ' • 🚪 Шкафчики' : ''}${st.schoolBoardSolved ? ' • 📋 Доска' : ''}${st.pavelDiaryFound ? ' • 📖 Дневник' : ''}${st.lanternRelit ? ' • 🏮 Фонарь' : ''}</div></div>
         <div class="conseq-row"><span class="conseq-ico">⚖️</span><div><strong>Цена Разлома:</strong> ${ch4PriceChoice === 'protected' ? '💍 Кольцо и медальон Елены защитили Разлом без жертвы!' : (ch4PriceChoice === 'sacrifice_memories' ? '💛 Пожертвовал частью воспоминаний ради безопасности семьи' : '🔥 Сохранил память и пошёл на смертельный риск')}</div></div>
-        <div class="conseq-row"><span class="conseq-ico">⏳</span><div><strong>До 03:17 осталось 2 минуты:</strong> Впереди <strong>Глава V: «03:17» (Гранд-финал с 4 концовками)</strong>!</div></div>
+        <div class="conseq-row"><span class="conseq-ico">⏳</span><div><strong>До 03:17 осталось 2 минуты:</strong> Впереди <strong>Глава V: «Станция 104.7»</strong> (привал и оборона с союзниками), а затем <strong>Глава VI: Гранд-финал</strong>!</div></div>
       `;
       document.getElementById('endOverlay').classList.add('active');
     }, 520);
@@ -4949,7 +5230,7 @@
     if (st.allyPavelDone) allyOrbMats[1].color.setHex(0xffd166);
     if (st.allyBargeDone) allyOrbMats[2].color.setHex(0xffd166);
     if (st.unityKeyForged) unityGem.material = M.gold;
-    if (Array.isArray(st.shoreBeacons)) st.shoreBeacons.forEach((v, i) => { if (v && shoreBeaconMats[i]) shoreBeaconMats[i].color.setHex(0xffd166); });
+    if (Array.isArray(st.shoreBeacons)) st.shoreBeacons.forEach((v, i) => { if (v && shoreBeaconMats[i]) { shoreBeaconMats[i].color.setHex(0xffd166); if (shoreBeaconFlames[i]) shoreBeaconFlames[i].visible = true; } });
     clearCh4ScareOverlays();
     applyPhaseVisuals(false);
     updateHUD();
@@ -4979,6 +5260,8 @@
     setTimeout(() => {
       document.getElementById('sceneFade').classList.add('hidden');
       setDialogue('АНДРЕЙ', 'Я по ту сторону зеркала... На Западе — наш Перевёрнутый Дом 2016 года. Переключай 🪞 ФАЗУ, чтобы ловить этот мир на лжи!', 'andrey', 'cyan');
+      if (ch3DoppelPath === 'memory') showButterfly('Путь Памяти (дуэль с Двойником, Гл. III): эрозия Забвения ослаблена на 15%!');
+      else if (ch3DoppelPath === 'fury') showButterfly('Путь Ярости (дуэль с Двойником, Гл. III): УФ-импульс в упор бьёт дольше!');
     }, 1150);
   }
 
@@ -5097,19 +5380,31 @@
   try { renderer.compile(scene, camera); } catch (_) {}
   let _wasPaused3D = false;
   let _lrLastMs = 0;
+  // Cached DOM references (Zero document.getElementById inside loop()!)
+  const elSceneFade = document.getElementById('sceneFade');
+  const elVnOv = document.getElementById('vnOverlay');
+  const elEndOv = document.getElementById('endOverlay');
+  const elBtnUv = document.getElementById('btnUvPulse');
+  const elBtnFl = document.getElementById('btnAliceFlash');
+  const elClockPill = document.getElementById('clockPill');
+  const elPhaseSense = document.getElementById('phaseSensePill');
+  const elLocName = document.getElementById('locName');
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
     const sec = nowMs * 0.001;
-    const sfEl = document.getElementById('sceneFade');
-    if (sfEl && sfEl.classList.contains('hidden')) {
+    if (window.SVTShaders) {
+      window.SVTShaders.update(dt);
+      window.SVTShaders.syncFog(fog);
+    }
+    if (elSceneFade && elSceneFade.classList.contains('hidden')) {
       if (revealBloom > 0) revealBloom = Math.max(0, revealBloom - dt * 0.85);
     } else {
       revealBloom = 1.0;
     }
     renderer.toneMappingExposure = 1.10 + revealBloom * 0.25;
-    const blocked = oblivCollapsed || elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active') || document.getElementById('endOverlay').classList.contains('active');
+    const blocked = oblivCollapsed || elModal.classList.contains('open') || elVnOv.classList.contains('active') || elEndOv.classList.contains('active');
 
     // Cooldowns, Screamer, Quest Props & Shadow Shards
     if (scareFovKick > 0.01) scareFovKick *= Math.exp(-7.5 * dt); else scareFovKick = 0;
@@ -5134,7 +5429,20 @@
       }
     });
     if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
-    if (uvCooldown > 0) uvCooldown = Math.max(0, uvCooldown - dt);
+    if (uvCooldown > 0) {
+      uvCooldown = Math.max(0, uvCooldown - dt);
+      if (uvCooldown <= 0) audio.stopUvCharge();
+    }
+    if (uvPulseVis > 0) uvPulseVis = Math.max(0, uvPulseVis - dt);
+    if (uvPerfectBurst > 0) uvPerfectBurst = Math.max(0, uvPerfectBurst - dt);
+    if (uvNegTimer > 0) {
+      uvNegTimer = Math.max(0, uvNegTimer - dt);
+      if (schoolShadow.userData.bodyMat) schoolShadow.userData.bodyMat.color.setHex(0xe9d5ff);
+      if (shoreShadow.userData.bodyMat) shoreShadow.userData.bodyMat.color.setHex(0xe9d5ff);
+    } else {
+      if (schoolShadow.userData.bodyMat) schoolShadow.userData.bodyMat.color.setHex(0x050410);
+      if (shoreShadow.userData.bodyMat) shoreShadow.userData.bodyMat.color.setHex(0x050410);
+    }
     if (flashCooldown > 0) flashCooldown = Math.max(0, flashCooldown - dt);
     if (elenaResCooldown > 0) elenaResCooldown = Math.max(0, elenaResCooldown - dt);
     if (elElenaBtn && st.anchor1) {
@@ -5151,12 +5459,23 @@
     if (bridgeSolidTimer > 0) bridgeSolidTimer = Math.max(0, bridgeSolidTimer - dt);
     if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.4);
 
-    const bUv = document.getElementById('btnUvPulse');
-    bUv.classList.toggle('cooling', uvCooldown > 0);
-    bUv.textContent = uvCooldown > 0 ? `⚡ Заряд ${Math.ceil(uvCooldown)}с` : '⚡ ИМПУЛЬС УФ';
-    const bFl = document.getElementById('btnAliceFlash');
-    bFl.classList.toggle('cooling', flashCooldown > 0);
-    bFl.textContent = flashCooldown > 0 ? `📸 ${Math.ceil(flashCooldown)}с` : '📸 ВСПЫШКА';
+    const _uvMinShadowD = Math.min(
+      schoolShadow.visible ? Math.hypot(schoolShadow.position.x - st.cam.x, schoolShadow.position.z - st.cam.z) : 999,
+      shoreShadow.visible ? Math.hypot(shoreShadow.position.x - st.cam.x, shoreShadow.position.z - st.cam.z) : 999
+    );
+    const uvPerfectReady = uvCooldown <= 0 && shadowStunTimer <= 0 && _uvMinShadowD <= 4.6;
+    if (uvCooldown > 0) {
+      elBtnUv.classList.add('cooling'); elBtnUv.classList.remove('perfect');
+      elBtnUv.textContent = `⚡ Заряд ${Math.ceil(uvCooldown)}с`;
+    } else if (uvPerfectReady) {
+      elBtnUv.classList.remove('cooling'); elBtnUv.classList.add('perfect');
+      elBtnUv.textContent = '⚡ УФ В УПОР!';
+    } else {
+      elBtnUv.classList.remove('cooling', 'perfect');
+      elBtnUv.textContent = '⚡ ИМПУЛЬС УФ';
+    }
+    elBtnFl.classList.toggle('cooling', flashCooldown > 0);
+    elBtnFl.textContent = flashCooldown > 0 ? `📸 ${Math.ceil(flashCooldown)}с` : '📸 ВСПЫШКА';
 
     // Sky Clockwork, Floating Shards & Reverse Rain!
     skyDial.rotation.z = sec * 0.04;
@@ -5179,22 +5498,20 @@
         sn.spT = 7.5 + Math.random() * 8.5;
         audio.playSpatial(st.phase === 'truth' && Math.random() < 0.4 ? 'whisper_pan' : 'glass_chime_echo', (Math.random() - 0.5) * 1.8);
       }
-      const cpEl = document.getElementById('clockPill');
       if (sn.clkT > 0) {
         sn.clkT -= dt;
-        if (sn.clkT <= 0 && cpEl) { cpEl.textContent = sn.clkOld || cpEl.textContent; cpEl.classList.remove('anom'); }
-      } else if (st.phase === 'truth' && Math.random() < 0.0035 && cpEl) {
-        sn.clkOld = cpEl.textContent; cpEl.textContent = Math.random() < 0.5 ? '31:30' : '03:17';
-        cpEl.classList.add('anom'); sn.clkT = 0.50; audio.sfx('click');
+        if (sn.clkT <= 0 && elClockPill) { elClockPill.textContent = sn.clkOld || elClockPill.textContent; elClockPill.classList.remove('anom'); }
+      } else if (st.phase === 'truth' && Math.random() < 0.0035 && elClockPill) {
+        sn.clkOld = elClockPill.textContent; elClockPill.textContent = Math.random() < 0.5 ? '31:30' : '03:17';
+        elClockPill.classList.add('anom'); sn.clkT = 0.50; audio.sfx('click');
       }
     }
     // Smart Phase-Resonance Sensor: alerts player when a hidden TRUTH clue is right nearby!
     const nearHomeClue   = !st.homeTruthSeen && Math.hypot(st.cam.x - (-23.2), st.cam.z - (-1.2)) < 6.5;
     const nearSchoolClue = !st.schoolFolderSeenTruth && Math.hypot(st.cam.x - 22.2, st.cam.z - 2.2) < 6.5;
     const nearShoreClue  = !st.shoreTruthSeen && Math.hypot(st.cam.x - 0.0, st.cam.z - (-24.5)) < 6.8;
-    const senseEl = document.getElementById('phaseSensePill');
     const nearAnyTruth = st.phase === 'illusion' && (nearHomeClue || nearSchoolClue || nearShoreClue);
-    if (senseEl) senseEl.classList.toggle('show', nearAnyTruth);
+    if (elPhaseSense) elPhaseSense.classList.toggle('show', nearAnyTruth);
     if (nearAnyTruth && window._ch4Sens) {
       flashLight.intensity = 2.35 * (0.84 + Math.sin(sec * 34) * 0.16);
       window._ch4Sens.humT -= dt;
@@ -5204,11 +5521,32 @@
     }
     riftHalo.material.opacity = st.riftOpened ? (0.78 + Math.sin(sec * 6) * 0.12) : 0.24;
     flashRig.position.y = -0.23 + Math.cos(walkBob) * 0.009 * bobAmp;
-    heldGem.rotation.y = sec * 2.0; heldRing.rotation.x = sec * 1.5;
+    const _acNow = anchorsCount();
+    heldGem.rotation.y = sec * (2.0 + _acNow * 0.45); heldRing.rotation.x = sec * 1.5;
     heldCrystalRig.position.y = -0.23 + Math.sin(sec * 2.4) * 0.012 + Math.cos(walkBob + 1.0) * 0.007 * bobAmp;
-    heldGem.material = anchorsCount() > 0 ? M.gold : M.cyanCrystal;
-    fLensMat.color.setHex(st.phase === 'truth' ? 0xb8f0ff : 0xffe296);
+    heldGem.material = _acNow > 0 ? M.gold : M.cyanCrystal;
+    heldGemGlow.material.color.setHex(memShieldTimer > 0 ? 0xfff0b5 : (_acNow > 0 ? 0xffd166 : 0x58d4ff));
+    const _gOp = memShieldTimer > 0 ? (0.85 + Math.sin(sec * 8) * 0.12) : (0.34 + _acNow * 0.16 + Math.sin(sec * 3.2) * 0.08);
+    heldGemGlow.material.opacity = Math.min(1.0, _gOp);
+    const _gSc = memShieldTimer > 0 ? 0.24 : (0.14 + _acNow * 0.032);
+    heldGemGlow.scale.set(_gSc, _gSc, 1);
+    fLensMat.color.setHex(uvPulseVis > 0.12 ? 0xf3e8ff : (st.phase === 'truth' ? 0xb8f0ff : 0xffe296));
     coneMat.color.setHex(st.phase === 'truth' ? 0x58d4ff : 0xf0b14b);
+    if (uvCooldown > 1.5) {
+      fLedMat.color.setHex(0xe63946); fLedGlow.material.color.setHex(0xe63946); fLedGlow.material.opacity = 0.72;
+    } else if (uvCooldown > 0) {
+      const blk = Math.sin(sec * 16) > 0;
+      fLedMat.color.setHex(blk ? 0xf0b14b : 0x5c3c10);
+      fLedGlow.material.color.setHex(0xf0b14b);
+      fLedGlow.material.opacity = blk ? 0.78 : 0.18;
+    } else if (uvPerfectReady) {
+      fLedMat.color.setHex(0xffe08a); fLedGlow.material.color.setHex(0xffd166);
+      fLedGlow.material.opacity = 0.85 + Math.sin(sec * 10) * 0.14;
+    } else {
+      const pHex = st.phase === 'truth' ? 0x58d4ff : 0xf0b14b;
+      fLedMat.color.setHex(pHex); fLedGlow.material.color.setHex(pHex);
+      fLedGlow.material.opacity = 0.56 + Math.sin(sec * 4.5) * 0.16;
+    }
     shards.forEach(s => { s.mesh.position.y = s.baseY + Math.sin(sec * 1.2 + s.ph) * 0.65; s.mesh.rotation.y = sec * 0.5 + s.ph; });
     a1Crystal.rotation.y = sec * 1.4; a3Crystal.rotation.y = -sec * 1.4;
     gtrGrp.position.y = 1.25 + Math.sin(sec * 1.8) * 0.12;
@@ -5354,14 +5692,14 @@
     // Phase Barriers dissolve in TRUTH or permanently vanish once Island Anchor is recovered!
     phaseBarrierW.visible = !isTruth && !st.anchor1;
     phaseBarrierE.visible = !isTruth && !st.anchor2;
-    pBarMat.opacity = 0.34 + Math.sin(sec * 5.2) * 0.12;
+    if (pBarShaderMat) pBarShaderMat.uniforms.uOpacity.value = 0.44 + Math.sin(sec * 5.2) * 0.12; else pBarMat.opacity = 0.34 + Math.sin(sec * 5.2) * 0.12;
 
     // === STAGE 2: 3-STAGE REALITY EROSION (Помехи -> Стирание -> Поглощение) ===
     const onShoreCalm = st.lanternRelit && st.cam.z < -17;
     const inUnfinishedTruth = isTruth && !blocked && (
       (!st.anchor1 && st.cam.x < -14) || (!st.anchor2 && st.cam.x > 14) || (!st.anchor3 && !onShoreCalm && st.cam.z < -17)
     );
-    const oblivMult = (st.hourglassSynced ? 0.65 : 1.0) * (hadCh3Candles ? 0.85 : 1.0);
+    const oblivMult = (st.hourglassSynced ? 0.65 : 1.0) * (hadCh3Candles ? 0.85 : 1.0) * (ch3DoppelPath === 'memory' ? 0.85 : 1.0);
     if (memShieldTimer > 0) {
       oblivionLvl = Math.max(0, oblivionLvl - dt * 34);
     } else if (nearShadow && !isCrouching) {
@@ -5412,6 +5750,7 @@
         setDialogue('ЕЛЕНА (ЭХО ШКАТУЛКИ)', 'Не сдавайся, Андрей... Я держу тебя за руку!', 'elena', 'gold');
       } else {
         oblivCollapsed = true;
+        audio.stopUvCharge();
         triggerCh4Scare(3, { sfx: 'screamer_boom', dur: 0.48, flash: 'rgba(215, 246, 255, 0.92)' });
         elOblivDeathOv.classList.add('active');
       }
@@ -5427,9 +5766,19 @@
       elQteFill.style.width = `${Math.max(0, (activeQte.timer / activeQte.maxT) * 100).toFixed(1)}%`;
       if (nowMs - lastBeat > 420) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       if (activeQte.timer <= 0) {
-        activeQte.timer = activeQte.maxT;
-        triggerCh4Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
-        showToast('⚡ Не отпускай! Жми кнопку быстрее!');
+        qteFails++;
+        if (qteFails >= 2) {
+          oblivCollapsed = true;
+          audio.stopUvCharge();
+          triggerCh4Scare(3, { sfx: 'screamer_boom', dur: 0.48, flash: 'rgba(215, 246, 255, 0.92)' });
+          elOblivDeathOv.classList.add('active');
+        } else {
+          activeQte.timer = activeQte.maxT;
+          activeQte.taps = Math.max(0, activeQte.taps - 1);
+          elQteBtn.textContent = `${activeQte.label} (${activeQte.taps} / ${activeQte.goal})`;
+          triggerCh4Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
+          showToast('🩸 СРЫВ (1/2)! Разлом сжимается — ещё одно промедление поглотит тебя!');
+        }
       }
     }
 
@@ -5442,7 +5791,7 @@
     else if (st.cam.z < -6.5) loc = 'Хрустальный мост';
     else if (st.cam.z > 16.0) loc = 'Остров Эха Союзников';
     else if (st.cam.z > 6.5) loc = 'Южный мост Союзников';
-    document.getElementById('locName').textContent = loc;
+    elLocName.textContent = loc;
 
     // Movement
     if (!blocked) {
@@ -5466,7 +5815,7 @@
 
       let tVx = 0, tVz = 0;
       if (mag > 0.06) {
-        const spd = (isCrouching ? 1.85 : (effSprint ? 5.15 : 3.45)) * Math.min(1, mag);
+        const spd = (isCrouching ? 1.85 : (effSprint ? 5.15 : 3.45)) * (uvPerfectBurst > 0 ? 1.22 : 1.0) * Math.min(1, mag);
         const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
         tVx = ((sY*fwd + cY*strafe) / Math.max(1, mag)) * spd;
         tVz = ((-cY*fwd + sY*strafe) / Math.max(1, mag)) * spd;

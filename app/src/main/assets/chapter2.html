@@ -557,6 +557,12 @@
   }
   #btnUvPulse.show { display: flex; }
   #btnUvPulse.cooling { opacity: 0.48; box-shadow: none; border-color: rgba(150,170,200,0.3); background: rgba(12,18,30,0.82); }
+  #btnUvPulse.perfect {
+    border-color: #ffe08a;
+    background: linear-gradient(135deg, rgba(232,168,56,0.72), rgba(168,85,247,0.72));
+    box-shadow: 0 0 28px rgba(255,214,120,0.88);
+    animation: flarePulse 0.44s ease-in-out infinite;
+  }
   #btnUvPulse:active { transform: scale(0.93); }
 
   #bridgeQteWrap {
@@ -673,10 +679,12 @@
   #breathWrap.show { display: flex; }
   .breath-track { width: 92px; height: 6px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; }
   .breath-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff4d5e, #4cc9f0, #aef6ff); transition: width 0.08s linear; }
+  .tac-pad-row { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: nowrap; }
+  .tac-pad-row:empty { display: none; }
   #btnHoldBreath, #btnThrowDecoy {
-    display: none; min-width: 132px; height: 42px; padding: 0 12px; border-radius: 13px;
-    color: #fff; font-size: 11.8px; font-weight: 900; letter-spacing: 0.4px; cursor: pointer;
-    align-items: center; justify-content: center; gap: 5px;
+    display: none; min-width: 78px; height: 40px; padding: 0 9px; border-radius: 12px;
+    color: #fff; font-size: 10.6px; font-weight: 900; letter-spacing: 0.2px; cursor: pointer;
+    align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
   }
   #btnHoldBreath {
     border: 2px solid #58d4ff;
@@ -712,13 +720,29 @@
 
   /* === STORY & ACTION OVERHAUL: MIMIC, VIKTOR, ARSON & HATCH QTE === */
   #btnThrowFlare {
-    display: none; min-width: 132px; height: 42px; padding: 0 12px; border-radius: 13px;
+    display: none; min-width: 82px; height: 40px; padding: 0 9px; border-radius: 12px;
     border: 2px solid #ff5c6c;
     background: linear-gradient(135deg, rgba(230,57,70,0.88), rgba(145,20,34,0.92));
-    color: #fff; font-size: 11.8px; font-weight: 900; letter-spacing: 0.4px; cursor: pointer;
+    color: #fff; font-size: 10.6px; font-weight: 900; letter-spacing: 0.2px; cursor: pointer;
     box-shadow: 0 0 22px rgba(230,57,70,0.68);
-    align-items: center; justify-content: center; gap: 5px;
+    align-items: center; justify-content: center; gap: 4px; white-space: nowrap;
   }
+  #ch2FailOverlay {
+    position: fixed; inset: 0; z-index: 94; display: none; flex-direction: column;
+    align-items: center; justify-content: flex-start; gap: 12px; text-align: center;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 50% 38%, rgba(125, 18, 34, 0.44) 0%, rgba(6, 10, 18, 0.96) 68%, #03050a 100%);
+  }
+  #ch2FailOverlay.active { display: flex; }
+  .ch2-fail-card {
+    margin: auto 0; max-width: 420px; width: 100%; padding: 20px 18px; border-radius: 16px;
+    background: rgba(11, 16, 28, 0.94); border: 1.5px solid rgba(230, 57, 70, 0.65);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .ch2-fail-tag { font-family: monospace; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ff8a93; text-transform: uppercase; }
+  .ch2-fail-title { font-size: clamp(20px, 4.6vw, 28px); font-weight: 900; color: #fff; letter-spacing: 1.2px; }
+  .ch2-fail-desc { font-size: 12.8px; color: #c7d5e8; line-height: 1.48; }
   #btnThrowFlare.show { display: flex; }
   #btnThrowFlare:active { transform: scale(0.94); }
 
@@ -771,7 +795,9 @@
   }
 </style>
 <script src="libs/three.min.js"></script>
-<script src="libs/GLTFLoader.js"></script>
+<script src="js/svt_shaders.js"></script>
+<script src="js/svt_textures.js"></script>
+<script src="js/svt_props.js"></script>
 </head>
 <body>
 <div id="app">
@@ -846,9 +872,11 @@
       <button class="mini-pad-btn" id="btnSprint" title="Бег">🏃</button>
       <button class="mini-pad-btn" id="btnCrouch" title="Присесть / Скрыться">⬇️</button>
     </div>
-    <button id="btnHoldBreath">🫁 НЕ ДЫШАТЬ</button>
-    <button id="btnThrowDecoy">🔔 БРОСИТЬ ПРИМАНКУ</button>
-    <button id="btnThrowFlare">🔥 ФАЛЬШФЕЙЕР</button>
+    <div class="tac-pad-row">
+      <button id="btnHoldBreath">🫁 ДЫХ.</button>
+      <button id="btnThrowDecoy">🔔 ПРИМ.</button>
+      <button id="btnThrowFlare">🔥 ОГОНЬ</button>
+    </div>
     <button id="btnUvPulse">⚡ ИМПУЛЬС УФ</button>
     <button id="btnInteract">👁️ Осмотреть</button>
   </div>
@@ -884,6 +912,16 @@
     <div id="siegePrompt" style="font-size:11px;font-weight:900;color:#ffe29e;letter-spacing:1px;text-shadow:0 2px 6px #000">⚠️ ТЕНЬ ЛОМИТСЯ В ДВЕРЬ СТОРОЖКИ!</div>
     <button id="btnSiegeAction" class="bolt-phase">🔒 ЗАДВИНУТЬ ЗАСОВ (0 / 4)</button>
     <div class="flare-timer-track"><div class="flare-timer-fill" id="flareTimerFill"></div></div>
+  </div>
+
+  <!-- Fair Local-Checkpoint Fail Overlay (Never Wipes Chapter Save!) -->
+  <div id="ch2FailOverlay">
+    <div class="ch2-fail-card">
+      <div class="ch2-fail-tag" id="ch2FailTag">23:12 • ПЕРЕХВАТ В ЛЕСУ</div>
+      <div class="ch2-fail-title" id="ch2FailTitle">ТЕНЬ НАСТИГЛА ТЕБЯ</div>
+      <div class="ch2-fail-desc" id="ch2FailDesc">Выключай фонарик, приседай, отвлекай Тень клаксоном или сбивай рывок «⚡ ИМПУЛЬС УФ»!</div>
+      <button class="btn-main" id="btnCh2Retry" style="width:100%;border-color:#ff6b78;background:linear-gradient(135deg,rgba(230,57,70,0.48),rgba(145,18,34,0.34))">↺ Попробовать с чекпоинта зоны</button>
+    </div>
   </div>
 
   <!-- Chapter II Ending Screen -->
@@ -989,6 +1027,15 @@
 
   const withKatya = (chaptersMeta.ch1Choice !== 'alone_radio');
   const hasBasementMap = (() => { try { return localStorage.getItem('svt_has_pier_map') === '1'; } catch (_) { return false; } })();
+  const proMem = (() => {
+    try {
+      return {
+        promise: localStorage.getItem('svt_prologue_promise') || 'lie',
+        dadReply: localStorage.getItem('svt_prologue_dad_reply') || 'promise',
+        schoolPhoto: localStorage.getItem('svt_prologue_school_photo') === '1'
+      };
+    } catch (_) { return { promise: 'lie', dadReply: 'promise', schoolPhoto: false }; }
+  })();
 
   const st = {
     cam: { x: 0.0, y: 1.60, z: 15.0, yaw: 0.0, pitch: -0.02 },
@@ -1283,10 +1330,16 @@
         this.vibrate(150);
       }
       else if (kind === 'uv_burst') {
-        tone(1850, 320, 0.26, 'square', 0.11);
-        setTimeout(() => tone(640, 1620, 0.34, 'sine', 0.09), 50);
-        setTimeout(() => tone(135, 45, 0.55, 'sawtooth', 0.14), 90);
+        tone(1850, 320, 0.26, 'square', 0.10);
+        setTimeout(() => tone(640, 1620, 0.34, 'sine', 0.085), 50);
+        setTimeout(() => tone(135, 45, 0.52, 'sawtooth', 0.13), 90);
         this.vibrate(120);
+      }
+      else if (kind === 'uv_perfect') {
+        tone(108, 40, 0.38, 'triangle', 0.16);
+        tone(740, 1180, 0.24, 'sine', 0.085);
+        setTimeout(() => tone(1174.66, 1567.98, 0.34, 'triangle', 0.075), 90);
+        this.vibrate(150);
       }
       else if (kind === 'butterfly') { tone(587.33, 659.25, 0.24, 'sine', 0.055); setTimeout(() => tone(880, 1046.5, 0.45, 'triangle', 0.045), 110); }
       else if (kind === 'forest_creak') { tone(165, 92, 0.42, 'sawtooth', 0.032 * settings.musicVolume); }
@@ -1570,8 +1623,12 @@
         }
       } catch (_) {}
     }
-    speak(text, char = 'andrey', fxHint = null) {
-      if (!this.voiceOn || !text) return;
+    speak(text, char = 'andrey', fxHint = null, explicitVoiceId = null) {
+      if (!this.voiceOn || (!text && !explicitVoiceId)) return;
+      if (explicitVoiceId) {
+        this.playVoice(explicitVoiceId, text, char, fxHint || 'normal');
+        return;
+      }
       const hit = this._lookupVoice(text);
       if (hit) {
         this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
@@ -1651,6 +1708,44 @@
       const pr = el.play();
       if (pr && typeof pr.catch === 'function') pr.catch(goFb);
     }
+    startUvCharge(durSec = 2.4) {
+      this.stopUvCharge();
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running') return;
+        const now = this.ctx.currentTime;
+        const vol = (typeof settings !== 'undefined' && typeof settings.musicVolume === 'number') ? settings.musicVolume : 1.0;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(860, now);
+        osc.frequency.exponentialRampToValueAtTime(2680, now + durSec);
+        flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(2200, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.014 * vol, now + 0.18);
+        g.gain.setValueAtTime(0.015 * vol, now + Math.max(0.25, durSec - 0.16));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+        osc.connect(flt); flt.connect(g); g.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + durSec + 0.04);
+        this._uvOsc = osc; this._uvGain = g;
+        osc.onended = () => { if (this._uvOsc === osc) { this._uvOsc = null; this._uvGain = null; } };
+      } catch (_) {}
+    }
+    stopUvCharge() {
+      if (this._uvOsc) {
+        try {
+          if (this._uvGain && this.ctx) {
+            this._uvGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this._uvGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          this._uvOsc.stop(this.ctx ? this.ctx.currentTime + 0.05 : 0);
+        } catch (_) {}
+        this._uvOsc = null; this._uvGain = null;
+      }
+    }
     stopVoice() {
       this._voicePlaying = false;
       this._stopVoiceBed();
@@ -1712,7 +1807,7 @@
     }, 24);
   }
 
-  function setDialogue(spk, text, voice = 'andrey', col = '', silent = false) {
+  function setDialogue(spk, text, voice = 'andrey', col = '', silent = false, voiceId = null) {
     clearTimeout(dlgTimer);
     const t = document.getElementById('clockPill').textContent;
     const last = dlgHistory[dlgHistory.length - 1];
@@ -1728,7 +1823,7 @@
       row.classList.add('sub-anim');
     }
     document.getElementById('dlgText').textContent = text;
-    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 30);
+    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice, null, voiceId), 30);
   }
   const elModal = document.getElementById('modalBackdrop');
   function openModal(title, fn) {
@@ -1745,7 +1840,7 @@
     if (typeof genRpmTimer !== 'undefined') clearInterval(genRpmTimer);
     while (activeModalIv.length) clearInterval(activeModalIv.pop());
   }
-  function closeModal() { clearAllModalTimers(); elModal.classList.remove('open'); }
+  function closeModal() { clearAllModalTimers(); audio.stopUvCharge(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target.id === 'modalBackdrop') { audio.sfx('click'); closeModal(); } });
 
@@ -1822,6 +1917,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
+  if (window.SVTTextures) window.SVTTextures.init(renderer);
 
   const scene = new THREE.Scene();
   // === STAGE 1 PERF + ANTI-PLASTIC SHADING: Fast Phong Material Adapter ===
@@ -2001,6 +2097,15 @@
   const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.037, 0.037, 0.014, 16), M.brass); fBezel.rotation.x = Math.PI/2; fBezel.position.z = -0.17; flashRig.add(fBezel);
   const fLensMat = new THREE.MeshBasicMaterial({ color: 0xfff3cc });
   const fL = new THREE.Mesh(new THREE.CircleGeometry(0.031, 16), fLensMat); fL.position.z = -0.178; fL.rotation.y = Math.PI; flashRig.add(fL);
+  // Pass 3 Tactile 3D Flashlight Status LED (mode + UV capacitor charge readout directly on body)
+  const fLedMat = new THREE.MeshBasicMaterial({ color: 0xffd280 });
+  const fLed = new THREE.Mesh(new THREE.SphereGeometry(0.0062, 8, 8), fLedMat);
+  fLed.position.set(0.0, 0.024, -0.055); flashRig.add(fLed);
+  const fLedGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: window.SVTTextures ? window.SVTTextures.softBokeh() : undefined,
+    color: 0xffd280, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  fLedGlow.position.set(0.0, 0.028, -0.055); fLedGlow.scale.set(0.036, 0.036, 1); flashRig.add(fLedGlow);
   const _coneFadeTex = makeTex(64, (g, s) => {
     const gr = g.createLinearGradient(0, 0, 0, s);
     gr.addColorStop(0.0, 'rgba(255,255,255,0.0)');
@@ -2070,8 +2175,25 @@
   addBox(44, 0.14, 88.0, M.ground, 0, -0.07, -59.5);     // North forest, bus clearing & cabin yard (Z: -15.5 .. -103.5)
   // Ravine deep black stream bed & shimmering water (Z: -9.5 .. -15.5)
   addBox(44, 0.16, 7.2, M.rock, 0, -1.55, -12.5);
-  const streamWater = new THREE.Mesh(new THREE.PlaneGeometry(44, 6.2), M.water);
-  streamWater.rotation.x = -Math.PI / 2; streamWater.position.set(0, -1.05, -12.5); scene.add(streamWater);
+  // Pass 2 Graphics: Animated GLSL Fresnel Black Ravine Stream under Collapsed Bridge!
+  let streamWaterMat = null;
+  let streamWater;
+  if (window.SVTShaders) {
+    streamWater = window.SVTShaders.createWaterMesh(44, 6.4, {
+      segX: 20, segZ: 10,
+      waveAmp: 0.052, waveScale: 0.55, waveSpeed: 1.45,
+      deepColor: 0x030912, shallowColor: 0x0c2136, skyTint: 0x204266,
+      lightDir: [-0.30, 0.40, -0.86], lightColor: 0xaad6ff,
+      lampPos: [-2.15, 0.75, -3.55], lampColor: 0xff8a30, lampStrength: 0.35,
+      foamStrength: 0.78, opacity: 0.95
+    });
+    streamWaterMat = streamWater.userData.svtShaderMat;
+    streamWater.position.set(0, -1.05, -12.5);
+  } else {
+    streamWater = new THREE.Mesh(new THREE.PlaneGeometry(44, 6.2), M.water);
+    streamWater.rotation.x = -Math.PI / 2; streamWater.position.set(0, -1.05, -12.5);
+  }
+  scene.add(streamWater);
   // Steep muddy ravine bank walls
   addBox(44, 1.5, 0.35, M.rock, 0, -0.75, -9.55);
   addBox(44, 1.5, 0.35, M.rock, 0, -0.75, -15.45);
@@ -2122,17 +2244,23 @@
     });
   }
 
-  // Starry Storm Night Sky Dome + Pale Moon with Halo!
-  const skyTex = makeTex(512, (g, s) => {
-    const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0.0, '#02050c'); gr.addColorStop(0.45, '#071324'); gr.addColorStop(0.68, '#112842'); gr.addColorStop(1.0, '#040810');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 160; i++) {
-      g.fillStyle = `rgba(210,232,255,${0.2 + Math.random()*0.55})`;
-      g.fillRect(Math.random()*s, Math.random()*s*0.48, 1.5, 1.5);
-    }
-  });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(68, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  // Pass 2 Graphics: Living GLSL Storm Sky Dome (drifting clouds, moon halo, stars & lightning flash!)
+  let ch2SkyDome;
+  if (window.SVTShaders) {
+    ch2SkyDome = window.SVTShaders.createSkyDomeMesh(70, {
+      zenithColor: 0x02050c, midColor: 0x071324, horizonColor: 0x132b46,
+      sunDir: [-0.32, 0.40, -0.86], sunColor: 0xc2e2ff,
+      haloPower: 13.0, cloudStrength: 0.48, starStrength: 0.56
+    });
+  } else {
+    const skyTex = makeTex(256, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, 0, s);
+      gr.addColorStop(0.0, '#02050c'); gr.addColorStop(0.45, '#071324'); gr.addColorStop(0.68, '#112842'); gr.addColorStop(1.0, '#040810');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    });
+    ch2SkyDome = new THREE.Mesh(new THREE.SphereGeometry(68, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  }
+  scene.add(ch2SkyDome);
   const makeHalo = (c0, c1, c2) => makeTex(128, (g, s) => {
     const gr = g.createRadialGradient(s/2, s/2, 4, s/2, s/2, s/2);
     gr.addColorStop(0, c0); gr.addColorStop(0.42, c1); gr.addColorStop(1, c2);
@@ -2145,17 +2273,52 @@
   const moonHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: cyanHaloTex, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   moonHalo.position.copy(moonMesh.position); moonHalo.scale.set(12, 12, 1); scene.add(moonHalo);
 
-  // Drifting Ground Mist Layers along the 115-meter Forest Expedition!
-  const fMistTex = makeTex(256, (g, s) => {
-    const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s/2);
-    gr.addColorStop(0, 'rgba(115, 175, 220, 0.20)'); gr.addColorStop(1, 'rgba(60, 105, 155, 0)');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-  });
+  // Pass 2 Graphics: Drifting Volumetric GLSL Ground Mist across the 115m Forest Expedition!
   const forestMist = [];
-  for (let mi = 0; mi < 12; mi++) {
-    const mp = new THREE.Mesh(new THREE.PlaneGeometry(11, 8.5), new THREE.MeshBasicMaterial({ map: fMistTex, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
-    mp.rotation.x = -Math.PI/2; mp.position.set((mi % 2 === 0 ? -2.2 : 2.2), 0.20 + (mi % 3)*0.12, 10 - mi * 9.0);
-    scene.add(mp); forestMist.push({ mesh: mp, bx: mp.position.x, ph: mi * 1.15 });
+  if (window.SVTShaders) {
+    scene.add(window.SVTShaders.createMistLayer(7,
+      { xMin: -3.2, xMax: 3.2, zMin: -86.0, zMax: 12.0, yBase: 0.22 },
+      { color: 0x6790bd, opacity: 0.24, speed: 0.30, scale: 0.32, planeW: 13.5, planeD: 11.0 }
+    ));
+  } else {
+    const fMistTex = makeTex(256, (g, s) => {
+      const gr = g.createRadialGradient(s/2, s/2, 12, s/2, s/2, s/2);
+      gr.addColorStop(0, 'rgba(115, 175, 220, 0.20)'); gr.addColorStop(1, 'rgba(60, 105, 155, 0)');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+    });
+    for (let mi = 0; mi < 8; mi++) {
+      const mp = new THREE.Mesh(new THREE.PlaneGeometry(11, 8.5), new THREE.MeshBasicMaterial({ map: fMistTex, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide }));
+      mp.rotation.x = -Math.PI/2; mp.position.set((mi % 2 === 0 ? -2.2 : 2.2), 0.20 + (mi % 3)*0.12, 10 - mi * 12.5);
+      scene.add(mp); forestMist.push({ mesh: mp, bx: mp.position.x, ph: mi * 1.15 });
+    }
+  }
+
+  // Pass 2 Level Design: Overhead Forest Power Line (leading lines + storm sparks), Distant Pier-4 Beacon 104.7 & Micro-Vignettes!
+  let ch2PowerLine = null;
+  let ch2Landmark = null;
+  if (window.SVTProps) {
+    ch2PowerLine = window.SVTProps.buildPowerLine({
+      poles: [
+        { x: -3.6, z:  11.0, leanZ:  0.03, leanX: -0.02 },
+        { x:  3.8, z:  -5.5, leanZ: -0.04, leanX:  0.02 },
+        { x: -4.2, z: -22.5, leanZ:  0.03, leanX: -0.03 },
+        { x:  5.4, z: -42.0, leanZ: -0.03, leanX:  0.02 },
+        { x: -3.9, z: -61.5, leanZ:  0.04, leanX: -0.02 },
+        { x:  4.6, z: -76.5, leanZ: -0.03, leanX:  0.03 }
+      ],
+      height: 5.8, sag: 0.85
+    });
+    scene.add(ch2PowerLine);
+
+    // Distant Pier-4 Clock Tower & Red Lighthouse Beacon 104.7 pulsing beyond Pavel's Cabin!
+    ch2Landmark = window.SVTProps.buildDistantLandmark({ x: -2.8, y: -0.9, z: -112.0 });
+    ch2Landmark.traverse(ch => { if (ch.isSprite && ch.material) ch.material.fog = false; });
+    scene.add(ch2Landmark);
+
+    // Micro-vignettes (outside walkable path): weathered KPP mailbox, supply crates & muddy boot trail to PAZ-672 bus!
+    scene.add(window.SVTProps.buildOldMailbox({ x: 3.15, y: 0.0, z: 12.6, rotY: -1.25, label: 'КПП-1986', sublabel: '104.7 МГц' }));
+    scene.add(window.SVTProps.buildCrateCluster({ x: 4.15, y: 0.0, z: 6.2, rotY: 0.35 }));
+    scene.add(window.SVTProps.buildBootTrail({ start: { x: 0.35, z: -24.5 }, end: { x: -1.15, z: -34.2 }, steps: 10, y: 0.038, opacity: 0.52 }));
   }
 
   // Wet Reflective Rain Puddles along the Mud Trail!
@@ -2225,6 +2388,13 @@
   kppLight.position.set(-0.4, 1.85, 0); kpp.add(kppLight);
   const kppHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   kppHalo.position.set(-1.12, 2.08, 0); kppHalo.scale.set(1.6, 1.6, 1); kpp.add(kppHalo);
+  if (window.SVTShaders) {
+    const kppCone = window.SVTShaders.createLightConeMesh(0.14, 1.45, 2.05, {
+      color: 0xffb85c, opacity: 0.13, edgePower: 1.5, dustSpeed: 0.52
+    });
+    kppCone.position.set(-1.12, 1.05, 0);
+    kpp.add(kppCone);
+  }
   // KPP 1986 Duty Logbook lying on the open service counter!
   const kppLogMesh = addBox(0.28, 0.04, 0.34, _fastMat({ color: 0xe6dec8, emissive: 0x2e2514, emissiveIntensity: 0.4, roughness: 0.85 }), -0.94, 1.06, -0.52, kpp);
   kppLogMesh.rotation.y = 0.22;
@@ -2346,11 +2516,20 @@
   }
   const log1 = addBox(0.68, 0.09, 0.09, M.bark, 0, 0.08, 0, campfireGrp); log1.rotation.y = 0.5;
   const log2 = addBox(0.68, 0.09, 0.09, M.bark, 0, 0.11, 0, campfireGrp); log2.rotation.y = -0.8;
-  const campFlameGrp = new THREE.Group(); campFlameGrp.visible = false; campfireGrp.add(campFlameGrp);
-  const flmOuter = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.66, 10), new THREE.MeshBasicMaterial({ color: 0xff6b24, transparent: true, opacity: 0.85 }));
-  flmOuter.position.y = 0.36; campFlameGrp.add(flmOuter);
-  const flmInner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.44, 8), new THREE.MeshBasicMaterial({ color: 0xffe078, transparent: true, opacity: 0.92 }));
-  flmInner.position.y = 0.28; campFlameGrp.add(flmInner);
+  // Pass 2 Graphics: Organic Animated GLSL Campfire Flame!
+  const campFlameGrp = window.SVTShaders
+    ? window.SVTShaders.createFlameMesh(0.62, 0.94, { sway: 0.13, coreColor: 0xfff5c0, outerColor: 0xff6618, opacity: 0.94 })
+    : (() => {
+        const g = new THREE.Group();
+        const flmOuter = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.66, 10), new THREE.MeshBasicMaterial({ color: 0xff6b24, transparent: true, opacity: 0.85 }));
+        flmOuter.position.y = 0.36; g.add(flmOuter);
+        const flmInner = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.44, 8), new THREE.MeshBasicMaterial({ color: 0xffe078, transparent: true, opacity: 0.92 }));
+        flmInner.position.y = 0.28; g.add(flmInner);
+        return g;
+      })();
+  campFlameGrp.position.y = 0.08;
+  campFlameGrp.visible = false;
+  campfireGrp.add(campFlameGrp);
   const campFireLight = new THREE.PointLight(0xff8a30, 0.0, 14.0, 1.4);
   campFireLight.position.set(0, 0.75, 0); campfireGrp.add(campFireLight);
   const campFireHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: amberHaloTex, transparent: true, opacity: 0.0, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -2868,6 +3047,15 @@
 
   const cabPorchLight = new THREE.PointLight(0xffaa44, 2.0, 32.0, 1.25);
   cabPorchLight.position.set(1.2, 2.4, 4.3); cab.add(cabPorchLight);
+  let cabPorchConeMat = null;
+  if (window.SVTShaders) {
+    const cabPorchCone = window.SVTShaders.createLightConeMesh(0.16, 1.85, 2.4, {
+      color: 0xffaa44, opacity: 0.12, edgePower: 1.48, dustSpeed: 0.55
+    });
+    cabPorchCone.position.set(1.2, 1.22, 4.3);
+    cab.add(cabPorchCone);
+    cabPorchConeMat = cabPorchCone.userData.svtShaderMat;
+  }
 
   // Tall Warm Trail-End Lantern Post & Wooden Signpost ("↑ СТОРОЖКА ПАВЛА") at Yard Entrance (z = -74.2) so Cabin is ALWAYS visible!
   const yardSignTex = makeTex(512, (g, s) => {
@@ -4477,9 +4665,72 @@
   const elBridgeBtn = document.getElementById('btnBridgeQte');
   const elBridgeFill = document.getElementById('bridgeQteFill');
 
-  let glitchTimer = 0, uvPulseCooldown = 0, uvPulseVis = 0, uvWatcherStun = 0, cableSparkTimer = 0;
+  let glitchTimer = 0, uvPulseCooldown = 0, uvPulseVis = 0, uvWatcherStun = 0, cableSparkTimer = 0, uvNegTimer = 0, uvPerfectBurst = 0;
   let bridgeQteActive = false, bridgeTaps = 0, bridgeTimer = 5.5;
   let scareFovKick = 0, scareOvTimer = 0, wireSlowTimer = 0, wireZapCd = 0;
+  let ch2Dead = false, ch2FailZone = 'bus';
+  const elCh2FailOv = document.getElementById('ch2FailOverlay');
+  function showCh2Fail(zone, tag, title, desc) {
+    if (ch2Dead) return;
+    ch2Dead = true;
+    ch2FailZone = zone;
+    clearCh2ScareOverlays();
+    bridgeQteActive = false; elBridgeWrap.classList.remove('show');
+    hatchQteActive = false; elHatchWrap.classList.remove('show');
+    elFlareWrap.classList.remove('show');
+    audio.stopUvCharge();
+    audio.stopVoice();
+    if (typeof resetInputs === 'function') resetInputs();
+    audio.sfx('screamer_boom'); audio.vibrate(230);
+    document.getElementById('ch2FailTag').textContent = tag;
+    document.getElementById('ch2FailTitle').textContent = title;
+    document.getElementById('ch2FailDesc').textContent = desc;
+    elCh2FailOv.classList.add('active');
+  }
+  document.getElementById('btnCh2Retry').onclick = () => {
+    audio.sfx('click');
+    elCh2FailOv.classList.remove('active');
+    ch2Dead = false;
+    st.shadowHits = 0;
+    threatLvl = 0;
+    wireSlowTimer = 0;
+    uvPulseCooldown = 0;
+    elThreatFill.style.width = '0%';
+    elThreat.classList.remove('show');
+    if (typeof resetInputs === 'function') resetInputs();
+    if (ch2FailZone === 'bridge') {
+      st.cam = { x: 0.0, y: 1.60, z: -8.6, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      showToast('↺ Чекпоинт перед мостом — пересекай решительно!');
+    } else if (ch2FailZone === 'hatch') {
+      st.cam = { x: -1.1, y: 2.08, z: -38.8, yaw: 0.0, pitch: 0.15 };
+      hatchQteActive = true; hatchTaps = 0; hatchTimer = 7.5;
+      elHatchBtn.textContent = '🪜 ВЫБИТЬ АВАРИЙНЫЙ ЛЮК! (0 / 4)';
+      elHatchWrap.classList.add('show');
+      showToast('↺ Чекпоинт в ловушке ПАЗ-672 — выбивай люк быстрее!');
+    } else if (ch2FailZone === 'bus') {
+      st.cam = { x: 0.0, y: 1.60, z: -24.5, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      uvWatcherStun = 2.5;
+      showToast('↺ Чекпоинт у поляны ПАЗ-672 — используй стелс, клаксон и ⚡ УФ!');
+    } else if (ch2FailZone === 'sprint') {
+      st.cam = { x: 0.0, y: 1.60, z: -54.5, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      uvWatcherStun = 2.5;
+      showToast('↺ Чекпоинт перед буреломом — держи спринт (🏃) и сбивай Тень ⚡ УФ!');
+    } else if (ch2FailZone === 'siege') {
+      st.cam = { x: 0.0, y: 1.60, z: CAB_Z + 1.2, yaw: 0.0, pitch: 0.0 };
+      st.ambushSurvived = false;
+      startCabinSiege();
+      showToast('↺ Чекпоинт осады сторожки — держи засов и стреляй в пролом!');
+    } else {
+      st.cam = { x: 0.0, y: 1.60, z: CAB_Z + 4.2, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      siegePhase = 'escape'; stunTimer = 8.5;
+      showToast('↺ Чекпоинт у порога сторожки — беги к синему маяку Причала-4!');
+    }
+    saveCh2();
+  };
   const elScareOv = document.getElementById('scareOverlay');
   const elColdMeter = document.getElementById('coldMeter');
 
@@ -4583,24 +4834,38 @@
   }
 
   function openCampfireQuest() {
-    openModal('КОСТРИЩЕ У ОВРАГА • РОЗЖИГ', body => {
+    openModal('КОСТРИЩЕ У ОВРАГА • КРЕСАЛО', body => {
       if (st.campfireLit) {
         body.innerHTML = `<div style="text-align:center;color:#ffe29e;font-weight:800;padding:12px">🔥 Сигнальный костёр горит! Оберег огня ${st.fireShieldReady ? 'активен (защитит от 1 удара Тени)' : 'уже спас тебя в пути'}.</div>`;
         return;
       }
-      let sparks = 0;
-      const render = () => {
-        body.innerHTML = `
-          <div style="text-align:center;font-size:12.5px;color:var(--muted);line-height:1.45">
-            Дрова отсырели от ливня. Высеки <strong style="color:var(--amber)">3 искры</strong> старым кресалом, чтобы разжечь сигнальный костёр!
-          </div>
-          <div style="text-align:center;font-size:28px;font-weight:900;color:#ff9b3c">${'🔥'.repeat(sparks)}${'▫️'.repeat(3 - sparks)}</div>
-          <button class="btn-main" id="btnFlint">⚡ Высечь искру (${sparks} / 3)</button>
-        `;
-        body.querySelector('#btnFlint').onclick = () => {
+      let sparks = 0, pos = 12, dir = 1, spd = 1.9;
+      body.innerHTML = `
+        <div style="text-align:center;font-size:12.2px;color:var(--muted);line-height:1.45">
+          Дрова сырые от ливня. Чиркни кресалом ровно в <strong style="color:#aef5ea">зелёной зоне трута</strong> 3 раза!
+        </div>
+        <div id="flintIcons" style="text-align:center;font-size:26px;font-weight:900;color:#ff9b3c">▫️▫️▫️</div>
+        <div class="rpm-track"><div class="rpm-zone" id="flintZone" style="left:36%;width:28%"></div><div class="rpm-needle" id="flintNeedle" style="left:12%"></div></div>
+        <button class="btn-main" id="btnFlint">⚡ ЧИРКНУТЬ КРЕСАЛОМ! (0 / 3)</button>
+      `;
+      const needle = body.querySelector('#flintNeedle'), icons = body.querySelector('#flintIcons'), btn = body.querySelector('#btnFlint');
+      const iv = setInterval(() => {
+        if (!elModal.classList.contains('open')) { clearInterval(iv); return; }
+        pos += dir * spd;
+        if (pos >= 95) { pos = 95; dir = -1; }
+        else if (pos <= 5) { pos = 5; dir = 1; }
+        needle.style.left = `${pos.toFixed(1)}%`;
+      }, 22);
+      activeModalIv.push(iv);
+      btn.onclick = () => {
+        if (pos >= 35 && pos <= 65) {
           sparks++;
+          spd = 1.9 + sparks * 0.55;
           audio.sfx(sparks >= 3 ? 'fire_ignite' : 'relay_click');
+          icons.textContent = '🔥'.repeat(sparks) + '▫️'.repeat(3 - sparks);
+          btn.textContent = `⚡ ЧИРКНУТЬ КРЕСАЛОМ! (${sparks} / 3)`;
           if (sparks >= 3) {
+            clearInterval(iv);
             st.campfireLit = true;
             st.fireShieldReady = true;
             campFlameGrp.visible = true;
@@ -4612,47 +4877,61 @@
             showButterfly('Оберег огня активен — защитит от одного удара Тени!');
             showToast('🔥 Костёр вспыхнул! Получен «Оберег огня» (защита от 1 касания Тени)!');
             setDialogue('АНДРЕЙ', 'Огонь разгорелся! Тепло прогнало озноб — теперь даже если Тень настигнет нас на поляне, я выстою.', 'andrey', 'cyan');
-          } else {
-            render();
           }
-        };
+        } else {
+          audio.sfx('error');
+          showToast('💨 Сырая искра мимо трута — целься в зелёную зону!');
+        }
       };
-      render();
     });
   }
 
-  // --- QUEST 3: PAZ-672 BUS BATTERY & HIGH-BEAM RELAY ---
+  // --- QUEST 3: PAZ-672 BUS BATTERY & 24V RELAY BALANCER ---
   function openBusBatteryPuzzle() {
-    openModal('АВТОБУС ПАЗ-672 • ЩИТОК РЕЛЕ ФАР', body => {
+    openModal('АВТОБУС ПАЗ-672 • ЩИТОК РЕЛЕ 24 В', body => {
       if (st.busBatteryFixed) {
         body.innerHTML = `<div style="text-align:center;color:#aef5ea;font-weight:800;padding:12px">⚡ Дальний свет и УФ-батарея ПАЗ-672 подключены! Клаксон отвлекает Тень на 18 секунд!</div>`;
         return;
       }
-      const steps = [false, false, false, false];
-      const labels = [
-        '1. Подключить клемму +12В аккумулятора',
-        '2. Замкнуть реле дальнего света фар',
-        '3. Соединить цепь двойного клаксона',
-        '4. Снять запасную ячейку для УФ-фонаря'
+      // Target: exact 24V (e.g. 9 + 15 or 7 + 11 + 6 = 24V). Overload > 24V trips the relay!
+      const relays = [
+        { name: '🔋 АКБ левый контур', v: 7 },
+        { name: '💡 Реле дальнего света', v: 11 },
+        { name: '📢 Катушка двойного клаксона', v: 6 },
+        { name: '⚙️ Стартерный резерв', v: 9 },
+        { name: '🟣 Конденсатор УФ-ячейки', v: 5 }
       ];
+      const on = [false, false, false, false, false];
       const render = () => {
-        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">Замкни цепь по порядку (1 → 4), чтобы усилить фары автобуса (18с отвлечения) и ускорить зарядку ⚡ УФ-импульса!</div>`;
-        labels.forEach((lbl, i) => {
+        const sum = relays.reduce((acc, r, idx) => acc + (on[idx] ? r.v : 0), 0);
+        body.innerHTML = `
+          <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.4">
+            Подбери комбинацию реле ровно на <strong style="color:var(--amber)">24 В</strong> (перегрузка &gt;24 В выбьет щиток!), чтобы запитать фары (18с) и усилить ⚡ УФ!
+          </div>
+          <div style="text-align:center;font-size:28px;font-weight:900;font-family:monospace;color:${sum === 24 ? 'var(--green)' : (sum > 24 ? 'var(--crimson)' : 'var(--amber)')}">${sum} В / 24 В</div>
+        `;
+        relays.forEach((r, i) => {
           const b = document.createElement('button');
-          b.className = 'wire-step' + (steps[i] ? ' done' : '');
-          b.innerHTML = `<span>${lbl}</span><span>${steps[i] ? '✓ ВКЛ' : '⚡ Замкнуть'}</span>`;
+          b.className = 'wire-step' + (on[i] ? ' done' : '');
+          b.innerHTML = `<span>${r.name}</span><span>${on[i] ? `✓ +${r.v} В` : `+${r.v} В`}</span>`;
           b.onclick = () => {
-            if (steps[i]) return;
-            if (i > 0 && !steps[i - 1]) { audio.sfx('error'); showToast('Замыкай клеммы строго по порядку (1 → 4)!'); return; }
-            steps[i] = true; audio.sfx('relay_click');
-            if (steps.every(Boolean)) {
+            on[i] = !on[i];
+            const nextSum = relays.reduce((acc, rr, j) => acc + (on[j] ? rr.v : 0), 0);
+            if (nextSum > 24) {
+              for (let j = 0; j < on.length; j++) on[j] = false;
+              audio.sfx('wire_zap');
+              showToast('⚡ ПЕРЕГРУЗКА (>24 В)! Автомат выбило — собери ровно 24 В!');
+              render();
+              return;
+            }
+            audio.sfx('relay_click');
+            if (nextSum === 24) {
               st.busBatteryFixed = true;
               busBatLedMat.color.setHex(0x2ec4b6);
               unlockProfileSecret('ch2_paz_mechanic', 'Механик ПАЗ-672');
               saveCh2(); closeModal(); updateHUD();
-              // Chilling Level-2 mirror apparition flash right after restoring bus power!
               triggerCh2Scare(2, { sfx: 'wire_zap', flash: 'rgba(130, 225, 255, 0.56)' });
-              showToast('⚡ ПАЗ-672 усилен! Клаксон держит Тень 18с + ускорен заряд ⚡ УФ! Осторожно — силуэт в зеркале!');
+              showToast('⚡ 24 В! ПАЗ-672 усилен: клаксон держит Тень 18с + ускорен заряд ⚡ УФ!');
               setDialogue('АНДРЕЙ', 'Чёрт!! В зеркале водителя на миг мелькнуло лицо Тени... Зато фары и гудок теперь в полной силе!', 'andrey', 'crimson');
             } else {
               render();
@@ -4665,40 +4944,54 @@
     });
   }
 
-  // --- QUEST 5A: CABIN WINDOW BARRICADE BEFORE SIEGE ---
+  // --- QUEST 5A: CABIN WINDOW BARRICADE (TIMED OAK WEDGE HAMMERING!) ---
   function openWindowBarricadeQuest() {
     openModal('ОБОРОНА СТОРОЖКИ • УКРЕПЛЕНИЕ ОКНА', body => {
       if (st.cabinShuttersLocked) {
         body.innerHTML = `<div style="text-align:center;color:#aef5ea;font-weight:800;padding:12px">🛡️ Ставни окна намертво заколочены! Во время осады у тебя будет +3.5 сек запаса!</div>`;
         return;
       }
-      const bolts = [false, false, false];
       const names = ['Верхний стальной засов', 'Центральная дубовая балка', 'Нижняя распорка рамы'];
-      const render = () => {
-        body.innerHTML = `<div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.45">Тень скоро придёт к сторожке. Закрой все 3 засова на окне, чтобы выиграть время в осаде!</div>`;
-        names.forEach((nm, i) => {
-          const b = document.createElement('button');
-          b.className = 'wire-step' + (bolts[i] ? ' done' : '');
-          b.innerHTML = `<span>🪵 ${nm}</span><span>${bolts[i] ? '🔒 ЗАПЕРТО' : '🔨 Закрыть'}</span>`;
-          b.onclick = () => {
-            if (bolts[i]) return;
-            bolts[i] = true; audio.sfx('shutter_bolt');
-            if (bolts.every(Boolean)) {
-              st.cabinShuttersLocked = true;
-              cabShutterGrp.visible = true;
-              unlockProfileSecret('ch2_cabin_fort', 'Крепость смотрителя');
-              saveCh2(); closeModal(); updateHUD();
-              showButterfly('Укреплённые ставни дадут +3.5 сек на оборону в осаде!');
-              showToast('🛡️ Окно сторожки укреплено! Теперь Тень не прорвётся через стекло.');
-              setDialogue('ПАВЕЛ', 'Толково, Андрей! Дубовые ставни выдержат первый натиск — теперь займёмся шкатулкой.', 'pavel', 'cyan');
-            } else {
-              render();
-            }
-          };
-          body.appendChild(b);
-        });
+      let done = 0, pos = 10, dir = 1;
+      body.innerHTML = `
+        <div style="font-size:12px;color:var(--muted);text-align:center;line-height:1.45">
+          Ветер рвёт ставни! Забей клинья в <strong style="color:#aef5ea">зелёной зоне</strong>, чтобы закрепить все 3 балки (+3.5с в осаде)!
+        </div>
+        <div id="barStepName" style="text-align:center;font-size:13px;font-weight:800;color:#ffe29e">🪵 1/3: ${names[0]}</div>
+        <div class="rpm-track"><div class="rpm-zone" id="barZone" style="left:36%;width:28%"></div><div class="rpm-needle" id="barNeedle" style="left:10%"></div></div>
+        <button class="btn-main" id="btnBarHammer">🔨 ЗАБИТЬ КЛИН! (0 / 3)</button>
+      `;
+      const needle = body.querySelector('#barNeedle'), lbl = body.querySelector('#barStepName'), btn = body.querySelector('#btnBarHammer');
+      const iv = setInterval(() => {
+        if (!elModal.classList.contains('open')) { clearInterval(iv); return; }
+        pos += dir * (2.0 + done * 0.55);
+        if (pos >= 95) { pos = 95; dir = -1; }
+        else if (pos <= 5) { pos = 5; dir = 1; }
+        needle.style.left = `${pos.toFixed(1)}%`;
+      }, 22);
+      activeModalIv.push(iv);
+      btn.onclick = () => {
+        if (pos >= 35 && pos <= 65) {
+          done++;
+          audio.sfx('shutter_bolt');
+          if (done >= 3) {
+            clearInterval(iv);
+            st.cabinShuttersLocked = true;
+            cabShutterGrp.visible = true;
+            unlockProfileSecret('ch2_cabin_fort', 'Крепость смотрителя');
+            saveCh2(); closeModal(); updateHUD();
+            showButterfly('Укреплённые ставни дадут +3.5 сек на оборону в осаде!');
+            showToast('🛡️ Окно сторожки укреплено! Теперь Тень не прорвётся через стекло.');
+            setDialogue('ПАВЕЛ', 'Толково, Андрей! Дубовые ставни выдержат первый натиск — теперь займёмся шкатулкой.', 'pavel', 'cyan');
+          } else {
+            lbl.textContent = `🪵 ${done + 1}/3: ${names[done]}`;
+            btn.textContent = `🔨 ЗАБИТЬ КЛИН! (${done} / 3)`;
+          }
+        } else {
+          audio.sfx('error');
+          showToast('💨 Промах — клин пошёл криво! Бей ровно в зелёной зоне!');
+        }
       };
-      render();
     });
   }
 
@@ -4773,14 +5066,34 @@
 
   function fireUvPulseCh2() {
     if (elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active')) return;
-    if (uvPulseCooldown > 0) { audio.sfx('click'); return; }
+    if (uvPulseCooldown > 0) { audio.sfx('click'); showToast(`⚡ Заряд УФ (${Math.ceil(uvPulseCooldown)}с)...`); return; }
     const baseCd = ch1UvUpgraded ? 2.8 : 5.0;
-    uvPulseCooldown = Math.max(1.8, baseCd - (st.busBatteryFixed ? 1.2 : 0));
+    const cdDur = Math.max(1.8, baseCd - (st.busBatteryFixed ? 1.2 : 0));
+    uvPulseCooldown = cdDur;
     uvPulseVis = 0.50; camShake = 0.32;
-    audio.sfx('uv_burst'); flashScreen('rgba(168, 85, 247, 0.72)'); triggerGlitch(0.28);
+    audio.sfx('uv_burst');
+    setTimeout(() => {
+      if (uvPulseCooldown > 0.5 && !elModal.classList.contains('open')) {
+        audio.startUvCharge(Math.max(1.1, cdDur - 0.55));
+      }
+    }, 450);
+    if (window.SVTShaders) window.SVTShaders.setFlash(1.30);
+    flashScreen('rgba(168, 85, 247, 0.72)'); triggerGlitch(0.28);
     const d = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
-    if (watcher.visible && d < 12.5) {
+    if (watcher.visible && d <= 4.4) {
+      uvWatcherStun = 5.4;
+      uvNegTimer = 0.25;
+      uvPerfectBurst = 2.4;
+      threatLvl = 0;
+      camShake = 0.48;
+      scareFovKick = Math.max(scareFovKick, 6.5);
+      audio.sfx('uv_perfect');
+      if (window.SVTShaders) window.SVTShaders.setFlash(1.5);
+      unlockProfileSecret('ch2_perfect_uv', 'УФ-импульс в упор (Лес)');
+      showToast('⚡ ИДЕАЛЬНЫЙ УФ В УПОР! Тень отброшена на 5.4с + рывок скорости!');
+    } else if (watcher.visible && d < 12.5) {
       uvWatcherStun = 3.6;
+      uvNegTimer = 0.16;
       threatLvl = Math.max(0, threatLvl - 55);
       showToast('⚡ УФ-ИМПУЛЬС ОСЛЕПИЛ ТЕНЬ НА 3.6 СЕК! Проскакивай дальше!');
     } else {
@@ -4853,6 +5166,7 @@
 
   function triggerChapter2Ending() {
     siegePhase = 'none';
+    audio.stopUvCharge();
     elStatusBanner.classList.remove('show');
     chaptersMeta.ch2Completed = true;
     saveChaptersMeta();
@@ -5362,6 +5676,9 @@
     flashLight.color.setHex(uv ? 0x8e6bff : 0xfff0d4);
     coneMat.color.setHex(uv ? 0x9a6bff : 0xffefc2);
     fLensMat.color.setHex(st.flashlightOn ? (uv ? 0xb78cff : 0xfff3cc) : 0x242830);
+    fLedMat.color.setHex(st.flashlightOn ? (uv ? 0xa855f7 : 0xffd280) : 0x2a3140);
+    fLedGlow.material.color.setHex(uv ? 0xc084fc : 0xffd280);
+    fLedGlow.material.opacity = st.flashlightOn ? (uv ? 0.58 : 0.42) : 0.0;
     flashCone.visible = st.flashlightOn;
     beamDust.visible = st.flashlightOn && settings.graphics !== 'low';
     bDustMat.color.setHex(uv ? 0xc084fc : 0xffefc2);
@@ -5646,7 +5963,7 @@
       setDialogue(withKatya ? 'КАТЯ' : 'АНДРЕЙ', withKatya
         ? 'Андрей Сергеевич, в старом КПП справа трещит рация и лежит журнал 1986 года! А на столбе слева шифр — посветите УФ-светом.'
         : 'В старом КПП справа ловит какая-то частота и лежит журнал. Проверю рацию и найду шифр от ворот лесничества.', withKatya ? 'katya' : 'andrey');
-      showButterfly(withKatya ? 'Катя идёт рядом с оберегом (выбор из Главы I)' : 'Вы идёте один с радио 104.7 МГц (выбор из Главы I)');
+      showButterfly(withKatya ? (proMem.schoolPhoto ? 'Катя с оберегом + снимок Тени у школы (Пролог → Гл. II)' : (proMem.promise === 'evade' ? 'Катя рядом — напряжение после вчерашнего разговора (Пролог)' : 'Катя идёт рядом с серебряным оберегом (выбор из Гл. I)')) : 'Вы идёте один с радио 104.7 МГц (выбор из Гл. I)');
     }, 1100);
   }
 
@@ -5785,19 +6102,33 @@
   try { renderer.compile(scene, camera); } catch (_) {}
   let _wasPaused3D = false;
   let _lrLastMs = 0;
+  // Cached DOM references (Zero document.getElementById or innerHTML inside loop()!)
+  const elSceneFade = document.getElementById('sceneFade');
+  const elVnOv = document.getElementById('vnOverlay');
+  const elEndOv = document.getElementById('endOverlay');
+  const elColdBreath = document.getElementById('coldBreath');
+  const elClockPill = document.getElementById('clockPill');
+  const elVignette = document.getElementById('vignette');
+  const elThreatHearts = document.getElementById('threatHearts');
+  const elThreatLabel = document.getElementById('threatLabel');
+  const elLocName = document.getElementById('locName');
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs)/1000)); prevMs = nowMs;
     const sec = nowMs * 0.001;
-    const sfEl = document.getElementById('sceneFade');
-    if (sfEl && sfEl.classList.contains('hidden')) {
+    if (window.SVTShaders) {
+      window.SVTShaders.update(dt);
+      window.SVTShaders.syncFog(fog);
+    }
+    if (ch2Dead) return;
+    if (elSceneFade && elSceneFade.classList.contains('hidden')) {
       if (revealBloom > 0) revealBloom = Math.max(0, revealBloom - dt * 0.85);
     } else {
       revealBloom = 1.0;
     }
     renderer.toneMappingExposure = 1.06 + revealBloom * 0.25;
-    const blocked = elModal.classList.contains('open') || document.getElementById('vnOverlay').classList.contains('active') || document.getElementById('endOverlay').classList.contains('active');
+    const blocked = elModal.classList.contains('open') || elVnOv.classList.contains('active') || elEndOv.classList.contains('active');
 
     // Update #2.5: Dynamic Storm Wind Swell + Binaural Forest Echoes + P.T. Lightning Bus Mutation!
     const windGust = audio.updateWind(sec, wasInside ? 0.18 : 1.05) || 0.45;
@@ -5827,18 +6158,19 @@
       sn.brT += dt;
       if (sn.brT > 4.6) {
         sn.brT = 0;
-        const cb = document.getElementById('coldBreath');
-        if (cb) { cb.classList.add('puff'); setTimeout(() => cb.classList.remove('puff'), 1350); }
+        if (elColdBreath) { elColdBreath.classList.add('puff'); setTimeout(() => elColdBreath.classList.remove('puff'), 1350); }
       }
-      const cpEl = document.getElementById('clockPill');
       if (sn.clkT > 0) {
         sn.clkT -= dt;
-        if (sn.clkT <= 0 && cpEl) { cpEl.textContent = sn.clkOld || cpEl.textContent; cpEl.classList.remove('anom'); }
-      } else if ((threatLvl > 20 || st.cam.z < -82.0) && Math.random() < 0.004 && cpEl) {
-        sn.clkOld = cpEl.textContent; cpEl.textContent = '03:17'; cpEl.classList.add('anom'); sn.clkT = 0.48; audio.sfx('click');
+        if (sn.clkT <= 0 && elClockPill) { elClockPill.textContent = sn.clkOld || elClockPill.textContent; elClockPill.classList.remove('anom'); }
+      } else if ((threatLvl > 20 || st.cam.z < -82.0) && Math.random() < 0.004 && elClockPill) {
+        sn.clkOld = elClockPill.textContent; elClockPill.textContent = '03:17'; elClockPill.classList.add('anom'); sn.clkT = 0.48; audio.sfx('click');
       }
     }
-    if (lightning > 0) lightning = Math.max(0, lightning - dt * 2.5);
+    if (lightning > 0) {
+      lightning = Math.max(0, lightning - dt * 2.5);
+      if (window.SVTShaders) window.SVTShaders.setFlash(lightning * 1.15);
+    }
     const skyB = 0.08 + lightning * 0.32;
     scene.background.setRGB(0.02 + lightning * 0.2, 0.04 + lightning * 0.24, skyB);
     fog.color.copy(scene.background);
@@ -5853,11 +6185,22 @@
       if (scareOvTimer <= 0 && elScareOv) elScareOv.classList.remove('active');
     }
     if (glitchTimer > 0) { glitchTimer = Math.max(0, glitchTimer - dt); if (glitchTimer <= 0) elGlitch.classList.remove('active'); }
-    if (uvPulseCooldown > 0) uvPulseCooldown = Math.max(0, uvPulseCooldown - dt);
+    if (uvPulseCooldown > 0) {
+      uvPulseCooldown = Math.max(0, uvPulseCooldown - dt);
+      if (uvPulseCooldown <= 0) audio.stopUvCharge();
+    }
+    if (uvPerfectBurst > 0) uvPerfectBurst = Math.max(0, uvPerfectBurst - dt);
+    if (uvNegTimer > 0) {
+      uvNegTimer = Math.max(0, uvNegTimer - dt);
+      wMat.color.setHex(0xe9d5ff);
+    } else {
+      wMat.color.setHex(0x04070d);
+    }
     // Animate Campfire flame & North Bank Buoy LED
     if (st.campfireLit) {
-      campFlameGrp.scale.set(0.92 + Math.sin(sec * 13) * 0.10, 0.88 + Math.sin(sec * 17) * 0.16, 0.92 + Math.cos(sec * 11) * 0.10);
+      campFlameGrp.scale.set(0.94 + Math.sin(sec * 11) * 0.07, 0.92 + Math.sin(sec * 15) * 0.10, 0.94 + Math.cos(sec * 9) * 0.07);
       campFireLight.intensity = 2.9 + Math.sin(sec * 12) * 0.45;
+      if (streamWaterMat) streamWaterMat.uniforms.uLampStrength.value = 1.15 + Math.sin(sec * 12) * 0.22;
     }
     buoyLedMat.color.setHex(Math.sin(sec * 5.2) > 0 ? (st.ravineBeaconRead ? 0x2ec4b6 : 0x4cc9f0) : 0x0b2234);
     // Orbiting dark-ice shards around Watcher
@@ -5879,6 +6222,9 @@
     cabDoorPivot.rotation.y = cabDoorAng;
     cabPorchLight.intensity = st.genStarted ? (3.4 + Math.sin(sec*8)*0.08) : 1.75;
     cabPorchHalo.scale.setScalar(st.genStarted ? 3.0 : 1.6);
+    if (cabPorchConeMat) cabPorchConeMat.uniforms.uOpacity.value = st.genStarted ? 0.16 : 0.09;
+    if (ch2Landmark && ch2Landmark.userData.update) ch2Landmark.userData.update(sec);
+    if (ch2PowerLine && ch2PowerLine.userData.update) ch2PowerLine.userData.update(sec, 0.65 + lightning * 0.85);
     locketMesh.rotation.y = sec * 2.1;
     forestSpores.position.y = Math.sin(sec * 0.65) * 0.14;
     for (let mi = 0; mi < forestMist.length; mi++) {
@@ -5912,9 +6258,16 @@
       elHatchFill.style.width = `${Math.max(0, (hatchTimer / 7.5) * 100).toFixed(1)}%`;
       if (nowMs - lastBeat > 420) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       if (hatchTimer <= 0) {
-        hatchTimer = 7.5;
-        triggerCh2Scare(3, { sfx: 'door_slam', dur: 0.45 });
-        showToast('🪜 Люк поддаётся — жми кнопку быстрее, пока Тень не дотянулась!');
+        st.shadowHits = (st.shadowHits || 0) + 1;
+        if (st.shadowHits >= 2) {
+          showCh2Fail('hatch', '22:45 • ЛОВУШКА ПАЗ-672', 'МИМИК ЗАПЕР САЛОН', 'Тень ворвалась в автобус. Выбивай аварийный люк крыши быстрее!');
+        } else {
+          hatchTimer = 7.5;
+          hatchTaps = Math.max(0, hatchTaps - 1);
+          elHatchBtn.textContent = `🪜 ВЫБИТЬ АВАРИЙНЫЙ ЛЮК! (${hatchTaps} / 4)`;
+          triggerCh2Scare(3, { sfx: 'door_slam', dur: 0.45 });
+          showToast('🩸 1/2! Мимик рвёт дверь — ещё один срыв будет роковым!');
+        }
       }
     }
 
@@ -5935,9 +6288,16 @@
       elBridgeFill.style.width = `${Math.max(0, (bridgeTimer / 5.5) * 100).toFixed(1)}%`;
       if (nowMs - lastBeat > 430) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       if (bridgeTimer <= 0) {
-        bridgeTimer = 5.5;
-        triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
-        showToast('⚡ НЕ СТОЙ! Жми кнопку быстрее, чтобы проскочить мост!');
+        st.shadowHits = (st.shadowHits || 0) + 1;
+        if (st.shadowHits >= 2) {
+          showCh2Fail('bridge', '22:28 • ЧЁРНЫЙ ОВРАГ', 'ДОСКИ НЕ ВЫДЕРЖАЛИ', 'Тень перехватила тебя на середине моста. Проскакивай без остановки!');
+        } else {
+          bridgeTimer = 5.5;
+          bridgeTaps = Math.max(0, bridgeTaps - 1);
+          elBridgeBtn.textContent = `🏃 ПРОСКОЧИТЬ МОСТ! (${bridgeTaps} / 3)`;
+          triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
+          showToast('🩸 1/2! Мост треснул — ещё одно промедление будет роковым!');
+        }
       }
     }
 
@@ -5966,18 +6326,29 @@
       pavelNpc.rotation.y += pd * (1 - Math.exp(-3.2 * dt));
     }
 
-    // Companion Katya follows across all 5 zones smoothly!
+    // Companion Katya follows smoothly with wall collision + stealth crouch awareness!
     if (withKatya) {
-      const kOffX = (st.cam.z < -9.0 && st.cam.z > -16.0) ? 0.0 : 0.95; // Single-file across bridge
-      const tx = Math.max(-5.2, Math.min(5.2, st.cam.x + kOffX));
-      const tz = Math.min(15.2, Math.max(CAB_Z + 4.8, st.cam.z + 1.8));
+      const kStealth = isCrouching || holdingBreath;
+      const kOffX = (st.cam.z < -9.0 && st.cam.z > -16.0) ? 0.0 : (st.cam.x > 1.2 ? -0.95 : 0.95);
+      const tx = Math.max(-5.0, Math.min(5.0, st.cam.x + kOffX));
+      const tz = Math.min(15.2, Math.max(CAB_Z + 4.8, st.cam.z + (kStealth ? 1.45 : 1.85)));
       const dxK = tx - katyaNpc.position.x, dzK = tz - katyaNpc.position.z;
       const moveK = Math.hypot(dxK, dzK);
-      katyaNpc.position.x += dxK * (1 - Math.exp(-2.4*dt));
-      katyaNpc.position.z += dzK * (1 - Math.exp(-2.4*dt));
+      const kRate = kStealth ? 1.65 : 2.6;
+      const stepK = 1 - Math.exp(-kRate * dt);
+      const candX = katyaNpc.position.x + dxK * stepK;
+      const candZ = katyaNpc.position.z + dzK * stepK;
+      if (!hitsWall(candX, katyaNpc.position.z)) katyaNpc.position.x = candX;
+      if (!hitsWall(katyaNpc.position.x, candZ)) katyaNpc.position.z = candZ;
+      else if (moveK > 6.5 && !hitsWall(st.cam.x, st.cam.z + 1.5)) {
+        // Gentle catch-up teleport if separated across gate/bridge
+        katyaNpc.position.x = st.cam.x; katyaNpc.position.z = st.cam.z + 1.5;
+      }
+      const targetScaleY = kStealth ? 0.76 : 1.0;
+      katyaNpc.scale.y += (targetScaleY - katyaNpc.scale.y) * (1 - Math.exp(-8 * dt));
       katyaNpc.rotation.y = Math.atan2(st.cam.x - katyaNpc.position.x, st.cam.z - katyaNpc.position.z);
       if (katyaNpc.userData.legs) {
-        const sw = moveK > 0.16 ? Math.sin(sec * 7.8) * 0.44 : 0;
+        const sw = moveK > 0.16 ? Math.sin(sec * (kStealth ? 5.2 : 7.8)) * (kStealth ? 0.24 : 0.44) : 0;
         katyaNpc.userData.legs[0].rotation.x += (sw - katyaNpc.userData.legs[0].rotation.x) * (1 - Math.exp(-8*dt));
         katyaNpc.userData.legs[1].rotation.x += (-sw - katyaNpc.userData.legs[1].rotation.x) * (1 - Math.exp(-8*dt));
       }
@@ -6045,8 +6416,18 @@
     const combatZone = (st.planksPlaced >= 3 && !st.sprintSurvived && st.cam.z < -23.0) || siegePhase === 'escape';
     elBtnUvPulse.classList.toggle('show', combatZone && !blocked);
     if (elBtnUvPulse.classList.contains('show')) {
-      if (uvPulseCooldown > 0) { elBtnUvPulse.classList.add('cooling'); elBtnUvPulse.textContent = `⚡ Заряд ${Math.ceil(uvPulseCooldown)}с`; }
-      else { elBtnUvPulse.classList.remove('cooling'); elBtnUvPulse.textContent = '⚡ ИМПУЛЬС УФ'; }
+      const uvPerfectReady = uvPulseCooldown <= 0 && watcher.visible && uvWatcherStun <= 0 &&
+        Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z) <= 4.4;
+      if (uvPulseCooldown > 0) {
+        elBtnUvPulse.classList.add('cooling'); elBtnUvPulse.classList.remove('perfect');
+        elBtnUvPulse.textContent = `⚡ Заряд ${Math.ceil(uvPulseCooldown)}с`;
+      } else if (uvPerfectReady) {
+        elBtnUvPulse.classList.remove('cooling'); elBtnUvPulse.classList.add('perfect');
+        elBtnUvPulse.textContent = '⚡ УФ В УПОР!';
+      } else {
+        elBtnUvPulse.classList.remove('cooling', 'perfect');
+        elBtnUvPulse.textContent = '⚡ ИМПУЛЬС УФ';
+      }
     }
     // Frost Vignette when threat is high or during Cabin Siege!
     elFrost.classList.toggle('show', threatLvl > 22 || siegePhase === 'bolt' || siegePhase === 'flare' || bridgeQteActive);
@@ -6100,8 +6481,18 @@
       if (nowMs - lastBeat > 440) { lastBeat = nowMs; audio.sfx('heartbeat'); }
       cabInLight.intensity = Math.sin(sec * 42) > 0.3 ? 0.5 : 0.08;
       if (siegeTimer <= 0) {
-        siegeTimer = maxT; camShake = 0.55; audio.sfx('door_slam'); flashScreen('rgba(230,57,70,0.75)');
-        showToast(siegePhase === 'bolt' ? '🔒 Дверь трещит! Жми быстрее «ЗАДВИНУТЬ ЗАСОВ»!' : '🔥 Тень рядом! Жми красную кнопку ракетницы!');
+        st.shadowHits = (st.shadowHits || 0) + 1;
+        if (st.shadowHits >= 2) {
+          showCh2Fail('siege', '02:32 • ОСАДА СТОРОЖКИ', 'ТЕНЬ ПРОРВАЛАСЬ В СТОРОЖКУ', 'Дверь не выдержала натиска. Задвигай засов без пауз и сразу стреляй из ракетницы в пролом!');
+        } else {
+          siegeTimer = maxT;
+          if (siegePhase === 'bolt') {
+            boltTaps = Math.max(0, boltTaps - 1);
+            elSiegeBtn.textContent = `🔒 ЗАДВИНУТЬ ЗАСОВ (${boltTaps} / 4)`;
+          }
+          camShake = 0.55; audio.sfx('door_slam'); flashScreen('rgba(230,57,70,0.75)');
+          showToast(siegePhase === 'bolt' ? '🩸 1/2! Дверь трещит — ещё один удар снесёт засов!' : '🩸 1/2! Тень в проломе — ЖМИ РАКЕТНИЦУ!');
+        }
       }
     } else {
       cabInLight.intensity = 1.85;
@@ -6124,7 +6515,7 @@
     const inBusArena = st.planksPlaced >= 3 && !st.busZoneCleared && st.cam.z < -23.0 && st.cam.z > -54.5;
     elBtnHoldBreath.classList.toggle('show', inBusArena && !blocked);
     elBtnThrowDecoy.classList.toggle('show', inBusArena && !blocked && st.decoyCharges > 0);
-    if (st.decoyCharges > 0) elBtnThrowDecoy.textContent = `🔔 ПРИМАНКА (${st.decoyCharges})`;
+    if (st.decoyCharges > 0) elBtnThrowDecoy.textContent = `🔔 ×${st.decoyCharges}`;
     if (!inBusArena && holdingBreath) setHoldBreath(false);
     if (holdingBreath && !blocked) {
       breathLvl = Math.max(0, breathLvl - dt * 16.5);
@@ -6211,7 +6602,7 @@
     }
     // Threat Detection & Damage
     if (uvWatcherStun > 0 && watcher.visible) {
-      watcher.visible = Math.sin(sec * 36) > 0.25;
+      watcher.visible = (uvNegTimer > 0) ? true : (Math.sin(sec * 36) > 0.25);
     }
     if ((inBusArena || inSprintChase || inArsonChase || inSiegeChase) && !blocked && uvWatcherStun <= 0) {
       const wDist = Math.hypot(watcher.position.x - st.cam.x, watcher.position.z - st.cam.z);
@@ -6228,15 +6619,14 @@
           threatLvl = Math.max(0, threatLvl - dt * (holdingBreath ? 40 : 28));
         }
         elThreatFill.style.width = `${threatLvl.toFixed(0)}%`;
-        document.getElementById('vignette').classList.toggle('danger', threatLvl > 35);
-        document.getElementById('threatHearts').textContent = st.shadowHits === 0 ? '❤️❤️' : '❤️🖤';
-        document.getElementById('threatLabel').textContent = (inSprintChase || inSiegeChase)
+        elVignette.classList.toggle('danger', threatLvl > 35);
+        elThreatHearts.textContent = st.shadowHits === 0 ? '❤️❤️' : '❤️🖤';
+        elThreatLabel.textContent = (inSprintChase || inSiegeChase)
           ? '🏃 ТЕНЬ ГОНИТСЯ — БЕГИ НА СПРИНТЕ И ЖМИ ⚡ УФ!'
           : '👁️ ТЕНЬ РЯДОМ — ВЫКЛЮЧИ ФОНАРЬ И ПРИСЯДЬ!';
         if (threatLvl >= 100) {
           threatLvl = 0; elThreatFill.style.width = '0%';
           if (inSiegeChase && st.spareFlare) {
-            // Auto-pop spare flare from 1986 stash to save the player!
             st.spareFlare = false; stunTimer = 10.0; flareFlash = 1.6;
             audio.sfx('flare_shot'); flashScreen('rgba(255,65,45,0.85)');
             showToast('🧨 Запасной заряд ракетницы спас тебя! Беги к синему маяку!');
@@ -6251,13 +6641,16 @@
             st.shadowHits = (st.shadowHits || 0) + 1;
             triggerCh2Scare(3, { sfx: 'screamer_boom', dur: 0.55, flash: 'rgba(230,57,70,0.78)' });
             if (st.shadowHits >= 2) {
-              try { localStorage.removeItem(CH2_SAVE_KEY); } catch (_) {}
-              openModal('ТЕНЬ НАСТИГЛА ТЕБЯ', b => {
-                b.innerHTML = `<div style="text-align:center;font-size:13.5px;color:#ffb3ba;line-height:1.5;padding:8px">Хранитель Тени настиг тебя в темноте.<br><br><strong style="color:#fff">Выключай фонарик (🔦), приседай (⬇️) и используй клаксон автобуса, чтобы отвлекать Тень!</strong></div><button class="btn-main" id="ch2Retry">↺ Начать Главу II заново</button>`;
-                b.querySelector('#ch2Retry').onclick = () => location.reload();
-              });
+              const failZ = inBusArena ? 'bus' : (inSprintChase ? 'sprint' : 'escape');
+              showCh2Fail(
+                failZ,
+                failZ === 'bus' ? '22:48 • ПОЛЯНА ПАЗ-672' : (failZ === 'sprint' ? '23:05 • ГРОЗОВОЙ БУРЕЛОМ' : '02:36 • БЕГСТВО К ПРИЧАЛУ'),
+                'ТЕНЬ НАСТИГЛА ТЕБЯ',
+                failZ === 'bus'
+                  ? 'Выключай фонарик (🔦), приседай (⬇️) и отвлекай Тень клаксоном ПАЗ-672 или приманкой!'
+                  : 'Держи спринт (🏃), огибай обрывы проводов и сбивай рывки Тени «⚡ ИМПУЛЬС УФ» в упор!'
+              );
             } else {
-              // Respawn cleanly at start of current zone!
               if (inBusArena) { st.cam.x = 0; st.cam.z = -24.5; }
               else if (inSprintChase) { st.cam.x = 0; st.cam.z = -54.5; }
               else { st.cam.x = 0; st.cam.z = CAB_Z + 4.2; stunTimer = 8.0; }
@@ -6270,11 +6663,11 @@
       } else {
         threatLvl = Math.max(0, threatLvl - dt * 30);
         elThreat.classList.toggle('show', threatLvl > 2);
-        document.getElementById('vignette').classList.remove('danger');
+        elVignette.classList.remove('danger');
       }
     } else if (siegePhase !== 'bolt' && siegePhase !== 'flare') {
       elThreat.classList.remove('show');
-      document.getElementById('vignette').classList.remove('danger');
+      elVignette.classList.remove('danger');
     }
 
     // Player Movement
@@ -6299,7 +6692,7 @@
 
       let tVx = 0, tVz = 0;
       if (mag > 0.06) {
-        const slowM = wireSlowTimer > 0 ? 0.50 : 1.0;
+        const slowM = wireSlowTimer > 0 ? 0.50 : (uvPerfectBurst > 0 ? 1.22 : 1.0);
         const spd = (isCrouching ? 1.8 : (effSprint ? 4.85 : 3.25)) * slowM * Math.min(1, mag);
         const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
         tVx = ((sY*fwd + cY*strafe) / Math.max(1, mag)) * spd;
@@ -6384,7 +6777,7 @@
       else if (st.cam.z < -54.0 && st.cam.z >= -74.0) zName = 'Грозовой бурелом';
       else if (isInsideCabin) zName = 'Сторожка Павла';
       else if (st.cam.z < -74.0) zName = 'Двор сторожки Павла';
-      document.getElementById('locName').textContent = zName;
+      elLocName.textContent = zName;
 
       // Floor elevation boost inside PAZ bus!
       const floorH = inBusNow ? 0.48 : 0.0;
@@ -6438,7 +6831,30 @@
     }
     rAttr.needsUpdate = true;
 
-    // Left-hand held item priority (Flare Gun > Fuel Can > Wooden Plank)
+    // Left-hand held item priority (Flare Gun > Fuel Can > Wooden Plank) + Live 3D Flashlight Status LED
+    const uvModeLive = st.flashlightOn && st.uvMode;
+    fLensMat.color.setHex(uvPulseVis > 0.12 ? 0xf3e8ff : (st.flashlightOn ? (uvModeLive ? 0xb78cff : 0xfff3cc) : 0x242830));
+    if (elBtnUvPulse.classList.contains('show')) {
+      if (uvPulseCooldown > 1.5) {
+        fLedMat.color.setHex(0xe63946); fLedGlow.material.color.setHex(0xe63946); fLedGlow.material.opacity = 0.72;
+      } else if (uvPulseCooldown > 0) {
+        const blk = Math.sin(sec * 16) > 0;
+        fLedMat.color.setHex(blk ? 0xf0b14b : 0x5c3c10);
+        fLedGlow.material.color.setHex(0xf0b14b);
+        fLedGlow.material.opacity = blk ? 0.78 : 0.18;
+      } else {
+        fLedMat.color.setHex(0xc084fc); fLedGlow.material.color.setHex(0xd8b4fe);
+        fLedGlow.material.opacity = 0.68 + Math.sin(sec * 6.5) * 0.24;
+      }
+    } else if (uvModeLive) {
+      fLedMat.color.setHex(0xa855f7); fLedGlow.material.color.setHex(0xc084fc);
+      fLedGlow.material.opacity = 0.55 + Math.sin(sec * 4.0) * 0.18;
+    } else if (st.flashlightOn) {
+      fLedMat.color.setHex(0xffd280); fLedGlow.material.color.setHex(0xffd280);
+      fLedGlow.material.opacity = 0.42;
+    } else {
+      fLedMat.color.setHex(0x2a3140); fLedGlow.material.opacity = 0.0;
+    }
     beamDust.visible = st.flashlightOn && settings.graphics !== 'low';
     if (beamDust.visible) beamDust.rotation.z = sec * 0.22;
     heldFlareRig.visible = st.flareGun;

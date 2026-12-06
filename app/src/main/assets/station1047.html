@@ -195,6 +195,14 @@
   #btnUv { border: 2px solid var(--cyan); background: linear-gradient(135deg, rgba(88,212,255,0.44), rgba(32,74,132,0.72)); }
   #btnUv.off { border-color: var(--border); background: rgba(12,18,32,0.86); color: var(--muted); }
   #btnAliceFlash { border: 2px solid #ffd166; background: linear-gradient(135deg, rgba(255,209,102,0.52), rgba(45,125,180,0.74)); }
+  @keyframes stFlashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+  #btnAliceFlash.perfect {
+    border-color: #fff3b0;
+    background: linear-gradient(135deg, rgba(255,222,115,0.88), rgba(232,140,42,0.85));
+    color: #060a14;
+    box-shadow: 0 0 28px rgba(255,224,125,0.92);
+    animation: stFlashPulse 0.44s ease-in-out infinite;
+  }
   #btnSquadVolley {
     display: none; border: 2px solid #fff0b5;
     background: linear-gradient(135deg, rgba(240,182,84,0.88), rgba(46,196,182,0.78)); color: #050a14;
@@ -230,6 +238,22 @@
   }
   .qte-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.22); overflow: hidden; }
   .qte-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffd166, #58d4ff); }
+  #stFailOverlay {
+    position: fixed; inset: 0; z-index: 94; display: none; flex-direction: column;
+    align-items: center; justify-content: flex-start; gap: 12px; text-align: center;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 50% 38%, rgba(125, 18, 34, 0.46) 0%, rgba(6, 10, 18, 0.96) 68%, #03050a 100%);
+  }
+  #stFailOverlay.active { display: flex; }
+  .st-fail-card {
+    margin: auto 0; max-width: 420px; width: 100%; padding: 20px 18px; border-radius: 16px;
+    background: rgba(11, 16, 28, 0.94); border: 1.5px solid rgba(230, 57, 70, 0.65);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .st-fail-tag { font-family: monospace; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ff8a93; text-transform: uppercase; }
+  .st-fail-title { font-size: clamp(20px, 4.6vw, 28px); font-weight: 900; color: #fff; letter-spacing: 1.2px; }
+  .st-fail-desc { font-size: 12.8px; color: #c7d5e8; line-height: 1.48; }
 
   /* Bottom Dock */
   .bottom-dock {
@@ -387,6 +411,9 @@
   .conseq-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.045); border: 1px solid rgba(155,190,240,0.22); margin-top: 6px; color: #e2ecfa; }
 </style>
 <script src="libs/three.min.js"></script>
+<script src="js/svt_shaders.js"></script>
+<script src="js/svt_textures.js"></script>
+<script src="js/svt_props.js"></script>
 </head>
 <body>
 <div id="app">
@@ -493,6 +520,16 @@
     </div>
   </div>
 
+  <!-- Fair Local Wave/QTE Checkpoint Fail Overlay -->
+  <div id="stFailOverlay">
+    <div class="st-fail-card">
+      <div class="st-fail-tag" id="stFailTag">03:16 • ПРОРЫВ ПЕРИМЕТРА</div>
+      <div class="st-fail-title" id="stFailTitle">ЩИТ СТАНЦИИ 104.7 ПАЛ</div>
+      <div class="st-fail-desc" id="stFailDesc">Волна Забвения прорвалась к костру. Выжигай Теней УФ-лучом, лови 📸 В УПОР и бей 🤝 ЗАЛПОМ ОТРЯДА!</div>
+      <button class="btn-main" id="btnStRetry" style="width:100%;border-color:#ff6b78;background:linear-gradient(135deg,rgba(230,57,70,0.48),rgba(145,18,34,0.34))">↺ Повторить волну с чекпоинта</button>
+    </div>
+  </div>
+
   <!-- End Screen -->
   <div id="endOverlay">
     <div class="pill green" style="font-family:monospace;letter-spacing:1.8px">📡 03:16 • СТАНЦИЯ 104.7 ВЫСТОЯЛА</div>
@@ -502,7 +539,7 @@
     </div>
     <div class="end-card" id="endSummary"></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;width:min(440px,94vw)">
-      <button class="btn-main" id="btnToGrandFinale" style="flex:1 1 100%">▶ ГРАНД-ФИНАЛ: ШОВ ВРЕМЁН (03:17)</button>
+      <button class="btn-main" id="btnToGrandFinale" style="flex:1 1 100%">▶ ГЛАВА VI (ГРАНД-ФИНАЛ): ШОВ ВРЕМЁН (03:17)</button>
       <button class="btn-sec" id="btnEndMenu" style="flex:1">🏠 Главное меню</button>
       <button class="btn-sec" id="btnEndReplay" style="flex:1">↺ Перепройти</button>
     </div>
@@ -575,7 +612,11 @@
     pavelTrust: ls('svt_ch2_pavel_trust') !== 'angry',
     victorSaved: ls('svt_ch2_victor_saved') === '1',
     unityKey: ls('svt_ch4_unity_key') === '1',
-    pavelSecret: ls('svt_ch4_pavel_secret') === '1'
+    pavelSecret: ls('svt_ch4_pavel_secret') === '1',
+    ch4Choice: ls('svt_ch4_choice') || 'redemption',
+    ch4Price: ls('svt_ch4_price') || 'protected',
+    ch4Mimic: ls('svt_ch4_mimic_exposed') === '1',
+    ch3Doppel: ls('svt_ch3_doppel_path') || ''
   };
 
   const st = {
@@ -733,6 +774,12 @@
       else if (kind === 'error') tone(175, 105, 0.22, 'sawtooth', 0.10);
       else if (kind === 'unlock') { tone(523, 659, 0.12, 'triangle', 0.10); setTimeout(() => tone(784, 1046, 0.24, 'triangle', 0.11), 110); this.vibrate(40); }
       else if (kind === 'flash') { tone(1950, 380, 0.22, 'square', 0.11); setTimeout(() => tone(540, 1180, 0.30, 'triangle', 0.08), 55); this.vibrate(85); }
+      else if (kind === 'flash_perfect') {
+        tone(116, 44, 0.36, 'triangle', 0.16);
+        tone(780, 1260, 0.24, 'sine', 0.09);
+        setTimeout(() => tone(1174.66, 1567.98, 0.34, 'triangle', 0.08), 85);
+        this.vibrate(150);
+      }
       else if (kind === 'volley') { [293.66, 369.99, 440, 587.33, 739.99].forEach((f, i) => setTimeout(() => this.note(f, 1.6, 'triangle', 0.085), i * 65)); this.vibrate(140); }
       else if (kind === 'heartbeat') { tone(64, 34, 0.15, 'sine', 0.18); setTimeout(() => tone(54, 30, 0.16, 'sine', 0.13), 210); }
       else if (kind === 'bell') { tone(240, 232, 1.8, 'sine', 0.08); }
@@ -775,6 +822,41 @@
       } catch (_) {}
       this._duck = 1.0; this._stopBed();
     }
+    startFlashCharge(durSec = 2.6) {
+      this.stopFlashCharge();
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running' || !this.musicOn || !this.master) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(840, now);
+        osc.frequency.exponentialRampToValueAtTime(2640, now + durSec);
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(2200, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.018, now + 0.18);
+        g.gain.setValueAtTime(0.020, now + Math.max(0.25, durSec - 0.16));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+        osc.connect(flt); flt.connect(g); g.connect(this.master);
+        osc.start(now); osc.stop(now + durSec + 0.04);
+        this._flOsc = osc; this._flGain = g;
+        osc.onended = () => { if (this._flOsc === osc) { this._flOsc = null; this._flGain = null; } };
+      } catch (_) {}
+    }
+    stopFlashCharge() {
+      if (this._flOsc) {
+        try {
+          if (this._flGain && this.ctx) {
+            this._flGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this._flGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          this._flOsc.stop(this.ctx ? this.ctx.currentTime + 0.05 : 0);
+        } catch (_) {}
+        this._flOsc = null; this._flGain = null;
+      }
+    }
     stopVoice() {
       this._duck = 1.0; this._stopBed();
       if (this._curAudio) { try { this._curAudio.pause(); this._curAudio.currentTime = 0; } catch (_) {} this._curAudio = null; }
@@ -787,7 +869,8 @@
       const role = e ? e.role : fallbackRole;
       const fx = e ? e.fx : 'normal';
       this.stopVoice();
-      if (!this.voiceOn || !this.musicOn || !e) return;
+      if (!this.voiceOn) return;
+      if (!e) { if (txt) this._tts(txt, role); return; }
       this._duck = 0.36; this._startBed(fx);
       let fb = false;
       const a = new Audio(e.src);
@@ -845,7 +928,7 @@
     elModal.classList.add('open');
     fn(b);
   }
-  function closeModal() { clearModalIvs(); elModal.classList.remove('open'); }
+  function closeModal() { clearModalIvs(); audio.stopFlashCharge(); elModal.classList.remove('open'); }
   document.getElementById('modalClose').onclick = () => { audio.sfx('click'); closeModal(); };
   elModal.addEventListener('click', e => { if (e.target === elModal) { audio.sfx('click'); closeModal(); } });
 
@@ -889,6 +972,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
+  if (window.SVTTextures) window.SVTTextures.init(renderer);
 
   function _fastMat(opts) {
     if (!opts) return new THREE.MeshPhongMaterial();
@@ -1061,30 +1145,70 @@
   const flashRig = new THREE.Group(); flashRig.position.set(0.24, -0.22, -0.44); flashRig.rotation.set(0.04, 0.12, -0.05);
   const fBody = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.018, 0.22, 12), M.metal); fBody.rotation.x = Math.PI/2; flashRig.add(fBody);
   const fBez = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.024, 14), M.gold); fBez.rotation.x = Math.PI/2; fBez.position.z = -0.12; flashRig.add(fBez);
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xb8f0ff });
+  const fLens = new THREE.Mesh(new THREE.CircleGeometry(0.026, 14), fLensMat); fLens.position.z = -0.133; fLens.rotation.y = Math.PI; flashRig.add(fLens);
+  // Pass 3 Tactile 3D Flashlight Status LED (UV + Polaroid charge + Volley readiness)
+  const fLedMat = new THREE.MeshBasicMaterial({ color: 0x58d4ff });
+  const fLed = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), fLedMat);
+  fLed.position.set(0.0, 0.023, -0.048); flashRig.add(fLed);
+  const fLedGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: window.SVTTextures ? window.SVTTextures.softBokeh() : TEX.bokeh,
+    color: 0x58d4ff, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  fLedGlow.position.set(0.0, 0.027, -0.048); fLedGlow.scale.set(0.034, 0.034, 1); flashRig.add(fLedGlow);
   const coneGeo = new THREE.ConeGeometry(1.15, 6.4, 16, 1, true); coneGeo.translate(0, -3.2, 0); coneGeo.rotateX(Math.PI/2);
   const uvCone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({ map: TEX.beam, color: 0x78c8ff, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
   uvCone.position.z = -0.14; flashRig.add(uvCone); camera.add(flashRig);
   const playerLightPos = new THREE.Vector3();
   const playerVLight = regVLight(playerLightPos, 0x7cc7ff, 1.9, 18, 5);
 
-  // Stormy Aurora Sky Dome + Distant Lake & Clocktower Silhouette Below Cliff!
-  const skyTex = makeTex(512, 256, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#040814'); gr.addColorStop(0.48, '#0c1b33'); gr.addColorStop(0.75, '#191f38'); gr.addColorStop(1, '#050810');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    // Subtle golden-violet rift glow on southern horizon
-    const rg = g.createRadialGradient(w*0.5, h*0.66, 8, w*0.5, h*0.66, w*0.35);
-    rg.addColorStop(0, 'rgba(240,182,84,0.34)'); rg.addColorStop(0.5, 'rgba(130,85,220,0.16)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = rg; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 190; i++) { g.fillStyle = `rgba(220,238,255,${0.25 + Math.random()*0.65})`; g.fillRect(Math.random()*w, Math.random()*h*0.56, 1.8, 1.8); }
-  });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(135, 22, 14), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  // Pass 2 Graphics: Living GLSL Stormy Sky Dome, Cliffside Mist & Animated Fresnel Black Lake!
+  let stSkyDome;
+  if (window.SVTShaders) {
+    stSkyDome = window.SVTShaders.createSkyDomeMesh(135, {
+      zenithColor: 0x030712, midColor: 0x0c1a32, horizonColor: 0x162238,
+      sunDir: [-0.30, 0.34, -0.89], sunColor: 0xd0e8ff,
+      haloPower: 13.0, cloudStrength: 0.46, starStrength: 0.72
+    });
+  } else {
+    const skyTex = makeTex(256, 128, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#040814'); gr.addColorStop(0.48, '#0c1b33'); gr.addColorStop(0.75, '#191f38'); gr.addColorStop(1, '#050810');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      const rg = g.createRadialGradient(w*0.5, h*0.66, 8, w*0.5, h*0.66, w*0.35);
+      rg.addColorStop(0, 'rgba(240,182,84,0.34)'); rg.addColorStop(0.5, 'rgba(130,85,220,0.16)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = rg; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 190; i++) { g.fillStyle = `rgba(220,238,255,${0.25 + Math.random()*0.65})`; g.fillRect(Math.random()*w, Math.random()*h*0.56, 1.8, 1.8); }
+    });
+    stSkyDome = new THREE.Mesh(new THREE.SphereGeometry(135, 22, 14), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  }
+  scene.add(stSkyDome);
   const moon = new THREE.Mesh(new THREE.SphereGeometry(2.5, 16, 14), new THREE.MeshBasicMaterial({ color: 0xe6f2ff, fog: false }));
   moon.position.set(-28, 32, -85); scene.add(moon);
 
   // Black Lake below cliff (Y = -9.5) + Glowing Distant Clocktower of Pier-4 to the South (Z = +62)
-  const lakePlane = new THREE.Mesh(UNIT_PLANE, _fastMat({ color: 0x0a1a2e, roughness: 0.25, metalness: 0.35 }));
-  lakePlane.rotation.x = -Math.PI/2; lakePlane.position.set(0, -9.5, 42); lakePlane.scale.set(220, 140, 1); scene.add(lakePlane);
+  let lakePlane;
+  if (window.SVTShaders) {
+    lakePlane = window.SVTShaders.createWaterMesh(220, 140, {
+      segX: 24, segZ: 20,
+      waveAmp: 0.14, waveScale: 0.16, waveSpeed: 0.92,
+      deepColor: 0x030a16, shallowColor: 0x0b1f38, skyTint: 0x1e3f68,
+      lightDir: [-0.30, 0.34, -0.89], lightColor: 0xc2e2ff,
+      lampPos: [0.0, 8.2, 66.0], lampColor: 0xf0b654, lampStrength: 1.35,
+      foamStrength: 0.42, opacity: 0.96
+    });
+    lakePlane.position.set(0, -9.5, 42);
+  } else {
+    lakePlane = new THREE.Mesh(UNIT_PLANE, _fastMat({ color: 0x0a1a2e, roughness: 0.25, metalness: 0.35 }));
+    lakePlane.rotation.x = -Math.PI/2; lakePlane.position.set(0, -9.5, 42); lakePlane.scale.set(220, 140, 1);
+  }
+  scene.add(lakePlane);
+  if (window.SVTShaders) {
+    scene.add(window.SVTShaders.createMistLayer(7,
+      { xMin: -12.0, xMax: 28.0, zMin: -6.0, zMax: 16.0, yBase: 0.24 },
+      { color: 0x5d82b0, opacity: 0.19, speed: 0.26, scale: 0.24, planeW: 16.0, planeD: 12.0 }
+    ));
+  }
   addBox(4.2, 18, 4.2, M.concrete, 0, -1.5, 68);
   const distTowerGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.bokeh, color: 0xf0b654, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
   distTowerGlow.position.set(0, 8.2, 66); distTowerGlow.scale.set(12, 12, 1); scene.add(distTowerGlow);
@@ -1106,10 +1230,14 @@
     const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.24, 0), M.rock);
     rk.position.set(Math.cos(a)*0.82, 0.14, Math.sin(a)*0.82); rk.scale.set(1.2, 0.75, 1.0); fireGrp.add(rk);
   }
-  const fireCone1 = new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.05, 10), new THREE.MeshBasicMaterial({ color: 0xff8c2b, transparent: true, opacity: 0.90 }));
-  fireCone1.position.y = 0.52; fireGrp.add(fireCone1);
-  const fireCone2 = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 10), new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.94 }));
-  fireCone2.position.y = 0.42; fireGrp.add(fireCone2);
+  const fireCone1 = window.SVTShaders
+    ? window.SVTShaders.createFlameMesh(0.95, 1.35, { sway: 0.14, coreColor: 0xfff5c0, outerColor: 0xff6b1a, opacity: 0.94 })
+    : new THREE.Mesh(new THREE.ConeGeometry(0.42, 1.05, 10), new THREE.MeshBasicMaterial({ color: 0xff8c2b, transparent: true, opacity: 0.90 }));
+  fireCone1.position.y = window.SVTShaders ? 0.08 : 0.52; fireGrp.add(fireCone1);
+  const fireCone2 = window.SVTShaders
+    ? window.SVTShaders.createFlameMesh(0.55, 0.88, { sway: 0.10, coreColor: 0xffffff, outerColor: 0xffc448, opacity: 0.92 })
+    : new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.72, 10), new THREE.MeshBasicMaterial({ color: 0xffe488, transparent: true, opacity: 0.94 }));
+  fireCone2.position.y = window.SVTShaders ? 0.10 : 0.42; fireGrp.add(fireCone2);
   const fireHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX.bokeh, color: 0xffae42, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false }));
   fireHalo.position.y = 0.95; fireHalo.scale.set(4.6, 4.6, 1); fireGrp.add(fireHalo);
   const fireVLight = regVLight(new THREE.Vector3(0, 1.5, 2.0), 0xffa642, 2.6, 18, 4);
@@ -1131,8 +1259,16 @@
   addBox(0.06, 0.58, 0.03, M.bark, 0, 0.58, 0, guitarGrp);
   scene.add(guitarGrp);
 
-  // Multi-tiered Smooth Pine Trees framing the Summit!
-  function addPine(x, z, h = 6.2) {
+  // Multi-tiered SVTProps Pine Trees + Overhead Power Line, Mailbox, Crates & Boot Trails!
+  function addPine(x, z, h = 6.2, idx = 0) {
+    if (window.SVTProps) {
+      scene.add(window.SVTProps.buildMultiPine({
+        x, y: 0.0, z, scale: h / 6.0,
+        leanX: idx % 2 === 0 ? 0.04 : -0.04, leanZ: 0.02,
+        foliageColor: idx % 2 === 0 ? 0x162e21 : 0x1c3728
+      }));
+      return;
+    }
     const g = new THREE.Group(); g.position.set(x, 0, z);
     const tr = new THREE.Mesh(UNIT_CYL, M.bark); tr.position.y = h*0.26; tr.scale.set(0.34, h*0.52, 0.34); g.add(tr);
     for (let t = 0; t < 4; t++) {
@@ -1141,7 +1277,26 @@
     }
     addShadow(0, 0, 1.4, 0.02, g); scene.add(g);
   }
-  [[-10.5, 9.5], [10.5, 9.5], [-11.5, -6.5], [11.5, -6.5], [16.5, -7.5], [26.5, 7.5], [-17.0, 7.2]].forEach(([px, pz], i) => addPine(px, pz, 5.8 + (i%3)*0.9));
+  [[-10.5, 9.5], [10.5, 9.5], [-11.5, -6.5], [11.5, -6.5], [16.5, -7.5], [26.5, 7.5], [-17.0, 7.2]].forEach(([px, pz], i) => addPine(px, pz, 5.8 + (i%3)*0.9, i));
+
+  let stPowerLine = null;
+  if (window.SVTProps) {
+    stPowerLine = window.SVTProps.buildPowerLine({
+      poles: [
+        { x:  8.5, z: -8.2, leanZ:  0.02, leanX: -0.02 },
+        { x: 16.5, z: -5.8, leanZ: -0.03, leanX:  0.02 },
+        { x: 23.2, z:  2.8, leanZ:  0.03, leanX: -0.02 },
+        { x: 27.6, z: -1.4, leanZ: -0.02, leanX:  0.03 }
+      ],
+      height: 5.5, sag: 0.72
+    });
+    scene.add(stPowerLine);
+    scene.add(window.SVTProps.buildOldMailbox({ x: 3.1, y: 0.0, z: -8.9, rotY: 0.15, label: 'ПОСТ 104.7', sublabel: 'ОЗЁРНЫЙ' }));
+    scene.add(window.SVTProps.buildCrateCluster({ x: -12.6, y: 0.0, z: 4.8, rotY: 0.4 }));
+    scene.add(window.SVTProps.buildCrateCluster({ x:  14.2, y: 0.0, z: 4.9, rotY: -0.5 }));
+    scene.add(window.SVTProps.buildBootTrail({ start: { x: -2.8, z: 1.6 }, end: { x: -14.8, z: -0.4 }, steps: 10, y: 0.024, opacity: 0.48 }));
+    scene.add(window.SVTProps.buildBootTrail({ start: { x:  3.0, z: 1.4 }, end: { x:  15.6, z: -3.6 }, steps: 10, y: 0.024, opacity: 0.48 }));
+  }
 
   // --- ZONE 2: MAIN RADIO STATION 104.7 BUILDING (NORTH: X -8..+8, Z -10..-23) ---
   addBox(16.4, 0.32, 13.4, M.wood, 0, -0.14, -16.5);
@@ -1159,6 +1314,12 @@
   addBox(3.55, 0.18, 0.42, M.wood,  0, 2.72, -9.9);
   const signMesh = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshBasicMaterial({ map: TEX.sign1047 }));
   signMesh.position.set(0, 3.42, -9.71); scene.add(signMesh);
+  if (window.SVTShaders) {
+    const porchBeam = window.SVTShaders.createLightConeMesh(0.28, 2.05, 3.3, {
+      color: 0xffd280, opacity: 0.13, edgePower: 1.55, dustSpeed: 0.45
+    });
+    porchBeam.position.set(0, 1.75, -9.45); scene.add(porchBeam);
+  }
   regVLight(new THREE.Vector3(0, 3.2, -16.2), 0xffcf88, 1.85, 16, 3);
 
   // Inside Station: Radio 104.7 Desk (North Wall), Elena's 10-Year Corkboard (West Wall), Tactical Table (Center)!
@@ -1177,6 +1338,12 @@
   const tacHolMat = new THREE.MeshBasicMaterial({ color: 0x58d4ff, transparent: true, opacity: 0.78 });
   const tacHolo = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), tacHolMat);
   tacHolo.position.set(0, 1.38, -15.6); scene.add(tacHolo);
+  if (window.SVTShaders) {
+    const tacBeam = window.SVTShaders.createLightConeMesh(0.18, 1.05, 2.4, {
+      color: 0x58d4ff, opacity: 0.14, edgePower: 1.50, dustSpeed: 0.55
+    });
+    tacBeam.position.set(0, 2.25, -15.6); scene.add(tacBeam);
+  }
   addShadow(0, -15.6, 1.65);
 
   // --- ZONE 3: EAST ANTENNA RIDGE (X: +11 .. +31, Z: -8 .. +8) ---
@@ -1209,6 +1376,12 @@
   const coreCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 3.2, 16), M.metal); coreCyl.position.y = 1.6; bunkerCoreGrp.add(coreCyl);
   const coreRingMat = new THREE.MeshBasicMaterial({ color: 0xf0b654 });
   const coreRing = new THREE.Mesh(new THREE.TorusGeometry(1.12, 0.08, 10, 24), coreRingMat); coreRing.rotation.x = Math.PI/2; coreRing.position.y = 1.8; bunkerCoreGrp.add(coreRing);
+  if (window.SVTShaders) {
+    const coreBeam = window.SVTShaders.createLightConeMesh(0.42, 1.45, 3.8, {
+      color: 0x2ec4b6, opacity: 0.15, edgePower: 1.50, dustSpeed: 0.62
+    });
+    coreBeam.position.set(0, 1.95, 0); bunkerCoreGrp.add(coreBeam);
+  }
   scene.add(bunkerCoreGrp);
   // Vent Coordination Console at (-23.2, 0, -3.2)
   addBox(1.2, 1.05, 0.65, M.metal, -23.2, 0.52, -3.2);
@@ -1297,7 +1470,7 @@
     const em = new THREE.MeshBasicMaterial({ color: 0xff5c6c });
     [-0.06, 0.06].forEach(ex => { const e = new THREE.Mesh(UNIT_SPHERE, em); e.scale.setScalar(0.07); e.position.set(ex, 2.07, 0.16); g.add(e); });
     addShadow(0, 0, 0.72, 0.02, g); g.visible = false; scene.add(g);
-    return { g, hp: 1.0, active: false, spd: 2.0 };
+    return { g, bodyMat: bm, hp: 1.0, active: false, spd: 2.0 };
   }
   for (let i = 0; i < 5; i++) siegeEnemies.push(buildShadowEnemy());
 
@@ -1791,7 +1964,7 @@
 
   let vnActive = false, vnTypeIv = null;
   function runVN(badge, badgeCol, tone, slides, onDone) {
-    resetInputs(); vnActive = true;
+    audio.stopFlashCharge(); resetInputs(); vnActive = true;
     const ov = document.getElementById('vnOverlay');
     const sL = document.getElementById('vnSlotL'), sR = document.getElementById('vnSlotR');
     const cL = document.getElementById('vnCvsL'), cR = document.getElementById('vnCvsR');
@@ -1990,43 +2163,59 @@
     if (st.mastsDone[idx]) { showToast(`📡 Мачта #${idx+1} уже в идеальном резонансе!`); return; }
     const names = ['МАЧТА АЛЬФА (СЕВЕР)', 'МАЧТА БЕТА (ЮГ)', 'МАЧТА ГАММА (ПИК)'];
     const targets = [68, 215, 310];
+    const clues = ['«Ищи сигнал чуть севернее востока (между С и В)...»', '«Лови несущую на юго-западе — следи за шкалой 104.7!»', '«Пик резонанса на северо-западе — докручивай по шкале сигнала!»'];
     const targetDeg = targets[idx];
-    let curDeg = (targetDeg + 135) % 360;
+    let curDeg = (targetDeg + 145) % 360;
     if (idx === 0 && !st.mastsDone.some(Boolean)) {
       setDialogue('ЕЛЕНА (104.7)', 'Андрей, я за пультом в аппаратной! На восточном хребте три антенные мачты сбились от бури. Выравнивай их фазу — я диктую сигнал по рации!', 'st_017_elena', 'cyan');
     }
     openModal(`АНТЕННОЕ ПОЛЕ • ${names[idx]}`, body => {
       const row = document.createElement('div'); row.className = 'puzzle-row';
-      const c = document.createElement('canvas'); c.width = 172; c.height = 152; c.className = 'puzzle-canvas';
+      const c = document.createElement('canvas'); c.width = 180; c.height = 156; c.className = 'puzzle-canvas';
       const side = document.createElement('div'); side.className = 'puzzle-side';
       const hint = document.createElement('div');
-      hint.style.cssText = 'font-size:11.6px;color:var(--muted);line-height:1.35';
-      hint.innerHTML = `Елена по рации: <strong style="color:var(--cyan)">«Крути отражатель до азимута ${targetDeg}° — поймай чистый золотой сигнал!»</strong>`;
+      hint.style.cssText = 'font-size:11.4px;color:var(--muted);line-height:1.36';
+      hint.innerHTML = `Елена по рации: <strong style="color:var(--cyan)">${clues[idx]}</strong>`;
+      const sigTxt = document.createElement('div');
+      sigTxt.style.cssText = 'font-family:monospace;font-size:12px;font-weight:900;color:var(--amber);text-align:center';
       const sl = document.createElement('input'); sl.type = 'range'; sl.min = '0'; sl.max = '359'; sl.value = String(curDeg);
       sl.style.cssText = 'width:100%;accent-color:var(--amber);height:28px';
       const btn = document.createElement('button'); btn.className = 'btn-main'; btn.textContent = '📡 ЗАФИКСИРОВАТЬ ФАЗУ';
-      side.append(hint, sl, btn); row.append(c, side); body.appendChild(row);
+      side.append(hint, sigTxt, sl, btn); row.append(c, side); body.appendChild(row);
       const g = c.getContext('2d');
       const angDiff = (a, b) => { let d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
-      const draw = () => {
+      let lastPingMs = 0;
+      const draw = (withTone = false) => {
         curDeg = parseInt(sl.value, 10);
-        const diff = angDiff(curDeg, targetDeg), ok = diff <= 12;
-        g.fillStyle = '#060b16'; g.fillRect(0, 0, 172, 152);
-        const cx = 86, cy = 76;
-        g.strokeStyle = 'rgba(155,190,240,0.3)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 56, 0, Math.PI*2); g.stroke();
-        // Target sector
-        const ta = (targetDeg - 90) * Math.PI / 180;
-        g.fillStyle = 'rgba(46,196,182,0.32)'; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, 56, ta - 0.22, ta + 0.22); g.closePath(); g.fill();
-        // Dish arrow
+        const diff = angDiff(curDeg, targetDeg), ok = diff <= 11;
+        const strength = Math.max(0, Math.min(100, Math.round(100 * Math.exp(-(diff * diff) / 1600))));
+        sigTxt.textContent = ok ? `СИГНАЛ 104.7: ${strength}% ✓ ПИК!` : `СИГНАЛ 104.7: ${strength}%`;
+        sigTxt.style.color = ok ? '#aef5ea' : (strength > 60 ? '#ffd166' : '#98abc9');
+        if (withTone && performance.now() - lastPingMs > 95) {
+          lastPingMs = performance.now();
+          audio.note(220 + strength * 5.2, 0.06, ok ? 'sine' : 'triangle', 0.032);
+        }
+        g.fillStyle = '#060b16'; g.fillRect(0, 0, 180, 156);
+        const cx = 74, cy = 74;
+        g.strokeStyle = 'rgba(155,190,240,0.32)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 52, 0, Math.PI*2); g.stroke();
+        // Cardinal compass marks (no spoiler wedge!)
+        g.fillStyle = 'rgba(160,195,240,0.75)'; g.font = 'bold 10px monospace'; g.textAlign = 'center';
+        g.fillText('С', cx, 16); g.fillText('Ю', cx, 138); g.fillText('З', 14, cy + 4); g.fillText('В', 134, cy + 4);
+        // Dish arrow glows brighter as real signal peaks!
         const ca = (curDeg - 90) * Math.PI / 180;
-        g.strokeStyle = ok ? '#2ec4b6' : '#f0b654'; g.lineWidth = 5; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ca)*50, cy + Math.sin(ca)*50); g.stroke();
-        g.fillStyle = ok ? '#aef5ea' : '#fff'; g.font = '900 13px monospace'; g.textAlign = 'center';
-        g.fillText(`${curDeg}°`, cx, 146);
+        g.strokeStyle = ok ? '#2ec4b6' : (strength > 60 ? '#ffd166' : '#58a6ff'); g.lineWidth = 5; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ca)*46, cy + Math.sin(ca)*46); g.stroke();
+        // Live vertical Signal Strength bar on right
+        g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(150, 18, 18, 114);
+        const bh = Math.round((strength / 100) * 114);
+        g.fillStyle = ok ? '#2ec4b6' : (strength > 60 ? '#ffd166' : '#58a6ff');
+        g.fillRect(150, 132 - bh, 18, bh);
+        g.fillStyle = ok ? '#aef5ea' : '#fff'; g.font = '900 12px monospace';
+        g.fillText(`${curDeg}°`, cx, 150);
       };
-      sl.oninput = draw; draw();
+      sl.oninput = () => draw(true); draw(false);
       btn.onclick = () => {
-        if (angDiff(curDeg, targetDeg) <= 13) {
+        if (angDiff(curDeg, targetDeg) <= 12) {
           st.mastsDone[idx] = true;
           mastBeacons[idx].color.setHex(0x2ec4b6);
           audio.sfx('unlock'); saveState(); closeModal(); updateHUD();
@@ -2040,7 +2229,7 @@
             setDialogue('АНДРЕЙ', 'Антенная мачта выровнена! Чистый несущий сигнал 104.7 пошёл вверх!', 'st_018_andrey', 'cyan');
             showToast(`📡 Мачта #${idx+1} настроена (${st.mastsDone.filter(Boolean).length}/3)!`);
           }
-        } else { audio.sfx('error'); showToast(`❌ Подведи луч ближе к ${targetDeg}° (зелёный сектор)!`); }
+        } else { audio.sfx('error'); showToast('❌ Сигнал слишком слабый! Докрути отражатель до пика 90%+ по шкале справа!'); }
       };
     });
   }
@@ -2057,17 +2246,34 @@
         const side = document.createElement('div'); side.className = 'puzzle-side';
         const desc = document.createElement('div');
         desc.style.cssText = 'font-size:11.4px;color:var(--muted);line-height:1.35';
-        desc.innerHTML = 'Перекрывай <strong style="color:var(--cyan)">3 задвижки пара</strong> (A, B, C), чтобы открыть путь Алисе, и жми <strong style="color:var(--amber)">«Вперёд, Алиса!»</strong>';
-        const valves = [true, true, true]; // true = steam blocking!
+        desc.innerHTML = 'Давление в трубе держит <strong style="color:var(--amber)">только 1 перекрытую задвижку за раз!</strong> Перекрывай пар прямо перед Алисой, пропускай её и стравливай прошлую:';
+        const valves = [true, true, true]; // true = steam blocking, false = shut safe!
         let aliceStep = 0; // 0 -> 1 -> 2 -> 3 (Core Lever!)
         const vRow = document.createElement('div'); vRow.style.cssText = 'display:flex;gap:5px';
+        const syncVBtns = () => {
+          vBtns.forEach((bb, j) => {
+            bb.classList.toggle('active', !valves[j]);
+            bb.textContent = valves[j] ? `💨 ${['A','B','C'][j]}` : `✓ ${['A','B','C'][j]}`;
+          });
+        };
         const vBtns = ['A', 'B', 'C'].map((nm, i) => {
           const b = document.createElement('button'); b.className = 'btn-sec'; b.style.flex = '1';
           b.textContent = `💨 ${nm}`;
           b.onclick = () => {
-            valves[i] = !valves[i]; audio.sfx('click');
-            b.classList.toggle('active', !valves[i]);
-            b.textContent = valves[i] ? `💨 ${nm}` : `✓ ${nm}`;
+            if (valves[i]) {
+              // Closing this valve — check pressure limit (max 1 closed!)
+              const closedCount = valves.filter(v => !v).length;
+              if (closedCount >= 1) {
+                audio.sfx('error');
+                showToast('💨 Избыток давления! Сначала открой старую задвижку позади Алисы, чтобы закрыть следующую!');
+                return;
+              }
+              valves[i] = false;
+            } else {
+              valves[i] = true;
+            }
+            audio.sfx('click');
+            syncVBtns();
             draw();
           };
           vRow.appendChild(b); return b;
@@ -2125,8 +2331,39 @@
   // =========================================================================
   // 8. TACTICAL SQUAD COUNCIL + LIVE 3-WAVE 3D SIEGE OF STATION 104.7!
   // =========================================================================
-  let siegeWave = 0, siegeShield = 100, siegeLeft = 0, uvOn = true, flashCd = 0, volleyCd = 0, volleyBeamT = 0;
-  let camShake = 0, activeQte = null;
+  let siegeWave = 0, siegeShield = 100, siegeLeft = 0, uvOn = true, flashCd = 0, flashVis = 0, flashNegT = 0, flashPerfectBurst = 0, flashFovKick = 0, volleyCd = 0, volleyBeamT = 0;
+  let camShake = 0, activeQte = null, stDead = false, stFailKind = 'wave', qteFails = 0, viktorAssistT = 0;
+  const elStFailOv = document.getElementById('stFailOverlay');
+  function showStFail(kind, tag, title, desc) {
+    if (stDead) return;
+    stDead = true; stFailKind = kind;
+    audio.stopFlashCharge(); audio.stopVoice();
+    resetInputs();
+    audio.sfx('jolt');
+    document.getElementById('stFailTag').textContent = tag;
+    document.getElementById('stFailTitle').textContent = title;
+    document.getElementById('stFailDesc').textContent = desc;
+    elStFailOv.classList.add('active');
+  }
+  document.getElementById('btnStRetry').onclick = () => {
+    audio.sfx('click');
+    elStFailOv.classList.remove('active');
+    stDead = false; qteFails = 0; flashCd = 0; volleyCd = 0;
+    resetInputs();
+    if (stFailKind === 'qte') {
+      siegeShield = 100;
+      activeQte = { taps: 0, goal: 5, timer: 8.0, maxT: 8.0 };
+      document.getElementById('actionQteTitle').textContent = '⚡ ФИНАЛЬНЫЙ ИМПУЛЬС СТАНЦИИ 104.7 (0 / 5)';
+      document.getElementById('actionQteWrap').classList.add('show');
+      showToast('↺ Чекпоинт стабилизатора — жми кнопку пуска быстрее!');
+    } else {
+      siegeShield = 100;
+      st.cam = { x: 0, y: 1.62, z: -1.5, yaw: Math.PI, pitch: -0.02 };
+      camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
+      spawnSiegeWave(Math.max(1, siegeWave));
+      showToast(`↺ Чекпоинт Волны ${Math.max(1, siegeWave)}/3 — щит 100%, все навыки заряжены!`);
+    }
+  };
 
   function openTacticalCouncilModal() {
     if (st.siegeWon) { showToast('✨ Станция 104.7 уже отбита! Спускайся к Шву Времён!'); return; }
@@ -2186,7 +2423,8 @@
       if (i < count) {
         const ang = -0.9 + (i / Math.max(1, count - 1)) * 1.8;
         e.g.position.set(Math.sin(ang) * 11.2, 0, 2.0 + Math.cos(ang) * 9.8);
-        e.g.visible = true; e.active = true; e.hp = 1.0 + wNum * 0.22; e.spd = 1.35 + wNum * 0.22;
+        e.g.scale.setScalar(1.0); e.bodyMat.color.setHex(0x06040e);
+        e.g.visible = true; e.active = true; e.hp = 1.15 + wNum * 0.32; e.spd = (1.35 + wNum * 0.22) * (st.roles.flood === 'pavel' ? 0.86 : 1.0);
       } else { e.g.visible = false; e.active = false; }
     }
     document.getElementById('siegeLabel').textContent = `🔥 ВОЛНА ${wNum}/3 • ЩИТ СТАНЦИИ:`;
@@ -2211,18 +2449,58 @@
   }
 
   function fireAliceFlash() {
-    if (flashCd > 0) return;
-    flashCd = st.roles.flank === 'alice' ? 3.2 : 4.8;
-    audio.sfx('flash'); flashScreen('rgba(255,244,200,0.82)', 240); camShake = 0.28;
+    if (vnActive || elModal.classList.contains('open')) return;
+    if (flashCd > 0) { audio.sfx('click'); showToast(`📸 Заряд вспышки (${Math.ceil(flashCd)}с)...`); return; }
+    const cdDur = st.roles.flank === 'alice' ? 3.2 : 4.8;
+    flashCd = cdDur;
+    flashVis = 0.45;
+    setTimeout(() => {
+      if (flashCd > 0.5 && !vnActive && !elModal.classList.contains('open')) {
+        audio.startFlashCharge(Math.max(1.0, cdDur - 0.50));
+      }
+    }, 420);
+    let minD = 999;
+    siegeEnemies.forEach(e => {
+      if (e.active) minD = Math.min(minD, Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z));
+    });
+    const isPerfect = st.siegeStarted && minD <= 4.6;
+    if (isPerfect) {
+      audio.sfx('flash_perfect');
+      if (window.SVTShaders) window.SVTShaders.setFlash(1.50);
+      flashScreen('rgba(255,235,165,0.92)', 280);
+      camShake = 0.50;
+      flashNegT = 0.26;
+      flashPerfectBurst = 2.4;
+      flashFovKick = 6.2;
+      siegeShield = Math.min(100, siegeShield + 12);
+      unlockProfileSecret('st_perfect_flash', 'Вспышка в упор (Станция 104.7)');
+    } else {
+      audio.sfx('flash');
+      if (window.SVTShaders) window.SVTShaders.setFlash(1.25);
+      flashScreen('rgba(255,244,200,0.82)', 240);
+      camShake = 0.28;
+      if (st.siegeStarted) flashNegT = 0.14;
+    }
     let hits = 0;
+    const dmg = isPerfect ? 1.45 : 0.78;
+    const push = isPerfect ? 3.6 : 2.4;
+    const maxFlashRange = isPerfect ? 15.0 : 12.5;
     siegeEnemies.forEach(e => {
       if (e.active) {
-        e.hp -= 0.72;
-        e.g.position.z += 2.2;
-        if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; hits++; }
+        const dE = Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z);
+        if (dE <= maxFlashRange) {
+          e.hp -= dmg;
+          e.g.position.z += push;
+          e.g.scale.setScalar(clamp(0.45 + e.hp * 0.55, 0.45, 1.15));
+          if (e.hp <= 0) { e.active = false; e.g.visible = false; siegeLeft--; hits++; }
+        }
       }
     });
-    showToast(hits > 0 ? `📸 Вспышка Алисы смела теней (${hits})!` : '📸 Вспышка Алисы ослепила и отбросила теней!');
+    if (isPerfect) {
+      showToast(hits > 0 ? `📸 ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Сметено теней: ${hits}, щит +12% + рывок!` : '📸 ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Щит +12% + рывок скорости!');
+    } else {
+      showToast(hits > 0 ? `📸 Вспышка Алисы смела теней (${hits})!` : '📸 Вспышка Алисы ослепила и отбросила теней!');
+    }
     checkWaveCleared();
   }
 
@@ -2231,7 +2509,7 @@
     volleyCd = st.roles.console === 'katya' ? 5.5 : 7.5;
     volleyBeamT = 1.4;
     siegeShield = Math.min(100, siegeShield + (st.roles.flood === 'pavel' ? 18 : 10));
-    audio.sfx('volley'); flashScreen('rgba(255,228,150,0.75)', 300); camShake = 0.48;
+    audio.sfx('volley'); if (window.SVTShaders) window.SVTShaders.setFlash(1.45); flashScreen('rgba(255,228,150,0.75)', 300); camShake = 0.48;
     setDialogue('АНДРЕЙ', 'ЗАЛП ОТРЯДА!! Вся станция 104.7 бьёт одним светом!!', 'st_029_andrey', '');
     siegeEnemies.forEach(e => {
       if (e.active) {
@@ -2271,6 +2549,7 @@
   };
 
   function finishStationChapter() {
+    audio.stopFlashCharge();
     st.siegeWon = true; st.siegeStarted = false; audio._mode = 'campfire';
     document.getElementById('siegeHud').classList.remove('show');
     document.getElementById('btnSquadVolley').classList.remove('show');
@@ -2519,7 +2798,14 @@
         { spk: 'АНДРЕЙ', voiceKey: 'st_001_andrey', col: 'cyan', active: 'left', left: { id: 'andrey', mood: 'calm' }, right: { id: 'elena', mood: 'happy' }, txt: '«Мы вырвались из Зазеркалья... Холодный ветер настоящий! Над Причалом-4 возвышается старая радиостанция сто четыре и семь.»' },
         { spk: 'ЕЛЕНА', voiceKey: 'st_002_elena', col: '', active: 'right', left: { id: 'andrey', mood: 'happy' }, right: { id: 'elena', mood: 'happy' }, txt: '«Добро пожаловать в моё убежище, Андрей. Десять лет я посылала отсюда сигналы в туман. Подойди к костру — нам всем нужно выдохнуть перед 03:17.»' },
         { spk: 'АЛИСА', voiceKey: 'st_003_alice', col: 'cyan', active: 'right', left: { id: 'andrey', mood: 'happy' }, right: { id: 'alice', mood: 'happy' }, txt: '«Пап, посмотри на озеро внизу! Весь Причал светится золотом... И здесь так тепло у костра! Поговори со всеми, ладно?»', doneLabel: '🔥 Исследовать Станцию 104.7' }
-      ]);
+      ], () => {
+        const tags = [];
+        if (carry.unityKey) tags.push('🔑 Ключ Целостности');
+        if (carry.victorSaved) tags.push('🌲 Виктор');
+        if (carry.katyaAlive) tags.push('🤝 Катя');
+        if (carry.ch4Choice === 'redemption') tags.push('💛 Искупление 1986');
+        if (tags.length) showButterfly('Перенос решений Глав I–IV: ' + tags.join(' • '));
+      });
     }, 950);
   }
 
@@ -2553,30 +2839,71 @@
     let diff = ty - st.cam.yaw;
     while (diff > Math.PI) diff -= Math.PI*2; while (diff < -Math.PI) diff += Math.PI*2;
     const dirs = ['⬆️','↗️','➡️','↘️','⬇️','↙️','⬅️','↖️'];
-    document.getElementById('compassPill').textContent = `🧭 ${dirs[((Math.round(diff/(Math.PI/4))%8)+8)%8]} ${dist}м • ${nm}`;
+    elCompassPill.textContent = `🧭 ${dirs[((Math.round(diff/(Math.PI/4))%8)+8)%8]} ${dist}м • ${nm}`;
   }
 
   const euler = new THREE.Euler(0, 0, 0, 'YXZ');
   let prevMs = performance.now(), walkBob = 0, bobAmp = 0, lastStep = 0, curFov = 68, wasBlocked = false;
+  // Cached DOM references (Zero document.getElementById inside loop()!)
   const elCh = document.getElementById('crosshair'), elTl = document.getElementById('targetLabel'), elBi = document.getElementById('btnInteract');
+  const elCompassPill = document.getElementById('compassPill');
+  const elEndOv = document.getElementById('endOverlay');
+  const elBtnFl = document.getElementById('btnAliceFlash');
+  const elBtnVl = document.getElementById('btnSquadVolley');
+  const elRainEdges = document.getElementById('rainEdges');
+  const elLocName = document.getElementById('locName');
+  const elSiegeFill = document.getElementById('siegeFill');
+  const elActionQteFill = document.getElementById('actionQteFill');
+  const elActionQteTitle = document.getElementById('actionQteTitle');
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
+    if (stDead) return;
     const dt = clamp((nowMs - prevMs) / 1000, 0.001, 0.045); prevMs = nowMs;
     const sec = nowMs * 0.001;
-    const blocked = vnActive || elModal.classList.contains('open') || document.getElementById('endOverlay').classList.contains('active');
+    if (window.SVTShaders) {
+      window.SVTShaders.update(dt);
+      window.SVTShaders.syncFog(scene.fog);
+    }
+    if (stPowerLine && stPowerLine.userData.update) stPowerLine.userData.update(sec, st.siegeStarted ? 1.45 : 0.72);
+    const blocked = vnActive || elModal.classList.contains('open') || elEndOv.classList.contains('active');
 
-    if (flashCd > 0) flashCd = Math.max(0, flashCd - dt);
+    if (flashCd > 0) {
+      flashCd = Math.max(0, flashCd - dt);
+      if (flashCd <= 0) audio.stopFlashCharge();
+    }
+    if (flashVis > 0) flashVis = Math.max(0, flashVis - dt);
+    if (flashPerfectBurst > 0) flashPerfectBurst = Math.max(0, flashPerfectBurst - dt);
+    if (flashFovKick > 0.01) flashFovKick *= Math.exp(-7.5 * dt); else flashFovKick = 0;
+    if (flashNegT > 0) {
+      flashNegT = Math.max(0, flashNegT - dt);
+      siegeEnemies.forEach(e => { if (e.active) e.bodyMat.color.setHex(0xfff1c9); });
+    } else {
+      siegeEnemies.forEach(e => { if (e.active) e.bodyMat.color.setHex(0x06040e); });
+    }
     if (volleyCd > 0) volleyCd = Math.max(0, volleyCd - dt);
     if (camShake > 0) camShake = Math.max(0, camShake - dt * 1.6);
     if (volleyBeamT > 0) { volleyBeamT = Math.max(0, volleyBeamT - dt); volleyBeams.forEach(l => { l.visible = volleyBeamT > 0; }); }
 
-    const bFl = document.getElementById('btnAliceFlash');
-    bFl.classList.toggle('cooling', flashCd > 0);
-    bFl.textContent = flashCd > 0 ? `📸 ${Math.ceil(flashCd)}с` : '📸 ВСПЫШКА';
-    const bVl = document.getElementById('btnSquadVolley');
-    bVl.classList.toggle('cooling', volleyCd > 0);
-    bVl.textContent = volleyCd > 0 ? `🤝 ${Math.ceil(volleyCd)}с` : '🤝 ЗАЛП ОТРЯДА';
+    let minSiegeD = 999;
+    if (st.siegeStarted) {
+      siegeEnemies.forEach(e => {
+        if (e.active) minSiegeD = Math.min(minSiegeD, Math.hypot(e.g.position.x - st.cam.x, e.g.position.z - st.cam.z));
+      });
+    }
+    const flashPerfectReady = st.siegeStarted && flashCd <= 0 && minSiegeD <= 4.6;
+    if (flashCd > 0) {
+      elBtnFl.classList.add('cooling'); elBtnFl.classList.remove('perfect');
+      elBtnFl.textContent = `📸 ${Math.ceil(flashCd)}с`;
+    } else if (flashPerfectReady) {
+      elBtnFl.classList.remove('cooling'); elBtnFl.classList.add('perfect');
+      elBtnFl.textContent = '📸 В УПОР!';
+    } else {
+      elBtnFl.classList.remove('cooling', 'perfect');
+      elBtnFl.textContent = '📸 ВСПЫШКА';
+    }
+    elBtnVl.classList.toggle('cooling', volleyCd > 0);
+    elBtnVl.textContent = volleyCd > 0 ? `🤝 ${Math.ceil(volleyCd)}с` : '🤝 ЗАЛП ОТРЯДА';
 
     // Animate Bonfire, Embers, Rain, Masts, Core & NPCs
     fireCone1.scale.set(0.92 + Math.sin(sec*13)*0.10, 0.90 + Math.sin(sec*17)*0.16, 0.92 + Math.cos(sec*11)*0.10);
@@ -2606,7 +2933,8 @@
     rainAttr.needsUpdate = true;
 
     const indoor = (st.cam.z < -10.0) || (st.cam.x < -14.0);
-    document.getElementById('rainEdges').style.opacity = indoor ? '0.03' : '0.22';
+    rainLines.visible = !indoor;
+    elRainEdges.style.opacity = indoor ? '0.03' : '0.22';
     audio.updateAmbience(sec, indoor);
 
     let loc = 'Костровой привал на утёсе';
@@ -2614,21 +2942,24 @@
     else if (st.cam.x > 11.5) loc = 'Восточный хребет • Антенны';
     else if (st.cam.x < -11.5) loc = 'Западный бункер-генераторная';
     else if (st.cam.z > 8.2) loc = 'Смотровой утёс над озером';
-    document.getElementById('locName').textContent = loc;
+    elLocName.textContent = loc;
 
-    // Active 3-Wave Siege Simulation!
+    // Active 3-Wave Siege Simulation (Real 0% Shield Stakes + Tactical Role Effects!)
     if (st.siegeStarted && !blocked) {
       const fwdX = Math.sin(st.cam.yaw), fwdZ = -Math.cos(st.cam.yaw);
       const uvPower = (st.elenaTalkDone ? 1.45 : 1.0) * (st.roles.flank === 'elena' ? 1.35 : 1.0);
+      let anyAtFire = false, closestEnemy = null, closestD = 999;
       siegeEnemies.forEach(e => {
         if (!e.active) return;
         const dx = 0 - e.g.position.x, dz = 2.0 - e.g.position.z, d = Math.hypot(dx, dz);
+        if (d < closestD) { closestD = d; closestEnemy = e; }
         if (d > 1.55) {
           e.g.position.x += (dx / d) * e.spd * dt;
           e.g.position.z += (dz / d) * e.spd * dt;
           e.g.lookAt(0, 0, 2.0);
         } else {
-          siegeShield = Math.max(15, siegeShield - dt * (st.roles.console === 'elena' ? 5.5 : 8.5));
+          anyAtFire = true;
+          siegeShield = Math.max(0, siegeShield - dt * (st.roles.console === 'elena' ? 6.5 : 9.5));
           camShake = Math.max(camShake, 0.25);
         }
         // Burn shadow with UV flashlight!
@@ -2641,11 +2972,34 @@
           }
         }
       });
-      document.getElementById('siegeFill').style.width = `${siegeShield.toFixed(0)}%`;
+      // Real Tactical Council Passive Bonuses!
+      if (!anyAtFire && st.roles.console === 'elena' && siegeShield < 100) {
+        siegeShield = Math.min(100, siegeShield + dt * 2.4);
+      }
+      if (st.roles.flood === 'viktor' && closestEnemy && closestEnemy.active) {
+        closestEnemy.hp -= dt * 0.24;
+        closestEnemy.g.scale.setScalar(clamp(0.45 + closestEnemy.hp * 0.55, 0.45, 1.15));
+        if (closestEnemy.hp <= 0) { closestEnemy.active = false; closestEnemy.g.visible = false; audio.sfx('flash'); checkWaveCleared(); }
+      }
+      elSiegeFill.style.width = `${siegeShield.toFixed(0)}%`;
+      if (siegeShield <= 0) {
+        showStFail('wave', `03:16 • ВОЛНА ${siegeWave}/3`, 'ЩИТ СТАНЦИИ 104.7 ПАЛ', 'Тени прорвались к костру и потушили периметр! Выжигай ближайших УФ-лучом, бей 📸 В УПОР и 🤝 ЗАЛПОМ ОТРЯДА!');
+      }
       if (activeQte) {
         activeQte.timer -= dt;
-        document.getElementById('actionQteFill').style.width = `${Math.max(0, (activeQte.timer/activeQte.maxT)*100).toFixed(1)}%`;
-        if (activeQte.timer <= 0) { activeQte.timer = activeQte.maxT; showToast('⚡ Жми кнопку стабилизатора быстрее!'); }
+        elActionQteFill.style.width = `${Math.max(0, (activeQte.timer/activeQte.maxT)*100).toFixed(1)}%`;
+        if (activeQte.timer <= 0) {
+          qteFails++;
+          if (qteFails >= 2) {
+            showStFail('qte', '03:16 • СТАБИЛИЗАТОР 104.7', 'ПЕРЕГРУЗКА СТАБИЛИЗАТОРА', 'Не хватило импульса для прорыва к Шву Времён. Нажимай кнопку пуска быстрее!');
+          } else {
+            activeQte.timer = activeQte.maxT;
+            activeQte.taps = Math.max(0, activeQte.taps - 1);
+            elActionQteTitle.textContent = `⚡ ФИНАЛЬНЫЙ ИМПУЛЬС СТАНЦИИ 104.7 (${activeQte.taps} / ${activeQte.goal})`;
+            audio.sfx('jolt'); camShake = 0.45;
+            showToast('🩸 СРЫВ (1/2)! Стабилизатор просел — ещё один срыв сорвёт пуск!');
+          }
+        }
       }
     }
 
@@ -2663,7 +3017,7 @@
       st.cam.pitch += (camTarget.pitch - st.cam.pitch) * cL;
 
       const mag = Math.hypot(strafe, fwd);
-      const spd = (isSprinting || keys.has('shift') ? 5.2 : 3.6) * Math.min(1, mag);
+      const spd = (isSprinting || keys.has('shift') ? 5.2 : 3.6) * (flashPerfectBurst > 0 ? 1.22 : 1.0) * Math.min(1, mag);
       let tvx = 0, tvz = 0;
       if (mag > 0.06) {
         const sY = Math.sin(st.cam.yaw), cY = Math.cos(st.cam.yaw);
@@ -2684,7 +3038,7 @@
       } else { bobAmp *= Math.exp(-12*dt); }
 
       // Single FOV Owner!
-      const wantFov = (isSprinting && curSpd > 2.2 ? 72.5 : 68.0);
+      const wantFov = (isSprinting && curSpd > 2.2 ? 72.5 : 68.0) + flashFovKick;
       curFov += (wantFov - curFov) * (1 - Math.exp(-8*dt));
       if (Math.abs(camera.fov - curFov) > 0.04) { camera.fov = curFov; camera.updateProjectionMatrix(); }
 
@@ -2702,6 +3056,28 @@
       }
     }
 
+    // Tactile 3D Flashlight Motion, Lens Flash & Live Status LED
+    flashRig.position.y = -0.22 + Math.cos(walkBob) * 0.008 * bobAmp;
+    fLensMat.color.setHex(flashVis > 0.10 ? 0xfff5d6 : (uvOn ? 0xb8f0ff : 0x222834));
+    if (flashCd > 1.5) {
+      fLedMat.color.setHex(0xe63946); fLedGlow.material.color.setHex(0xe63946); fLedGlow.material.opacity = 0.72;
+    } else if (flashCd > 0) {
+      const blk = Math.sin(sec * 16) > 0;
+      fLedMat.color.setHex(blk ? 0xf0b654 : 0x5c3c10);
+      fLedGlow.material.color.setHex(0xf0b654);
+      fLedGlow.material.opacity = blk ? 0.78 : 0.18;
+    } else if (flashPerfectReady) {
+      fLedMat.color.setHex(0xfff0a6); fLedGlow.material.color.setHex(0xffd166);
+      fLedGlow.material.opacity = 0.86 + Math.sin(sec * 11) * 0.14;
+    } else if (st.siegeStarted && volleyCd <= 0) {
+      fLedMat.color.setHex(0x2ec4b6); fLedGlow.material.color.setHex(0x2ec4b6);
+      fLedGlow.material.opacity = 0.68 + Math.sin(sec * 6.5) * 0.22;
+    } else if (uvOn) {
+      fLedMat.color.setHex(0x58d4ff); fLedGlow.material.color.setHex(0x58d4ff);
+      fLedGlow.material.opacity = 0.50;
+    } else {
+      fLedMat.color.setHex(0x2a3140); fLedGlow.material.opacity = 0.0;
+    }
     // Update 4-Light GPU Pool
     uvCone.visible = uvOn;
     playerLightPos.set(st.cam.x + Math.sin(st.cam.yaw)*1.4, st.cam.y, st.cam.z - Math.cos(st.cam.yaw)*1.4);

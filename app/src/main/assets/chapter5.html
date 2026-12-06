@@ -192,6 +192,22 @@
   #qteBtn:active { transform: scale(0.97); }
   #qteTrack { margin-top: 5px; height: 5px; background: rgba(255,255,255,0.15); border-radius: 4px; overflow: hidden; }
   #qteFill { height: 100%; width: 0%; background: linear-gradient(90deg, #ff7058, #ffd27a); }
+  #ch5FailOverlay {
+    position: fixed; inset: 0; z-index: 95; display: none; flex-direction: column;
+    align-items: center; justify-content: flex-start; gap: 12px; text-align: center;
+    padding: max(22px, env(safe-area-inset-top)) 20px max(22px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 50% 38%, rgba(135, 18, 36, 0.48) 0%, rgba(6, 9, 18, 0.96) 68%, #03050a 100%);
+  }
+  #ch5FailOverlay.active { display: flex; }
+  .c5-fail-card {
+    margin: auto 0; max-width: 430px; width: 100%; padding: 20px 18px; border-radius: 16px;
+    background: rgba(11, 16, 28, 0.95); border: 1.5px solid rgba(230, 57, 70, 0.68);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .c5-fail-tag { font-family: monospace; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ff8a93; text-transform: uppercase; }
+  .c5-fail-title { font-size: clamp(20px, 4.6vw, 28px); font-weight: 900; color: #fff; letter-spacing: 1.2px; }
+  .c5-fail-desc { font-size: 12.6px; color: #c7d5e8; line-height: 1.48; }
 
   #interactPrompt {
     display: none; pointer-events: auto; background: var(--bg-panel); border: 1.5px solid var(--gold-dim);
@@ -245,6 +261,15 @@
   .act-btn:active { transform: scale(0.92); }
   .act-btn.active { border-color: var(--uv); background: radial-gradient(circle, rgba(90,165,255,0.36), rgba(14,22,36,0.95)); color: #d8f0ff; }
   .act-btn.gold-active { border-color: var(--gold); background: radial-gradient(circle, rgba(240,195,109,0.36), rgba(32,24,12,0.95)); color: #fff2cc; }
+  @keyframes ch5FlashPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+  #btnFlash.perfect {
+    border-color: #fff2ad;
+    background: radial-gradient(circle, rgba(255,222,115,0.88), rgba(208,126,28,0.92));
+    color: #080b12;
+    box-shadow: 0 0 26px rgba(255,224,120,0.92);
+    animation: ch5FlashPulse 0.44s ease-in-out infinite;
+  }
+  #btnFlash.perfect small { color: #2b1a04; font-weight: 900; }
   .act-btn.disabled { opacity: 0.34; pointer-events: none; }
   .act-btn small { font-size: 8.5px; color: var(--text-dim); margin-top: 2px; }
 
@@ -436,7 +461,9 @@
   }
 </style>
 <script src="libs/three.min.js"></script>
-<script src="libs/GLTFLoader.js"></script>
+<script src="js/svt_shaders.js"></script>
+<script src="js/svt_textures.js"></script>
+<script src="js/svt_props.js"></script>
 </head>
 <body>
 
@@ -532,17 +559,27 @@
   </div>
 </div>
 
+<!-- Fair Local Act Checkpoint Fail Overlay -->
+<div id="ch5FailOverlay">
+  <div class="c5-fail-card">
+    <div class="c5-fail-tag" id="ch5FailTag">03:17 • ЭРОЗИЯ 100%</div>
+    <div class="c5-fail-title" id="ch5FailTitle">ШОВ ВРЕМЁН ПОГЛОТИЛ ПАМЯТЬ</div>
+    <div class="c5-fail-desc" id="ch5FailDesc">Эрозия реальности достигла предела. Сбивай рывки Хранителя Вспышкой [R], уходи в 1986 [Q] и бей светом союзников!</div>
+    <button class="primary-btn" id="btnCh5Retry" style="width:100%;border-color:#ff6b78;background:linear-gradient(135deg,rgba(230,57,70,0.52),rgba(145,18,34,0.36))">↺ Вернуться к чекпоинту акта</button>
+  </div>
+</div>
+
 <!-- Title Screen -->
 <div id="titleScreen" class="fs-overlay open">
   <div class="panel-card">
-    <div class="title-kicker">СЛЕД В ТИШИНЕ • ГЛАВА V • ГРАНД-ФИНАЛ</div>
+    <div class="title-kicker">СЛЕД В ТИШИНЕ • ГЛАВА VI • ГРАНД-ФИНАЛ</div>
     <h1>Шов Времён</h1>
     <p>После спасения Алисы и Елены из Зазеркалья границы между 1986 годом и настоящим рухнули. Причал-4 врос в коридоры дома, школы и ночного леса. Впереди — последний переход, правда о Максиме и выбор, который определит судьбу каждого.</p>
     <div class="summary-chips" id="carrySummary"></div>
     <p style="font-size:11.5px;color:#97a8c2;">Управление: плавающий левый стик / WASD — ходьба, правая часть экрана / мышь — обзор, короткий тап — действие, <b>УФ [F]</b> — фонарь, <b>1986 [Q]</b> — сдвиг эпох, <b>Вспышка [R]</b> — помощь Алисы.</p>
     <div class="btn-row">
       <button class="primary-btn" id="btnContinueCh5" style="display:none">▶ Продолжить с сохранения</button>
-      <button class="primary-btn" id="btnStartGame">Начать Главу V</button>
+      <button class="primary-btn" id="btnStartGame">Начать Гранд-финал</button>
       <button class="secondary-btn" id="btnBackMenu">🏠 В главное меню</button>
     </div>
   </div>
@@ -719,11 +756,15 @@
     const unityKey = ls('svt_ch4_unity_key') === '1';
     const stationReady = ls('svt_st_squad_ready') === '1';
     const stationLullaby = ls('svt_st_lullaby_done') === '1';
+    const stationMorale = parseInt(ls('svt_st_morale') || '0', 10) || 0;
+    const stationPeace = ls('svt_st_pavel_viktor_peace') === '1';
+    const ch3Doppel = ls('svt_ch3_doppel_path') || '';
+    const ch4Price = ls('svt_ch4_price') || 'protected';
     const hasBarge = !!prof.secrets.ch3_barge_sonar;
-    const hasPriorProgress = !!(chaptersMeta.ch1Completed || chaptersMeta.ch2Completed || chaptersMeta.ch3Completed || chaptersMeta.ch4Completed);
+    const hasPriorProgress = !!(chaptersMeta.ch1Completed || chaptersMeta.ch2Completed || chaptersMeta.ch3Completed || chaptersMeta.ch4Completed || chaptersMeta.stationCompleted);
     const cluesCount = Math.min(6, (hasPriorProgress ? detectedClues : Math.max(detectedClues, 4)) + (unityKey ? 1 : 0) + (stationLullaby ? 1 : 0));
 
-    return { katyaSaved, pavelTrust, victorSaved, unityKey, stationReady, stationLullaby, hasBarge, ch4Choice, ch3Choice, cluesCount };
+    return { katyaSaved, pavelTrust, victorSaved, unityKey, stationReady, stationLullaby, stationMorale, stationPeace, ch3Doppel, ch4Price, hasBarge, ch4Choice, ch3Choice, cluesCount };
   }
 
   const carry = readButterflyCarry();
@@ -737,7 +778,8 @@
       { text: '💍 Улики памяти: ' + carry.cluesCount + '/6', cls: carry.cluesCount >= 3 ? 'good' : '' },
       { text: carry.victorSaved ? '🔥 Егерь Виктор: спасён (Гл. II)' : '🌲 Егерь Виктор: пропал', cls: carry.victorSaved ? 'good' : '' },
       { text: carry.unityKey ? '🔑 Ключ Целостности (Гл. IV)' : '🪞 Выбор Гл. IV: ' + (carry.ch4Choice === 'fury' ? 'Ярость' : 'Искупление'), cls: carry.unityKey ? 'good' : '' },
-      ...(carry.stationReady ? [{ text: '🔥 Станция 104.7: Отряд сплочён!', cls: 'good' }] : [])
+      ...(carry.ch3Doppel ? [{ text: carry.ch3Doppel === 'memory' ? '💛 Двойник Гл. III: Память (-12% эрозии)' : '🔥 Двойник Гл. III: Ярость (+12% УФ)', cls: 'good' }] : []),
+      ...(carry.stationReady ? [{ text: `🔥 Станция 104.7: Отряд сплочён${carry.stationMorale ? ' (' + carry.stationMorale + '%)' : ''}!`, cls: 'good' }] : [])
     ];
     items.forEach(it => {
       const el = document.createElement('span');
@@ -1072,6 +1114,12 @@
       };
       if (kind === 'shift') { tone(520, 92, 0.30, 'triangle', 0.20); this.vibrate(45); }
       else if (kind === 'flash') { tone(880, 320, 0.45, 'sine', 0.22); this.vibrate(75); }
+      else if (kind === 'flash_perfect') {
+        tone(114, 42, 0.38, 'triangle', 0.20);
+        tone(780, 1280, 0.24, 'sine', 0.11);
+        setTimeout(() => tone(1174.66, 1567.98, 0.36, 'triangle', 0.095), 85);
+        this.vibrate(155);
+      }
       else if (kind === 'blocked') { tone(145, 84, 0.16, 'square', 0.14); this.vibrate(35); }
       else if (kind === 'switch') { tone(260, 540, 0.13, 'triangle', 0.16); this.vibrate(25); }
       else if (kind === 'unlock') { tone(523, 659, 0.14, 'triangle', 0.12); setTimeout(() => tone(784, 1046, 0.24, 'triangle', 0.12), 120); }
@@ -1144,6 +1192,43 @@
       this._stopVoiceBed(); this._setVoiceDuck(false);
     }
 
+    startFlashCharge(durSec = 4.2) {
+      this.stopFlashCharge();
+      try {
+        this.init();
+        if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.master) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const flt = this.ctx.createBiquadFilter();
+        const g = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(840, now);
+        osc.frequency.exponentialRampToValueAtTime(2680, now + durSec);
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(2200, now);
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.017, now + 0.20);
+        g.gain.setValueAtTime(0.019, now + Math.max(0.28, durSec - 0.18));
+        g.gain.exponentialRampToValueAtTime(0.0001, now + durSec);
+        osc.connect(flt); flt.connect(g); g.connect(this.master);
+        osc.start(now); osc.stop(now + durSec + 0.04);
+        this._flOsc = osc; this._flGain = g;
+        osc.onended = () => { if (this._flOsc === osc) { this._flOsc = null; this._flGain = null; } };
+      } catch (_) {}
+    }
+
+    stopFlashCharge() {
+      if (this._flOsc) {
+        try {
+          if (this._flGain && this.ctx) {
+            this._flGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this._flGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.02);
+          }
+          this._flOsc.stop(this.ctx ? this.ctx.currentTime + 0.05 : 0);
+        } catch (_) {}
+        this._flOsc = null; this._flGain = null;
+      }
+    }
+
     stopVoice() {
       this._stopVoiceBed();
       this._setVoiceDuck(false);
@@ -1172,7 +1257,8 @@
       }
 
       this.stopVoice();
-      if (!this.voiceOn || this.muted || !entry || !entry.src) return;
+      if (!this.voiceOn || this.muted) return;
+      if (!entry || !entry.src) { if (text) this._speakNativeTTS(text, role); return; }
 
       this._setVoiceDuck(true);
       this._startVoiceBed(fx);
@@ -1214,6 +1300,7 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
+  if (window.SVTTextures) window.SVTTextures.init(renderer);
 
   // Anti-plastic fast Phong material adapter (suppresses plastic specular on matte surfaces)
   function _fastMat(opts) {
@@ -1496,6 +1583,18 @@
   fHandle.rotation.x = Math.PI / 2; flashRig.add(fHandle);
   const fBezel = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.028, 0.024, 14), matBrass);
   fBezel.rotation.x = Math.PI / 2; fBezel.position.z = -0.12; flashRig.add(fBezel);
+  const fLensMat = new THREE.MeshBasicMaterial({ color: 0xb8f0ff });
+  const fLens = new THREE.Mesh(new THREE.CircleGeometry(0.026, 14), fLensMat);
+  fLens.position.z = -0.133; fLens.rotation.y = Math.PI; flashRig.add(fLens);
+  // Pass 3 Tactile 3D Flashlight Status LED (UV, Era 1986/2026, Polaroid charge & Ally Strike)
+  const fLedMat = new THREE.MeshBasicMaterial({ color: 0x7cc7ff });
+  const fLed = new THREE.Mesh(new THREE.SphereGeometry(0.006, 8, 8), fLedMat);
+  fLed.position.set(0.0, 0.023, -0.048); flashRig.add(fLed);
+  const fLedGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: window.SVTTextures ? window.SVTTextures.softBokeh() : texBokeh,
+    color: 0x7cc7ff, transparent: true, opacity: 0.56, blending: THREE.AdditiveBlending, depthWrite: false
+  }));
+  fLedGlow.position.set(0.0, 0.027, -0.048); fLedGlow.scale.set(0.034, 0.034, 1); flashRig.add(fLedGlow);
   const uvConeGeo = new THREE.ConeGeometry(1.38, 7.2, 16, 1, true);
   uvConeGeo.translate(0, -3.6, 0); uvConeGeo.rotateX(Math.PI / 2);
   const uvConeMat = new THREE.MeshBasicMaterial({
@@ -1522,23 +1621,53 @@
     group.add(m); return m;
   }
 
-  // Night Sky Dome + Moon + Black Water Plane
-  const skyTex = makeCanvasTex(256, 256, (g, s) => {
-    const gr = g.createLinearGradient(0, 0, 0, s);
-    gr.addColorStop(0, '#030710'); gr.addColorStop(0.55, '#0b182c'); gr.addColorStop(1, '#040810');
-    g.fillStyle = gr; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 120; i++) {
-      g.fillStyle = `rgba(215,232,255,${0.25 + Math.random() * 0.55})`;
-      g.fillRect(Math.random() * s, Math.random() * s * 0.5, 1.5, 1.5);
-    }
-  });
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(140, 20, 14), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false })));
+  // Pass 2 Graphics: Living GLSL Night Sky Dome, Animated Fresnel Black Lake & Pier Mist!
+  let ch5SkyDome, ch5SkyMat = null;
+  if (window.SVTShaders) {
+    ch5SkyDome = window.SVTShaders.createSkyDomeMesh(140, {
+      zenithColor: 0x03060f, midColor: 0x0a162b, horizonColor: 0x070a12,
+      sunDir: [-0.15, 0.19, -0.97], sunColor: 0xd0e6ff,
+      haloPower: 14.0, cloudStrength: 0.45, starStrength: 0.78
+    });
+    ch5SkyMat = ch5SkyDome.userData.svtShaderMat;
+  } else {
+    const skyTex = makeCanvasTex(256, 256, (g, s) => {
+      const gr = g.createLinearGradient(0, 0, 0, s);
+      gr.addColorStop(0, '#030710'); gr.addColorStop(0.55, '#0b182c'); gr.addColorStop(1, '#040810');
+      g.fillStyle = gr; g.fillRect(0, 0, s, s);
+      for (let i = 0; i < 120; i++) {
+        g.fillStyle = `rgba(215,232,255,${0.25 + Math.random() * 0.55})`;
+        g.fillRect(Math.random() * s, Math.random() * s * 0.5, 1.5, 1.5);
+      }
+    });
+    ch5SkyDome = new THREE.Mesh(new THREE.SphereGeometry(140, 20, 14), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false }));
+  }
+  scene.add(ch5SkyDome);
   const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(2.6, 16, 14), new THREE.MeshBasicMaterial({ color: 0xe2f0ff, fog: false }));
   moonMesh.position.set(-22, 26, -138); scene.add(moonMesh);
 
-  const waterMesh = new THREE.Mesh(UNIT_PLANE, matWater);
-  waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(0, -1.65, -88); waterMesh.scale.set(175, 190, 1);
+  let waterMesh;
+  if (window.SVTShaders) {
+    waterMesh = window.SVTShaders.createWaterMesh(175, 190, {
+      segX: 24, segZ: 24,
+      waveAmp: 0.10, waveScale: 0.22, waveSpeed: 0.96,
+      deepColor: 0x030814, shallowColor: 0x0c1f36, skyTint: 0x203c62,
+      lightDir: [-0.15, 0.19, -0.97], lightColor: 0xc2e2ff,
+      lampPos: [0.0, 4.4, -126.0], lampColor: 0xf0c36d, lampStrength: 1.45,
+      foamStrength: 0.36, opacity: 0.96
+    });
+    waterMesh.position.set(0, -1.65, -88);
+  } else {
+    waterMesh = new THREE.Mesh(UNIT_PLANE, matWater);
+    waterMesh.rotation.x = -Math.PI / 2; waterMesh.position.set(0, -1.65, -88); waterMesh.scale.set(175, 190, 1);
+  }
   sharedGroup.add(waterMesh);
+  if (window.SVTShaders) {
+    sharedGroup.add(window.SVTShaders.createMistLayer(8,
+      { xMin: -16.0, xMax: 16.0, zMin: -124.0, zMax: -44.0, yBase: 0.22 },
+      { color: 0x567aa6, opacity: 0.18, speed: 0.25, scale: 0.24, planeW: 16.0, planeD: 12.0 }
+    ));
+  }
 
   // --- ACT 1: Stitched Corridor (Z: 2 -> -35) ---
   addBox(sharedGroup, 0, -0.15, -17, 6.4, 0.3, 39, matWoodNow);
@@ -1646,6 +1775,21 @@
   );
   circleRing.rotation.x = -Math.PI / 2; circleRing.position.set(0, 0.025, -38.5);
   sharedGroup.add(circleRing);
+  if (window.SVTShaders) {
+    const circleBeam = window.SVTShaders.createLightConeMesh(0.45, 2.55, 6.2, {
+      color: 0xf0c36d, opacity: 0.13, edgePower: 1.55, dustSpeed: 0.42
+    });
+    circleBeam.position.set(0, 3.1, -38.5); sharedGroup.add(circleBeam);
+  }
+  if (window.SVTProps) {
+    [[-6.2, -35.8, 0.95], [6.2, -36.0, 1.04], [-6.5, -41.6, 0.88], [6.4, -41.4, 0.92]].forEach(([px, pz, sc], pi) => {
+      sharedGroup.add(window.SVTProps.buildMultiPine({
+        x: px, y: 0.0, z: pz, scale: sc,
+        leanX: pi % 2 === 0 ? 0.04 : -0.04, leanZ: 0.02, foliageColor: 0x14291f
+      }));
+    });
+    sharedGroup.add(window.SVTProps.buildOldMailbox({ x: -3.7, y: 0.0, z: -42.4, rotY: 0.35, label: 'ПРИЧАЛ-4', sublabel: '1986' }));
+  }
   registerVirtualLight(new THREE.Vector3(0, 2.2, -38.5), 0xf0c36d, 1.15, 13, 2);
 
   // Iconic Archway Sign separating Forest & Two-Era Pier-4
@@ -1717,7 +1861,30 @@
   const radioCabinLed = new THREE.MeshBasicMaterial({ color: 0xe63946 });
   addBox(radioCabinGrp, 0.26, 1.24, 0, 0.06, 0.10, 0.22, radioCabinLed);
   addContactShadow(radioCabinGrp, 1.05);
+  if (window.SVTShaders) {
+    const radBeam = window.SVTShaders.createLightConeMesh(0.22, 1.15, 2.6, {
+      color: 0x4cc9f0, opacity: 0.13, edgePower: 1.5, dustSpeed: 0.48
+    });
+    radBeam.position.set(0.2, 1.9, 0); radioCabinGrp.add(radBeam);
+  }
   sharedGroup.add(radioCabinGrp);
+  let ch5PowerLine = null;
+  if (window.SVTProps) {
+    ch5PowerLine = window.SVTProps.buildPowerLine({
+      poles: [
+        { x:  3.2, z: -44.5, leanZ:  0.02, leanX: -0.02 },
+        { x:  3.2, z: -58.5, leanZ: -0.03, leanX:  0.02 },
+        { x:  3.2, z: -72.5, leanZ:  0.03, leanX: -0.02 },
+        { x:  3.0, z: -86.2, leanZ: -0.02, leanX:  0.02 }
+      ],
+      height: 5.4, sag: 0.68
+    });
+    sharedGroup.add(ch5PowerLine);
+    sharedGroup.add(window.SVTProps.buildCrateCluster({ x: -4.4, y: 0.0, z: -46.8, rotY: 0.5 }));
+    sharedGroup.add(window.SVTProps.buildCrateCluster({ x:  4.2, y: 0.0, z: -64.4, rotY: -0.4 }));
+    sharedGroup.add(window.SVTProps.buildBootTrail({ start: { x: -1.4, z: -47.5 }, end: { x: -7.8, z: -49.0 }, steps: 7, y: 0.024, opacity: 0.46 }));
+    sharedGroup.add(window.SVTProps.buildBootTrail({ start: { x:  1.4, z: -66.5 }, end: { x:  6.4, z: -67.8 }, steps: 6, y: 0.024, opacity: 0.46 }));
+  }
   registerVirtualLight(new THREE.Vector3(-8.2, 2.5, -49.0), 0x4cc9f0, 1.25, 11, 2);
 
   // Moored Rocking Wooden Rowboat beside Pier-4 (X: -5.4, Z: -50.5)
@@ -1770,6 +1937,16 @@
   const floodBulbMat = new THREE.MeshBasicMaterial({ color: 0x384252 });
   const floodBulb = new THREE.Mesh(UNIT_BOX, floodBulbMat);
   floodBulb.position.set(0, 3.85, -0.35); floodBulb.scale.set(1.25, 0.62, 0.36); floodTower.add(floodBulb);
+  let floodBeam = null;
+  if (window.SVTShaders) {
+    floodBeam = window.SVTShaders.createLightConeMesh(0.35, 3.2, 9.5, {
+      color: 0xfff0cc, opacity: 0.18, edgePower: 1.45, dustSpeed: 0.55
+    });
+    floodBeam.rotation.x = Math.PI * 0.42;
+    floodBeam.position.set(0, 2.8, -4.6);
+    floodBeam.visible = false;
+    floodTower.add(floodBeam);
+  }
   addContactShadow(floodTower, 1.1);
   sharedGroup.add(floodTower);
   const floodVLight = registerVirtualLight(new THREE.Vector3(0, 3.7, -88.6), 0xfff0cc, 0, 30, 3);
@@ -1806,11 +1983,12 @@
   ];
   underShadows.forEach(us => {
     const g = new THREE.Group(); g.position.copy(us.pos);
-    const body = new THREE.Mesh(UNIT_CYL, matShadowGrowth); body.position.y = 0.85; body.scale.set(0.55, 1.5, 0.55);
+    const usMat = matShadowGrowth.clone();
+    const body = new THREE.Mesh(UNIT_CYL, usMat); body.position.y = 0.85; body.scale.set(0.55, 1.5, 0.55);
     const e1 = new THREE.Mesh(UNIT_SPHERE, new THREE.MeshBasicMaterial({ color: 0xff6b78 })); e1.position.set(-0.08, 1.35, 0.26); e1.scale.setScalar(0.08);
     const e2 = e1.clone(); e2.position.x = 0.08;
     g.add(body, e1, e2); addContactShadow(g, 0.72);
-    aliceUnderGroup.add(g); us.group = g;
+    aliceUnderGroup.add(g); us.group = g; us.bodyMat = usMat;
   });
 
   // --- ACT 4 & 5: EXPANDED 24m×24m GRAND GOLDEN RIFT ARENA (Z: -103 -> -126) ---
@@ -1823,6 +2001,12 @@
     addBox(sharedGroup, ax, 2.2, az, 0.65, 4.4, 0.65, matMetal);
     const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.36, 0), new THREE.MeshBasicMaterial({ color: col }));
     cr.position.set(ax, 4.75, az); sharedGroup.add(cr);
+    if (window.SVTShaders) {
+      const pBeam = window.SVTShaders.createLightConeMesh(0.28, 1.45, 5.2, {
+        color: col, opacity: 0.11, edgePower: 1.55, dustSpeed: 0.44
+      });
+      pBeam.position.set(ax, 2.7, az); sharedGroup.add(pBeam);
+    }
     const bGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(ax, 2.2, az), new THREE.Vector3(0, 1.5, -118)]);
     const bLine = new THREE.Line(bGeo, new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.9 }));
     bLine.visible = false; scene.add(bLine);
@@ -1845,7 +2029,14 @@
 
   // Monumental Golden Rift Portal Arch (Z: -126)
   const riftGroup = new THREE.Group(); riftGroup.position.set(0, 4.4, -126);
-  const riftCore = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 8.6), new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0.86, side: THREE.DoubleSide }));
+  let riftAnomalyMat = null;
+  const riftCoreMat = window.SVTShaders
+    ? (riftAnomalyMat = window.SVTShaders.createAnomalyGlass({
+        colorA: 0x261606, colorB: 0xc98a26, rimColor: 0xfff0b5,
+        intensity: 1.05, speed: 1.25, opacity: 0.90
+      }))
+    : new THREE.MeshBasicMaterial({ color: 0xffe49c, transparent: true, opacity: 0.86, side: THREE.DoubleSide });
+  const riftCore = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 8.6), riftCoreMat);
   const riftHalo = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 12.0), new THREE.MeshBasicMaterial({ map: texBokeh, color: 0xf0b84b, transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
   addBox(riftGroup, -2.1, -0.2, 0, 0.42, 8.8, 0.42, matMetal);
   addBox(riftGroup,  2.1, -0.2, 0, 0.42, 8.8, 0.42, matMetal);
@@ -1883,7 +2074,8 @@
      5. SCULPTED 3D CHARACTERS (LatheGeometry Coats, 512px Faces, Blink & Breath)
      ========================================================================= */
   function makeFaceTex(hairHex, eyeHex, isFemale) {
-    return makeCanvasTex(512, 512, (g, s) => {
+    return makeCanvasTex(256, 256, (g) => {
+      g.scale(0.5, 0.5); const s = 512;
       const bg = g.createLinearGradient(0, 0, 0, s);
       bg.addColorStop(0, isFemale ? '#dcb7a0' : '#d0a68c');
       bg.addColorStop(0.55, isFemale ? '#d1a88e' : '#c2957a');
@@ -2072,6 +2264,9 @@
     uvOn: true,
     erosion: 14,
     flashCooldown: 0,
+    flashVis: 0,
+    flashNegT: 0,
+    flashPerfectBurst: 0,
     shiftCooldown: 0,
     switchesOn: 0,
     pavelSabotagedOnce: false,
@@ -2141,6 +2336,7 @@
   }
   function closeModal() {
     if (activeModalTimer) { clearInterval(activeModalTimer); activeModalTimer = null; }
+    sfx.stopFlashCharge();
     elModal.classList.remove('open');
   }
   document.getElementById('modalClose').addEventListener('click', () => { sfx.playSfx('switch'); closeModal(); });
@@ -2246,10 +2442,74 @@
     el.textContent = objText; el.classList.remove('glitch');
   }
 
+  // Cached HUD DOM references (Zero document.getElementById / innerHTML spam in per-frame loop!)
+  const elCompassPill = document.getElementById('compassPill');
+  const elErosionPct = document.getElementById('erosionPct');
+  const elErosionFill = document.getElementById('erosionFill');
+  const elErosionVig = document.getElementById('erosionVignette');
+  const elEraBadge = document.getElementById('eraBadge');
+  const elBtnUV = document.getElementById('btnUV');
+  const elBtnShift = document.getElementById('btnShift');
+  const elBtnFlash = document.getElementById('btnFlash');
+  const elBtnAllyStrike = document.getElementById('btnAllyStrike');
+  const elBossHpFill = document.getElementById('bossHpFill');
+  const elCrackOv = document.getElementById('crackOverlay');
+  const elObjText = document.getElementById('objectiveText');
+  const elInteractPrompt = document.getElementById('interactPrompt');
+  const elReticle = document.getElementById('reticle');
+  const elFlashOv = document.getElementById('flashOverlay');
+  const elQteFill = document.getElementById('qteFill');
+  const elCh5FailOv = document.getElementById('ch5FailOverlay');
+  const _tmpFwd = new THREE.Vector3(), _tmpTo = new THREE.Vector3();
+  let _lastFlashLbl = '', _ch5Failed = false;
+
+  function showCh5Fail(tag, title, desc) {
+    if (_ch5Failed || game.finished) return;
+    _ch5Failed = true;
+    sfx.stopFlashCharge(); sfx.stopVoice(); sfx.setStaticLevel(0);
+    resetInputs();
+    sfx.playSfx('jolt');
+    document.getElementById('ch5FailTag').textContent = tag;
+    document.getElementById('ch5FailTitle').textContent = title;
+    document.getElementById('ch5FailDesc').textContent = desc;
+    elCh5FailOv.classList.add('active');
+  }
+  document.getElementById('btnCh5Retry').addEventListener('click', () => {
+    sfx.playSfx('switch');
+    elCh5FailOv.classList.remove('active');
+    _ch5Failed = false;
+    resetInputs();
+    if (game.state === 'ACT1_CORRIDOR') {
+      startAct1();
+      showToast('↺ Чекпоинт Акта I — ведите семью рядом и выжигайте наросты!');
+    } else if (game.state === 'ACT2_PIER_SHIFT') {
+      game.erosion = 22;
+      setEra(false, true);
+      player.pos.copy(game.lastSafePos);
+      keeperGroup.position.set(0, 0, -84);
+      showToast('↺ Чекпоинт Причала-4 — сдвигайтесь [Q] вовремя!');
+    } else if (game.state === 'ACT3_ALICE_RESCUE') {
+      game.erosion = 20; game.flashCooldown = 0;
+      player.pos.set(0, 1.05, -87.0);
+      showToast('↺ Чекпоинт под балками — Алиса готова к прорыву!');
+    } else {
+      const keepP2 = (game.state === 'ACT5_BOSS_P2');
+      game.erosion = 18; game.flashCooldown = 0; game.allyStrikeCd = 0;
+      game.bossStunTimer = 0; game.bossAttackTimer = 3.2;
+      game.bossHp = keepP2 ? 2.6 : (carry.unityKey ? 4.0 : 5.0);
+      elBossHpFill.style.width = ((game.bossHp / game.bossMaxHp) * 100) + '%';
+      elCrackOv.style.opacity = '0';
+      setEra(false, true);
+      player.pos.set(0, 1.65, -109.5);
+      keeperGroup.position.set(0, 0, -119);
+      showToast(keepP2 ? '↺ Чекпоинт Фазы 2 — бейте Вспышкой [R] и Союзниками [T]!' : '↺ Чекпоинт Арены Разлома — Эрозия сброшена!');
+    }
+    updateHudBadges();
+  });
+
   function updateCompass() {
-    const cp = document.getElementById('compassPill');
-    if (!game.compassOn || game.state === 'EPILOGUE_WALK') { cp.classList.add('hidden'); return; }
-    cp.classList.remove('hidden');
+    if (!game.compassOn || game.state === 'EPILOGUE_WALK') { elCompassPill.classList.add('hidden'); return; }
+    elCompassPill.classList.remove('hidden');
     let tx = 0, tz = -38.5, label = 'Островок Тишины';
     if (game.state === 'ACT2_PIER_SHIFT') {
       if (game.switchesOn < 2) { tx = 11.0; tz = -68.0; label = 'Генераторная (рубильники)'; }
@@ -2270,34 +2530,47 @@
     while (diff < -Math.PI) diff += Math.PI * 2;
     const arrows = ['⬆️', '↖️', '⬅️', '↙️', '⬇️', '↘️', '➡️', '↗️'];
     const idx = ((Math.round(diff / (Math.PI / 4)) % 8) + 8) % 8;
-    cp.textContent = `🧭 ${arrows[idx]} ${dist}м • ${label}`;
+    elCompassPill.textContent = `🧭 ${arrows[idx]} ${dist}м • ${label}`;
   }
 
   function updateHudBadges() {
     const pct = Math.round(game.erosion);
-    document.getElementById('erosionPct').textContent = pct + '%';
-    document.getElementById('erosionFill').style.width = pct + '%';
-    document.getElementById('erosionVignette').style.opacity = Math.max(0, (game.erosion - 25) / 85).toFixed(2);
+    elErosionPct.textContent = pct + '%';
+    elErosionFill.style.width = pct + '%';
+    elErosionVig.style.opacity = Math.max(0, (game.erosion - 25) / 85).toFixed(2);
 
-    const eraEl = document.getElementById('eraBadge');
-    eraEl.classList.remove('era1986', 'alice');
-    if (game.isAlice) { eraEl.textContent = 'АЛИСА'; eraEl.classList.add('alice'); }
-    else if (game.era1986) { eraEl.textContent = '1986 ГОД'; eraEl.classList.add('era1986'); }
-    else { eraEl.textContent = 'НАСТОЯЩЕЕ'; }
+    elEraBadge.classList.remove('era1986', 'alice');
+    if (game.isAlice) { elEraBadge.textContent = 'АЛИСА'; elEraBadge.classList.add('alice'); }
+    else if (game.era1986) { elEraBadge.textContent = '1986 ГОД'; elEraBadge.classList.add('era1986'); }
+    else { elEraBadge.textContent = 'НАСТОЯЩЕЕ'; }
 
-    const uvBtn = document.getElementById('btnUV');
-    uvBtn.classList.toggle('active', game.uvOn && !game.isAlice);
-    uvBtn.classList.toggle('disabled', game.isAlice || game.state === 'EPILOGUE_WALK');
+    elBtnUV.classList.toggle('active', game.uvOn && !game.isAlice);
+    elBtnUV.classList.toggle('disabled', game.isAlice || game.state === 'EPILOGUE_WALK');
 
-    const shBtn = document.getElementById('btnShift');
     const canShift = (game.state === 'ACT2_PIER_SHIFT' || game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2') && !game.isAlice;
-    shBtn.classList.toggle('disabled', !canShift);
-    shBtn.classList.toggle('gold-active', game.era1986);
+    elBtnShift.classList.toggle('disabled', !canShift);
+    elBtnShift.classList.toggle('gold-active', game.era1986);
 
-    const flBtn = document.getElementById('btnFlash');
-    const canFlash = game.flashCooldown <= 0 && (game.isAlice || game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2');
-    flBtn.classList.toggle('disabled', !canFlash);
-    flBtn.classList.toggle('gold-active', canFlash);
+    const flashActAllowed = (game.isAlice || game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2');
+    const canFlash = game.flashCooldown <= 0 && flashActAllowed;
+    let isPerfectRange = false;
+    if (canFlash) {
+      if (game.state === 'ACT3_ALICE_RESCUE') {
+        underShadows.forEach(us => { if (player.pos.distanceTo(us.pos) <= 4.6) isPerfectRange = true; });
+      } else if ((game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2') && game.bossStunTimer <= 0) {
+        if (player.pos.distanceTo(keeperGroup.position) <= 6.5) isPerfectRange = true;
+      }
+    }
+    elBtnFlash.classList.toggle('disabled', !canFlash);
+    elBtnFlash.classList.toggle('gold-active', canFlash && !isPerfectRange);
+    elBtnFlash.classList.toggle('perfect', isPerfectRange);
+    const wantLbl = (game.flashCooldown > 0 && flashActAllowed)
+      ? `${Math.ceil(game.flashCooldown)}с [R]`
+      : (isPerfectRange ? 'В УПОР! [R]' : 'ВСПЫШКА [R]');
+    if (wantLbl !== _lastFlashLbl) {
+      _lastFlashLbl = wantLbl;
+      elBtnFlash.textContent = wantLbl;
+    }
   }
 
   /* =========================================================================
@@ -2320,16 +2593,29 @@
       scene.background.setHex(0x1b150e); scene.fog.color.setHex(0x1b150e); scene.fog.density = 0.025;
       hemiLight.color.setHex(0xdca86c); hemiLight.groundColor.setHex(0x2b1f14); hemiLight.intensity = 0.80;
       dirLight.color.setHex(0xffcf8a); dirLight.intensity = 0.74;
+      if (ch5SkyMat) {
+        ch5SkyMat.uniforms.uZenithColor.value.setHex(0x0c0804);
+        ch5SkyMat.uniforms.uMidColor.value.setHex(0x23180c);
+        ch5SkyMat.uniforms.uHorizonColor.value.setHex(0x1b150e);
+        ch5SkyMat.uniforms.uSunColor.value.setHex(0xffcf8a);
+      }
       document.getElementById('edgeRainOverlay').style.opacity = '0.22';
     } else {
       scene.background.setHex(0x070a12); scene.fog.color.setHex(0x070a12); scene.fog.density = 0.034;
       hemiLight.color.setHex(0x4c6694); hemiLight.groundColor.setHex(0x151822); hemiLight.intensity = 0.62;
       dirLight.color.setHex(0x88acd8); dirLight.intensity = 0.56;
+      if (ch5SkyMat) {
+        ch5SkyMat.uniforms.uZenithColor.value.setHex(0x03060f);
+        ch5SkyMat.uniforms.uMidColor.value.setHex(0x0a162b);
+        ch5SkyMat.uniforms.uHorizonColor.value.setHex(0x070a12);
+        ch5SkyMat.uniforms.uSunColor.value.setHex(0xd0e6ff);
+      }
       document.getElementById('edgeRainOverlay').style.opacity = '0';
     }
 
     sfx.setEraAmbience(to1986);
     if (!force) {
+      if (window.SVTShaders) window.SVTShaders.setFlash(0.95);
       sfx.playSfx('shift');
       player.fovKick = 5.5;
       const w = document.getElementById('shiftWave');
@@ -2342,13 +2628,13 @@
   // Landscape-Safe Detective Mini-Game: Floodlight 220V Circuit Balance (openModal adds .open BEFORE fn!)
   function openFloodlightCircuitModal() {
     openModal('ПРОЖЕКТОР ПРИЧАЛА-4 • ПУСК 220 В', body => {
-      const vals = [70, 90, 60, 40]; // 70 + 90 + 60 = 220V
-      const on = [false, false, false, false];
+      const vals = [70, 90, 60, 40, 50]; // 70+90+60 or 90+40+50+... -> exact 220V without exceeding!
+      const on = [false, false, false, false, false];
       const render = () => {
         const sum = vals.reduce((a, v, i) => a + (on[i] ? v : 0), 0);
         body.innerHTML = `
           <div style="font-size:11.5px;color:#9aa8c2;text-align:center;line-height:1.3">
-            Подай на прожектор ровно <strong style="color:var(--gold)">220 В</strong>, чтобы пробить туман Причала-4!
+            Подай на прожектор ровно <strong style="color:var(--gold)">220 В</strong> (перегрузка &gt;220 В выбьет автомат!), чтобы пробить туман Причала-4!
           </div>
           <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px">
             <canvas id="flGauge" width="220" height="145" style="height:min(145px,38vh);width:auto;max-width:100%;border-radius:10px;background:#060b14;border:1.5px solid rgba(240,195,109,0.42)"></canvas>
@@ -2371,8 +2657,15 @@
         body.querySelectorAll('[data-fv]').forEach(btn => {
           btn.onclick = () => {
             const idx = parseInt(btn.dataset.fv, 10);
-            on[idx] = !on[idx]; sfx.playSfx('switch');
+            on[idx] = !on[idx];
             const tot = vals.reduce((a, v, j) => a + (on[j] ? v : 0), 0);
+            if (tot > 220) {
+              for (let k = 0; k < on.length; k++) on[k] = false;
+              sfx.playSfx('blocked');
+              showToast('⚡ ПЕРЕГРУЗКА (>220 В)! Автомат выбило — собери ровно 220 В!');
+              render(); return;
+            }
+            sfx.playSfx('switch');
             if (tot === 220) {
               game.floodCircuitSolved = true;
               game.floodlightOn = true;
@@ -2873,6 +3166,7 @@
 
   let vnActive = false, vnTypeIv = null;
   function runVN(badgeText, badgeCol, tone, slides, onDone) {
+    sfx.stopFlashCharge();
     resetInputs();
     vnActive = true;
     const ov = document.getElementById('vnOverlay');
@@ -3058,6 +3352,23 @@
         g.strokeStyle = ok ? '#2ec4b6' : '#4cc9f0'; g.lineWidth = 3;
         g.beginPath(); for (let x = 0; x < 230; x += 4) { const k = 0.065 + (fr - 104.7) * 0.009; const y = 67 + Math.sin(x * k + ph) * 32 + (ok ? 0 : (Math.random()-0.5)*10); x === 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke();
       };
+      let _lastRadMs = 0;
+      sl.addEventListener('input', () => {
+        if (performance.now() - _lastRadMs > 90) {
+          _lastRadMs = performance.now();
+          const fr = parseInt(sl.value, 10) / 10;
+          const prox = Math.max(0, 1 - Math.abs(fr - 104.7) / 4.5);
+          if (sfx.ctx && !sfx.muted) {
+            const o = sfx.ctx.createOscillator(), gn = sfx.ctx.createGain();
+            o.type = Math.abs(fr - 104.7) <= 0.2 ? 'sine' : 'triangle';
+            o.frequency.value = 260 + prox * 580;
+            gn.gain.setValueAtTime(0.03, sfx.ctx.currentTime);
+            gn.gain.exponentialRampToValueAtTime(0.0001, sfx.ctx.currentTime + 0.06);
+            o.connect(gn); gn.connect(sfx.ctx.destination);
+            o.start(); o.stop(sfx.ctx.currentTime + 0.07);
+          }
+        }
+      });
       activeModalTimer = setInterval(draw, 40);
       draw();
       btn.onclick = () => {
@@ -3141,6 +3452,12 @@
   function triggerAllyRallyBossPhase2() {
     if (game.alliesRallied) return;
     game.alliesRallied = true;
+    if (riftAnomalyMat) {
+      riftAnomalyMat.uniforms.uColorA.value.setHex(0x2a0812);
+      riftAnomalyMat.uniforms.uColorB.value.setHex(0x9a2036);
+      riftAnomalyMat.uniforms.uRimColor.value.setHex(0xffc978);
+      riftAnomalyMat.uniforms.uIntensity.value = 1.28;
+    }
     if (carry.katyaSaved) { npcKatya.visible = true; npcKatya.position.set(-8.0, 0, -112.0); npcKatya.lookAt(0, 0, -118); }
     if (carry.pavelTrust) { npcPavel.visible = true; npcPavel.position.set(-6.8, 0, -120.2); npcPavel.lookAt(0, 0, -118); }
     if (carry.victorSaved) { npcViktor.visible = true; npcViktor.position.set(8.0, 0, -112.0); npcViktor.lookAt(0, 0, -118); }
@@ -3185,19 +3502,20 @@
   function triggerAllyStrike() {
     if (game.allyStrikeCd > 0 || !(game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2')) return;
     const allyCount = (carry.katyaSaved ? 1 : 0) + (carry.pavelTrust ? 1 : 0) + (carry.victorSaved ? 1 : 0) + (carry.ch4Choice === 'redemption' ? 1 : 0);
-    const mult = (game.allySignalSent ? 1.45 : 1.0) * (1 + allyCount * 0.22);
-    game.allyStrikeCd = 7.5;
+    const mult = (game.allySignalSent ? 1.40 : 1.0) * (1 + allyCount * 0.20 + (carry.stationPeace ? 0.25 : 0));
+    game.allyStrikeCd = 9.0;
     game.allyBeamTimer = 1.6;
-    game.bossStunTimer = 5.2;
-    game.erosion = Math.max(8, game.erosion - Math.round(24 * mult));
-    game.bossHp = Math.max(1.05, game.bossHp - 0.95 * mult);
-    document.getElementById('bossHpFill').style.width = ((game.bossHp / game.bossMaxHp) * 100) + '%';
+    game.bossStunTimer = 3.8;
+    game.erosion = Math.max(8, game.erosion - Math.round(22 * mult));
+    game.bossHp = Math.max(1.05, game.bossHp - 0.90 * mult);
+    elBossHpFill.style.width = ((game.bossHp / game.bossMaxHp) * 100) + '%';
+    if (window.SVTShaders) window.SVTShaders.setFlash(1.45);
     sfx.playSfx('flash'); sfx.playSfx('unlock');
     sfx.playVoice('ch5_v2_16_andrey');
     const fl = document.getElementById('flashOverlay');
     fl.style.opacity = '0.82'; setTimeout(() => { fl.style.opacity = '0'; }, 340);
     game.camShake = 0.55;
-    showToast(`🤝 УДАР СОЮЗНИКОВ! Хранитель оглушён (5.2с), Эрозия резко упала!`);
+    showToast(`🤝 УДАР СОЮЗНИКОВ! Хранитель оглушён (3.8с), Эрозия резко упала!`);
     if (game.bossHp <= 1.06) enterBossChoicePhase();
   }
   document.getElementById('btnAllyStrike').addEventListener('click', triggerAllyStrike);
@@ -3216,7 +3534,7 @@
   }
 
   function startAct1() {
-    game.state = 'ACT1_CORRIDOR'; game.isAlice = false; game.uvOn = true; game.erosion = 14;
+    game.state = 'ACT1_CORRIDOR'; game.isAlice = false; game.uvOn = true; game.erosion = (carry.stationMorale >= 80 ? 8 : 14);
     game.seamSynced = false; game.allySignalSent = false; game.familyHuddleDone = false; game.maximVnDone = false; game.alliesRallied = false;
     seamLedMat.color.setHex(0xf0c36d); radioCabinLed.color.setHex(0xe63946); npcPavel.visible = false; npcViktor.visible = false;
     document.getElementById('btnAllyStrike').classList.remove('show');
@@ -3335,6 +3653,7 @@
   }
 
   function startEpilogue(path) {
+    sfx.stopFlashCharge();
     document.getElementById('qteBox').style.display = 'none';
     document.getElementById('bossBarWrap').style.display = 'none';
     document.getElementById('crackOverlay').style.opacity = '0';
@@ -3359,6 +3678,18 @@
       if (carry.victorSaved) { npcViktor.visible = true; npcViktor.position.set(2.0, 0, -147); npcViktor.lookAt(0, 0, -147); }
       scene.background.setHex(0x282118); scene.fog.color.setHex(0x282118); scene.fog.density = 0.017;
       hemiLight.color.setHex(0xffdfa0); hemiLight.intensity = 1.05;
+      if (ch5SkyMat) {
+        ch5SkyMat.uniforms.uZenithColor.value.setHex(0x1f2238);
+        ch5SkyMat.uniforms.uMidColor.value.setHex(0x5a4232);
+        ch5SkyMat.uniforms.uHorizonColor.value.setHex(0x282118);
+        ch5SkyMat.uniforms.uSunColor.value.setHex(0xffe6a8);
+      }
+      if (riftAnomalyMat) {
+        riftAnomalyMat.uniforms.uColorA.value.setHex(0x4a3010);
+        riftAnomalyMat.uniforms.uColorB.value.setHex(0xf0b84b);
+        riftAnomalyMat.uniforms.uRimColor.value.setHex(0xffffff);
+        riftAnomalyMat.uniforms.uIntensity.value = 1.40;
+      }
       sfx.playVoice('ch5_epilogue_true');
     } else if (game.endingId === 'price') {
       document.getElementById('hud').classList.add('hidden-diegetic');
@@ -3457,30 +3788,70 @@
   }
 
   function triggerFlash() {
-    if (game.flashCooldown > 0) return;
+    if (game.paused || vnActive || elModal.classList.contains('open')) return;
     if (!game.isAlice && game.state !== 'ACT5_BOSS_P1' && game.state !== 'ACT5_BOSS_P2') return;
-    game.flashCooldown = game.isAlice ? 5.0 : 6.0;
-    sfx.playSfx('flash'); player.fovKick = 6.5;
+    if (game.flashCooldown > 0) { sfx.playSfx('switch'); showToast(`📸 Заряд вспышки (${Math.ceil(game.flashCooldown)}с)...`, 1200); return; }
+    const cdDur = game.isAlice ? 5.0 : 6.0;
+    game.flashCooldown = cdDur;
+    game.flashVis = 0.45;
+    setTimeout(() => {
+      if (game.flashCooldown > 0.6 && !game.paused && !vnActive && !elModal.classList.contains('open') && game.state !== 'EPILOGUE_WALK') {
+        sfx.startFlashCharge(Math.max(1.2, cdDur - 0.55));
+      }
+    }, 440);
 
     const fl = document.getElementById('flashOverlay');
     fl.style.opacity = '0.88'; setTimeout(() => { fl.style.opacity = '0'; }, 280);
 
     if (game.state === 'ACT3_ALICE_RESCUE') {
+      let minUsD = 999;
+      underShadows.forEach(us => { minUsD = Math.min(minUsD, player.pos.distanceTo(us.pos)); });
+      const nearUs = minUsD <= 4.6;
+      if (nearUs) {
+        if (window.SVTShaders) window.SVTShaders.setFlash(1.50);
+        sfx.playSfx('flash_perfect'); player.fovKick = 7.8;
+        game.flashNegT = 0.26; game.flashPerfectBurst = 2.4; game.camShake = 0.42;
+        game.erosion = Math.max(8, game.erosion - 16);
+        underShadows.forEach(us => { us.pos.x = us.pos.x >= 0 ? 2.55 : -2.55; });
+        unlockProfileSecret('ch5_perfect_flash', 'Вспышка в упор (Шов Времён)');
+      } else {
+        if (window.SVTShaders) window.SVTShaders.setFlash(1.25);
+        sfx.playSfx('flash'); player.fovKick = 6.5; game.flashNegT = 0.14;
+      }
       if (player.pos.distanceTo(cocoonGroup.position) < 4.8) {
+        sfx.stopFlashCharge();
         sfx.playVoice('ch5_alice_save');
         cocoonGroup.visible = false;
         game.erosion = Math.max(10, game.erosion - 18);
         unlockProfileSecret('ch5_alice_hero', 'Храбрость Алисы под Причалом-4');
         setTimeout(() => startAct4Maxim(), 1450);
       } else {
-        showToast('Вспышка отбросила тени! Бегите к кокону папы!', 2400);
+        showToast(nearUs ? '📸 ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Тени отброшены, Эрозия -16% + рывок!' : 'Вспышка отбросила тени! Бегите к кокону папы!', 2600);
       }
       updateHudBadges(); return;
     }
 
     if (game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2') {
-      game.bossStunTimer = 3.4; game.erosion = Math.max(8, game.erosion - 8);
-      showToast('Вспышка Алисы ослепила Хранителя! Жгите УФ!', 2400);
+      const bossD = player.pos.distanceTo(keeperGroup.position);
+      const isPerfect = bossD <= 6.5 && game.bossStunTimer <= 0;
+      if (isPerfect) {
+        if (window.SVTShaders) window.SVTShaders.setFlash(1.50);
+        sfx.playSfx('flash_perfect'); player.fovKick = 8.2;
+        game.bossStunTimer = 4.2;
+        game.erosion = Math.max(8, game.erosion - 18);
+        game.bossHp = Math.max(1.05, game.bossHp - 0.65);
+        elBossHpFill.style.width = ((game.bossHp / game.bossMaxHp) * 100) + '%';
+        game.flashNegT = 0.28; game.flashPerfectBurst = 2.5; game.camShake = 0.52;
+        unlockProfileSecret('ch5_perfect_flash', 'Вспышка в упор (Шов Времён)');
+        showToast('📸 ИДЕАЛЬНАЯ ВСПЫШКА В УПОР! Хранитель оглушён (4.2с), Эрозия -18% + рывок!', 3000);
+        if (game.state === 'ACT5_BOSS_P1' && game.bossHp <= 2.6) { game.state = 'ACT5_BOSS_P2'; triggerAllyRallyBossPhase2(); }
+        else if (game.state === 'ACT5_BOSS_P2' && game.bossHp <= 1.06) enterBossChoicePhase();
+      } else {
+        if (window.SVTShaders) window.SVTShaders.setFlash(1.25);
+        sfx.playSfx('flash'); player.fovKick = 6.5; game.flashNegT = 0.14;
+        game.bossStunTimer = 3.0; game.erosion = Math.max(8, game.erosion - 8);
+        showToast('Вспышка Алисы ослепила Хранителя! Жгите УФ!', 2400);
+      }
     }
     updateHudBadges();
   }
@@ -3601,13 +3972,25 @@
 
   function stepGame(dt) {
     game.time += dt;
-    if (game.flashCooldown > 0) game.flashCooldown = Math.max(0, game.flashCooldown - dt);
+    if (game.flashCooldown > 0) {
+      game.flashCooldown = Math.max(0, game.flashCooldown - dt);
+      if (game.flashCooldown <= 0) sfx.stopFlashCharge();
+    }
+    if (game.flashVis > 0) game.flashVis = Math.max(0, game.flashVis - dt);
+    if (game.flashPerfectBurst > 0) game.flashPerfectBurst = Math.max(0, game.flashPerfectBurst - dt);
+    if (game.flashNegT > 0) {
+      game.flashNegT = Math.max(0, game.flashNegT - dt);
+      keeperMat.color.setHex(0xfff1c9); keeperMat.emissive.setHex(0x8c5a18);
+      underShadows.forEach(us => { if (us.bodyMat) us.bodyMat.color.setHex(0xfff1c9); });
+    } else {
+      keeperMat.color.setHex(0x0b0710); keeperMat.emissive.setHex(0x220814);
+      underShadows.forEach(us => { if (us.bodyMat) us.bodyMat.color.setHex(0x120b18); });
+    }
     if (game.shiftCooldown > 0) game.shiftCooldown = Math.max(0, game.shiftCooldown - dt);
     if (game.allyStrikeCd > 0) game.allyStrikeCd = Math.max(0, game.allyStrikeCd - dt);
-    const bAl = document.getElementById('btnAllyStrike');
-    if (bAl && bAl.classList.contains('show')) {
-      bAl.classList.toggle('cooling', game.allyStrikeCd > 0);
-      bAl.textContent = game.allyStrikeCd > 0 ? `🤝 Заряд ${Math.ceil(game.allyStrikeCd)}с` : '🤝 СОЮЗНИКИ [T]';
+    if (elBtnAllyStrike && elBtnAllyStrike.classList.contains('show')) {
+      elBtnAllyStrike.classList.toggle('cooling', game.allyStrikeCd > 0);
+      elBtnAllyStrike.textContent = game.allyStrikeCd > 0 ? `🤝 Заряд ${Math.ceil(game.allyStrikeCd)}с` : '🤝 СОЮЗНИКИ [T]';
     }
     if (game.allyBeamTimer > 0) {
       game.allyBeamTimer = Math.max(0, game.allyBeamTimer - dt);
@@ -3634,7 +4017,7 @@
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
 
-    const speed = game.isAlice ? 4.1 : (game.state === 'ACT4_PIER_1986' || game.state === 'EPILOGUE_WALK' ? 2.65 : 4.65);
+    const speed = (game.isAlice ? 4.1 : (game.state === 'ACT4_PIER_1986' || game.state === 'EPILOGUE_WALK' ? 2.65 : 4.65)) * (game.flashPerfectBurst > 0 ? 1.22 : 1.0);
     const sinY = Math.sin(player.yaw), cosY = Math.cos(player.yaw);
     const targetVX = (mx * cosY + my * sinY) * speed;
     const targetVZ = (-mx * sinY + my * cosY) * speed;
@@ -3681,6 +4064,27 @@
     flashRig.visible = !game.isAlice && game.state !== 'EPILOGUE_WALK';
     uvConeMesh.visible = game.uvOn && !game.isAlice && game.state !== 'EPILOGUE_WALK';
     flashRig.position.y = -0.22 + Math.cos(game.time * 9.5) * 0.008 * Math.min(1, moveMag / 3);
+    fLensMat.color.setHex(game.flashVis > 0.10 ? 0xfff5d6 : (game.uvOn ? (game.era1986 ? 0xffe29c : 0xb8f0ff) : 0x222834));
+    const _allyReady = game.alliesRallied && game.allyStrikeCd <= 0 && (game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2');
+    const _bossClose = (game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2') && game.flashCooldown <= 0 && game.bossStunTimer <= 0 && player.pos.distanceTo(keeperGroup.position) <= 6.5;
+    if (game.flashCooldown > 1.5) {
+      fLedMat.color.setHex(0xe63946); fLedGlow.material.color.setHex(0xe63946); fLedGlow.material.opacity = 0.72;
+    } else if (game.flashCooldown > 0) {
+      const blk = Math.sin(game.time * 16) > 0;
+      fLedMat.color.setHex(blk ? 0xf0c36d : 0x5c3c10); fLedGlow.material.color.setHex(0xf0c36d);
+      fLedGlow.material.opacity = blk ? 0.78 : 0.18;
+    } else if (_bossClose) {
+      fLedMat.color.setHex(0xfff0a6); fLedGlow.material.color.setHex(0xffd166);
+      fLedGlow.material.opacity = 0.86 + Math.sin(game.time * 11) * 0.14;
+    } else if (_allyReady) {
+      fLedMat.color.setHex(0x2ec4b6); fLedGlow.material.color.setHex(0x2ec4b6);
+      fLedGlow.material.opacity = 0.68 + Math.sin(game.time * 6.5) * 0.22;
+    } else if (game.uvOn) {
+      const eHex = game.era1986 ? 0xf0c36d : 0x7cc7ff;
+      fLedMat.color.setHex(eHex); fLedGlow.material.color.setHex(eHex); fLedGlow.material.opacity = 0.52;
+    } else {
+      fLedMat.color.setHex(0x2a3140); fLedGlow.material.opacity = 0.0;
+    }
     sfx.updateListener(player.pos, player.yaw);
 
     // Animate Sculpted NPCs (breathing, blinking & subtle head tracking!)
@@ -3701,6 +4105,12 @@
       }
     }
 
+    if (window.SVTShaders) {
+      window.SVTShaders.update(dt);
+      window.SVTShaders.syncFog(scene.fog);
+    }
+    if (ch5PowerLine && ch5PowerLine.userData.update) ch5PowerLine.userData.update(game.time, game.era1986 ? 0.65 : 1.25);
+    if (floodBeam) floodBeam.visible = (floodVLight.intensity > 0.1);
     // Animate Pier Rowboat, Shadow Keeper Shards, Rift & Bokeh Particles
     pierBoat.rotation.z = Math.sin(game.time * 1.35) * 0.06;
     pierBoat.position.y = -1.42 + Math.sin(game.time * 1.8) * 0.04;
@@ -3727,11 +4137,10 @@
       game.glitchTimer -= dt;
       if (game.glitchTimer <= 0) {
         game.glitchTimer = 5.5 + Math.random() * 5;
-        const el = document.getElementById('objectiveText');
         const lies = ['Ты сам его бросил', 'Отвернись от Причала', 'Погаси фонарь и всё кончится', '1986 год не прощает'];
-        el.textContent = lies[Math.floor(Math.random() * lies.length)];
-        el.classList.add('glitch');
-        setTimeout(() => { el.textContent = realObjective; el.classList.remove('glitch'); }, 950);
+        elObjText.textContent = lies[Math.floor(Math.random() * lies.length)];
+        elObjText.classList.add('glitch');
+        setTimeout(() => { elObjText.textContent = realObjective; elObjText.classList.remove('glitch'); }, 950);
       }
     }
 
@@ -3748,11 +4157,11 @@
       if (Math.abs(player.pos.z - npcElena.position.z) > 8.5) game.erosion = Math.min(100, game.erosion + dt * 6);
 
       if (game.uvOn) {
-        const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        _tmpFwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
         shadowGrowths.forEach(sg => {
           if (sg.cleared) return;
-          const toSg = new THREE.Vector3(0, 0, sg.z).sub(player.pos);
-          if (toSg.length() < 6.8 && fwd.dot(toSg.normalize()) > 0.72) {
+          _tmpTo.set(0, 0, sg.z).sub(player.pos);
+          if (_tmpTo.length() < 6.8 && _tmpFwd.dot(_tmpTo.normalize()) > 0.72) {
             sg.hp -= dt * 0.78;
             const s = Math.max(0.1, sg.hp); sg.group.scale.set(s, s, s);
             if (sg.hp <= 0) { sg.cleared = true; sg.group.visible = false; sfx.playSfx('flash'); showToast('Проход очищен!'); }
@@ -3760,8 +4169,8 @@
         });
         showcases.forEach(sc => {
           if (sc.seen) return;
-          const toSc = new THREE.Vector3(sc.x, 1.2, sc.z).sub(player.pos);
-          if (toSc.length() < 6.5 && fwd.dot(toSc.normalize()) > 0.72) {
+          _tmpTo.set(sc.x, 1.2, sc.z).sub(player.pos);
+          if (_tmpTo.length() < 6.5 && _tmpFwd.dot(_tmpTo.normalize()) > 0.72) {
             sc.seen = true; sc.meshMat.emissiveIntensity = 0.85; sc.halo.material.opacity = 0.85;
             sfx.playVoice(sc.key);
             showButterfly('Воспоминание из прошлых глав проявилось в свете УФ');
@@ -3809,11 +4218,11 @@
 
       keeperGroup.visible = !game.era1986;
       if (!game.era1986 && player.pos.z < -56) {
-        const toP = new THREE.Vector3().subVectors(player.pos, keeperGroup.position); toP.y = 0;
-        const d = toP.length(); threatDist = d;
+        _tmpTo.subVectors(player.pos, keeperGroup.position); _tmpTo.y = 0;
+        const d = _tmpTo.length(); threatDist = d;
         if (d > 1.6 && d < 22) {
-          toP.normalize();
-          keeperGroup.position.addScaledVector(toP, dt * (carry.pavelTrust && game.switchesOn >= 2 ? 0.65 : 2.10));
+          _tmpTo.normalize();
+          keeperGroup.position.addScaledVector(_tmpTo, dt * (carry.pavelTrust && game.switchesOn >= 2 ? 0.65 : 2.10));
           keeperGroup.lookAt(player.pos.x, 0, player.pos.z);
         }
         if (d < 1.95) {
@@ -3878,44 +4287,64 @@
 
     else if (game.state === 'ACT5_BOSS_P1' || game.state === 'ACT5_BOSS_P2') {
       threatDist = player.pos.distanceTo(keeperGroup.position);
+      const eroScale = carry.ch3Doppel === 'memory' ? 0.88 : 1.0;
+      const isP2 = game.state === 'ACT5_BOSS_P2';
       if (game.bossStunTimer > 0) game.bossStunTimer -= dt;
       else {
         game.bossAttackTimer -= dt;
         const targetX = game.bossSide * 4.5, targetZ = -117 + Math.sin(game.time * 1.4) * 3.5;
-        keeperGroup.position.x += (targetX - keeperGroup.position.x) * Math.min(1, dt * 1.6);
-        keeperGroup.position.z += (targetZ - keeperGroup.position.z) * Math.min(1, dt * 1.6);
+        keeperGroup.position.x += (targetX - keeperGroup.position.x) * Math.min(1, dt * (isP2 ? 2.0 : 1.6));
+        keeperGroup.position.z += (targetZ - keeperGroup.position.z) * Math.min(1, dt * (isP2 ? 2.0 : 1.6));
         keeperGroup.lookAt(player.pos.x, 0, player.pos.z);
         if (game.bossAttackTimer <= 0) {
-          game.bossAttackTimer = 4.6; game.bossSide *= -1;
+          const baseAtkCd = isP2 ? 3.6 : (carry.ch4Price === 'risk_together' ? 4.0 : 4.4);
+          game.bossAttackTimer = baseAtkCd; game.bossSide *= -1;
           sfx.playVoice(game.bossSide < 0 ? 'ch5_alice_left' : 'ch5_alice_right');
           sfx.playBinauralPulse(keeperGroup.position, 82, 0.5, 0.30, 'sawtooth');
-          if (!game.era1986) game.erosion = Math.min(100, game.erosion + 7);
+          if (!game.era1986) {
+            game.erosion = Math.min(100, game.erosion + (isP2 ? 16 : 13) * eroScale);
+            game.camShake = Math.max(game.camShake, 0.42);
+            showToast('⚡ УДАР ХРАНИТЕЛЯ! Сбивай рывок 📸 ВСПЫШКОЙ [R] или уходи в 1986 [Q]!', 1800);
+          } else {
+            showToast('✨ Сдвиг в 1986 увёл от удара Хранителя!', 1400);
+          }
         }
       }
 
       if (game.uvOn) {
-        const fwd = new THREE.Vector3(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-        const toBoss = new THREE.Vector3().subVectors(keeperGroup.position, player.pos); toBoss.y = 0;
-        if (toBoss.length() < 13 && fwd.dot(toBoss.normalize()) > 0.80) {
-          const dps = game.bossStunTimer > 0 ? 0.88 : 0.34;
+        _tmpFwd.set(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
+        _tmpTo.subVectors(keeperGroup.position, player.pos); _tmpTo.y = 0;
+        if (_tmpTo.length() < 13 && _tmpFwd.dot(_tmpTo.normalize()) > 0.80) {
+          const uvMult = carry.ch3Doppel === 'fury' ? 1.12 : 1.0;
+          const dps = (game.bossStunTimer > 0 ? 0.88 : 0.34) * uvMult;
           game.bossHp = Math.max(1, game.bossHp - dt * dps);
-          document.getElementById('bossHpFill').style.width = ((game.bossHp / game.bossMaxHp) * 100) + '%';
-          if (game.state === 'ACT5_BOSS_P2') {
-            game.erosion = Math.min(92, game.erosion + dt * 7.2);
-            document.getElementById('crackOverlay').style.opacity = '0.55';
+          elBossHpFill.style.width = ((game.bossHp / game.bossMaxHp) * 100) + '%';
+          if (isP2) {
+            game.erosion = Math.min(92, game.erosion + dt * 6.4 * eroScale);
+            elCrackOv.style.opacity = '0.55';
           }
           if (game.state === 'ACT5_BOSS_P1' && game.bossHp <= 2.6) { game.state = 'ACT5_BOSS_P2'; triggerAllyRallyBossPhase2(); }
           else if (game.state === 'ACT5_BOSS_P2' && game.bossHp <= 1.05) enterBossChoicePhase();
-        } else document.getElementById('crackOverlay').style.opacity = '0';
+        } else elCrackOv.style.opacity = '0';
       }
     }
 
     else if (game.state === 'ACT5_BOSS_CHOICE') {
-      if (!game.uvOn && player.pos.distanceTo(keeperGroup.position) < 3.8) {
+      if (game.uvOn) {
+        // Gentle QTE decay + rising Rift erosion if player hesitates with flashlight ON!
+        if (game.qteProgress > 0) {
+          game.qteProgress = Math.max(0, game.qteProgress - dt * 6.0);
+          elQteFill.style.width = game.qteProgress.toFixed(1) + '%';
+        }
+        game.erosion = Math.min(100, game.erosion + dt * 2.6);
+        if (game.erosion >= 96) {
+          startEpilogue('reflection');
+          return;
+        }
+      } else if (player.pos.distanceTo(keeperGroup.position) < 3.8) {
         sfx.playSfx('flash'); sfx.playVoice('ch5_redeem_step');
         keeperGroup.visible = false;
-        const fl = document.getElementById('flashOverlay');
-        fl.style.opacity = '0.9'; setTimeout(() => { fl.style.opacity = '0'; }, 600);
+        elFlashOv.style.opacity = '0.9'; setTimeout(() => { elFlashOv.style.opacity = '0'; }, 600);
         setTimeout(() => startEpilogue('redemption'), 1000);
       }
     }
@@ -3926,6 +4355,17 @@
         npcElena.position.set(-1.1, 0, Math.min(-125, player.pos.z - 0.8));
       }
       if (player.pos.z <= -151.5) fadeTransition(() => showEndingScreen(), game.endingId === 'dawn');
+    }
+
+    // Real 100% Erosion Fail Check during Acts 1, 2, 3 & Boss P1/P2 (with fair local Act checkpoints!)
+    if (game.erosion >= 100 && game.state !== 'ACT5_BOSS_CHOICE' && game.state !== 'EPILOGUE_WALK') {
+      const failDesc = game.state === 'ACT3_ALICE_RESCUE'
+        ? 'Тени под балками Причала-4 окружили Алису. Собирай светлячки памяти и бей Вспышкой [R]!'
+        : (game.state.startsWith('ACT5_')
+          ? 'Эрозия захлестнула Арену Разлома! Сбивай удары Хранителя 📸 ВСПЫШКОЙ [R], уходи в 1986 [Q] и вызывай 🤝 СОЮЗНИКОВ [T]!'
+          : 'Эрозия реальности достигла 100%. Держись ближе к семье и не оставайся слишком долго в 1986-м!');
+      showCh5Fail('03:17 • ЭРОЗИЯ 100%', 'ШОВ ВРЕМЁН ПОГЛОТИЛ ПАМЯТЬ', failDesc);
+      return;
     }
 
     // Proximity Heartbeat + Radio Static Tension
@@ -3939,12 +4379,10 @@
       }
     } else sfx.setStaticLevel(0);
 
-    const promptEl = document.getElementById('interactPrompt');
-    const reticleEl = document.getElementById('reticle');
     if (currentInteractable) {
-      promptEl.textContent = currentInteractable.label; promptEl.style.display = 'block'; reticleEl.classList.add('hot');
+      elInteractPrompt.textContent = currentInteractable.label; elInteractPrompt.style.display = 'block'; elReticle.classList.add('hot');
     } else {
-      promptEl.style.display = 'none'; reticleEl.classList.remove('hot');
+      elInteractPrompt.style.display = 'none'; elReticle.classList.remove('hot');
     }
 
     updateCompass();
@@ -3956,7 +4394,7 @@
     requestAnimationFrame(animate);
     const dt = Math.min(0.05, (now - lastTs) / 1000);
     lastTs = now;
-    if (game.paused || game.finished || vnActive || elModal.classList.contains('open')) return;
+    if (_ch5Failed || game.paused || game.finished || vnActive || elModal.classList.contains('open')) return;
     stepGame(dt);
     renderer.render(scene, camera);
   }
@@ -4126,7 +4564,7 @@
 
   function pauseGame() {
     if (!game.started || game.finished) return;
-    game.paused = true; resetInputs(); sfx.setStaticLevel(0);
+    game.paused = true; resetInputs(); sfx.stopFlashCharge(); sfx.setStaticLevel(0);
     if (document.exitPointerLock) document.exitPointerLock();
     syncSettingsUI();
     document.getElementById('pauseOverlay').classList.add('open');

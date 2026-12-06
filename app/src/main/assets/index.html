@@ -1113,6 +1113,23 @@
   .craft-step.done { border-color: var(--green); background: rgba(46,196,182,0.18); color: #aef5ea; }
 
 
+  #ch1FailOverlay {
+    position: fixed; inset: 0; z-index: 94; display: none; flex-direction: column;
+    align-items: center; justify-content: flex-start; gap: 12px; text-align: center;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 50% 38%, rgba(125, 18, 34, 0.44) 0%, rgba(6, 10, 18, 0.96) 68%, #03050a 100%);
+  }
+  #ch1FailOverlay.active { display: flex; }
+  .ch1-fail-card {
+    margin: auto 0; max-width: 420px; width: 100%; padding: 20px 18px; border-radius: 16px;
+    background: rgba(11, 16, 28, 0.94); border: 1.5px solid rgba(230, 57, 70, 0.65);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .ch1-fail-tag { font-family: monospace; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ff8a93; text-transform: uppercase; }
+  .ch1-fail-title { font-size: clamp(20px, 4.6vw, 28px); font-weight: 900; color: #fff; letter-spacing: 1.2px; }
+  .ch1-fail-desc { font-size: 12.8px; color: #c7d5e8; line-height: 1.48; }
+
   /* Skill Polish: Landscape safe modal canvases & QTE */
   @media (orientation: landscape) {
     .puzzle-canvas-wrap { max-height: 44vh; max-width: 58vh; margin: 0 auto; }
@@ -1313,6 +1330,16 @@
     <div id="ch1QteTitle">⚠️ ДЕЙСТВИЕ!</div>
     <button id="btnCh1Qte">⚡ НАЖМИ!</button>
     <div class="qte-track"><div class="qte-fill" id="ch1QteFill"></div></div>
+  </div>
+
+  <!-- Fair Local-Checkpoint Fail Overlay (Mirror Grab, Basement Trap, Porch Siege) -->
+  <div id="ch1FailOverlay">
+    <div class="ch1-fail-card">
+      <div class="ch1-fail-tag" id="ch1FailTag">03:17 • ЗАХВАТ ТЕНИ</div>
+      <div class="ch1-fail-title" id="ch1FailTitle">ХОЛОД СОМКНУЛСЯ</div>
+      <div class="ch1-fail-desc" id="ch1FailDesc">Тень настигла Андрея. Используй «⚡ ИМПУЛЬС УФ» в упор и не медли у рычага!</div>
+      <button class="btn-main" id="btnCh1Retry" style="width:100%;border-color:#ff6b78;background:linear-gradient(135deg,rgba(230,57,70,0.48),rgba(145,18,34,0.34))">↺ Попробовать с чекпоинта</button>
+    </div>
   </div>
 
   <!-- Bottom Subtitle & Quick Dock -->
@@ -2074,8 +2101,12 @@
         }
       } catch (_) {}
     }
-    speak(text, char = 'andrey', fxHint = null) {
-      if (!this.voiceEnabled || !text) return;
+    speak(text, char = 'andrey', fxHint = null, explicitVoiceId = null) {
+      if (!this.voiceEnabled || (!text && !explicitVoiceId)) return;
+      if (explicitVoiceId) {
+        this.playVoice(explicitVoiceId, text, char, fxHint || 'normal');
+        return;
+      }
       const hit = this._lookupVoice(text);
       if (hit) {
         this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
@@ -2450,7 +2481,7 @@
     }, 24);
   }
 
-  function setDialogue(speaker, text, voiceChar = 'andrey', colorClass = '', silent = false, delayMs = 30) {
+  function setDialogue(speaker, text, voiceChar = 'andrey', colorClass = '', silent = false, delayMs = 30, voiceId = null) {
     clearTimeout(dlgSpeakTimer);
     recordLog(speaker, text);
     const tag = document.getElementById('speakerTag');
@@ -2465,7 +2496,7 @@
     }
     document.getElementById('dlgText').textContent = text;
     if (!silent) {
-      dlgSpeakTimer = setTimeout(() => { audio.speak(text, voiceChar); }, delayMs);
+      dlgSpeakTimer = setTimeout(() => { audio.speak(text, voiceChar, null, voiceId); }, delayMs);
     }
   }
   function openModal(title, renderFn) {
@@ -2633,7 +2664,7 @@
           const choiceLabel = chaptersMeta.ch1Choice === 'with_katya' ? 'Выбор: пойти с Катей и оберегом' : (chaptersMeta.ch1Choice === 'alone_radio' ? 'Выбор: пойти одному с радио 104.7' : 'Финал ещё не выбран');
           const peekKey = k => { try { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } catch (_) { return null; } };
           const pSave = peekKey('svt_prologue_save_v3');
-          const c2Save = peekKey('svt_ch2_save_v3') || peekKey('svt_ch2_save_v2');
+          const c2Save = peekKey('svt_ch2_save_v3');
           const c3Save = peekKey('svt_ch3_save_v3');
 
           const c0 = document.createElement('div');
@@ -2715,10 +2746,10 @@
           c5.innerHTML = `
             <div class="ch-head"><span class="ch-title">7. Глава VI: Шов Времён (Гранд-финал)</span><span class="ch-status ${ch5Done ? 'ok' : ''}">${ch5Done ? '✅ ПРОЙДЕНА' : (c5Save ? '💾 СОХРАНЕНО' : 'ДОСТУПНА')}</span></div>
             <div class="ch-meta">Сшитый мир, прыжки 1986 ↔ Настоящее, спасение глазами Алисы, исповедь у Максима, бинауральная генераторная, Хранитель без маски и 4 концовки по всем твоим решениям.${c5Save && c5Save.savedAt ? `<br>💾 Сохранено в: <strong>${c5Save.savedAt}</strong>` : ''}</div>
-            <div class="ch-actions"><button class="btn-main" id="ch5Play">▶ ${c5Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ V' : (ch5Done ? 'ПЕРЕПРОЙТИ ГЛАВУ V' : 'ИГРАТЬ ГЛАВУ V')}</button></div>
+            <div class="ch-actions"><button class="btn-main" id="ch5Play">▶ ${c5Save ? 'ПРОДОЛЖИТЬ / ИГРАТЬ ГЛАВУ VI' : (ch5Done ? 'ПЕРЕПРОЙТИ ГЛАВУ VI' : 'ИГРАТЬ ГЛАВУ VI (ФИНАЛ)')}</button></div>
           `;
           body.appendChild(c5);
-          c5.querySelector('#ch5Play').onclick = () => { closeModal(); goToChapterSmooth('chapter5.html', '03:17 • ГЛАВА V', 'ШОВ ВРЕМЁН', 'Сшитый мир 1986 года и настоящего, спасение глазами Алисы и гранд-финал...', 'gold'); };
+          c5.querySelector('#ch5Play').onclick = () => { closeModal(); goToChapterSmooth('chapter5.html', '03:17 • ГЛАВА VI', 'ШОВ ВРЕМЁН', 'Сшитый мир 1986 года и настоящего, спасение глазами Алисы и гранд-финал...', 'gold'); };
         } else if (activeTab === 'butterfly') {
           const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
           const prof = getProfile();
@@ -2733,31 +2764,39 @@
           const c2Code  = hasS('ch2_kpp_relay', ls('svt_ch2_radio_code') === '1');
           const c2Bus   = hasS('ch2_uv_bus', ls('svt_ch2_uv_bus') === '1');
           const c3Ch    = ls('svt_ch3_choice');
+          const c3Dop   = ls('svt_ch3_doppel_path');
           const c3Lock  = hasS('ch3_locket', ls('svt_ch3_locket') === '1');
           const c3Cand  = hasS('ch3_memory_candles', ls('svt_ch3_candles') === '1');
           const c3Morse = hasS('ch3_morse_sos', ls('svt_ch3_morse_sent') === '1');
           const c4Ch    = ls('svt_ch4_choice');
           const c4Price = ls('svt_ch4_price');
+          const c2Vik   = hasS('ch2_victor_saved', ls('svt_ch2_victor_saved') === '1');
           const c4Mimic = hasS('ch4_mimic_exposed', ls('svt_ch4_mimic_exposed') === '1');
           const c4PavS  = hasS('ch4_pavel_secret', ls('svt_ch4_pavel_secret') === '1');
           const c4PavV  = ls('svt_ch4_pavel_verdict');
+          const c4Unity = hasS('ch4_unity_key', ls('svt_ch4_unity_key') === '1');
+          const stReady = ls('svt_st_squad_ready') === '1';
+          const stLull  = hasS('st_lullaby', ls('svt_st_lullaby_done') === '1');
+          const stPeace = hasS('st_brotherhood', ls('svt_st_pavel_viktor_peace') === '1');
+          const stMorale = parseInt(ls('svt_st_morale') || '0', 10) || 0;
 
           const elenaClues = (hasRing ? 1 : 0) + (c3Lock ? 1 : 0) + (hasS('ch3_cassette', false) ? 1 : 0) + (c4Mimic ? 1 : 0);
-          const alliesCnt  = (chaptersMeta.ch1Choice === 'with_katya' ? 1 : 0) + (c2Tr === 'forgive' ? 1 : 0) + (c4Ch === 'redemption' ? 1 : 0) + (c4PavS && c4PavV === 'understand' ? 1 : 0);
+          const alliesCnt  = (chaptersMeta.ch1Choice === 'with_katya' ? 1 : 0) + (c2Tr === 'forgive' ? 1 : 0) + (c2Vik ? 1 : 0) + (c4Ch === 'redemption' ? 1 : 0) + (c4PavS && c4PavV === 'understand' ? 1 : 0) + (stReady ? 1 : 0);
           const forecast = (c3Ch === 'shatter_now' && c4Ch === 'fury')
             ? '🔥 Ведёт к концовке «Осколки тишины» (Путь ярости и силового штурма)'
-            : ((elenaClues >= 2 && alliesCnt >= 2)
+            : ((elenaClues >= 2 && alliesCnt >= 3)
               ? '🌅 Готов к Истинной концовке «Рассвет на Причале-4»! (Собран сильный альянс и улики памяти)'
-              : '🕯️ Ведёт к концовке «Цена памяти» — добери улики о Елене и союзников перед Главой V!');
+              : '🕯️ Ведёт к концовке «Цена памяти» — добери улики о Елене и союзников перед Гранд-финалом!');
 
           const topCard = document.createElement('div');
           topCard.className = 'setting-group';
           topCard.innerHTML = `
-            <div class="setting-row"><span>🦋 Древо Эффекта бабочки</span><span class="setting-val">К Главе V: 03:17</span></div>
+            <div class="setting-row"><span>🦋 Древо Эффекта бабочки</span><span class="setting-val">К Гранд-финалу: 03:17</span></div>
             <div style="padding:7px 9px;border-radius:8px;background:rgba(76,201,240,0.12);border:1px solid rgba(76,201,240,0.42);font-size:11.3px;color:#ccf4ff;font-weight:700">${forecast}</div>
-            <div style="display:flex;gap:8px;font-size:11px;color:var(--muted)">
-              <span>🤝 Союзники: <strong style="color:#aef5ea">${alliesCnt}/4</strong></span>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;font-size:11px;color:var(--muted)">
+              <span>🤝 Союзники: <strong style="color:#aef5ea">${alliesCnt}/6</strong></span>
               <span>💍 Улики Елены: <strong style="color:#ffe299">${elenaClues}/4</strong></span>
+              ${stMorale > 0 ? `<span>❤️ Дух 104.7: <strong style="color:#ffb8c2">${stMorale}%</strong></span>` : ''}
             </div>
           `;
           body.appendChild(topCard);
@@ -2786,12 +2825,13 @@
               <div style="color:var(--muted)">
                 • Доверие Павла: <strong style="color:#fff">${c2Tr === 'forgive' ? '🤝 Примирение со стариком' : (c2Tr === 'angry' ? '🔥 Жёсткий допрос про 2016' : 'Не выбрано')}</strong>
               </div>
-              <div class="bf-chips">${chip(c2Code, 'Код рации 104.7')}${chip(c2Bus, 'УФ-письмо Максима')}${chip(hasS('ch2_cabin_fort', false), 'Оборона сторожки')}</div>
+              <div class="bf-chips">${chip(c2Vik, 'Егерь Виктор спасён')}${chip(c2Code, 'Код рации 104.7')}${chip(c2Bus, 'УФ-письмо Максима')}${chip(hasS('ch2_cabin_fort', false), 'Оборона сторожки')}</div>
             </div>
             <div class="bf-node ${chaptersMeta.ch3Completed ? 'done' : ''}">
               <div class="bf-node-h"><span>⚓ Причал-4 и Часовая башня</span><span class="bf-tag-ch">Глава III</span></div>
               <div style="color:var(--muted)">
-                • Выбор у зеркала: <strong style="color:#fff">${c3Ch === 'save_both' ? '💛 Спасти и Алису, и Елену' : (c3Ch === 'shatter_now' ? '🔥 Штурм Зазеркалья силой' : 'Не выбрано')}</strong>
+                • Выбор у зеркала: <strong style="color:#fff">${c3Ch === 'save_both' ? '💛 Спасти и Алису, и Елену' : (c3Ch === 'shatter_now' ? '🔥 Штурм Зазеркалья силой' : 'Не выбрано')}</strong><br>
+                • Дуэль с Двойником: <strong style="color:#fff">${c3Dop === 'memory' ? '💛 Путь Памяти' : (c3Dop === 'fury' ? '🔥 Путь Ярости' : 'Не пройдено')}</strong>
               </div>
               <div class="bf-chips">${chip(c3Lock, 'Медальон «А+Е • 2016»')}${chip(c3Cand, '4 свечи памяти')}${chip(c3Morse, 'SOS Морзе 104.7')}</div>
             </div>
@@ -2800,12 +2840,19 @@
               <div style="color:var(--muted)">
                 • 1986 год (Максим): <strong style="color:#fff">${c4Ch === 'redemption' ? '💛 Искупление (союз с братом)' : (c4Ch === 'fury' ? '🔥 Ярость (разбил двойника)' : 'Не выбрано')}</strong><br>
                 • Цена Разлома: <strong style="color:#fff">${c4Price === 'protected' ? '💍 Защищено кольцом и медальоном' : (c4Price === 'sacrifice_memories' ? '💛 Отдал часть воспоминаний' : (c4Price === 'risk_together' ? '🔥 Смертельный риск вместе' : 'Не пройдено'))}</strong><br>
-                • Исповедь Павла (1986): <strong style="color:#fff">${c4PavS ? (c4PavV === 'confront' ? '🔥 Жёсткий разговор в Гл. V' : '🤝 Понял и простил старика') : 'Тайна ещё не найдена (ПАЗ-672)'}</strong>
+                • Исповедь Павла (1986): <strong style="color:#fff">${c4PavS ? (c4PavV === 'confront' ? '🔥 Жёсткий разговор в финале' : '🤝 Понял и простил старика') : 'Тайна ещё не найдена (ПАЗ-672)'}</strong>
               </div>
-              <div class="bf-chips">${chip(c4Mimic, 'Мимик Елены разоблачён')}${chip(c4PavS, 'Дневник Павла 1986')}${chip(hasS('ch4_anchors', !!chaptersMeta.ch4Completed), '3 Якоря Истины')}</div>
+              <div class="bf-chips">${chip(c4Unity, 'Ключ Целостности')}${chip(c4Mimic, 'Мимик Елены разоблачён')}${chip(c4PavS, 'Дневник Павла 1986')}${chip(hasS('ch4_anchors', !!chaptersMeta.ch4Completed), '3 Якоря Истины')}</div>
+            </div>
+            <div class="bf-node ${chaptersMeta.stationCompleted ? 'done' : ''}">
+              <div class="bf-node-h"><span>📡 Станция 104.7 (Последний рубеж)</span><span class="bf-tag-ch">Глава V</span></div>
+              <div style="color:var(--muted)">
+                • Дух отряда: <strong style="color:#fff">${stMorale > 0 ? `❤️ ${stMorale}%` : (chaptersMeta.stationCompleted ? 'Собран' : 'Не пройдено')}</strong> • Примирение: <strong style="color:#fff">${stPeace ? '🤝 Павел и Виктор вместе' : 'Ещё не открыто'}</strong>
+              </div>
+              <div class="bf-chips">${chip(stReady, 'Оборона 104.7 выдержана')}${chip(stLull, 'Колыбельная семьи')}${chip(stPeace, 'Братство у костра')}</div>
             </div>
             <div class="bf-node ${chaptersMeta.ch5Completed ? 'done' : 'hot'}">
-              <div class="bf-node-h"><span>🌅 Шов Времён (03:17)</span><span class="bf-tag-ch">Глава V</span></div>
+              <div class="bf-node-h"><span>🌅 Шов Времён (Гранд-финал 03:17)</span><span class="bf-tag-ch">Глава VI</span></div>
               <div style="color:var(--muted)">
                 • Открыто концовок: <strong style="color:#fff">${Object.keys(prof.endings || {}).length} / 4</strong>
               </div>
@@ -2823,26 +2870,27 @@
           const endUnlocked = endingsDef.filter(e => prof.endings[e.id]).length;
           const endBox = document.createElement('div');
           endBox.className = 'setting-group';
-          endBox.innerHTML = `<div class="setting-row"><span>🎬 Открытые концовки (Глава V)</span><span class="setting-val">${endUnlocked} / 4</span></div>` +
+          endBox.innerHTML = `<div class="setting-row"><span>🎬 Открытые концовки (Глава VI • Гранд-финал)</span><span class="setting-val">${endUnlocked} / 4</span></div>` +
             endingsDef.map(e => {
               const ok = !!prof.endings[e.id];
               return `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,${ok ? '0.08' : '0.03'});border:1px solid ${ok ? 'var(--green)' : 'var(--border)'}">
                 <div style="font-size:11.3px"><strong>${ok ? e.ico : '🔒'} ${ok ? e.title : 'Скрытая концовка'}</strong><div style="font-size:10px;color:var(--muted)">${e.hint}</div></div>
-                <span class="ch-status ${ok ? 'ok' : 'lock'}">${ok ? 'ОТКРЫТА' : 'ГЛ. V'}</span>
+                <span class="ch-status ${ok ? 'ok' : 'lock'}">${ok ? 'ОТКРЫТА' : 'ГЛ. VI'}</span>
               </div>`;
             }).join('');
           body.appendChild(endBox);
         } else if (activeTab === 'secrets') {
           const ls = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
           const prof = getProfile();
-          let pS = {}, c2S = {}, ch3S = {}, ch4S = {};
+          let pS = {}, c2S = {}, ch3S = {}, ch4S = {}, stS = {};
           try { pS = JSON.parse(ls('svt_prologue_save_v3') || '{}'); } catch (_) {}
-          try { c2S = JSON.parse(ls('svt_ch2_save_v3') || ls('svt_ch2_save_v2') || '{}'); } catch (_) {}
+          try { c2S = JSON.parse(ls('svt_ch2_save_v3') || '{}'); } catch (_) {}
           try { ch3S = JSON.parse(ls('svt_ch3_save_v3') || '{}'); } catch (_) {}
           try { ch4S = JSON.parse(ls('svt_ch4_save_v3') || '{}'); } catch (_) {}
+          try { stS = JSON.parse(ls('svt_station1047_save_v1') || '{}'); } catch (_) {}
           const hasS = (profKey, fallbackBool) => !!(prof.secrets[profKey] || fallbackBool);
           const secretsList = [
-            // ПРОЛОГ (7)
+            // ПРОЛОГ (8)
             { grp: 'p',  ok: hasS('prologue_mom_hint',      ls('svt_prologue_mom_hint') === '1'),     ico: '🖼️', title: 'Пустая рамка «...лена, 2016»', ch: 'Пролог • Дом' },
             { grp: 'p',  ok: hasS('prologue_radio_1047',    !!pS.radio1047Solved),                    ico: '📻', title: 'Утренний перехват 104.7 МГц', ch: 'Пролог • Дом' },
             { grp: 'p',  ok: hasS('prologue_1986_clipping', !!pS.wardrobeOpened),                     ico: '📰', title: 'Газетная вырезка июля 1986', ch: 'Пролог • Шкаф' },
@@ -2859,54 +2907,78 @@
             { grp: 'c1', ok: hasS('has_pier_map',           ls('svt_has_pier_map') === '1'),          ico: '🗺️', title: 'Схема Причала-4 из подвала', ch: 'Глава I • Подвал' },
             { grp: 'c1', ok: hasS('ch1_uv_craft',           ls('svt_uv_upgraded') === '1'),           ico: '🔧', title: 'Мастер верстака: усиленный УФ', ch: 'Глава I • Верстак' },
             { grp: 'c1', ok: hasS('ch1_perfect_uv',         false),                                   ico: '⚡', title: 'УФ-импульс в упор', ch: 'Глава I • Подвал' },
-            // ГЛАВА II (9)
+            // ГЛАВА II (13)
             { grp: 'c2', ok: hasS('ch2_kpp_relay',          ls('svt_ch2_radio_code') === '1'),        ico: '📡', title: 'Радист КПП 104.7', ch: 'Глава II • КПП' },
-            { grp: 'c2', ok: hasS('ch2_camp_1986',          !!c2S.campRelit),                         ico: '🔥', title: 'Костёр в темноте (Лагерь 1986)', ch: 'Глава II • Лес' },
+            { grp: 'c2', ok: hasS('ch2_camp_1986',          !!c2S.campfireLit),                       ico: '🔥', title: 'Костёр в темноте (Лагерь 1986)', ch: 'Глава II • Лес' },
             { grp: 'c2', ok: hasS('ch2_uv_bus',             ls('svt_ch2_uv_bus') === '1'),            ico: '🟣', title: 'УФ-послание Максима в ПАЗ-672', ch: 'Глава II • Поляна' },
             { grp: 'c2', ok: hasS('found_locket',           ls('svt_found_locket') === '1'),          ico: '📿', title: 'Загадочный медальон «Е.»', ch: 'Глава II • Автобус' },
-            { grp: 'c2', ok: hasS('ch2_paz_mechanic',       !!c2S.pazBatteryDone),                    ico: '🚌', title: 'Механик ПАЗ-672', ch: 'Глава II • Автобус' },
+            { grp: 'c2', ok: hasS('ch2_mimic_exposed',      !!c2S.mimicExposed),                      ico: '🎙️', title: 'Охотник на Мимиков (ПАЗ-672)', ch: 'Глава II • Автобус' },
+            { grp: 'c2', ok: hasS('ch2_paz_mechanic',       !!c2S.busBatteryFixed),                   ico: '🚌', title: 'Механик ПАЗ-672', ch: 'Глава II • Автобус' },
+            { grp: 'c2', ok: hasS('ch2_victor_saved',       ls('svt_ch2_victor_saved') === '1'),      ico: '🆘', title: 'Спасённый егерь Виктор', ch: 'Глава II • Бурелом' },
             { grp: 'c2', ok: hasS('ch2_windfall_cache',     !!c2S.windfallCacheDone),                 ico: '🌲', title: 'Сквозь бурелом (Схрон Павла)', ch: 'Глава II • Бурелом' },
-            { grp: 'c2', ok: hasS('ch2_cabin_fort',         !!c2S.cabinFortified),                    ico: '🪵', title: 'Крепость смотрителя', ch: 'Глава II • Сторожка' },
+            { grp: 'c2', ok: hasS('ch2_cabin_fort',         !!c2S.cabinShuttersLocked),               ico: '🪵', title: 'Крепость смотрителя', ch: 'Глава II • Сторожка' },
             { grp: 'c2', ok: hasS('ch2_pavel_radio',        !!c2S.pavelRadioFixed),                   ico: '📻', title: 'Голос с Причала-4 (104.7)', ch: 'Глава II • Сторожка' },
+            { grp: 'c2', ok: hasS('ch2_archive_saved',      !!c2S.archiveSaved),                      ico: '📂', title: 'Спасённый архив 1986 года', ch: 'Глава II • Сторожка' },
             { grp: 'c2', ok: hasS('ch2_ravine_buoy',        !!c2S.ravineBuoyLit),                     ico: '🚨', title: 'Радиомаяк у Чёрного оврага', ch: 'Глава II • Овраг' },
-            // ГЛАВА III (11)
+            { grp: 'c2', ok: hasS('ch2_perfect_uv',         false),                                   ico: '⚡', title: 'УФ-импульс в упор (Лес)', ch: 'Глава II • Бой' },
+            // ГЛАВА III (16)
             { grp: 'c3', ok: hasS('ch3_pier_lights',        !!ch3S.pierLightsFixed),                  ico: '💡', title: 'Огни Причала-4', ch: 'Глава III • Пирс' },
             { grp: 'c3', ok: hasS('ch3_diver_chest',        !!ch3S.diverChestOpened),                 ico: '🧰', title: 'Сундук водолаза 1986', ch: 'Глава III • Причал' },
-            { grp: 'c3', ok: hasS('ch3_sonar_buoy',         !!ch3S.sonarFixed),                       ico: '🌊', title: 'Сонар чёрного озера', ch: 'Глава III • Озеро' },
-            { grp: 'c3', ok: hasS('ch3_morse_sos',          ls('svt_ch3_morse_sent') === '1'),        ico: '📡', title: 'Телеграфист 104.7 (SOS Елене)', ch: 'Глава III • Башня' },
+            { grp: 'c3', ok: hasS('ch3_barge_sonar',        !!ch3S.bargeSonarSolved),                 ico: '🚢', title: 'Сонар баржи «Заря-86»', ch: 'Глава III • Баржа' },
+            { grp: 'c3', ok: hasS('ch3_sonar_buoy',         !!ch3S.sonarBuoyRaised),                  ico: '🌊', title: 'Сонар чёрного озера', ch: 'Глава III • Озеро' },
+            { grp: 'c3', ok: hasS('ch3_tunnel_drain',       !!ch3S.tunnelDrained),                    ico: '🚿', title: 'Повелитель шлюзов', ch: 'Глава III • Тоннель' },
+            { grp: 'c3', ok: hasS('ch3_lighthouse_lens',    !!ch3S.lensAimed),                        ico: '🔦', title: 'Смотритель линзы 104.7', ch: 'Глава III • Маяк' },
+            { grp: 'c3', ok: hasS('ch3_morse_sos',          ls('svt_ch3_morse_sent') === '1'),        ico: '📡', title: 'Телеграфист 104.7 (SOS Елене)', ch: 'Глава III • Насосная' },
             { grp: 'c3', ok: hasS('ch3_memory_candles',     ls('svt_ch3_candles') === '1'),           ico: '🕯️', title: 'Хранитель семейной памяти', ch: 'Глава III • Свечи' },
             { grp: 'c3', ok: hasS('ch3_uv_elena',           ls('svt_ch3_uv_elena') === '1'),          ico: '🟣', title: 'УФ-письмо Елены в лодочной', ch: 'Глава III • Лодочная' },
             { grp: 'c3', ok: hasS('ch3_locket',             ls('svt_ch3_locket') === '1'),            ico: '💍', title: 'Серебряный медальон «А+Е • 2016»', ch: 'Глава III • Лодочная' },
             { grp: 'c3', ok: hasS('ch3_bottle',             !!ch3S.bottleRead),                       ico: '🍾', title: 'Бутылка с запиской Максима', ch: 'Глава III • Берег' },
             { grp: 'c3', ok: hasS('ch3_cassette',           !!ch3S.elenaCassetteHeard),               ico: '📼', title: 'Кассета Елены (Осень 2016)', ch: 'Глава III • Насосная' },
             { grp: 'c3', ok: hasS('ch3_arc_trap',           !!ch3S.arcTrapFired),                     ico: '⚡', title: 'Гроза пирса (Дуговой прожектор)', ch: 'Глава III • Пирс' },
-            { grp: 'c3', ok: hasS('ch3_bell_ringer',        !!ch3S.bellRung),                         ico: '🔔', title: 'Колокол 03:17 (Эхо Максима)', ch: 'Глава III • Башня' },
-            // ГЛАВА IV (9)
+            { grp: 'c3', ok: hasS('ch3_bell_ringer',        !!ch3S.towerBellRung),                         ico: '🔔', title: 'Колокол 03:17 (Эхо Максима)', ch: 'Глава III • Башня' },
+            { grp: 'c3', ok: hasS('ch3_doppelganger_broken',!!ch3S.doppelgangerBeaten),               ico: '🪞', title: 'Разбивший своё отражение', ch: 'Глава III • Башня' },
+            { grp: 'c3', ok: hasS('ch3_perfect_uv',         false),                                   ico: '⚡', title: 'УФ-импульс в упор (Причал-4)', ch: 'Глава III • Бой' },
+            // ГЛАВА IV (13)
             { grp: 'c4', ok: hasS('ch4_hourglass',          !!ch4S.hourglassSynced),                  ico: '⏳', title: 'Повелитель песка (03:17)', ch: 'Глава IV • Храм' },
             { grp: 'c4', ok: hasS('ch4_portrait',           !!ch4S.portraitRestored),                 ico: '🖼️', title: 'Осколки счастливого лета (2014)', ch: 'Глава IV • Дом 2016' },
             { grp: 'c4', ok: hasS('ch4_musicbox',           !!ch4S.musicBoxOpened),                   ico: '🎵', title: 'Колыбельная Пустоты', ch: 'Глава IV • Дом 2016' },
+            { grp: 'c4', ok: hasS('ch4_chalk_ward',         !!ch4S.chalkWardDone),                    ico: '🖍️', title: 'Меловой оберег Школы №4', ch: 'Глава IV • Школа №4' },
             { grp: 'c4', ok: hasS('ch4_lockers',            (ch4S.lockersDone || 0) >= 3),            ico: '🚪', title: 'Тайна шкафчика 0317', ch: 'Глава IV • Школа №4' },
             { grp: 'c4', ok: hasS('ch4_school_board',       !!ch4S.schoolBoardSolved),                ico: '📋', title: 'След смотрителя Павла', ch: 'Глава IV • Школа №4' },
             { grp: 'c4', ok: hasS('ch4_pavel_secret',       ls('svt_ch4_pavel_secret') === '1'),      ico: '📖', title: 'Исповедь смотрителя (1986)', ch: 'Глава IV • Берег' },
             { grp: 'c4', ok: hasS('ch4_lantern_1986',       !!ch4S.lanternRelit),                     ico: '🏮', title: 'Фонарь для Максима (1986)', ch: 'Глава IV • Берег' },
+            { grp: 'c4', ok: hasS('ch4_shore_beacons',      Array.isArray(ch4S.shoreBeacons) && ch4S.shoreBeacons.every(Boolean)),                  ico: '🔥', title: 'Укротитель Шторма 1986', ch: 'Глава IV • Берег' },
+            { grp: 'c4', ok: hasS('ch4_unity_key',          ls('svt_ch4_unity_key') === '1'),         ico: '🗝️', title: 'Ключ Целостности (Союзники)', ch: 'Глава IV • Остров' },
             { grp: 'c4', ok: hasS('ch4_mimic_exposed',      ls('svt_ch4_mimic_exposed') === '1'),     ico: '⚡', title: 'Разоблачитель Зазеркалья (Мимик)', ch: 'Глава IV • Алтарь' },
             { grp: 'c4', ok: hasS('ch4_anchors',            !!chaptersMeta.ch4Completed || (ch4S.anchor1 && ch4S.anchor2 && ch4S.anchor3)), ico: '🪞', title: 'Все 3 Якоря Истины Зазеркалья', ch: 'Глава IV • Зазеркалье' },
-            // ГЛАВА V (4)
-            { grp: 'c5', ok: hasS('ch5_corridor_echo',      false), ico: '🦋', title: 'Витрины совести (Эхо прошлых глав)', ch: 'Глава V • Акт I' },
-            { grp: 'c5', ok: hasS('ch5_alice_hero',         false), ico: '🔦', title: 'Храбрость Алисы под Причалом-4', ch: 'Глава V • Акт III' },
-            { grp: 'c5', ok: hasS('ch5_maxim_truth',        false), ico: '❄️', title: 'Исповедь 1986 года у Максима', ch: 'Глава V • Акт IV' },
-            { grp: 'c5', ok: hasS('ch5_ending_true',        !!(prof.endings && prof.endings.dawn)), ico: '🌅', title: 'Свет за тишиной (Истинный финал)', ch: 'Глава V • Финал' }
+            { grp: 'c4', ok: hasS('ch4_perfect_uv',         false),                                   ico: '⚡', title: 'УФ-импульс в упор (Зазеркалье)', ch: 'Глава IV • Бой' },
+            // ГЛАВА V — СТАНЦИЯ 104.7 (7)
+            { grp: 'st', ok: hasS('st_lullaby',             ls('svt_st_lullaby_done') === '1'),       ico: '🎸', title: 'Колыбельная на утёсе 104.7', ch: 'Станция 104.7 • Костёр' },
+            { grp: 'st', ok: hasS('st_elena_fork',          !!stS.elenaTalkDone),                     ico: '🔔', title: 'Серебряный камертон 104.7', ch: 'Станция 104.7 • Утёс' },
+            { grp: 'st', ok: hasS('st_brotherhood',         ls('svt_st_pavel_viktor_peace') === '1'), ico: '🤝', title: 'Братство Станции 104.7', ch: 'Станция 104.7 • Привал' },
+            { grp: 'st', ok: hasS('st_antennas',            Array.isArray(stS.mastsDone) && stS.mastsDone.every(Boolean)),                      ico: '📡', title: 'Повелитель эфира 104.7', ch: 'Станция 104.7 • Хребет' },
+            { grp: 'st', ok: hasS('st_bunker_coop',         !!stS.bunkerSolved),                        ico: '🔧', title: 'Дуэт отца и дочери (Бункер)', ch: 'Станция 104.7 • Бункер' },
+            { grp: 'st', ok: hasS('st_defense_won',         ls('svt_st_squad_ready') === '1'),        ico: '🛡️', title: 'Защитник Станции 104.7', ch: 'Станция 104.7 • Оборона' },
+            { grp: 'st', ok: hasS('st_perfect_flash',       false),                                   ico: '📸', title: 'Вспышка в упор (Станция 104.7)', ch: 'Станция 104.7 • Бой' },
+            // ГЛАВА VI — ШОВ ВРЕМЁН / ГРАНД-ФИНАЛ (7)
+            { grp: 'c5', ok: hasS('ch5_corridor_echo',      false), ico: '🦋', title: 'Витрины совести (Эхо прошлых глав)', ch: 'Гранд-финал • Акт I' },
+            { grp: 'c5', ok: hasS('ch5_seam_sync',          false), ico: '⚙️', title: 'Стабилизатор Шва Времён', ch: 'Гранд-финал • Акт II' },
+            { grp: 'c5', ok: hasS('ch5_ally_signal',        false), ico: '📡', title: 'Зов 104.7 — Общий сбор', ch: 'Гранд-финал • Акт II' },
+            { grp: 'c5', ok: hasS('ch5_alice_hero',         false), ico: '🔦', title: 'Храбрость Алисы под Причалом-4', ch: 'Гранд-финал • Акт III' },
+            { grp: 'c5', ok: hasS('ch5_maxim_truth',        false), ico: '❄️', title: 'Исповедь 1986 года у Максима', ch: 'Гранд-финал • Акт IV' },
+            { grp: 'c5', ok: hasS('ch5_perfect_flash',      false), ico: '📸', title: 'Вспышка в упор (Шов Времён)', ch: 'Гранд-финал • Бой' },
+            { grp: 'c5', ok: hasS('ch5_ending_true',        !!(prof.endings && prof.endings.dawn)), ico: '🌅', title: 'Свет за тишиной (Истинный финал)', ch: 'Гранд-финал • Финал' }
           ];
           const foundCnt = secretsList.filter(x => x.ok).length;
           const pct = Math.round((foundCnt / secretsList.length) * 100);
           const hdr = document.createElement('div');
           hdr.className = 'setting-group';
           hdr.innerHTML = `
-            <div class="setting-row"><span>🏆 Зал трофеев • Все главы</span><span class="setting-val">${foundCnt} / ${secretsList.length} (${pct}%)</span></div>
+            <div class="setting-row"><span>🏆 Зал трофеев • Все 7 глав</span><span class="setting-val">${foundCnt} / ${secretsList.length} (${pct}%)</span></div>
             <div style="width:100%;height:7px;border-radius:99px;background:rgba(255,255,255,0.12);overflow:hidden">
               <div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--amber),var(--cyan))"></div>
             </div>
-            <div style="font-size:10.5px;color:var(--muted)">Все ${secretsList.length} трофеев Пролога и Глав I–V сохраняются в профиле навсегда.</div>
+            <div style="font-size:10.5px;color:var(--muted)">Все ${secretsList.length} трофеев Пролога, Глав I–V (104.7) и Гранд-финала сохраняются в профиле навсегда.</div>
           `;
           body.appendChild(hdr);
 
@@ -2919,7 +2991,8 @@
             { id: 'c2',  lbl: 'Гл. II' },
             { id: 'c3',  lbl: 'Гл. III' },
             { id: 'c4',  lbl: 'Гл. IV' },
-            { id: 'c5',  lbl: 'Гл. V' }
+            { id: 'st',  lbl: '104.7' },
+            { id: 'c5',  lbl: 'Финал' }
           ];
           const listWrap = document.createElement('div');
           listWrap.style.cssText = 'display:flex;flex-direction:column;gap:6px';
@@ -2962,9 +3035,8 @@
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.06;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = false;
   if (window.SVTTextures) window.SVTTextures.init(renderer);
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
   // === STAGE 1 PERF + ANTI-PLASTIC SHADING: Fast Phong Material Adapter ===
@@ -3418,7 +3490,7 @@
     });
     nightSkyMat = nightSkyDome.userData.svtShaderMat;
   } else {
-    const nightSkyTex = makeTex(512, (g, s) => {
+    const nightSkyTex = makeTex(256, (g, s) => {
       const gr = g.createLinearGradient(0, 0, 0, s);
       gr.addColorStop(0.0, '#030710'); gr.addColorStop(0.45, '#081426'); gr.addColorStop(0.66, '#132840'); gr.addColorStop(1.0, '#050910');
       g.fillStyle = gr; g.fillRect(0, 0, s, s);
@@ -3437,7 +3509,7 @@
 
   const moonLight = new THREE.DirectionalLight(0x7eb0ff, 0.72);
   moonLight.position.set(-10, 16, 12);
-  moonLight.castShadow = true;
+  moonLight.castShadow = false;
   moonLight.shadow.mapSize.set(512, 512);
   moonLight.shadow.camera.near = 2; moonLight.shadow.camera.far = 36;
   moonLight.shadow.camera.left = -12; moonLight.shadow.camera.right = 12;
@@ -4820,23 +4892,26 @@
   mbKey.position.set(-0.14, 0.065, 0); musicBoxGrp.add(mbKey);
   scene.add(musicBoxGrp);
 
-  // 3) Basement Trap 2.0: 2 Sparking Flooded Electrical Puddles + Red Steam Pipe Valve + Steam Cloud + Cracked Mirror Shard
+  // 3) Basement Trap 2.0: 2 Bursting Hot Steam Floor Pipes (tied to Red Steam Valve!) + Cracked Mirror Shard
   const bWireTraps = [
     { x: 38.65, z:  0.35, grp: null, sp: null },
     { x: 41.25, z: -0.65, grp: null, sp: null }
   ];
+  const burstPipeMat = _fastMat({ color: 0x6b3f2b, roughness: 0.62, metalness: 0.38 });
   bWireTraps.forEach(tr => {
     const g = new THREE.Group();
     g.position.set(tr.x - 40, 0.02, tr.z);
-    const w = addBox(1.25, 0.03, 0.04, _fastMat({ color: 0x151820, roughness: 0.88 }), 0, 0.02, 0, g, false);
-    w.rotation.y = tr.x > 40 ? -0.45 : 0.42;
+    const pStub = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.065, 0.26, 10), burstPipeMat);
+    pStub.position.set(0, 0.12, 0); pStub.rotation.z = tr.x > 40 ? -0.22 : 0.22; g.add(pStub);
+    const flange = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 12), burstPipeMat);
+    flange.position.set(0, 0.02, 0); g.add(flange);
     const pool = new THREE.Mesh(
-      new THREE.CircleGeometry(0.68, 16),
-      new THREE.MeshBasicMaterial({ map: _dustDotTex, color: 0x4cc9f0, transparent: true, opacity: 0.36, depthWrite: false, blending: THREE.AdditiveBlending })
+      new THREE.CircleGeometry(0.72, 16),
+      new THREE.MeshBasicMaterial({ map: _dustDotTex, color: 0xff9b54, transparent: true, opacity: 0.34, depthWrite: false, blending: THREE.AdditiveBlending })
     );
     pool.rotation.x = -Math.PI / 2; pool.position.y = 0.008; g.add(pool);
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: _dustDotTex, color: 0xc2f5ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
-    sp.position.set(0, 0.22, 0); sp.scale.set(0.66, 0.66, 1); g.add(sp);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: _dustDotTex, color: 0xffe6cc, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+    sp.position.set(0, 0.56, 0); sp.scale.set(0.95, 1.35, 1); g.add(sp);
     g.visible = false;
     basementGroup.add(g);
     tr.grp = g; tr.sp = sp;
@@ -4866,7 +4941,7 @@
 
   // --- SCULPTED 3D CHARACTER BUILDER (PBR Raincoat/Jacket, Layered Hair, Blinking & Breathing) ---
   function makeDetailedClothTex(baseHex, accentHex, style) {
-    return makeTex(512, (g, s) => {
+    return makeTex(256, (g) => { g.save(); g.scale(0.5, 0.5); const s = 512;
       g.fillStyle = baseHex; g.fillRect(0, 0, s, s);
       for (let i = 0; i < 1600; i++) {
         g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.055)';
@@ -4907,6 +4982,7 @@
         g.beginPath(); g.moveTo(cx - 14, 18); g.lineTo(cx - 16, 125); g.moveTo(cx + 14, 18); g.lineTo(cx + 16, 125); g.stroke();
         g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(0, s - 32, s, 32);
       }
+      g.restore();
     });
   }
 
@@ -5379,11 +5455,9 @@
     camera.aspect = window.innerWidth / Math.max(1, window.innerHeight);
     camera.updateProjectionMatrix();
 
-    const useShadows = settings.graphics === 'high';
-    renderer.shadowMap.enabled = useShadows;
-    renderer.shadowMap.autoUpdate = false;
-    moonLight.castShadow = useShadows;
-    if (useShadows) renderer.shadowMap.needsUpdate = true;
+    // Mobile WebView perf: rely on baked Contact AO + 3-light Virtual Pool (zero heavy PCFSoftShadowMap overhead)
+    renderer.shadowMap.enabled = false;
+    moonLight.castShadow = false;
   }
   window.addEventListener('resize', applyGraphicsQuality);
 
@@ -6401,6 +6475,62 @@
   let yardWatcherTimer = 0, basementTrapActive = false, basementWatcherStun = 0, lastCh1Beat = 0;
   let porchSiegeActive = false, porchSiegeChoice = null;
   let ch1Qte = null; // { kind, taps, goal, timer, maxTimer, onWin }
+  let ch1Hits = 0, ch1Dead = false, ch1FailKind = null;
+  const elCh1FailOv = document.getElementById('ch1FailOverlay');
+  function showCh1Fail(kind, tag, title, desc) {
+    if (ch1Dead) return;
+    ch1Dead = true;
+    ch1FailKind = kind;
+    clearCh1ScareOverlays();
+    closeCh1QTE();
+    audio.stopUvCharge();
+    audio.stopSpeak();
+    if (typeof resetInputs === 'function') resetInputs();
+    audio.sfx('screamer_boom'); audio.vibrate(230);
+    document.getElementById('ch1FailTag').textContent = tag;
+    document.getElementById('ch1FailTitle').textContent = title;
+    document.getElementById('ch1FailDesc').textContent = desc;
+    elCh1FailOv.classList.add('active');
+  }
+  document.getElementById('btnCh1Retry').onclick = () => {
+    audio.sfx('click');
+    elCh1FailOv.classList.remove('active');
+    ch1Dead = false;
+    ch1Hits = 0;
+    wireSlowTimer = 0;
+    bTrapCd = 0;
+    if (typeof resetInputs === 'function') resetInputs();
+    if (ch1FailKind === 'mirror_grab') {
+      state.cam = { x: 2.6, y: 1.62, z: -2.1, yaw: Math.PI * 0.5, pitch: -0.02 };
+      camTarget.yaw = Math.PI * 0.5; camTarget.pitch = -0.02;
+      MAT.mirror.map = TEX.mirrorSpook; MAT.mirror.needsUpdate = true;
+      startCh1QTE('mirror_grab', '🪞 ТЕНЬ ТЯНЕТ ТЕБЯ В ЗЕРКАЛО!', '⚡ ОТТОЛКНУТЬСЯ ОТ СТЕКЛА!', 4, 5.5, '');
+      showToast('↺ Чекпоинт у зеркала — вырывайся быстрее!');
+    } else if (ch1FailKind === 'basement') {
+      state.inBasement = true;
+      basementTrapActive = true;
+      state.cam = { x: 37.8, y: 1.62, z: 1.65, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      basementWatcher.visible = true;
+      basementWatcher.position.set(42.2, 0, -2.2);
+      basementWatcherStun = 2.0;
+      uvPulseCooldown = 0;
+      elBtnUvPulse.classList.add('show');
+      bWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
+      showToast('↺ Чекпоинт в подвале — жми «⚡ ИМПУЛЬС УФ» и рви к красному рычагу!');
+    } else {
+      porchSiegeActive = true;
+      state.inBasement = false;
+      state.cam = { x: 0.0, y: 1.62, z: 3.15, yaw: Math.PI, pitch: -0.02 };
+      camTarget.yaw = Math.PI; camTarget.pitch = -0.02;
+      porchSiegeWatcher.visible = true;
+      porchSiegeWatcher.position.set(0.0, 0, 10.6);
+      uvPulseCooldown = 0;
+      elBtnUvPulse.classList.add('show');
+      startCh1QTE('porch_siege', '🌪️ ОСАДА КРЫЛЬЦА! ПРОРВИСЬ К ЛЕСНОЙ ТРОПЕ!', '🏃 ПРОРВАТЬСЯ СКВОЗЬ ТУМАН!', 4, 7.0, 'cyan');
+      showToast('↺ Чекпоинт на крыльце — бей «⚡ ИМПУЛЬС УФ» и прорывайся!');
+    }
+  };
   let scareFovKick = 0, scareOvTimer = 0, wireSlowTimer = 0, bTrapCd = 0, winStalkerTimer = 0, bSteamTimer = 0;
 
   const elGlitch = document.getElementById('glitchOverlay');
@@ -6708,6 +6838,7 @@
     bLeverLedMat.color.setHex(0xff3b4f);
     bLeverLight.intensity = 2.8;
     bLeverArm.rotation.x = -0.55;
+    ch1Hits = 0; ch1Dead = false;
     state.solved.steamValveUsed = false;
     bTrapCd = 0; bSteamTimer = 0;
     bWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
@@ -6752,6 +6883,7 @@
 
   // --- EVENT 5: EXPLOSIVE PORCH SIEGE CLIMAX BEFORE CHAPTER I CLIFFHANGER ---
   function startPorchSiegeClimax(ch) {
+    ch1Hits = 0; ch1Dead = false;
     porchSiegeChoice = ch;
     porchSiegeActive = true;
     // Place Andrey on the porch facing the dark stormy yard!
@@ -8860,6 +8992,11 @@
   try { renderer.compile(scene, camera); } catch (_) {}
   let _wasPaused3D = false;
   let _lrLastMs = 0;
+  // Cached DOM references (Zero document.getElementById inside loop()!)
+  const elColdBreath = document.getElementById('coldBreath');
+  const elClockPill = document.getElementById('clockPill');
+  const elVnOv = document.getElementById('vnOverlay');
+  const elCliffOv = document.getElementById('cliffOverlay');
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
@@ -8867,6 +9004,7 @@
     prevMs = nowMs;
     smoothDt = smoothDt * 0.75 + rawDt * 0.25;
     const dt = smoothDt, sec = nowMs * 0.001;
+    if (ch1Dead) return;
     const modalOpen = elModal.classList.contains('open');
     const onTitle = !titleScreenEl.classList.contains('hidden');
 
@@ -8885,9 +9023,7 @@
     state.drawers.night_top += (state.drawerTarget.night_top - state.drawers.night_top) * dLerp;
     state.drawers.night_bot += (state.drawerTarget.night_bot - state.drawers.night_bot) * dLerp;
     state.drawers.radio_cab += (state.drawerTarget.radio_cab - state.drawers.radio_cab) * dLerp;
-    const prevDoorA = state.doorAngle;
     state.doorAngle += (state.doorTarget - state.doorAngle) * (1 - Math.exp(-7.0 * dt));
-    if (renderer.shadowMap.enabled && Math.abs(state.doorAngle - prevDoorA) > 0.002) renderer.shadowMap.needsUpdate = true;
 
     drawerMeshes.desk_top.position.z = -4.33 + state.drawers.desk_top * 0.48;
     drawerMeshes.desk_mid.position.z = -4.33 + state.drawers.desk_mid * 0.48;
@@ -8978,15 +9114,28 @@
       }
     }
 
-    // Active Ch1 QTE Timer Countdown
+    // Active Ch1 QTE Timer Countdown (Real 2-Heart Stakes!)
     if (ch1Qte) {
       ch1Qte.timer -= dt;
       elCh1QteFill.style.width = `${Math.max(0, (ch1Qte.timer / ch1Qte.maxTimer) * 100).toFixed(1)}%`;
       if (nowMs - lastCh1Beat > 420) { lastCh1Beat = nowMs; audio.sfx('heartbeat'); }
       if (ch1Qte.timer <= 0) {
-        ch1Qte.timer = ch1Qte.maxTimer;
-        triggerCh1Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
-        showToast('⚡ НЕ МЕДЛИ! Жми красную кнопку быстрее!');
+        ch1Hits++;
+        if (ch1Hits >= 2) {
+          const fk = ch1Qte.kind === 'mirror_grab' ? 'mirror_grab' : (ch1Qte.kind === 'basement_lever' ? 'basement' : 'porch');
+          showCh1Fail(
+            fk,
+            fk === 'mirror_grab' ? '21:44 • ЗАЗЕРКАЛЬЕ' : (fk === 'basement' ? '21:52 • ПОДВАЛ' : '22:02 • ОСАДА КРЫЛЬЦА'),
+            fk === 'mirror_grab' ? 'СТЕКЛО ПОГЛОТИЛО АНДРЕЯ' : 'ТЕНЬ НАСТИГЛА АНДРЕЯ',
+            fk === 'mirror_grab' ? 'Ледяные руки затянули тебя в зеркало. Вырывайся быстрее!' : 'Ты не успел прорваться! Ослепляй Тень «⚡ ИМПУЛЬС УФ» и жми кнопку быстрее!'
+          );
+        } else {
+          ch1Qte.timer = ch1Qte.maxTimer;
+          ch1Qte.taps = Math.max(0, ch1Qte.taps - 2);
+          elCh1QteBtn.textContent = `${ch1Qte.btnLabel} (${ch1Qte.taps} / ${ch1Qte.goal})`;
+          triggerCh1Scare(3, { sfx: 'screamer_boom', dur: 0.48 });
+          showToast('🩸 1/2! Хватка усилилась — ещё один срыв будет роковым!');
+        }
       }
     }
 
@@ -9058,14 +9207,15 @@
         if (baseConeMat.uniforms) baseConeMat.uniforms.uOpacity.value = 0.0; else baseConeMat.opacity = 0.0;
         if (basePudMat) basePudMat.uniforms.uLampStrength.value = 0.08;
         bLeverLight.intensity = 2.6 + Math.sin(sec * 11) * 0.9;
+        const bHearts = ch1Hits === 0 ? '❤️❤️' : '❤️🖤';
         if (basementWatcherStun > 0) {
           basementWatcherStun = Math.max(0, basementWatcherStun - dt);
           basementWatcher.visible = (uvNegTimer > 0) ? true : (Math.sin(sec * 34) > 0.25);
-          elDangerBanner.textContent = `⚡ ТЕНЬ ОСЛЕПЛЕНА (${Math.ceil(basementWatcherStun)}с) — БЕГИ К КРАСНОМУ РЫЧАГУ!`;
+          elDangerBanner.textContent = `${bHearts} ⚡ ТЕНЬ ОСЛЕПЛЕНА (${Math.ceil(basementWatcherStun)}с) — К КРАСНОМУ РЫЧАГУ!`;
           elDangerBanner.className = 'show stun';
         } else if (!modalOpen) {
           basementWatcher.visible = true;
-          elDangerBanner.textContent = '👁️ ТЕНЬ В ПОДВАЛЕ! ЖМИ «⚡ ИМПУЛЬС УФ» И СОРВИ КРАСНЫЙ РЫЧАГ У ЛЕСТНИЦЫ!';
+          elDangerBanner.textContent = `${bHearts} 👁️ ТЕНЬ В ПОДВАЛЕ! ЖМИ «⚡ УФ» И СОРВИ КРАСНЫЙ РЫЧАГ!`;
           elDangerBanner.className = 'show';
           const dxB = state.cam.x - basementWatcher.position.x, dzB = state.cam.z - basementWatcher.position.z;
           const dB = Math.hypot(dxB, dzB);
@@ -9076,20 +9226,29 @@
           }
           basementWatcher.lookAt(state.cam.x, 1.5, state.cam.z);
           if (nowMs - lastCh1Beat > Math.max(300, dB * 125)) { lastCh1Beat = nowMs; audio.sfx('heartbeat'); }
-          // Active flooded-floor electrical puddle hazards during Basement Trap!
+          // Active pressurized hot-steam pipe bursts (tied to basement Red Steam Valve!)
           for (let ti = 0; ti < bWireTraps.length; ti++) {
             const tr = bWireTraps[ti];
-            if (tr.sp) tr.sp.material.opacity = Math.sin(sec * 28 + ti) > 0.1 ? 0.94 : 0.24;
-            if (bTrapCd <= 0 && Math.hypot(state.cam.x - tr.x, state.cam.z - tr.z) < 0.78) {
+            const jet = 0.5 + 0.5 * Math.sin(sec * 5.2 + ti * 2.4);
+            if (tr.sp) {
+              tr.sp.material.opacity = 0.22 + jet * 0.65;
+              tr.sp.position.y = 0.44 + jet * 0.34;
+            }
+            if (bTrapCd <= 0 && jet > 0.38 && Math.hypot(state.cam.x - tr.x, state.cam.z - tr.z) < 0.78) {
               bTrapCd = 2.4; wireSlowTimer = 1.35;
-              triggerCh1Scare(2, { sfx: 'wire_zap', flash: 'rgba(120, 235, 255, 0.62)', shake: 0.52 });
-              showToast('⚡ КОРОТКОЕ ЗАМЫКАНИЕ В ЛУЖЕ! Оббегай искрящиеся провода!');
+              triggerCh1Scare(2, { sfx: 'pipe_steam', flash: 'rgba(255, 190, 120, 0.56)', shake: 0.46 });
+              showToast('💨 ПРОРЫВ ГОРЯЧЕГО ПАРА! Оббегай шипящие трубы или крути паровой вентиль!');
             }
           }
           if (dB < 1.18) {
-            triggerCh1Scare(3, { sfx: 'screamer_boom', dur: 0.52, flash: 'rgba(230, 57, 70, 0.78)' });
-            basementWatcher.position.set(42.2, 0, -2.2);
-            showToast('👁️ Тень задела тебя! Жми «⚡ ИМПУЛЬС УФ» или дёрни красный паровой вентиль!');
+            ch1Hits++;
+            if (ch1Hits >= 2) {
+              showCh1Fail('basement', '21:52 • ПОДВАЛ ДОМА', 'ТЕНЬ ЗАПЕРЛА ТЕБЯ В ПОДВАЛЕ', 'Двойное касание Тени отняло силы. Ослепляй её «⚡ ИМПУЛЬС УФ» в упор или открой красный паровой вентиль слева!');
+            } else {
+              triggerCh1Scare(3, { sfx: 'screamer_boom', dur: 0.52, flash: 'rgba(230, 57, 70, 0.78)' });
+              basementWatcher.position.set(42.2, 0, -2.2);
+              showToast('🩸 1/2! Ещё один удар будет роковым — жми «⚡ ИМПУЛЬС УФ» или паровой вентиль!');
+            }
           }
         }
       } else {
@@ -9104,12 +9263,23 @@
       if (state.solved.tapePlayed) { reelL.rotation.y = sec * 2.2; reelR.rotation.y = sec * 2.2; }
     }
 
-    // EVENT 5: Porch Siege Watcher Closing In!
+    // EVENT 5: Porch Siege Watcher Closing In (Real 2-Heart Threat!)
     if (porchSiegeActive) {
       porchSiegeWatcher.visible = true;
-      porchSiegeWatcher.position.z = Math.max(4.4, porchSiegeWatcher.position.z - 0.95 * dt);
+      porchSiegeWatcher.position.z = Math.max(4.4, porchSiegeWatcher.position.z - 1.05 * dt);
       porchSiegeWatcher.lookAt(state.cam.x, 1.5, state.cam.z);
       porchLight.intensity = Math.sin(sec * 42) > 0.5 ? 0.45 : 0.04;
+      elDangerBanner.textContent = `${ch1Hits === 0 ? '❤️❤️' : '❤️🖤'} 🌪️ ОСАДА КРЫЛЬЦА! БЕЙ «⚡ УФ» И ПРОРЫВАЙСЯ!`;
+      if (porchSiegeWatcher.position.z <= 4.55) {
+        ch1Hits++;
+        if (ch1Hits >= 2) {
+          showCh1Fail('porch', '22:02 • КРЫЛЬЦО ДОМА', 'ТУМАН СЛОМИЛ ОБОРОНУ', 'Хранитель прорвался на крыльцо. Ослепляй его «⚡ ИМПУЛЬС УФ» в упор, чтобы отбросить назад!');
+        } else {
+          porchSiegeWatcher.position.z = 9.4;
+          triggerCh1Scare(3, { sfx: 'screamer_boom', dur: 0.50, flash: 'rgba(230, 57, 70, 0.78)' });
+          showToast('🩸 1/2! Тень прорвалась к ступеням — бей «⚡ ИМПУЛЬС УФ»!');
+        }
+      }
     }
     rainLines.visible = !state.inBasement;
 
@@ -9138,18 +9308,16 @@
         sn.breathT += dt;
         if (sn.breathT > 4.6) {
           sn.breathT = 0;
-          const cb = document.getElementById('coldBreath');
-          if (cb) { cb.classList.add('puff'); setTimeout(() => cb.classList.remove('puff'), 1350); }
+          if (elColdBreath) { elColdBreath.classList.add('puff'); setTimeout(() => elColdBreath.classList.remove('puff'), 1350); }
         }
       }
-      const cpEl = document.getElementById('clockPill');
       if (sn.clockT > 0) {
         sn.clockT -= dt;
-        if (sn.clockT <= 0 && cpEl) { cpEl.textContent = sn.clockOld || cpEl.textContent; cpEl.classList.remove('anom'); }
-      } else if (nearIceMirror && Math.random() < 0.004 && cpEl) {
-        sn.clockOld = cpEl.textContent;
-        cpEl.textContent = Math.random() < 0.5 ? '71:30' : '03:17';
-        cpEl.classList.add('anom'); sn.clockT = 0.52; audio.sfx('click');
+        if (sn.clockT <= 0 && elClockPill) { elClockPill.textContent = sn.clockOld || elClockPill.textContent; elClockPill.classList.remove('anom'); }
+      } else if (nearIceMirror && Math.random() < 0.004 && elClockPill) {
+        sn.clockOld = elClockPill.textContent;
+        elClockPill.textContent = Math.random() < 0.5 ? '71:30' : '03:17';
+        elClockPill.classList.add('anom'); sn.clockT = 0.52; audio.sfx('click');
       }
     }
 
@@ -9727,7 +9895,7 @@
     }
     rainAttr.needsUpdate = true;
 
-    const _ixPause = modalOpen || document.getElementById('vnOverlay').classList.contains('active') || intro.active || document.getElementById('cliffOverlay').classList.contains('active');
+    const _ixPause = modalOpen || elVnOv.classList.contains('active') || intro.active || elCliffOv.classList.contains('active');
     if (!_ixPause || !_wasPaused3D) { _updateLightPool(); renderer.render(scene, camera); }
     _wasPaused3D = _ixPause;
   }

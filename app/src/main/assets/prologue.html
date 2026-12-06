@@ -168,6 +168,24 @@
   }
   .duty-timer-bar { width: 100%; height: 8px; border-radius: 99px; background: rgba(255,255,255,0.14); overflow: hidden; border: 1px solid rgba(230,69,83,0.45); }
   .duty-timer-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffbe0b, #e63946); transition: width 0.1s linear; }
+  .qte-track { width: 100%; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.18); overflow: hidden; border: 1px solid rgba(240,177,75,0.42); }
+  .qte-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ffd166, #e64553); transition: width 0.08s linear; }
+  #chaseFailOverlay {
+    position: fixed; inset: 0; z-index: 94; display: none; flex-direction: column;
+    align-items: center; justify-content: flex-start; gap: 12px; text-align: center;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 50% 38%, rgba(120, 18, 32, 0.42) 0%, rgba(7, 10, 18, 0.96) 68%, #03050a 100%);
+  }
+  #chaseFailOverlay.active { display: flex; }
+  .cf-card {
+    margin: auto 0; max-width: 420px; width: 100%; padding: 20px 18px; border-radius: 16px;
+    background: rgba(11, 16, 28, 0.94); border: 1.5px solid rgba(230, 69, 83, 0.62);
+    box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85); display: flex; flex-direction: column; align-items: center; gap: 10px;
+  }
+  .cf-tag { font-family: monospace; font-size: 11px; font-weight: 900; letter-spacing: 2px; color: #ff8a93; text-transform: uppercase; }
+  .cf-title { font-size: clamp(20px, 4.6vw, 28px); font-weight: 900; color: #fff; letter-spacing: 1.2px; }
+  .cf-desc { font-size: 12.8px; color: #c7d5e8; line-height: 1.48; }
   #filmGrain { display: none; }
 
   /* Fade Curtain for Scene Transitions */
@@ -807,7 +825,7 @@
         <span class="cut-spk" id="cutSpk">ЕГОР</span>
         <div class="cut-portrait" id="cutPortrait"></div>
         <div class="cut-text-col">
-          <div class="cut-line" id="cutLine"></div>
+          <div class="cut-line" id="cutLine"><span id="cutLineTxt"></span><span id="cutCaret" class="cut-caret" style="display:none">▾</span></div>
         </div>
       </div>
       <div class="cut-ctrl" id="cutCtrlRow">
@@ -857,6 +875,17 @@
   <div id="actionQteWrap">
     <div id="actionQteTitle">⚠️ ДЕЙСТВИЕ!</div>
     <button id="btnActionQte">⚡ НАЖМИ!</button>
+    <div class="qte-track"><div class="qte-fill" id="actionQteFill"></div></div>
+  </div>
+
+  <!-- Fair Local-Checkpoint Chase Fail Overlay -->
+  <div id="chaseFailOverlay">
+    <div class="cf-card">
+      <div class="cf-tag" id="chaseFailTag">03:17 • ПЕРЕХВАТ ТЕНИ</div>
+      <div class="cf-title" id="chaseFailTitle">ТУМАН СОМКНУЛСЯ</div>
+      <div class="cf-desc" id="chaseFailDesc">Тень настигла Алису. Используй спринт и вспышку «Полароида» в упор, чтобы прорваться!</div>
+      <button class="btn-main" id="btnChaseRetry" style="width:100%;border-color:#ff6b78;background:linear-gradient(135deg,rgba(230,69,83,0.48),rgba(145,18,34,0.34))">↺ Попробовать с чекпоинта</button>
+    </div>
   </div>
 
   <!-- Bottom Subtitle & Quick Dock -->
@@ -1446,8 +1475,12 @@
         }
       } catch (_) {}
     }
-    speak(text, char = 'alice', fxHint = null) {
-      if (!this.voiceOn || !text) return;
+    speak(text, char = 'alice', fxHint = null, explicitVoiceId = null) {
+      if (!this.voiceOn || (!text && !explicitVoiceId)) return;
+      if (explicitVoiceId) {
+        this.playVoice(explicitVoiceId, text, char, fxHint || 'normal');
+        return;
+      }
       const hit = this._lookupVoice(text);
       if (hit) {
         this.playVoice(hit[0], text, char, fxHint || hit[1] || 'normal');
@@ -1791,7 +1824,7 @@
     }, 24);
   }
 
-  function setDialogue(spk, text, voice = 'alice', col = '', silent = false) {
+  function setDialogue(spk, text, voice = 'alice', col = '', silent = false, voiceId = null) {
     clearTimeout(dlgTimer);
     recordLog(spk, text);
     const tag = document.getElementById('speakerTag');
@@ -1805,7 +1838,7 @@
       row.classList.add('sub-anim');
     }
     document.getElementById('dlgText').textContent = text;
-    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice), 30);
+    if (!silent) dlgTimer = setTimeout(() => audio.speak(text, voice, null, voiceId), 30);
   }
 
   const elModal = document.getElementById('modalBackdrop');
@@ -2086,7 +2119,8 @@
         g.fillText('ШКОЛА №4 • ДОСКА ОБЪЯВЛЕНИЙ', x + w / 2, y + 152);
       });
     }),
-    mirrorEmpty: makeTex(512, (g, s) => {
+    mirrorEmpty: makeTex(256, (g) => {
+      g.save(); g.scale(0.5, 0.5); const s = 512;
       // Clean reflective bedroom glass (visible when Alice is NOT standing in front of it)
       const bg = g.createLinearGradient(0, 0, s, s);
       bg.addColorStop(0, '#445873'); bg.addColorStop(0.45, '#5d738f'); bg.addColorStop(1, '#2b3a52');
@@ -2100,6 +2134,7 @@
       g.fillStyle = 'rgba(255, 255, 255, 0.16)';
       g.beginPath(); g.moveTo(45, 0); g.lineTo(135, 0); g.lineTo(0, 165); g.lineTo(0, 80); g.closePath(); g.fill();
       g.beginPath(); g.moveTo(380, 512); g.lineTo(465, 512); g.lineTo(512, 445); g.lineTo(512, 365); g.closePath(); g.fill();
+      g.restore();
     }),
     aliceMirror: makeTex(512, (g, s) => {
       g.clearRect(0, 0, s, s);
@@ -2328,7 +2363,7 @@
   addBox(0.05, 0.12, 7.3, mWood, -4.78, 0.22, -1.7, homeGroup);
 
   // Bright sunlit morning sky + trees visible through left bedroom window
-  TEX.morningWin = makeTex(512, (g, s) => {
+  TEX.morningWin = makeTex(256, (g) => { g.save(); g.scale(0.5, 0.5); const s = 512;
     const gr = g.createLinearGradient(0, 0, 0, s);
     gr.addColorStop(0.0, '#69a8db'); gr.addColorStop(0.45, '#b8d9eb'); gr.addColorStop(0.75, '#ffe0a8'); gr.addColorStop(1.0, '#fff4d4');
     g.fillStyle = gr; g.fillRect(0, 0, s, s);
@@ -2357,7 +2392,7 @@
     // Morning mist band at horizon
     const mist = g.createLinearGradient(0, s * 0.76, 0, s);
     mist.addColorStop(0, 'rgba(255,242,212,0)'); mist.addColorStop(1, 'rgba(255,242,212,0.55)');
-    g.fillStyle = mist; g.fillRect(0, s * 0.76, s, s * 0.24);
+    g.fillStyle = mist; g.fillRect(0, s * 0.76, s, s * 0.24); g.restore();
   });
   const winGlowMat = new THREE.MeshBasicMaterial({ map: TEX.morningWin });
   addBox(0.06, 1.4, 2.3, winGlowMat, -4.79, 1.68, -2.0, homeGroup);
@@ -2700,19 +2735,23 @@
   );
   nmScratchMesh.position.set(0.25, 1.84, -5.20); nmPropsGrp.add(nmScratchMesh);
 
-  // Exposed Sparking Carpet Wire Trap across center rug (0.2, 0.19, -1.65)
+  // Act 0 Nightmare Unique Hazard: Shattered Mirror Frost Shards erupting from center rug (0.2, 0.19, -1.65)
   const nmWireTrap = new THREE.Group();
   nmWireTrap.position.set(0.2, 0.19, -1.65);
-  const nmWireMat = _fastMat({ color: 0x151820, roughness: 0.85, metalness: 0.1 });
-  const nmW1 = addBox(1.85, 0.03, 0.04, nmWireMat, 0, 0.01, 0, nmWireTrap); nmW1.rotation.y = 0.28;
-  const nmW2 = addBox(1.55, 0.03, 0.04, nmWireMat, 0.15, 0.01, -0.12, nmWireTrap); nmW2.rotation.y = -0.34;
+  const nmIceShardMat = _fastMat({ color: 0x8be8ff, emissive: 0x26749e, emissiveIntensity: 0.75, roughness: 0.18, metalness: 0.45 });
+  const nmShardConeGeo = new THREE.OctahedronGeometry(0.16, 0);
+  [[0, 0.16, 0, 0.25, 0.08], [-0.46, 0.12, 0.24, -0.35, 0.28], [0.48, 0.14, -0.22, 0.30, -0.32], [-0.24, 0.11, -0.44, 0.22, 0.40], [0.32, 0.13, 0.38, -0.28, -0.22]].forEach(([sx, sy, sz, rx, rz]) => {
+    const sh = new THREE.Mesh(nmShardConeGeo, nmIceShardMat);
+    sh.position.set(sx, sy, sz); sh.scale.set(0.55, 2.1, 0.45); sh.rotation.set(rx, sx * 2.1, rz);
+    nmWireTrap.add(sh);
+  });
   const nmIcePud = new THREE.Mesh(
-    new THREE.CircleGeometry(0.82, 18),
-    new THREE.MeshBasicMaterial({ map: _pDotTex, color: 0x58c7eb, transparent: true, opacity: 0.42, depthWrite: false, blending: THREE.AdditiveBlending })
+    new THREE.CircleGeometry(0.88, 18),
+    new THREE.MeshBasicMaterial({ map: _pDotTex, color: 0x58c7eb, transparent: true, opacity: 0.48, depthWrite: false, blending: THREE.AdditiveBlending })
   );
   nmIcePud.rotation.x = -Math.PI / 2; nmIcePud.position.y = 0.005; nmWireTrap.add(nmIcePud);
-  const nmSparkSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: _pDotTex, color: 0x9beeff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
-  nmSparkSprite.position.set(0, 0.22, 0); nmSparkSprite.scale.set(0.75, 0.75, 1); nmWireTrap.add(nmSparkSprite);
+  const nmSparkSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: _pDotTex, color: 0xb8f4ff, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
+  nmSparkSprite.position.set(0, 0.28, 0); nmSparkSprite.scale.set(0.85, 0.85, 1); nmWireTrap.add(nmSparkSprite);
   nmPropsGrp.add(nmWireTrap);
 
   // Tactical Wall Light Switch near door (1.18, 1.32, 1.84) — stuns Watcher for 3.2s!
@@ -2790,7 +2829,7 @@
     addBox(4.84, 0.16, 0.18, _fastMat({ color: 0x9b9589, roughness: 0.85 }), 0, 3.12, bz, schoolGroup);
   }
   // Far end wall with rich painted golden sunset sky & distant tree silhouettes
-  TEX.sunsetWin = makeTex(512, (g, s) => {
+  TEX.sunsetWin = makeTex(256, (g) => { g.save(); g.scale(0.5, 0.5); const s = 512;
     const gr = g.createLinearGradient(0, 0, 0, s);
     gr.addColorStop(0.0, '#362647'); gr.addColorStop(0.30, '#a64b42'); gr.addColorStop(0.62, '#f0944d'); gr.addColorStop(1.0, '#ffdfa0');
     g.fillStyle = gr; g.fillRect(0, 0, s, s);
@@ -2815,6 +2854,7 @@
       g.beginPath(); g.arc(tx, s - h, 24 + (tx % 9), 0, Math.PI * 2); g.fill();
       g.fillRect(tx - 15, s - h, 30, h + 10);
     }
+    g.restore();
   });
   addBox(4.84, 0.98, 0.16, mSWall, 0, 0.49, -13.2, schoolGroup);
   addBox(4.84, 0.68, 0.16, mSWall, 0, 2.96, -13.2, schoolGroup);
@@ -3068,7 +3108,7 @@
 
   // --- SCULPTED 3D CHARACTER BUILDER (PBR Raincoat/Jacket, Layered Hair, Blinking & Breathing) ---
   function makeDetailedClothTex(baseHex, accentHex, style) {
-    return makeTex(512, (g, s) => {
+    return makeTex(256, (g) => { g.save(); g.scale(0.5, 0.5); const s = 512;
       g.fillStyle = baseHex; g.fillRect(0, 0, s, s);
       for (let i = 0; i < 1600; i++) {
         g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.032)' : 'rgba(0,0,0,0.055)';
@@ -3109,6 +3149,7 @@
         g.beginPath(); g.moveTo(cx - 14, 18); g.lineTo(cx - 16, 125); g.moveTo(cx + 14, 18); g.lineTo(cx + 16, 125); g.stroke();
         g.fillStyle = 'rgba(0,0,0,0.32)'; g.fillRect(0, s - 32, s, 32);
       }
+      g.restore();
     });
   }
 
@@ -3724,7 +3765,7 @@
     pathSkyDome.position.set(0, -2, -16);
     pathGroup.add(pathSkyDome);
   } else {
-    const pathSkyTex = makeTex(512, (g, s) => {
+    const pathSkyTex = makeTex(256, (g, s) => {
       const gr = g.createLinearGradient(0, 0, 0, s);
       gr.addColorStop(0.0, '#040914'); gr.addColorStop(0.45, '#0b182b'); gr.addColorStop(0.68, '#162d47'); gr.addColorStop(1.0, '#060c14');
       g.fillStyle = gr; g.fillRect(0, 0, s, s);
@@ -4108,7 +4149,26 @@
     pathGroup.add(g);
     tr.grp = g; tr.sp = sp;
   });
-  // 4) Katya's Burgundy Ribbon caught on roadside branch in Act 4 (instant Polaroid Flash recharge!)
+  // 3B) Act 3 Twilight Chase Unique Hazards: Deep Muddy Washout & Tangled Pine Roots (distinct from Act 4 storm wires!)
+  const pathMudTraps = [
+    { x: -0.56, z: -12.2, grp: null },
+    { x:  0.60, z: -15.0, grp: null }
+  ];
+  const mudPoolMat = _fastMat({ color: 0x1a1510, roughness: 0.22, metalness: 0.28, transparent: true, opacity: 0.88 });
+  pathMudTraps.forEach(mt => {
+    const g = new THREE.Group();
+    g.position.set(mt.x, 0.036, mt.z);
+    const pd = new THREE.Mesh(new THREE.CircleGeometry(0.76, 14), mudPoolMat);
+    pd.rotation.x = -Math.PI / 2; g.add(pd);
+    const rt1 = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.06, 1.15, 7), mPineBark);
+    rt1.rotation.set(0.18, 0.45, Math.PI / 2); rt1.position.set(0, 0.05, 0.08); g.add(rt1);
+    const rt2 = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.045, 0.92, 7), mPineBark);
+    rt2.rotation.set(-0.14, -0.55, Math.PI / 2); rt2.position.set(0.1, 0.06, -0.14); g.add(rt2);
+    g.visible = false;
+    pathGroup.add(g);
+    mt.grp = g;
+  });
+  // 4) Katya's Burgundy Ribbon caught on roadside branch in Act 4 (instant Polaroid Flash recharge + 1-Hit Ribbon Shield!)
   const katyaRibbonGrp = new THREE.Group();
   katyaRibbonGrp.position.set(-1.05, 0.88, -11.8);
   const ribMesh = addBox(0.08, 0.36, 0.03, _fastMat({ color: 0x9e2b3b, emissive: 0x4a1019, emissiveIntensity: 0.65, roughness: 0.85 }), 0, 0, 0, katyaRibbonGrp);
@@ -4533,7 +4593,7 @@
           try { localStorage.setItem('svt_prologue_mom_hint', '1'); } catch (_) {}
           unlockProfileSecret('prologue_mom_hint', 'Пустая рамка «...лена, 2016»');
           audio.sfx('click');
-          setDialogue('АЛИСА', 'Странно... Старая серебряная рамка лежит лицом вниз, а снимок вырван. Остался только обрывок подписи: «...лена, 2016». Почему в голове пусто, когда пытаюсь вспомнить её?', 'alice', 'cyan');
+          setDialogue('АЛИСА', 'Рамка лежит лицом вниз, фото вырвано... Осталась лишь подпись: «...лена, 2016».', 'alice', 'cyan', false, 'prologue_033_alice');
           openModal('3D-ОСМОТР • ПУСТАЯ СЕРЕБРЯНАЯ РАМКА', body => {
             const ctrl = attach3DCardInspector(
               body,
@@ -4784,16 +4844,17 @@
     } else if (pState.act === 'storm_return') {
       if (!pState.katyaRibbonTaken) {
         list.push({
-          id: 'storm_ribbon', label: '🎀 Бордовая лента Кати на ветке — Забрать (+заряд вспышки!)', btnText: '🎀 Забрать ленту',
+          id: 'storm_ribbon', label: '🎀 Бордовая лента Кати — Забрать (+заряд 📸 и оберег от 1 удара!)', btnText: '🎀 Забрать ленту',
           x: -1.05, y: 0.88, z: -11.8, r: 0.95,
           act: () => {
             pState.katyaRibbonTaken = true;
+            stormRibbonShield = true;
             katyaRibbonGrp.visible = false;
             polaroidCooldown = 0;
             audio.stopPolaroidCharge();
             audio.sfx('pick'); audio.vibrate(45);
             unlockProfileSecret('prologue_katya_ribbon', 'Лента Кати в ночном шторме');
-            showToast('🎀 Лента Кати! Вспышка «Полароида» мгновенно заряжена!');
+            showToast('🎀 Лента Кати! Вспышка заряжена + оберег поглотит 1 удар Тени!');
             setDialogue('АЛИСА', 'Бордовая лента Кати... Она зацепилась, когда мы убегали от башни. Вспышка снова готова!', 'alice', 'cyan');
             savePrologueProgress();
           }
@@ -5206,7 +5267,7 @@
             fakeNoteMesh.visible = true;
             updateHUD();
             showToast('✉️ 14:55 • Дежурство окончено! В дверце шкафчика №14 торчит записка.');
-            setDialogue('АЛИСА', 'Фух, успела обесточить стенды! Катя так и не вернулась... Стой, в дверце моего шкафчика №14 торчит сложенный листок! Неужели Егор успел заглянуть?', 'alice');
+            setDialogue('АЛИСА', 'Стенды обесточены... Погоди — в дверце моего шкафчика №14 что-то белеет.', 'alice', '', false, 'prologue_039_alice');
           });
         }
       };
@@ -5913,6 +5974,8 @@
   const cutCanvas = document.getElementById('cutCanvas');
   const cutCtx = cutCanvas.getContext('2d');
   const cutFadeLayer = document.getElementById('cutFadeLayer');
+  const elCutLineTxt = document.getElementById('cutLineTxt');
+  const elCutCaret = document.getElementById('cutCaret');
   const cut = {
     active: false, scenes: [], idx: 0, elapsed: 0, dur: 8,
     voiced: false, sawSpk: false, silence: 0, onDone: null,
@@ -6141,7 +6204,7 @@
     spkEl.className = 'cut-spk ' + (sc.spkClass || '');
     const cardEl = document.getElementById('cutCard');
     cardEl.className = 'cut-card' + (sc.spkClass ? ' spk-' + sc.spkClass : '');
-    document.getElementById('cutLine').textContent = '';
+    elCutLineTxt.textContent = ''; elCutCaret.style.display = 'none';
     recordLog(sc.spk, resolvedText, sc.time);
     cutFadeLayer.style.opacity = '0';
     applyCut3DStage(sc);
@@ -6209,7 +6272,7 @@
     if (sc && !cut.typeDone) {
       cut.typeDone = true;
       cut.typedLen = (sc._resolvedText || '').length;
-      document.getElementById('cutLine').innerHTML = (sc._resolvedText || '') + '<span class="cut-caret">▾</span>';
+      elCutLineTxt.textContent = (sc._resolvedText || ''); elCutCaret.style.display = (sc.choices || sc.qteTaps) ? 'none' : 'inline-block';
       return;
     }
     audio.sfx('click');
@@ -6774,15 +6837,16 @@
       audio.mode = 'school';
       updateHUD();
       showToast('🧹 Пора на дежурство в кабинет 204 справа (и можно сделать кадр у окна 📷)');
-      setDialogue('АЛИСА', 'Егор убежал на тренировку, а Катя так и не вернулась из учительской... Сделаю кадр заката у окна и зайду в кабинет 204 на дежурство.', 'alice');
+      setDialogue('АЛИСА', 'Егор убежал, а Кати всё нет... Надо успеть на дежурство в 204-й.', 'alice', '', false, 'prologue_046_alice');
     });
   }
 
   // --- LIVE ACTION QTE CONTROLLER (Nightmare Door Wrench & Fallen Branch Heave) ---
-  let activeQte = null; // { kind, taps, goal }
+  let activeQte = null; // { kind, taps, goal, timer, maxT, idle }
   const elQteWrap = document.getElementById('actionQteWrap');
   const elQteTitle = document.getElementById('actionQteTitle');
   const elQteBtn = document.getElementById('btnActionQte');
+  const elQteFill = document.getElementById('actionQteFill');
 
   function closeActionQTE() {
     activeQte = null;
@@ -6791,25 +6855,28 @@
 
   function startNightmareDoorQTE() {
     if (activeQte) return;
-    activeQte = { kind: 'nm_door', taps: 0, goal: 4 };
+    activeQte = { kind: 'nm_door', taps: 0, goal: 4, timer: 6.5, maxT: 6.5, idle: 0 };
     elQteTitle.textContent = '⚠️ ЗАЩЁЛКА ПРИМЁРЗЛА! ТЕНЬ ВСЁ БЛИЖЕ!';
     elQteBtn.className = '';
     elQteBtn.textContent = '🚪 ВЫРВАТЬ ЗАЩЁЛКУ! (0 / 4)';
+    if (elQteFill) elQteFill.style.width = '100%';
     elQteWrap.classList.add('show');
   }
 
   function startBranchHeaveQTE() {
     if (activeQte) return;
-    activeQte = { kind: 'branch', taps: 0, goal: 4 };
+    activeQte = { kind: 'branch', taps: 0, goal: 4, timer: 7.5, maxT: 7.5, idle: 0 };
     elQteTitle.textContent = '🌿 В КУСТАХ ЧТО-ТО ШЕВЕЛИТСЯ! СДВИНЬ СТВОЛ!';
     elQteBtn.className = 'amber';
     elQteBtn.textContent = '🌿 ОТТАЩИТЬ СОСНУ! (0 / 4)';
+    if (elQteFill) elQteFill.style.width = '100%';
     elQteWrap.classList.add('show');
   }
 
   elQteBtn.onclick = () => {
     if (!activeQte) return;
     activeQte.taps++;
+    activeQte.idle = 0;
     if (activeQte.kind === 'nm_door') {
       audio.sfx('wood_crack'); audio.sfx('heartbeat'); pCamShake = 0.42;
       elQteBtn.textContent = `🚪 ВЫРВАТЬ ЗАЩЁЛКУ! (${activeQte.taps} / ${activeQte.goal})`;
@@ -6835,7 +6902,7 @@
         audio.sfx('thunder'); audio.vibrate(65); pCamShake = 0.32;
         updateHUD();
         showToast('💨 Сосна сдвинута! Но фонарь впереди еле мигает.');
-        setDialogue('АЛИСА', 'Уф, тяжёлая... Мне показалось, или в кустах кто-то смотрел на меня? Починю щиток фонаря и пойду к воротам!', 'alice');
+        setDialogue('АЛИСА', 'Уф, сдвинула... В кустах кто-то был. Надо вернуть свет фонарю.', 'alice', '', false, 'prologue_047_alice');
       }
     }
   };
@@ -6992,7 +7059,49 @@
   // --- PLAYABLE ACT 4: 20:35 STORM RETURN WITH POLAROID FLASH WEAPON! ---
   let polaroidCooldown = 0, polaroidFlashVis = 0, shadowStunTimer = 0, camRecoil = 0, stormLightning = 0;
   let polaroidPhotoAnim = 0, shadowNegTimer = 0, perfectBurstTimer = 0;
-  let pathChaseActive = false;
+  let pathChaseActive = false, chaseHits = 0, chaseDead = false, chaseFailKind = null, stormRibbonShield = false;
+  const elChaseFailOv = document.getElementById('chaseFailOverlay');
+  function showChaseFail(kind, tag, title, desc) {
+    if (chaseDead) return;
+    chaseDead = true;
+    chaseFailKind = kind;
+    clearScareOverlays();
+    closeActionQTE();
+    audio.stopPolaroidCharge();
+    audio.stopSpeak();
+    if (typeof resetInputs === 'function') resetInputs();
+    audio.sfx('screamer_boom'); audio.vibrate(220);
+    document.getElementById('chaseFailTag').textContent = tag;
+    document.getElementById('chaseFailTitle').textContent = title;
+    document.getElementById('chaseFailDesc').textContent = desc;
+    elChaseFailOv.classList.add('active');
+  }
+  document.getElementById('btnChaseRetry').onclick = () => {
+    audio.sfx('click');
+    elChaseFailOv.classList.remove('active');
+    chaseDead = false;
+    chaseHits = 0;
+    wireSlowTimer = 0;
+    pathTrapCd = 0;
+    if (typeof resetInputs === 'function') resetInputs();
+    if (chaseFailKind === 'path') {
+      pState.cam = { x: 0.0, y: 1.56, z: -10.8, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      pathChaseActive = true;
+      pathShadow.visible = true;
+      pathShadow.position.set(0.0, 0, -3.6);
+      pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = true; });
+      showToast('↺ Чекпоинт перед блэкаутом — жми спринт (🏃) и огибай корни!');
+    } else {
+      pState.cam = { x: 0.0, y: 1.56, z: 0.8, yaw: 0.0, pitch: -0.02 };
+      camTarget.yaw = 0.0; camTarget.pitch = -0.02;
+      pathShadow.visible = true;
+      pathShadow.position.set(0.2, 0, -13.5);
+      polaroidCooldown = 0; shadowStunTimer = 0; polaroidFlashVis = 0;
+      stormRibbonShield = !!pState.katyaRibbonTaken;
+      showToast('↺ Чекпоинт у входа в шторм — вспышка «Полароида» готова (📸)!');
+    }
+  };
 
   function firePolaroidFlash() {
     if (pState.act !== 'storm_return' || cut.active || elModal.classList.contains('open')) return;
@@ -7064,7 +7173,9 @@
       clearScareOverlays();
       fallenBranch.visible = false;
       pierBraceletGrp.visible = true;
+      chaseHits = 0; chaseDead = false; stormRibbonShield = !!pState.katyaRibbonTaken;
       katyaRibbonGrp.visible = !pState.katyaRibbonTaken;
+      pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = false; });
       pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
       stormRainLines.visible = true;
       extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true;
@@ -7448,7 +7559,7 @@
     if (pState.roomShiftDone) { bChair.rotation.y = -1.45; bChair.position.set(-2.75, 0.16, -2.95); homeWinFrostMesh.material.opacity = 0.65; }
     if (pState.locker16ScareDone && !pState.locker16SketchTaken) { sketch16Mesh.visible = true; }
     if (pState.lampFixed) relayLedMat.color.setHex(0x2ec4b6);
-    if (pState.blackoutTriggered) { extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true; pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; }); }
+    if (pState.blackoutTriggered) { extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true; pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = (pState.act === 'path'); }); }
     fakeNoteMesh.visible = pState.dutyDone && !pState.noteRead;
     katyaShadowNpc.visible = !pState.egorTalked && !pState.katyaSchoolTalked;
     egorNpc.visible = !pState.egorTalked;
@@ -7471,7 +7582,8 @@
       pathLampLight.intensity = 2.8; pierLight.intensity = 2.0;
       audio.mode = 'tense'; vg.classList.add('twilight');
     } else if (pState.act === 'storm_return') {
-      pathGroup.visible = true; fallenBranch.visible = false; pierBraceletGrp.visible = !pState.stormBraceletRecovered; katyaRibbonGrp.visible = !pState.katyaRibbonTaken; pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; }); stormRainLines.visible = true;
+      chaseHits = 0; chaseDead = false; stormRibbonShield = !!pState.katyaRibbonTaken;
+      pathGroup.visible = true; fallenBranch.visible = false; pierBraceletGrp.visible = !pState.stormBraceletRecovered; katyaRibbonGrp.visible = !pState.katyaRibbonTaken; pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = false; }); pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; }); stormRainLines.visible = true;
       extraLamp1.dead = true; mainLampDead = true; extraLamp2.dead = true;
       scene.background.setHex(0x030812); fog.color.setHex(0x030812); fog.density = 0.062;
       applyPathEnvMood(true);
@@ -7490,7 +7602,9 @@
     homeWinFrostMesh.material.opacity = 0.0;
     wardFallBox.position.set(3.88, 2.42, 1.24); wardFallBox.rotation.set(0, 0, 0);
     sketch16Mesh.visible = false;
+    chaseHits = 0; chaseDead = false; stormRibbonShield = false;
     katyaRibbonGrp.visible = false;
+    pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = false; });
     pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = false; });
     const fa = document.getElementById('fadeActions');
     fa.classList.remove('show'); fa.innerHTML = '';
@@ -7662,14 +7776,25 @@
   try { renderer.compile(scene, camera); } catch (_) {}
   let _wasPaused3D = false;
   let _lrLastMs = 0;
+  // Cached DOM references (Zero document.getElementById or innerHTML inside loop()!)
+  const elSceneFade = document.getElementById('sceneFade');
+  const elColdBreath = document.getElementById('coldBreath');
+  const elClockPill = document.getElementById('clockPill');
+  const elGlitchOv = document.getElementById('glitchOverlay');
+  const elScareOv = document.getElementById('scareOverlay');
+  const elFrostOv = document.getElementById('frostOverlay');
+  const elVignette = document.getElementById('vignette');
+  const elStormPill = document.getElementById('stormStatusPill');
+  const elFlashCam = document.getElementById('btnFlashCam');
+  const elCutFill = document.getElementById('cutFill');
 
   function loop(nowMs) {
     requestAnimationFrame(loop);
     const dt = Math.max(0.001, Math.min(0.04, (nowMs - prevMs) / 1000));
     prevMs = nowMs;
     const sec = nowMs * 0.001;
-    const sfEl = document.getElementById('sceneFade');
-    if (sfEl && sfEl.classList.contains('hidden')) {
+    if (chaseDead) return;
+    if (elSceneFade && elSceneFade.classList.contains('hidden')) {
       if (revealBloom > 0) revealBloom = Math.max(0, revealBloom - dt * 0.85);
     } else {
       revealBloom = 1.0;
@@ -7685,6 +7810,34 @@
       mBeam2.visible = showMorningBeams;
     }
 
+    // Active Action QTE Pressure (Latch refreeze in Nightmare + Countdown on Fallen Pine)
+    if (activeQte && !cut.active && !elModal.classList.contains('open')) {
+      if (activeQte.kind === 'branch') {
+        activeQte.timer -= dt;
+        if (elQteFill) elQteFill.style.width = `${Math.max(0, (activeQte.timer / activeQte.maxT) * 100).toFixed(1)}%`;
+        if (activeQte.timer <= 0) {
+          activeQte.timer = activeQte.maxT;
+          activeQte.taps = Math.max(0, activeQte.taps - 1);
+          fallenBranch.position.x = activeQte.taps * 0.28;
+          fallenBranch.rotation.y = activeQte.taps * 0.08;
+          elQteBtn.textContent = `🌿 ОТТАЩИТЬ СОСНУ! (${activeQte.taps} / ${activeQte.goal})`;
+          bushEyes.visible = true;
+          triggerScare(2, { sfx: 'mirror_glitch', shake: 0.45 });
+          showToast('👁️ Ствол соскользнул — что-то рванулось из кустов! Жми быстрее!');
+          setTimeout(() => { bushEyes.visible = false; }, 1200);
+        }
+      } else if (activeQte.kind === 'nm_door') {
+        activeQte.idle += dt;
+        if (elQteFill) elQteFill.style.width = `${Math.max(8, (activeQte.taps / activeQte.goal) * 100).toFixed(1)}%`;
+        if (activeQte.idle > 2.2 && activeQte.taps > 0) {
+          activeQte.idle = 0;
+          activeQte.taps--;
+          audio.sfx('frost_crack');
+          elQteBtn.textContent = `🚪 ВЫРВАТЬ ЗАЩЁЛКУ! (${activeQte.taps} / ${activeQte.goal})`;
+        }
+      }
+    }
+
     // Update #2.5: Dynamic Storm Wind, Binaural Forest Echoes, Cold Breath & Anomalous Clock!
     const isColdOut = (pState.act === 'path' || pState.act === 'storm_return' || pState.act === 'nightmare');
     const windGust = audio.updateWind(sec, pState.act === 'storm_return' ? 1.15 : (pState.act === 'path' ? 0.65 : 0.0)) || 0.4;
@@ -7692,8 +7845,7 @@
       breathTimer += dt;
       if (breathTimer > 4.8) {
         breathTimer = 0;
-        const cb = document.getElementById('coldBreath');
-        if (cb) { cb.classList.add('puff'); setTimeout(() => cb.classList.remove('puff'), 1350); }
+        if (elColdBreath) { elColdBreath.classList.add('puff'); setTimeout(() => elColdBreath.classList.remove('puff'), 1350); }
       }
       spatialTimer -= dt;
       if (spatialTimer <= 0) {
@@ -7704,15 +7856,14 @@
         }
       }
     }
-    const cpEl = document.getElementById('clockPill');
     const nearClockAnom = (pState.act === 'home' && Math.hypot(4.73 - pState.cam.x, -2.1 - pState.cam.z) < 2.2) || (pState.act === 'path' && pState.cam.z < -13.5);
     if (clockGlitchT > 0) {
       clockGlitchT -= dt;
-      if (clockGlitchT <= 0 && cpEl) { cpEl.textContent = savedClockTxt || cpEl.textContent; cpEl.classList.remove('anom'); }
-    } else if (nearClockAnom && !cut.active && Math.random() < 0.0022 && cpEl) {
-      savedClockTxt = cpEl.textContent;
-      cpEl.textContent = Math.random() < 0.5 ? '03:17' : '71:30';
-      cpEl.classList.add('anom');
+      if (clockGlitchT <= 0 && elClockPill) { elClockPill.textContent = savedClockTxt || elClockPill.textContent; elClockPill.classList.remove('anom'); }
+    } else if (nearClockAnom && !cut.active && Math.random() < 0.0022 && elClockPill) {
+      savedClockTxt = elClockPill.textContent;
+      elClockPill.textContent = Math.random() < 0.5 ? '03:17' : '71:30';
+      elClockPill.classList.add('anom');
       clockGlitchT = 0.48;
       audio.sfx('click');
     }
@@ -7726,17 +7877,15 @@
     if (pathTrapCd > 0) pathTrapCd = Math.max(0, pathTrapCd - dt);
     if (glitchTimer > 0) {
       glitchTimer = Math.max(0, glitchTimer - dt);
-      if (glitchTimer <= 0) { const gl = document.getElementById('glitchOverlay'); if (gl) gl.classList.remove('active'); }
+      if (glitchTimer <= 0 && elGlitchOv) elGlitchOv.classList.remove('active');
     }
     if (scareOvTimer > 0) {
       scareOvTimer = Math.max(0, scareOvTimer - dt);
-      if (scareOvTimer <= 0) { const sc = document.getElementById('scareOverlay'); if (sc) sc.classList.remove('active'); }
+      if (scareOvTimer <= 0 && elScareOv) elScareOv.classList.remove('active');
     }
     if (frostPulseTimer > 0) {
       frostPulseTimer = Math.max(0, frostPulseTimer - dt);
-      if (frostPulseTimer <= 0 && pState.act !== 'nightmare') {
-        const fr = document.getElementById('frostOverlay'); if (fr) fr.classList.remove('show');
-      }
+      if (frostPulseTimer <= 0 && pState.act !== 'nightmare' && elFrostOv) elFrostOv.classList.remove('show');
     }
 
     if (pState.act === 'home') {
@@ -7831,12 +7980,12 @@
       const spPulse = Math.sin(sec * 24) > 0.2 ? 0.92 : 0.28;
       nmSparkSprite.material.opacity = spPulse;
       nmSparkSprite.scale.setScalar(0.55 + spPulse * 0.38);
-      // Carpet Exposed Wire Trap check (avoid center rug!)
+      // Shattered Mirror Frost Shards check (avoid center rug!)
       if (nmWireCd <= 0 && Math.hypot(pState.cam.x - 0.2, pState.cam.z - (-1.65)) < 0.85) {
         nmWireCd = 2.6;
         wireSlowTimer = 1.35;
-        triggerScare(2, { sfx: 'wire_zap', flash: 'rgba(120, 235, 255, 0.65)', shake: 0.52 });
-        showToast('⚡ ОГОЛЁННЫЙ ПРОВОД НА КОВРЕ! Огибай центр комнаты по краю!');
+        triggerScare(2, { sfx: 'frost_crack', flash: 'rgba(155, 240, 255, 0.68)', shake: 0.48 });
+        showToast('❄️ ОСКОЛКИ ЗАЗЕРКАЛЬЯ НА КОВРЕ! Огибай центр комнаты по краю!');
       }
       // Live stalking Watcher (pauses when stunned by wall switch!)
       const dxN = pState.cam.x - nightmareWatcher.position.x;
@@ -7898,15 +8047,15 @@
           extraLamp2.dead = true;
           audio.sfx('lamp_pop'); audio.sfx('thunder'); pCamShake = 0.48;
           fog.density = 0.068;
-          // Unleash real chase behind Alice + activate sparking trail wire traps!
+          // Unleash real chase behind Alice + activate muddy pine-root snags!
           pathChaseActive = true;
-          pathWireTraps.forEach(tr => { if (tr.grp) tr.grp.visible = true; });
+          chaseHits = 0;
+          pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = true; });
           pathShadow.visible = true;
           pathShadow.position.set(pState.cam.x, 0, Math.min(-3.0, pState.cam.z + 7.2));
-          document.getElementById('vignette').classList.add('danger');
-          const sp = document.getElementById('stormStatusPill');
-          sp.textContent = '👁️ ТЕНЬ ЗА СПИНОЙ! СПРИНТ (🏃) К ВОРОТАМ ПРИЧАЛА-4!';
-          sp.className = 'show danger';
+          elVignette.classList.add('danger');
+          elStormPill.textContent = '❤️❤️ 👁️ ТЕНЬ ЗА СПИНОЙ! СПРИНТ (🏃) К ВОРОТАМ!';
+          elStormPill.className = 'show danger';
         }
       }
       if (pState.blackoutTriggered && nowMs - lastHeartMs > 540) {
@@ -7914,13 +8063,12 @@
         audio.sfx('heartbeat');
       }
       if (pathChaseActive && !cut.active) {
-        for (let ti = 0; ti < pathWireTraps.length; ti++) {
-          const tr = pathWireTraps[ti];
-          if (tr.sp) tr.sp.material.opacity = Math.sin(sec * 26 + ti) > 0.1 ? 0.92 : 0.25;
-          if (pathTrapCd <= 0 && Math.hypot(pState.cam.x - tr.x, pState.cam.z - tr.z) < 0.78) {
+        for (let ti = 0; ti < pathMudTraps.length; ti++) {
+          const mt = pathMudTraps[ti];
+          if (pathTrapCd <= 0 && Math.hypot(pState.cam.x - mt.x, pState.cam.z - mt.z) < 0.78) {
             pathTrapCd = 2.4; wireSlowTimer = 1.25;
-            triggerScare(2, { sfx: 'wire_zap', flash: 'rgba(130, 235, 255, 0.58)', shake: 0.48 });
-            showToast('⚡ ОБОРВАННЫЙ ПРОВОД! Лавируй слева и справа от искр!');
+            triggerScare(2, { sfx: 'wood_crack', flash: 'rgba(120, 92, 65, 0.42)', shake: 0.42 });
+            showToast('🌿 РАЗМЫТАЯ КОЛЕЯ И КОРНИ! Оббегай по сухому краю тропы!');
           }
         }
         const dxC = pState.cam.x - pathShadow.position.x, dzC = pState.cam.z - pathShadow.position.z;
@@ -7931,12 +8079,18 @@
         }
         pathShadow.lookAt(pState.cam.x, 1.5, pState.cam.z);
         if (pState.cam.z < -16.8) {
+          pathMudTraps.forEach(mt => { if (mt.grp) mt.grp.visible = false; });
           playPrologueEndingCutscene();
         } else if (dC < 1.18) {
-          audio.sfx('mirror_glitch'); pCamShake = 0.65;
-          flashScreen('rgba(230, 57, 70, 0.55)', 240);
-          pathShadow.position.z = Math.min(-2.0, pState.cam.z + 7.6);
-          showToast('🏃 Вырвалась! Включай спринт (🏃) и лети к синим воротам!');
+          chaseHits++;
+          if (chaseHits >= 2) {
+            showChaseFail('path', '17:58 • ТРОПА К ПРИЧАЛУ-4', 'ТЕНЬ ДОГНАЛА АЛИСУ', 'Холод сомкнулся за спиной в темноте. Включай спринт (🏃) и огибай размытые корни по краю тропы!');
+          } else {
+            triggerScare(3, { sfx: 'mirror_glitch', dur: 0.45, flash: 'rgba(230, 57, 70, 0.62)' });
+            pathShadow.position.z = Math.min(-2.0, pState.cam.z + 7.8);
+            elStormPill.textContent = '❤️🖤 ОСТАЛСЯ 1 ШАНС! СПРИНТ (🏃) К ВОРОТАМ!';
+            showToast('🩸 1/2! Ещё одно касание будет роковым — лети к воротам!');
+          }
         }
       }
 
@@ -8050,16 +8204,15 @@
       if (polaroidCooldown > 0) polaroidCooldown = Math.max(0, polaroidCooldown - dt);
       const shadowDistNow = Math.hypot(pathShadow.position.x - pState.cam.x, pathShadow.position.z - pState.cam.z);
       const perfectWindow = (polaroidCooldown <= 0 && shadowStunTimer <= 0 && shadowDistNow <= 4.8 && !cut.active && !pState.stormBraceletRecovered);
-      const fb = document.getElementById('btnFlashCam');
       if (polaroidCooldown > 0) {
-        fb.classList.add('cooling'); fb.classList.remove('perfect');
-        fb.textContent = `📸 Заряд ${Math.ceil(polaroidCooldown)}с`;
+        elFlashCam.classList.add('cooling'); elFlashCam.classList.remove('perfect');
+        elFlashCam.textContent = `📸 Заряд ${Math.ceil(polaroidCooldown)}с`;
       } else if (perfectWindow) {
-        fb.classList.remove('cooling'); fb.classList.add('perfect');
-        fb.textContent = '⚡ ВСПЫШКА (УПОР!)';
+        elFlashCam.classList.remove('cooling'); elFlashCam.classList.add('perfect');
+        elFlashCam.textContent = '⚡ ВСПЫШКА (УПОР!)';
       } else {
-        fb.classList.remove('cooling', 'perfect');
-        fb.textContent = '📸 ВСПЫШКА';
+        elFlashCam.classList.remove('cooling', 'perfect');
+        elFlashCam.textContent = '📸 ВСПЫШКА';
       }
 
       // Active trail wire traps & Katya's ribbon glow during Storm Return
@@ -8087,20 +8240,19 @@
         const pp = pathPines[pi]; pp.grp.rotation.z = Math.sin(sec * 2.2 + pp.phase) * (pp.amp * 2.1);
       }
 
-      // Active Stalking Shadow AI vs Polaroid Stun!
-      const sp = document.getElementById('stormStatusPill');
+      // Active Stalking Shadow AI vs Polaroid Stun & 2-Heart Stakes!
+      const heartsHud = (chaseHits === 0 ? '❤️❤️' : '❤️🖤') + (stormRibbonShield ? '🎀' : '');
       if (shadowStunTimer > 0) {
         shadowStunTimer = Math.max(0, shadowStunTimer - dt);
         pathShadow.visible = (shadowNegTimer > 0) ? true : (Math.sin(sec * 36) > 0.3);
-        document.getElementById('vignette').classList.remove('danger');
-        sp.textContent = `📸 ТЕНЬ ОСЛЕПЛЕНА: ${Math.ceil(shadowStunTimer)}с — БЕГИ К БРАСЛЕТУ!`;
-        sp.className = 'show';
+        elVignette.classList.remove('danger');
+        elStormPill.textContent = `${heartsHud} 📸 ТЕНЬ ОСЛЕПЛЕНА: ${Math.ceil(shadowStunTimer)}с — К БРАСЛЕТУ!`;
+        elStormPill.className = 'show';
       } else if (!cut.active && !pState.stormBraceletRecovered) {
         pathShadow.visible = true;
         const dxS = pState.cam.x - pathShadow.position.x, dzS = pState.cam.z - pathShadow.position.z;
         const dS = Math.hypot(dxS, dzS);
         if (dS > 15.5) {
-          // Teleport ahead/behind in fog to keep constant horror pressure!
           pathShadow.position.set(pState.cam.x * 0.4, 0, Math.max(-22.0, pState.cam.z - 9.5));
         } else if (dS > 0.25) {
           pathShadow.position.x += (dxS / dS) * 2.65 * dt;
@@ -8108,20 +8260,35 @@
         }
         pathShadow.lookAt(pState.cam.x, 1.5, pState.cam.z);
         const nearDanger = dS < 8.5;
-        document.getElementById('vignette').classList.toggle('danger', nearDanger);
+        elVignette.classList.toggle('danger', nearDanger);
         if (nearDanger) {
-          sp.textContent = '👁️ ТЕНЬ БЛИЗКО! ЖМИ «📸 ВСПЫШКА», ЧТОБЫ ОСЛЕПИТЬ!';
-          sp.className = 'show danger';
+          elStormPill.textContent = `${heartsHud} 👁️ ТЕНЬ БЛИЗКО! ЖМИ «📸 ВСПЫШКА»!`;
+          elStormPill.className = 'show danger';
           if (nowMs - lastHeartMs > Math.max(320, dS * 85)) { lastHeartMs = nowMs; audio.sfx('heartbeat'); }
         } else {
-          sp.className = '';
+          elStormPill.textContent = `${heartsHud} ⛈️ ПРОРЫВ К БРАСЛЕТУ НА ПИРСЕ`;
+          elStormPill.className = 'show';
         }
         if (dS < 1.25) {
-          triggerScare(3, { sfx: 'screamer_boom', dur: 0.54, flash: 'rgba(230, 57, 70, 0.72)' });
-          // Knock Alice back slightly & push shadow back so player can immediately counter with Flash!
-          pState.cam.z = Math.min(0.5, pState.cam.z + 2.6);
-          pathShadow.position.z = Math.max(-22.5, pState.cam.z - 8.5);
-          showToast('👁️ Тень задела тебя! Используй «📸 ВСПЫШКА», когда она подходит близко!');
+          if (stormRibbonShield) {
+            stormRibbonShield = false;
+            shadowStunTimer = 3.8;
+            pathShadow.position.z = Math.max(-22.5, pState.cam.z - 9.2);
+            audio.sfx('polaroid_perfect');
+            flashScreen('rgba(255, 160, 175, 0.78)', 280);
+            pCamShake = 0.46;
+            showToast('🎀 ЛЕНТА КАТИ ПРИНЯЛА УДАР ТЕНИ! Отброшена на 3.8с — рви на пирс!');
+          } else {
+            chaseHits++;
+            if (chaseHits >= 2) {
+              showChaseFail('storm', '20:40 • ШТОРМ У ПРИЧАЛА-4', 'ТУМАН СОМКНУЛСЯ', 'Тень настигла Алису на пути к браслету. Бей вспышкой «Полароида» (📸) в упор (< 4.8 м) или забери ленту Кати слева!');
+            } else {
+              triggerScare(3, { sfx: 'screamer_boom', dur: 0.54, flash: 'rgba(230, 57, 70, 0.72)' });
+              pState.cam.z = Math.min(0.5, pState.cam.z + 2.4);
+              pathShadow.position.z = Math.max(-22.5, pState.cam.z - 8.5);
+              showToast('🩸 1/2! Тень задела тебя — ещё один удар будет роковым! Бей «📸 ВСПЫШКА»!');
+            }
+          }
         }
       }
       // Auto-grab bracelet if player sprints right onto it at end of pier!
@@ -8153,9 +8320,10 @@
           cut.typedLen = nextLen;
           if (nextLen >= full.length) {
             cut.typeDone = true;
-            document.getElementById('cutLine').innerHTML = full + ((sc.choices || sc.qteTaps) ? '' : '<span class="cut-caret">▾</span>');
+            elCutLineTxt.textContent = full;
+            elCutCaret.style.display = (sc.choices || sc.qteTaps) ? 'none' : 'inline-block';
           } else {
-            document.getElementById('cutLine').textContent = full.slice(0, nextLen);
+            elCutLineTxt.textContent = full.slice(0, nextLen);
           }
         }
       }
@@ -8165,7 +8333,7 @@
         else if (cut.sawSpk) cut.silence += dt;
       }
       const pct = ((cut.idx + Math.min(1, cut.elapsed / cut.dur)) / cut.scenes.length) * 100;
-      document.getElementById('cutFill').style.width = `${pct.toFixed(1)}%`;
+      elCutFill.style.width = `${pct.toFixed(1)}%`;
       if (sc && sc.set3d) {
         updateCut3D(sc, dt, sec);
         _updateLightPool();
