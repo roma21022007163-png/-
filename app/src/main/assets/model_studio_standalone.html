@@ -1,0 +1,2455 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060a14">
+<title>След в тишине — 3D Студия моделей (SVT_MODELS v1.0)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #070b14; color: #eef4fc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    touch-action: none;
+  }
+  #canvasWrap {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+  }
+
+  /* TOP BAR: Title, Model Info & Live FPS/GPU Telemetry */
+  #topBar {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 12;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    pointer-events: none;
+  }
+  .info-card {
+    background: rgba(9, 14, 24, 0.90);
+    border: 1px solid rgba(245, 191, 97, 0.36);
+    border-left: 3px solid #f5bf61;
+    border-radius: 10px;
+    padding: 7px 12px;
+    max-width: min(360px, 56vw);
+    pointer-events: auto;
+  }
+  .kicker {
+    font-size: 9.5px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #f5bf61;
+  }
+  #modelTitle {
+    margin: 1px 0 0; font-size: 15px; font-weight: 900; color: #f7fbff;
+  }
+  #modelDesc {
+    margin: 2px 0 0; font-size: 11px; color: #96a8c4; line-height: 1.32;
+  }
+
+  .top-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    pointer-events: auto;
+  }
+  .stat-pill {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 11px; font-weight: 800; color: #9df5d5;
+    background: rgba(9, 14, 24, 0.90);
+    border: 1px solid rgba(59, 209, 158, 0.38);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .btn-row {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px;
+  }
+  .mini-btn {
+    background: rgba(12, 18, 30, 0.92);
+    border: 1px solid rgba(156, 192, 236, 0.28);
+    color: #dce8fa; border-radius: 8px;
+    padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .mini-btn.active {
+    background: rgba(245, 191, 97, 0.22);
+    border-color: #f5bf61; color: #ffe7b0;
+  }
+  .mini-btn.cold.active {
+    background: rgba(89, 213, 255, 0.22);
+    border-color: #59d5ff; color: #ccf4ff;
+  }
+
+  /* BOTTOM DOCK: Model Picker + Animation State + Zoom */
+  #bottomDock {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 12;
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: none;
+  }
+  .dock-bar {
+    pointer-events: auto;
+    background: rgba(9, 14, 24, 0.92);
+    border: 1px solid rgba(156, 192, 236, 0.24);
+    border-radius: 12px;
+    padding: 7px 9px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  }
+  .dock-scroll {
+    display: flex; gap: 5px; overflow-x: auto; width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .model-tab {
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(156, 192, 236, 0.22);
+    color: #dce8fa; border-radius: 8px;
+    padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .model-tab.active {
+    background: linear-gradient(135deg, #c98f29, #f5bf61);
+    border-color: #f5bf61; color: #090d16;
+  }
+  .anim-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; width: 100%;
+  }
+  .anim-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .zoom-box {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: #96a8c4;
+  }
+  .zoom-box input { width: 92px; accent-color: #f5bf61; }
+
+  #missingWarn {
+    display: none; position: fixed; inset: 0; z-index: 99;
+    background: #060a12; color: #eef4fc;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+  }
+  .warn-box {
+    max-width: 460px; background: rgba(14, 20, 34, 0.96);
+    border: 1px solid rgba(245, 191, 97, 0.45); border-radius: 14px; padding: 18px 20px;
+  }
+
+  @media (max-height: 440px) {
+    .info-card { padding: 5px 9px; }
+    #modelTitle { font-size: 13px; }
+    #modelDesc { display: none; }
+    .dock-bar { padding: 5px 7px; }
+    .model-tab { padding: 4px 8px; font-size: 10.8px; }
+    .mini-btn { padding: 4px 7px; font-size: 10.2px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvasWrap"></div>
+
+<div id="topBar">
+  <div class="info-card">
+    <div class="kicker">СЛЕД В ТИШИНЕ • 3D СТУДИЯ МОДЕЛЕЙ</div>
+    <h1 id="modelTitle">Алиса</h1>
+    <p id="modelDesc">Свайп пальцем — вращать на 360°. Переключай свет и анимации, чтобы проверить каждый пиксель.</p>
+  </div>
+  <div class="top-right">
+    <div class="stat-pill" id="statPill">60 FPS • 0 трис</div>
+    <div class="btn-row">
+      <button class="mini-btn active" data-light="morning">☀️ Утро</button>
+      <button class="mini-btn" data-light="sunset">🌇 Закат</button>
+      <button class="mini-btn cold" data-light="nightmare">❄️ 03:17</button>
+      <button class="mini-btn" id="btnFaceZoom">👤 Лицо</button>
+      <button class="mini-btn active" id="btnAutoSpin">⟳ 360°</button>
+    </div>
+  </div>
+</div>
+
+<div id="bottomDock">
+  <div class="dock-bar">
+    <div class="dock-scroll" id="modelTabs"></div>
+    <div class="anim-row">
+      <div class="anim-group" id="animBtns">
+        <button class="mini-btn active" data-anim="idle">Стоит</button>
+        <button class="mini-btn" data-anim="walk">Идёт</button>
+        <button class="mini-btn" data-anim="talk">Говорит</button>
+        <button class="mini-btn" data-anim="alt">Сидит / Атака</button>
+      </div>
+      <div class="zoom-box">
+        <span>🔍</span>
+        <input type="range" id="zoomSlider" min="0.8" max="5.8" step="0.05" value="2.35">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="missingWarn">
+  <div class="warn-box">
+    <h2 style="color:#f5bf61;margin:0 0 8px;">Не найден libs/three.min.js</h2>
+    <p id="missingMsg" style="color:#96a8c4;font-size:13px;line-height:1.5;margin:0;">
+      Положите <b>model_studio.html</b> в папку <b>app/src/main/assets/</b> (все 3D-модели уже вшиты внутрь файла, нужен только <b>three.min.js</b>).
+    </p>
+  </div>
+</div>
+
+<script src="libs/three.min.js"></script>
+<script>
+/*!
+ * SVT_MODELS v1.0 — Reusable Offline 3D Character, Entity & Prop Library
+ * Project: «След в тишине» (Android WebView 60 FPS, Three.js r128 compatible)
+ * 100% offline procedural PBR module, mobile WebView safe.
+ */
+(function(global) {
+  'use strict';
+
+  const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+
+  /* =========================================================================
+     1. SHARED CACHES (TEXTURES & GEOMETRIES — NEVER RE-ALLOCATED PER INSTANCE)
+     ========================================================================= */
+  const _texCache = {};
+  const _geoCache = {};
+
+  function getCachedTex(key, w, h, drawFn, rx, ry) {
+    if (_texCache[key]) return _texCache[key];
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const g = c.getContext('2d');
+    drawFn(g, w, h);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.anisotropy = 4;
+    if (rx !== undefined && ry !== undefined) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(rx, ry);
+    }
+    tex.userData = { sharedCache: true };
+    _texCache[key] = tex;
+    return tex;
+  }
+
+  function getCachedGeo(key, buildFn) {
+    if (_geoCache[key]) return _geoCache[key];
+    const geo = buildFn();
+    geo.userData = { sharedCache: true };
+    _geoCache[key] = geo;
+    return geo;
+  }
+
+  function addContactShadow(parent, w, d, x, y, z, opacity) {
+    const tex = getCachedTex('svt_m_shadow_round', 128, 128, (g, cw, ch) => {
+      g.clearRect(0, 0, cw, ch);
+      const rg = g.createRadialGradient(64, 64, 4, 64, 64, 60);
+      rg.addColorStop(0, 'rgba(3,5,12,0.82)');
+      rg.addColorStop(0.55, 'rgba(3,5,12,0.42)');
+      rg.addColorStop(1, 'rgba(3,5,12,0)');
+      g.fillStyle = rg;
+      g.fillRect(0, 0, cw, ch);
+    });
+    const geo = getCachedGeo('svt_m_shadow_plane', () => {
+      const p = new THREE.PlaneGeometry(1, 1);
+      p.rotateX(-Math.PI / 2);
+      return p;
+    });
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex, transparent: true, opacity: opacity !== undefined ? opacity : 0.68,
+      depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+    });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(x || 0, (y || 0) + 0.012, z || 0);
+    m.scale.set(w || 1, 1, d || 1);
+    m.renderOrder = 1;
+    parent.add(m);
+    return m;
+  }
+
+  /* =========================================================================
+     2. PROCEDURAL PBR FABRIC, WOOD, METAL & FOLIAGE TEXTURES
+     ========================================================================= */
+  function makeFabricTex(key, baseHex, weaveDark, weaveLight, accentStripe) {
+    return getCachedTex('fab_' + key, 256, 256, (g, w, h) => {
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 4) {
+        g.fillStyle = (y % 8 === 0) ? weaveDark : weaveLight;
+        g.fillRect(0, y, w, 2);
+      }
+      for (let x = 0; x < w; x += 6) {
+        g.fillStyle = (x % 12 === 0) ? weaveDark : 'rgba(255,255,255,0.03)';
+        g.fillRect(x, 0, 2, h);
+      }
+      if (accentStripe) {
+        g.fillStyle = accentStripe;
+        g.fillRect(0, h - 22, w, 6);
+        g.fillRect(w * 0.48, 0, 5, h);
+      }
+      // Subtle seam & fabric folds shading
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(255,255,255,0.08)');
+      gr.addColorStop(0.5, 'rgba(0,0,0,0)');
+      gr.addColorStop(1, 'rgba(0,0,0,0.22)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    }, 2, 2);
+  }
+
+  function makeHairTex(key, baseHex, darkHex, hiHex, silverStreaks) {
+    return getCachedTex('hair_' + key, 256, 256, (g, w, h) => {
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 3) {
+        const v = Math.sin(x * 0.27) * 0.5 + 0.5;
+        g.fillStyle = v > 0.62 ? hiHex : darkHex;
+        g.fillRect(x, 0, 2, h);
+      }
+      if (silverStreaks) {
+        g.fillStyle = 'rgba(210,220,235,0.42)';
+        for (let i = 0; i < 24; i++) {
+          const sx = (i * 37) % w;
+          g.fillRect(sx, 0, 2, h);
+        }
+      }
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, 'rgba(0,0,0,0.28)');
+      gr.addColorStop(0.28, 'rgba(255,255,255,0.16)');
+      gr.addColorStop(0.65, 'rgba(0,0,0,0.04)');
+      gr.addColorStop(1, 'rgba(0,0,0,0.34)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+    }, 2, 1);
+  }
+
+  function makeWoodTex(key, r0, g0, b0, rx, ry) {
+    return getCachedTex('wood_' + key, 256, 256, (g, w, h) => {
+      g.fillStyle = `rgb(${r0},${g0},${b0})`;
+      g.fillRect(0, 0, w, h);
+      for (let y = 0; y < h; y += 2) {
+        const wave = Math.sin(y * 0.13) * 10 + Math.cos(y * 0.04) * 6;
+        g.fillStyle = `rgb(${clamp(Math.round(r0 + wave),0,255)},${clamp(Math.round(g0 + wave*0.72),0,255)},${clamp(Math.round(b0 + wave*0.48),0,255)})`;
+        g.fillRect(0, y, w, 2);
+      }
+      g.strokeStyle = 'rgba(18,10,5,0.16)';
+      g.lineWidth = 1.5;
+      for (let k = 0; k < 14; k++) {
+        g.beginPath();
+        const yy = (k * 19) % h;
+        g.moveTo(0, yy);
+        g.bezierCurveTo(w * 0.33, yy + 6, w * 0.66, yy - 5, w, yy + 2);
+        g.stroke();
+      }
+    }, rx || 2, ry || 2);
+  }
+
+  /* =========================================================================
+     3. HIGH-RES PAINTED ANATOMICAL FACE TEXTURES (512x512, UV CENTERED AT u=0.5)
+     ========================================================================= */
+  const ROLE_PRESETS = {
+    alice: {
+      name: 'Алиса',
+      skinBase: '#eccbb4', skinShade: '#cca085', blush: 'rgba(222,126,118,0.28)',
+      iris: '#4a8ea6', irisDeep: '#224b5e', brow: '#785a35', lipTop: '#c47b74', lipBot: '#d9918a',
+      hairBase: '#c9a059', hairDark: 'rgba(130,92,38,0.34)', hairHi: 'rgba(255,232,175,0.28)',
+      coat: '#a8652c', coatDark: 'rgba(65,34,12,0.22)', coatHi: 'rgba(255,212,155,0.12)',
+      shirt: '#dfe6ef', pants: '#27364c', accent: '#3d7a94', boot: '#2b201c',
+      female: true, adult: false, stubble: false, expression: 'soft', scale: 0.92
+    },
+    katya: {
+      name: 'Катя',
+      skinBase: '#ebd0bf', skinShade: '#c69e8a', blush: 'rgba(218,118,128,0.26)',
+      iris: '#6b4d38', irisDeep: '#332014', brow: '#262024', lipTop: '#bd6d78', lipBot: '#d48690',
+      hairBase: '#1d1e29', hairDark: 'rgba(8,8,14,0.45)', hairHi: 'rgba(110,124,158,0.22)',
+      coat: '#263248', coatDark: 'rgba(10,14,24,0.30)', coatHi: 'rgba(155,180,220,0.10)',
+      shirt: '#e8e6e2', pants: '#1b202b', accent: '#963242', boot: '#191a22',
+      female: true, adult: false, stubble: false, expression: 'worried', scale: 0.96
+    },
+    andrey: {
+      name: 'Андрей',
+      skinBase: '#dcb59a', skinShade: '#b28468', blush: 'rgba(195,112,92,0.14)',
+      iris: '#4c6375', irisDeep: '#22313d', brow: '#332822', lipTop: '#a87468', lipBot: '#ba887c',
+      hairBase: '#332924', hairDark: 'rgba(16,12,10,0.42)', hairHi: 'rgba(130,120,112,0.24)',
+      coat: '#354556', coatDark: 'rgba(14,20,28,0.28)', coatHi: 'rgba(170,192,216,0.11)',
+      shirt: '#5c4b3c', pants: '#252c36', accent: '#6b5340', boot: '#1c1816',
+      female: false, adult: true, stubble: true, silverTemples: true, expression: 'tired', scale: 1.06
+    },
+    egor: {
+      name: 'Егор',
+      skinBase: '#e3be9f', skinShade: '#be9172', blush: 'rgba(204,116,96,0.18)',
+      iris: '#4f7a58', irisDeep: '#233d29', brow: '#3a281d', lipTop: '#b57b70', lipBot: '#c99186',
+      hairBase: '#3a261a', hairDark: 'rgba(20,12,8,0.42)', hairHi: 'rgba(155,112,78,0.22)',
+      coat: '#2d4157', coatDark: 'rgba(12,20,32,0.28)', coatHi: 'rgba(175,205,235,0.12)',
+      shirt: '#cfd6de', pants: '#222a38', accent: '#a86938', boot: '#22262e',
+      female: false, adult: false, stubble: false, expression: 'warm', scale: 1.03
+    }
+  };
+
+  function makeFaceTexture(roleKey, preset) {
+    return getCachedTex('face_v2_' + roleKey, 512, 512, (g, W, H) => {
+      // Base skin fill with natural warm gradient (top/back blended toward hair tone)
+      g.fillStyle = preset.skinBase;
+      g.fillRect(0, 0, W, H);
+
+      // Soft ambient shading around sides & lower jaw
+      const sideShade = g.createRadialGradient(W * 0.5, H * 0.48, 36, W * 0.5, H * 0.50, 210);
+      sideShade.addColorStop(0, 'rgba(255,244,232,0.16)');
+      sideShade.addColorStop(0.55, 'rgba(255,255,255,0)');
+      sideShade.addColorStop(1, 'rgba(92,54,38,0.34)');
+      g.fillStyle = sideShade;
+      g.fillRect(0, 0, W, H);
+
+      // Hairline & back of scalp paint so zero bald seam ever peeks through hair strands
+      g.fillStyle = preset.hairBase;
+      g.fillRect(0, 0, W, 162);
+      g.fillRect(0, 0, 146, H);
+      g.fillRect(W - 146, 0, 146, H);
+      // Soft feathered hairline arch over forehead
+      const hl = g.createRadialGradient(W * 0.5, 256, 72, W * 0.5, 252, 134);
+      hl.addColorStop(0, preset.skinBase);
+      hl.addColorStop(0.76, preset.skinBase);
+      hl.addColorStop(0.95, 'rgba(0,0,0,0)');
+      g.fillStyle = hl;
+      g.beginPath();
+      g.ellipse(W * 0.5, 266, 114, 134, 0, 0, Math.PI * 2);
+      g.fill();
+
+      // Re-apply subtle cheek & forehead warmth inside face mask
+      [-52, 52].forEach(dx => {
+        const ch = g.createRadialGradient(W * 0.5 + dx, 282, 4, W * 0.5 + dx, 282, 34);
+        ch.addColorStop(0, preset.blush);
+        ch.addColorStop(1, 'rgba(220,120,110,0)');
+        g.fillStyle = ch;
+        g.fillRect(W * 0.5 + dx - 38, 246, 76, 72);
+      });
+
+      // Subtle eye-socket ambient shadow
+      [-31, 31].forEach(dx => {
+        const sk = g.createRadialGradient(W * 0.5 + dx, 240, 4, W * 0.5 + dx, 240, 26);
+        sk.addColorStop(0, 'rgba(72,46,36,0.22)');
+        sk.addColorStop(1, 'rgba(72,46,36,0)');
+        g.fillStyle = sk;
+        g.fillRect(W * 0.5 + dx - 28, 212, 56, 56);
+      });
+
+      // Stubble / neat adult beard for Andrey
+      if (preset.stubble) {
+        g.save();
+        const stb = g.createRadialGradient(W * 0.5, 348, 12, W * 0.5, 344, 78);
+        stb.addColorStop(0, 'rgba(46,34,28,0.30)');
+        stb.addColorStop(0.68, 'rgba(46,34,28,0.20)');
+        stb.addColorStop(1, 'rgba(46,34,28,0)');
+        g.fillStyle = stb;
+        g.beginPath();
+        g.ellipse(W * 0.5, 344, 72, 56, 0, 0, Math.PI * 2);
+        g.fill();
+        // Fine stubble grain dots
+        g.fillStyle = 'rgba(34,24,18,0.22)';
+        for (let i = 0; i < 360; i++) {
+          const ang = (i * 2.39996);
+          const rad = Math.sqrt(i / 360);
+          const px = W * 0.5 + Math.cos(ang) * rad * 64;
+          const py = 338 + Math.sin(ang) * rad * 42;
+          if (Math.hypot(px - W * 0.5, (py - 314) * 1.6) > 20) {
+            g.fillRect(px, py, 1.5, 1.5);
+          }
+        }
+        g.restore();
+      }
+
+      // Adult character lines (subtle laugh lines / forehead crease for Andrey)
+      if (preset.adult) {
+        g.strokeStyle = 'rgba(95,62,46,0.26)';
+        g.lineWidth = 1.6;
+        g.beginPath(); g.moveTo(222, 198); g.quadraticCurveTo(256, 194, 290, 198); g.stroke();
+        [-1, 1].forEach(sd => {
+          g.beginPath();
+          g.moveTo(256 + sd * 18, 286);
+          g.quadraticCurveTo(256 + sd * 28, 304, 256 + sd * 25, 324);
+          g.stroke();
+        });
+      }
+
+      // DETAILED REALISTIC EYES (sclera, colored iris, pupil, upper lash line, specular highlight!)
+      const eyeY = 240;
+      [-31, 31].forEach(dx => {
+        const ex = W * 0.5 + dx;
+        const ew = preset.female ? 17.5 : 16.0;
+        const eh = preset.female ? 8.8 : 7.4;
+
+        // Almond eye clip
+        g.save();
+        g.beginPath();
+        g.moveTo(ex - ew, eyeY + 1);
+        g.quadraticCurveTo(ex, eyeY - eh * 1.45, ex + ew, eyeY + 1);
+        g.quadraticCurveTo(ex, eyeY + eh * 1.15, ex - ew, eyeY + 1);
+        g.closePath();
+        g.fillStyle = '#f2eee8';
+        g.fill();
+        g.clip();
+
+        // Top eyelid shadow on sclera
+        g.fillStyle = 'rgba(42,32,38,0.24)';
+        g.fillRect(ex - ew, eyeY - eh - 2, ew * 2, eh * 0.68);
+
+        // Iris with radial gradient & limbal ring
+        const irR = preset.female ? 7.6 : 6.8;
+        const irG = g.createRadialGradient(ex, eyeY + 1, 1.5, ex, eyeY + 0.5, irR);
+        irG.addColorStop(0, preset.irisDeep);
+        irG.addColorStop(0.55, preset.iris);
+        irG.addColorStop(0.92, preset.irisDeep);
+        irG.addColorStop(1, '#10141c');
+        g.fillStyle = irG;
+        g.beginPath();
+        g.arc(ex, eyeY + 0.5, irR, 0, Math.PI * 2);
+        g.fill();
+
+        // Pupil
+        g.fillStyle = '#0c0f16';
+        g.beginPath();
+        g.arc(ex, eyeY + 0.5, irR * 0.46, 0, Math.PI * 2);
+        g.fill();
+
+        // Crisp specular catchlights (brings face to life!)
+        g.fillStyle = 'rgba(255,255,255,0.92)';
+        g.beginPath(); g.arc(ex - 2.2, eyeY - 1.8, 2.0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = 'rgba(255,255,255,0.52)';
+        g.beginPath(); g.arc(ex + 2.4, eyeY + 2.2, 1.0, 0, Math.PI * 2); g.fill();
+        g.restore();
+
+        // Upper lash line & crease
+        g.strokeStyle = '#1b1518';
+        g.lineWidth = preset.female ? 2.8 : 2.1;
+        g.beginPath();
+        g.moveTo(ex - ew - 1, eyeY + 1);
+        g.quadraticCurveTo(ex, eyeY - eh * 1.48, ex + ew + 1, eyeY + 1);
+        g.stroke();
+
+        // Eyelid fold crease above eye
+        g.strokeStyle = 'rgba(105,68,52,0.42)';
+        g.lineWidth = 1.4;
+        g.beginPath();
+        g.moveTo(ex - ew * 0.85, eyeY - eh * 0.8);
+        g.quadraticCurveTo(ex, eyeY - eh * 1.95, ex + ew * 0.85, eyeY - eh * 0.75);
+        g.stroke();
+
+        // Soft lower eyelid rim
+        g.strokeStyle = 'rgba(110,72,58,0.36)';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.moveTo(ex - ew * 0.78, eyeY + 2);
+        g.quadraticCurveTo(ex, eyeY + eh * 1.15, ex + ew * 0.78, eyeY + 2);
+        g.stroke();
+      });
+
+      // EXPRESSIVE SCULPTED EYEBROWS
+      [-1, 1].forEach(sd => {
+        const innerX = W * 0.5 + sd * 14;
+        const outerX = W * 0.5 + sd * 49;
+        const innerY = preset.expression === 'worried' ? 213 : (preset.expression === 'tired' ? 216 : 218);
+        const midY   = preset.female ? 211 : 214;
+        const outerY = preset.expression === 'worried' ? 221 : 219;
+        g.strokeStyle = preset.brow;
+        g.lineCap = 'round';
+        g.lineWidth = preset.female ? 4.4 : 6.2;
+        g.beginPath();
+        g.moveTo(innerX, innerY);
+        g.quadraticCurveTo(W * 0.5 + sd * 33, midY, outerX, outerY);
+        g.stroke();
+      });
+
+      // SOFT NOSE BRIDGE HIGHLIGHT, TIP SHADOW & SUBTLE NOSTRILS (NO CARROT!)
+      const noseHi = g.createLinearGradient(256, 240, 256, 286);
+      noseHi.addColorStop(0, 'rgba(255,248,238,0.08)');
+      noseHi.addColorStop(0.75, 'rgba(255,248,238,0.32)');
+      noseHi.addColorStop(1, 'rgba(255,248,238,0)');
+      g.fillStyle = noseHi;
+      g.beginPath(); g.ellipse(256, 266, 4.5, 22, 0, 0, Math.PI * 2); g.fill();
+
+      // Nose sides & underside shadow
+      g.fillStyle = 'rgba(105,66,48,0.28)';
+      g.beginPath(); g.ellipse(256, 289, 12, 4.5, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(72,42,32,0.46)';
+      g.beginPath(); g.ellipse(249, 287, 3.2, 1.8, 0.25, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(263, 287, 3.2, 1.8, -0.25, 0, Math.PI * 2); g.fill();
+
+      // Philtrum dimple
+      g.fillStyle = 'rgba(110,72,56,0.16)';
+      g.fillRect(253, 293, 6, 12);
+
+      // NATURAL EXPRESSIVE LIPS (upper Cupid's bow, lip line, lower lip fullness + soft highlight)
+      const my = 313;
+      const mw = preset.female ? 21 : 23;
+      const cornerLift = preset.expression === 'warm' ? -2.8 : (preset.expression === 'soft' ? -1.4 : (preset.expression === 'worried' ? 2.2 : 1.0));
+
+      // Upper lip
+      g.fillStyle = preset.lipTop;
+      g.beginPath();
+      g.moveTo(256 - mw, my + cornerLift);
+      g.quadraticCurveTo(256 - mw * 0.45, my - 6.5, 256, my - 3.2);
+      g.quadraticCurveTo(256 + mw * 0.45, my - 6.5, 256 + mw, my + cornerLift);
+      g.quadraticCurveTo(256, my + 1.5, 256 - mw, my + cornerLift);
+      g.closePath();
+      g.fill();
+
+      // Lower lip
+      g.fillStyle = preset.lipBot;
+      g.beginPath();
+      g.moveTo(256 - mw * 0.88, my + cornerLift);
+      g.quadraticCurveTo(256, my + (preset.female ? 11.5 : 9.5), 256 + mw * 0.88, my + cornerLift);
+      g.quadraticCurveTo(256, my + 1.0, 256 - mw * 0.88, my + cornerLift);
+      g.closePath();
+      g.fill();
+
+      // Mouth parting line
+      g.strokeStyle = 'rgba(72,34,34,0.62)';
+      g.lineWidth = 1.7;
+      g.beginPath();
+      g.moveTo(256 - mw, my + cornerLift);
+      g.quadraticCurveTo(256, my + 1.6, 256 + mw, my + cornerLift);
+      g.stroke();
+
+      // Soft lower lip sheen + chin cleft shadow
+      g.fillStyle = 'rgba(255,240,235,0.28)';
+      g.beginPath(); g.ellipse(256, my + 4.8, 7, 2.2, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = 'rgba(98,64,48,0.20)';
+      g.beginPath(); g.ellipse(256, my + 13.5, 10, 3.2, 0, 0, Math.PI * 2); g.fill();
+    });
+  }
+
+  /* =========================================================================
+     4. SCULPTED ANATOMICAL HEAD, TORSO & HAIR BUILDERS (NO EGGS OR BRICKS!)
+     ========================================================================= */
+  function getSculptedHeadGeo(female) {
+    return getCachedGeo(female ? 'head_f' : 'head_m', () => {
+      const geo = new THREE.SphereGeometry(0.116, 26, 20);
+      // Bake rotation so UV center (u=0.5) faces +Z directly!
+      geo.rotateY(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+        // Natural cranium proportions
+        x *= female ? 0.85 : 0.89;
+        y *= 1.09;
+        z *= 0.96;
+
+        // Tapered jawline & sculpted chin (replaces round egg!)
+        if (y < 0.0) {
+          const t = clamp(-y / 0.125, 0, 1);
+          const jawPinch = female ? (1.0 - t * 0.34) : (1.0 - t * 0.24);
+          x *= jawPinch;
+          if (z > 0) {
+            z += Math.sin(t * Math.PI) * 0.012;
+          } else {
+            z *= (1.0 - t * 0.26);
+          }
+        }
+
+        // Front facial contour sculpting
+        if (z > 0.03) {
+          // Subtle brow ridge
+          const brow = Math.exp(-Math.pow((y - 0.036) / 0.018, 2)) * Math.exp(-Math.pow(x / 0.068, 2));
+          z += brow * (female ? 0.004 : 0.008);
+
+          // Gentle eye socket recess
+          const eyeL = Math.exp(-Math.pow((x + 0.036) / 0.020, 2)) * Math.exp(-Math.pow((y - 0.014) / 0.016, 2));
+          const eyeR = Math.exp(-Math.pow((x - 0.036) / 0.020, 2)) * Math.exp(-Math.pow((y - 0.014) / 0.016, 2));
+          z -= (eyeL + eyeR) * 0.007;
+
+          // Organic sculpted nose bridge & soft tip (ZERO carrot cone!)
+          const noseBridge = Math.exp(-Math.pow(x / 0.015, 2)) * Math.exp(-Math.pow((y + 0.004) / 0.024, 2));
+          const noseTip = Math.exp(-Math.pow(x / 0.013, 2)) * Math.exp(-Math.pow((y + 0.018) / 0.012, 2));
+          z += noseBridge * 0.011 + noseTip * 0.010;
+
+          // Subtle cheekbones
+          const ckL = Math.exp(-Math.pow((x + 0.056) / 0.024, 2)) * Math.exp(-Math.pow((y + 0.014) / 0.022, 2));
+          const ckR = Math.exp(-Math.pow((x - 0.056) / 0.024, 2)) * Math.exp(-Math.pow((y + 0.014) / 0.022, 2));
+          z += (ckL + ckR) * 0.006;
+
+          // Soft lip mound
+          const lips = Math.exp(-Math.pow(x / 0.024, 2)) * Math.exp(-Math.pow((y + 0.044) / 0.013, 2));
+          z += lips * 0.006;
+        }
+        pos.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    });
+  }
+
+  function getSculptedTorsoGeo(female) {
+    return getCachedGeo(female ? 'torso_f' : 'torso_m', () => {
+      // Natural tailored coat/jacket silhouette (waist taper + chest volume + sloped shoulders!)
+      const pts = female ? [
+        new THREE.Vector2(0.01,  0.00),
+        new THREE.Vector2(0.168, 0.02),
+        new THREE.Vector2(0.155, 0.10),
+        new THREE.Vector2(0.132, 0.22),
+        new THREE.Vector2(0.154, 0.36),
+        new THREE.Vector2(0.168, 0.45),
+        new THREE.Vector2(0.125, 0.50),
+        new THREE.Vector2(0.068, 0.52),
+        new THREE.Vector2(0.01,  0.52)
+      ] : [
+        new THREE.Vector2(0.01,  0.00),
+        new THREE.Vector2(0.164, 0.02),
+        new THREE.Vector2(0.162, 0.12),
+        new THREE.Vector2(0.158, 0.24),
+        new THREE.Vector2(0.184, 0.39),
+        new THREE.Vector2(0.198, 0.48),
+        new THREE.Vector2(0.145, 0.52),
+        new THREE.Vector2(0.076, 0.54),
+        new THREE.Vector2(0.01,  0.54)
+      ];
+      const geo = new THREE.LatheGeometry(pts, 16);
+      // Flatten front-to-back slightly so torso looks anatomical, not a round barrel!
+      geo.scale(1.06, 1.0, 0.72);
+      geo.computeVertexNormals();
+      return geo;
+    });
+  }
+
+  function addLayeredHair(headPivot, roleKey, preset, s, hairMat) {
+    // 1. Fitted sculpted hair cap (sits snugly over cranium with organic wave, NO helmet/cheese look!)
+    const capGeo = getCachedGeo('hair_cap_' + (preset.female ? 'f' : 'm'), () => {
+      const g = new THREE.SphereGeometry(0.123, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.64);
+      g.scale(preset.female ? 0.90 : 0.94, 1.09, 1.00);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        // Pull back of cap lower down the occiput, lift forehead hairline cleanly
+        if (z < 0) y -= (-z) * 0.18;
+        if (z > 0.04) y += z * 0.24;
+        const wave = Math.sin(Math.atan2(x, z) * 7.0) * 0.004;
+        p.setXYZ(i, x * (1 + wave), y, z * (1 + wave));
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+    const cap = new THREE.Mesh(capGeo, hairMat);
+    cap.position.set(0, 0.174 * s, -0.008 * s);
+    cap.scale.setScalar(s);
+    headPivot.add(cap);
+
+    // Helper for tapered curved hair lock (organic strands instead of cylinders/boxes!)
+    const lockGeo = getCachedGeo('hair_strand', () => {
+      const g = new THREE.CylinderGeometry(0.022, 0.007, 0.22, 7, 4);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i);
+        const t = (0.11 - y) / 0.22; // 0 top -> 1 tip
+        const zOff = Math.sin(t * Math.PI) * 0.018;
+        p.setZ(i, p.getZ(i) * 0.55 + zOff);
+      }
+      g.computeVertexNormals();
+      return g;
+    });
+
+    if (roleKey === 'alice') {
+      // Honey-blonde layered bangs + flowing shoulder-length strands around back & sides
+      const bangL = new THREE.Mesh(lockGeo, hairMat);
+      bangL.position.set(-0.056 * s, 0.205 * s, 0.088 * s);
+      bangL.rotation.set(-0.18, 0.35, -0.46);
+      bangL.scale.set(1.35 * s, 0.62 * s, 1.0 * s);
+      headPivot.add(bangL);
+
+      const bangR = new THREE.Mesh(lockGeo, hairMat);
+      bangR.position.set(0.042 * s, 0.212 * s, 0.092 * s);
+      bangR.rotation.set(-0.16, -0.25, 0.68);
+      bangR.scale.set(1.55 * s, 0.68 * s, 1.0 * s);
+      headPivot.add(bangR);
+
+      // Layered back & side locks framing face and falling gracefully to shoulders
+      const backAngles = [-1.42, -1.08, -0.72, -0.36, 0.0, 0.36, 0.72, 1.08, 1.42];
+      for (let i = 0; i < backAngles.length; i++) {
+        const a = backAngles[i];
+        const sideFactor = Math.abs(a) / 1.42;
+        const lock = new THREE.Mesh(lockGeo, hairMat);
+        lock.position.set(
+          Math.sin(a) * 0.104 * s,
+          (0.055 + sideFactor * 0.028) * s,
+          -Math.cos(a) * 0.100 * s
+        );
+        lock.rotation.set(0.14 * (1 - sideFactor), -a, Math.sin(a) * 0.12);
+        lock.scale.set((1.45 - sideFactor * 0.22) * s, (1.32 - sideFactor * 0.20) * s, 1.25 * s);
+        headPivot.add(lock);
+      }
+    } else if (roleKey === 'katya') {
+      // Sleek dark layered bob + swept fringe + signature burgundy ribbon clip!
+      const fringe = new THREE.Mesh(lockGeo, hairMat);
+      fringe.position.set(0.025 * s, 0.212 * s, 0.095 * s);
+      fringe.rotation.set(-0.15, -0.18, 0.85);
+      fringe.scale.set(1.6 * s, 0.64 * s, 0.95 * s);
+      headPivot.add(fringe);
+
+      const bobAngles = [-1.48, -1.12, -0.74, -0.37, 0.0, 0.37, 0.74, 1.12, 1.48];
+      for (let i = 0; i < bobAngles.length; i++) {
+        const a = bobAngles[i];
+        const sideFactor = Math.abs(a) / 1.48;
+        const lock = new THREE.Mesh(lockGeo, hairMat);
+        lock.position.set(
+          Math.sin(a) * 0.104 * s,
+          (0.090 + sideFactor * 0.015) * s,
+          -Math.cos(a) * 0.096 * s
+        );
+        lock.rotation.set(-0.08, -a, -Math.sin(a) * 0.14);
+        lock.scale.set(1.38 * s, 0.92 * s, 1.18 * s);
+        headPivot.add(lock);
+      }
+      // Burgundy hair clip / ribbon on left temple
+      const clipMat = new THREE.MeshStandardMaterial({ color: 0x9c2d3e, roughness: 0.62 });
+      const clip = new THREE.Mesh(new THREE.BoxGeometry(0.032 * s, 0.012 * s, 0.016 * s), clipMat);
+      clip.position.set(-0.088 * s, 0.215 * s, 0.068 * s);
+      clip.rotation.set(0.1, 0.65, -0.35);
+      headPivot.add(clip);
+    } else if (roleKey === 'andrey') {
+      // Natural adult swept-back hair with volume tufts & silver-grey temples (ZERO floating brick!)
+      const topAngles = [-0.65, -0.32, 0.0, 0.32, 0.65];
+      for (let i = 0; i < topAngles.length; i++) {
+        const a = topAngles[i];
+        const tuft = new THREE.Mesh(lockGeo, hairMat);
+        tuft.position.set(Math.sin(a) * 0.065 * s, 0.258 * s, (0.045 - Math.abs(a) * 0.04) * s);
+        tuft.rotation.set(-1.18, a * 0.4, -a * 0.35);
+        tuft.scale.set(1.25 * s, 0.56 * s, 1.05 * s);
+        headPivot.add(tuft);
+      }
+      // Tapered back & sides with silvered temples
+      const silverMat = new THREE.MeshStandardMaterial({
+        map: makeHairTex('andrey_silver', '#767d88', 'rgba(40,42,48,0.4)', 'rgba(225,232,240,0.45)', true),
+        roughness: 0.80
+      });
+      [-1, 1].forEach(sd => {
+        const tmpl = new THREE.Mesh(lockGeo, silverMat);
+        tmpl.position.set(sd * 0.104 * s, 0.165 * s, 0.008 * s);
+        tmpl.rotation.set(0.22, sd * 0.3, sd * 0.08);
+        tmpl.scale.set(0.95 * s, 0.48 * s, 0.9 * s);
+        headPivot.add(tmpl);
+      });
+      const backShort = [-0.85, -0.42, 0, 0.42, 0.85];
+      for (let i = 0; i < backShort.length; i++) {
+        const a = backShort[i];
+        const b = new THREE.Mesh(lockGeo, hairMat);
+        b.position.set(Math.sin(a) * 0.096 * s, 0.135 * s, -Math.cos(a) * 0.098 * s);
+        b.rotation.set(0.08, -a, 0);
+        b.scale.set(1.35 * s, 0.54 * s, 1.15 * s);
+        headPivot.add(b);
+      }
+    } else {
+      // Egor: sporty messy layered hair with tousled front fringe & short tapered back
+      const tufts = [
+        [-0.045, 0.242, 0.082, -0.62,  0.32, -0.45, 1.15, 0.52],
+        [ 0.005, 0.252, 0.086, -0.78, -0.05,  0.18, 1.32, 0.58],
+        [ 0.052, 0.242, 0.076, -0.58, -0.35,  0.48, 1.15, 0.50],
+        [-0.085, 0.205, 0.030, -0.15,  0.65, -0.12, 1.05, 0.48],
+        [ 0.085, 0.205, 0.030, -0.15, -0.65,  0.12, 1.05, 0.48]
+      ];
+      for (let i = 0; i < tufts.length; i++) {
+        const t = tufts[i];
+        const m = new THREE.Mesh(lockGeo, hairMat);
+        m.position.set(t[0] * s, t[1] * s, t[2] * s);
+        m.rotation.set(t[3], t[4], t[5]);
+        m.scale.set(t[6] * s, t[7] * s, 1.05 * s);
+        headPivot.add(m);
+      }
+      const backShort = [-0.95, -0.48, 0, 0.48, 0.95];
+      for (let i = 0; i < backShort.length; i++) {
+        const a = backShort[i];
+        const b = new THREE.Mesh(lockGeo, hairMat);
+        b.position.set(Math.sin(a) * 0.098 * s, 0.135 * s, -Math.cos(a) * 0.098 * s);
+        b.rotation.set(0.08, -a, 0);
+        b.scale.set(1.30 * s, 0.55 * s, 1.15 * s);
+        headPivot.add(b);
+      }
+    }
+  }
+
+  /* =========================================================================
+     5. BUILD SCULPTED ARTICULATED 3D HERO (ALICE, KATYA, ANDREY, EGOR)
+     ========================================================================= */
+  function buildHero3D(cfg) {
+    const o = cfg || {};
+    const roleKey = o.role && ROLE_PRESETS[o.role] ? o.role : 'alice';
+    const preset = ROLE_PRESETS[roleKey];
+    const s = o.scale !== undefined ? o.scale : preset.scale;
+
+    const root = new THREE.Group();
+    addContactShadow(root, 0.88 * s, 0.88 * s, 0, 0, 0, 0.68);
+
+    const faceTex = makeFaceTexture(roleKey, preset);
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.62, metalness: 0.02 });
+    const skinMat = new THREE.MeshStandardMaterial({ color: preset.skinBase, roughness: 0.64, metalness: 0.02 });
+    const hairMat = new THREE.MeshStandardMaterial({
+      map: makeHairTex(roleKey, preset.hairBase, preset.hairDark, preset.hairHi, preset.silverTemples),
+      roughness: 0.72, metalness: 0.06
+    });
+    const coatMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTex('coat_' + roleKey, o.coat ? '#' + o.coat.toString(16).padStart(6, '0') : preset.coat, preset.coatDark, preset.coatHi, 'rgba(20,16,14,0.22)'),
+      roughness: 0.82, metalness: 0.04
+    });
+    const shirtMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTex('shirt_' + roleKey, preset.shirt, 'rgba(0,0,0,0.06)', 'rgba(255,255,255,0.08)'),
+      roughness: 0.86
+    });
+    const pantsMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTex('pants_' + roleKey, preset.pants, 'rgba(0,0,0,0.16)', 'rgba(255,255,255,0.04)'),
+      roughness: 0.86
+    });
+    const accentMat = new THREE.MeshStandardMaterial({
+      map: makeFabricTex('acc_' + roleKey, preset.accent, 'rgba(0,0,0,0.18)', 'rgba(255,255,255,0.08)'),
+      roughness: 0.78
+    });
+    const bootMat = new THREE.MeshStandardMaterial({ color: preset.boot, roughness: 0.56, metalness: 0.08 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: 0xd2d6dc, roughness: 0.75 });
+
+    // Articulated Pelvis / Hips
+    const hips = new THREE.Group();
+    hips.position.y = (o.seated ? 0.49 : 0.81) * s;
+    root.add(hips);
+
+    // Sculpted Pelvis bridge & Belt
+    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.145 * s, 0.138 * s, 0.12 * s, 12), pantsMat);
+    pelvis.scale.set(1.06, 1, 0.72);
+    pelvis.position.y = -0.02 * s;
+    hips.add(pelvis);
+
+    // Articulated 2-Segment Legs (Thigh -> Knee -> Shin -> Detailed Sneaker/Boot!)
+    const legs = [];
+    for (let side = -1; side <= 1; side += 2) {
+      const hipJ = new THREE.Group();
+      hipJ.position.set(side * 0.092 * s, -0.04 * s, 0);
+      const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.068 * s, 0.052 * s, 0.39 * s, 10), pantsMat);
+      thigh.position.y = -0.195 * s;
+      hipJ.add(thigh);
+
+      const kneeJ = new THREE.Group();
+      kneeJ.position.y = -0.39 * s;
+      hipJ.add(kneeJ);
+
+      const kneeCap = new THREE.Mesh(new THREE.SphereGeometry(0.050 * s, 8, 8), pantsMat);
+      kneeJ.add(kneeCap);
+
+      const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.050 * s, 0.040 * s, 0.34 * s, 10), pantsMat);
+      shin.position.y = -0.17 * s;
+      kneeJ.add(shin);
+
+      // Detailed multi-part shoe/boot with sole & rounded toe
+      const footGrp = new THREE.Group();
+      footGrp.position.set(0, -0.35 * s, 0.025 * s);
+      const shoeBody = new THREE.Mesh(new THREE.BoxGeometry(0.088 * s, 0.075 * s, 0.19 * s), bootMat);
+      shoeBody.position.y = 0.015 * s;
+      footGrp.add(shoeBody);
+      const toeCap = new THREE.Mesh(new THREE.SphereGeometry(0.045 * s, 10, 8), bootMat);
+      toeCap.scale.set(0.98, 0.72, 1.15);
+      toeCap.position.set(0, 0.005 * s, 0.088 * s);
+      footGrp.add(toeCap);
+      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.094 * s, 0.022 * s, 0.215 * s), soleMat);
+      sole.position.set(0, -0.026 * s, 0.012 * s);
+      footGrp.add(sole);
+      kneeJ.add(footGrp);
+
+      if (o.seated) {
+        hipJ.rotation.x = -1.44;
+        kneeJ.rotation.x = 1.44;
+      }
+      hips.add(hipJ);
+      legs.push({ hip: hipJ, knee: kneeJ });
+    }
+
+    // Tailored Sculpted Torso (LatheGeometry silhouette + open jacket lapels + scarf/collar)
+    const torso = new THREE.Group();
+    torso.position.y = 0.01 * s;
+    hips.add(torso);
+
+    const torsoMesh = new THREE.Mesh(getSculptedTorsoGeo(preset.female), coatMat);
+    torsoMesh.scale.setScalar(s);
+    torso.add(torsoMesh);
+
+    // Inner shirt front V-panel & sculpted coat lapels
+    const shirtFront = new THREE.Mesh(new THREE.CylinderGeometry(0.078 * s, 0.058 * s, 0.34 * s, 10), shirtMat);
+    shirtFront.scale.set(0.95, 1, 0.45);
+    shirtFront.position.set(0, 0.32 * s, 0.102 * s);
+    torso.add(shirtFront);
+
+    [-1, 1].forEach(sd => {
+      const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.048 * s, 0.26 * s, 0.024 * s), coatMat);
+      lapel.position.set(sd * 0.068 * s, 0.36 * s, 0.108 * s);
+      lapel.rotation.set(-0.08, sd * 0.28, sd * -0.16);
+      torso.add(lapel);
+    });
+
+    // Soft draped scarf / jacket collar
+    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.095 * s, 0.028 * s, 8, 16), accentMat);
+    collar.rotation.x = Math.PI / 2;
+    collar.scale.set(1.06, 0.88, 1.0);
+    collar.position.set(0, 0.515 * s, 0.008 * s);
+    torso.add(collar);
+
+    // Natural scarf tail for Alice & Katya
+    if (roleKey === 'alice' || roleKey === 'katya') {
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.055 * s, 0.19 * s, 0.022 * s), accentMat);
+      tail.position.set(0.055 * s, 0.41 * s, 0.118 * s);
+      tail.rotation.set(-0.12, 0.15, -0.08);
+      torso.add(tail);
+    }
+
+    // Head Pivot: Sculpted Neck -> Sculpted Anatomical Head + Ears + Layered Hair!
+    const headPivot = new THREE.Group();
+    headPivot.position.set(0, 0.53 * s, 0.006 * s);
+    torso.add(headPivot);
+
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * s, 0.054 * s, 0.105 * s, 12), skinMat);
+    neck.position.y = 0.045 * s;
+    headPivot.add(neck);
+
+    const headMesh = new THREE.Mesh(getSculptedHeadGeo(preset.female), faceMat);
+    headMesh.position.y = 0.168 * s;
+    headMesh.scale.setScalar(s);
+    headPivot.add(headMesh);
+
+    // Subtle sculpted ears
+    const earGeo = getCachedGeo('svt_ear', () => {
+      const e = new THREE.SphereGeometry(0.022, 8, 8);
+      e.scale(0.45, 1.15, 0.72);
+      return e;
+    });
+    [-1, 1].forEach(sd => {
+      const ear = new THREE.Mesh(earGeo, skinMat);
+      ear.position.set(sd * (preset.female ? 0.098 : 0.103) * s, 0.162 * s, -0.006 * s);
+      ear.scale.setScalar(s);
+      headPivot.add(ear);
+    });
+
+    addLayeredHair(headPivot, roleKey, preset, s, hairMat);
+
+    // Articulated 2-Segment Arms (Shoulder -> Upper Arm -> Elbow -> Forearm -> Sculpted Hand!)
+    const arms = [];
+    const shX = (preset.female ? 0.186 : 0.214) * s;
+    for (let side = -1; side <= 1; side += 2) {
+      const shJ = new THREE.Group();
+      shJ.position.set(side * shX, 0.455 * s, 0.0);
+
+      const shoulderCap = new THREE.Mesh(new THREE.SphereGeometry(0.052 * s, 10, 8), coatMat);
+      shJ.add(shoulderCap);
+
+      const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.046 * s, 0.038 * s, 0.24 * s, 10), coatMat);
+      upper.position.y = -0.12 * s;
+      shJ.add(upper);
+
+      const elbowJ = new THREE.Group();
+      elbowJ.position.y = -0.24 * s;
+      shJ.add(elbowJ);
+
+      const elbowCap = new THREE.Mesh(new THREE.SphereGeometry(0.037 * s, 8, 8), coatMat);
+      elbowJ.add(elbowCap);
+
+      const fore = new THREE.Mesh(new THREE.CylinderGeometry(0.036 * s, 0.030 * s, 0.21 * s, 10), coatMat);
+      fore.position.y = -0.105 * s;
+      elbowJ.add(fore);
+
+      const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.033 * s, 0.031 * s, 0.028 * s, 10), accentMat);
+      cuff.position.y = -0.205 * s;
+      elbowJ.add(cuff);
+
+      // Sculpted palm + thumb (NO ball-on-a-stick!)
+      const hand = new THREE.Group();
+      hand.position.y = -0.245 * s;
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.032 * s, 0.068 * s, 0.050 * s), skinMat);
+      hand.add(palm);
+      const thumb = new THREE.Mesh(new THREE.BoxGeometry(0.016 * s, 0.032 * s, 0.018 * s), skinMat);
+      thumb.position.set(-side * 0.014 * s, 0.008 * s, 0.026 * s);
+      thumb.rotation.x = 0.45;
+      hand.add(thumb);
+      elbowJ.add(hand);
+
+      // Natural relaxed bent-elbow posture!
+      shJ.rotation.z = side * 0.11;
+      shJ.rotation.x = o.seated ? (o.tableArms ? -0.68 : -0.38) : 0.06;
+      elbowJ.rotation.x = o.seated ? (o.tableArms ? -0.58 : -0.46) : -0.26;
+      elbowJ.rotation.z = -side * 0.08;
+
+      torso.add(shJ);
+      arms.push({ shoulder: shJ, elbow: elbowJ, hand });
+    }
+
+    // Character Signature Props
+    if (roleKey === 'alice') {
+      // Glowing cyan father's bracelet on Alice's left wrist
+      const brac = new THREE.Mesh(
+        new THREE.TorusGeometry(0.034 * s, 0.006 * s, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0x59d5ff, emissive: 0x1c7ea6, emissiveIntensity: 0.85, roughness: 0.25, metalness: 0.6 })
+      );
+      brac.rotation.x = Math.PI / 2;
+      brac.position.y = -0.218 * s;
+      arms[0].elbow.add(brac);
+    } else if (roleKey === 'katya' && o.holdJournal) {
+      arms[0].shoulder.rotation.x = -0.44; arms[0].elbow.rotation.x = -0.68;
+      arms[1].shoulder.rotation.x = -0.52; arms[1].elbow.rotation.x = -0.74;
+      const journal = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24 * s, 0.026 * s, 0.30 * s),
+        new THREE.MeshStandardMaterial({ color: 0x355f85, roughness: 0.72 })
+      );
+      journal.position.set(0, 0.25 * s, 0.23 * s);
+      journal.rotation.x = 0.32;
+      torso.add(journal);
+    } else if (roleKey === 'egor') {
+      const bagMat = new THREE.MeshStandardMaterial({ color: 0x1e2836, roughness: 0.82 });
+      const strap = new THREE.Mesh(new THREE.BoxGeometry(0.042 * s, 0.46 * s, 0.28 * s), bagMat);
+      strap.position.set(0.16 * s, 0.27 * s, 0.0);
+      torso.add(strap);
+      const gymBag = new THREE.Mesh(new THREE.CylinderGeometry(0.115 * s, 0.115 * s, 0.40 * s, 12), bagMat);
+      gymBag.rotation.z = Math.PI / 2;
+      gymBag.position.set(0.27 * s, 0.05 * s, -0.05 * s);
+      torso.add(gymBag);
+    }
+
+    root.position.set(o.x || 0, o.y || 0, o.z || 0);
+    root.rotation.y = o.ry || 0;
+
+    return {
+      root, hips, torso, headPivot,
+      armL: arms[0].shoulder, armR: arms[1].shoulder,
+      elbowL: arms[0].elbow, elbowR: arms[1].elbow,
+      legL: legs[0].hip, legR: legs[1].hip,
+      kneeL: legs[0].knee, kneeR: legs[1].knee,
+      baseHipY: (o.seated ? 0.49 : 0.81) * s,
+      seated: !!o.seated,
+      tableArms: !!o.tableArms,
+      scale: s,
+      role: roleKey,
+      phase: Math.random() * 6.28
+    };
+  }
+
+  function animateHero(a, time, state) {
+    if (!a) return;
+    const mode = state || 'idle';
+    const ph = a.phase || 0;
+    const breath = Math.sin(time * 2.1 + ph);
+    a.torso.scale.set(1, 1 + breath * 0.014, 1);
+
+    if (mode === 'walk' || mode === 'run') {
+      const spd = mode === 'run' ? 11.2 : 6.4;
+      const amp = mode === 'run' ? 0.68 : 0.42;
+      const w = Math.sin(time * spd + ph);
+      const w2 = Math.cos(time * spd + ph);
+      a.hips.position.y = a.baseHipY + Math.abs(w2) * 0.032 * a.scale;
+      a.torso.rotation.y = w * 0.09;
+      a.torso.rotation.x = mode === 'run' ? 0.14 : 0.05;
+      a.legL.rotation.x = w * amp;
+      a.legR.rotation.x = -w * amp;
+      a.kneeL.rotation.x = Math.max(0, -w) * (amp * 1.15) + 0.08;
+      a.kneeR.rotation.x = Math.max(0,  w) * (amp * 1.15) + 0.08;
+      a.armL.rotation.x = -w * (amp * 0.85);
+      a.armR.rotation.x =  w * (amp * 0.85);
+      a.elbowL.rotation.x = -0.35 - Math.max(0,  w) * 0.45;
+      a.elbowR.rotation.x = -0.35 - Math.max(0, -w) * 0.45;
+      a.headPivot.rotation.y = Math.sin(time * 1.2 + ph) * 0.08;
+      a.headPivot.rotation.x = 0.02;
+    } else if (mode === 'talk') {
+      const g1 = Math.sin(time * 3.1 + ph);
+      const g2 = Math.sin(time * 4.7 + ph * 1.4);
+      a.hips.position.y = a.baseHipY;
+      a.torso.rotation.y = Math.sin(time * 1.1 + ph) * 0.06;
+      a.torso.rotation.x = 0.03;
+      a.headPivot.rotation.y = Math.sin(time * 1.4 + ph) * 0.16;
+      a.headPivot.rotation.x = g2 * 0.055;
+      a.headPivot.rotation.z = Math.sin(time * 0.9 + ph) * 0.045;
+      // Natural conversational hand gesture
+      a.armR.rotation.x = (a.seated ? -0.68 : -0.36) + g1 * 0.14;
+      a.elbowR.rotation.x = -0.68 - Math.abs(g1) * 0.24;
+      a.armL.rotation.x = (a.seated ? -0.48 : -0.14) - g1 * 0.08;
+      a.elbowL.rotation.x = -0.45 + g2 * 0.10;
+      if (!a.seated) {
+        a.legL.rotation.x = 0; a.legR.rotation.x = 0;
+        a.kneeL.rotation.x = 0.04; a.kneeR.rotation.x = 0.04;
+      }
+    } else if (mode === 'sit') {
+      a.hips.position.y = 0.49 * a.scale;
+      a.torso.rotation.set(0.02, Math.sin(time * 0.6 + ph) * 0.03, 0);
+      a.legL.rotation.x = -1.44; a.legR.rotation.x = -1.44;
+      a.kneeL.rotation.x = 1.44; a.kneeR.rotation.x = 1.44;
+      a.armL.rotation.x = -0.48; a.armR.rotation.x = -0.48;
+      a.elbowL.rotation.x = -0.52; a.elbowR.rotation.x = -0.52;
+      a.headPivot.rotation.y = Math.sin(time * 0.72 + ph) * 0.12;
+      a.headPivot.rotation.x = breath * 0.02;
+    } else {
+      // Idle natural stance
+      a.hips.position.y = a.baseHipY;
+      a.torso.rotation.set(0, Math.sin(time * 0.55 + ph) * 0.035, 0);
+      a.headPivot.rotation.y = Math.sin(time * 0.72 + ph) * 0.14;
+      a.headPivot.rotation.x = breath * 0.022;
+      a.headPivot.rotation.z = Math.sin(time * 0.45 + ph) * 0.025;
+      if (a.seated) {
+        a.legL.rotation.x = -1.44; a.legR.rotation.x = -1.44;
+        a.kneeL.rotation.x = 1.44; a.kneeR.rotation.x = 1.44;
+        a.armL.rotation.x = a.tableArms ? -0.68 : -0.38;
+        a.armR.rotation.x = a.tableArms ? -0.68 : -0.38;
+        a.elbowL.rotation.x = a.tableArms ? -0.58 : -0.46;
+        a.elbowR.rotation.x = a.tableArms ? -0.58 : -0.46;
+      } else {
+        a.legL.rotation.x = 0.02; a.legR.rotation.x = -0.02;
+        a.kneeL.rotation.x = 0.04; a.kneeR.rotation.x = 0.04;
+        a.armL.rotation.x = 0.05 + breath * 0.025;
+        a.armR.rotation.x = 0.05 - breath * 0.025;
+        a.elbowL.rotation.x = -0.26;
+        a.elbowR.rotation.x = -0.26;
+      }
+    }
+  }
+
+  /* =========================================================================
+     6. TERRIFYING SCULPTED 2.3M KEEPER (NO BOTTLE-WITH-EGG!)
+     ========================================================================= */
+  function makeKeeperMaskTex() {
+    return getCachedTex('keeper_mask_v2', 512, 512, (g, W, H) => {
+      // Aged bone-porcelain base with cold icy vignette
+      const bg = g.createRadialGradient(256, 240, 26, 256, 256, 225);
+      bg.addColorStop(0, '#e3edf5');
+      bg.addColorStop(0.55, '#bdcad6');
+      bg.addColorStop(0.85, '#68798a');
+      bg.addColorStop(1, '#121822');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, W, H);
+
+      // Aged grime & cold mineral stains
+      for (let i = 0; i < 240; i++) {
+        g.fillStyle = i % 2 === 0 ? 'rgba(18,32,48,0.06)' : 'rgba(145,220,255,0.05)';
+        g.beginPath();
+        g.arc((i * 73) % W, (i * 119) % H, 6 + (i % 18), 0, Math.PI * 2);
+        g.fill();
+      }
+
+      // Hollow weeping black eye sockets (deep uncanny voids!)
+      [-40, 40].forEach((dx, idx) => {
+        const ex = 256 + dx, ey = 232;
+        // Dark socket aura
+        const sh = g.createRadialGradient(ex, ey, 6, ex, ey, 34);
+        sh.addColorStop(0, 'rgba(4,7,14,0.98)');
+        sh.addColorStop(0.55, 'rgba(8,14,26,0.72)');
+        sh.addColorStop(1, 'rgba(8,14,26,0)');
+        g.fillStyle = sh;
+        g.fillRect(ex - 36, ey - 36, 72, 72);
+
+        // Gaunt hollow teardrop socket
+        g.fillStyle = '#03050a';
+        g.beginPath();
+        g.moveTo(ex - 20, ey - 2);
+        g.quadraticCurveTo(ex, ey - 17, ex + 20, ey - 1);
+        g.quadraticCurveTo(ex + 6, ey + 20, ex - 2, ey + 15);
+        g.quadraticCurveTo(ex - 16, ey + 12, ex - 20, ey - 2);
+        g.closePath();
+        g.fill();
+
+        // Dark ink tear streaks running down porcelain cheeks
+        g.strokeStyle = 'rgba(12,18,28,0.68)';
+        g.lineWidth = 3.2;
+        g.beginPath();
+        g.moveTo(ex, ey + 13);
+        g.bezierCurveTo(ex + (idx === 0 ? -6 : 6), ey + 45, ex + (idx === 0 ? 4 : -4), ey + 82, ex, ey + 115);
+        g.stroke();
+
+        // Faint spectral cyan pinhole glint deep inside the hollow eye
+        const em = g.createRadialGradient(ex, ey, 1, ex, ey, 11);
+        em.addColorStop(0, '#c8f8ff');
+        em.addColorStop(0.35, 'rgba(82,216,255,0.75)');
+        em.addColorStop(1, 'rgba(82,216,255,0)');
+        g.fillStyle = em;
+        g.beginPath(); g.arc(ex, ey, 11, 0, Math.PI * 2); g.fill();
+      });
+
+      // Gaunt hollowed cheekbones & subtle nasal ridge shadow
+      g.fillStyle = 'rgba(24,36,52,0.34)';
+      g.beginPath(); g.ellipse(256, 280, 9, 4, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#0c121c';
+      g.beginPath(); g.ellipse(251, 279, 2.5, 4.5, 0.15, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(261, 279, 2.5, 4.5, -0.15, 0, Math.PI * 2); g.fill();
+
+      // Cracked silent seam across mouth & spiderweb porcelain fissures!
+      g.strokeStyle = '#090e17';
+      g.lineWidth = 2.6;
+      const cracks = [
+        [[256, 125], [248, 168], [262, 198], [254, 224]],
+        [[212, 175], [228, 206], [216, 232], [198, 268], [214, 316]],
+        [[308, 165], [292, 210], [302, 246], [286, 294], [298, 344]],
+        [[232, 326], [248, 322], [256, 328], [268, 322], [282, 327]],
+        [[256, 328], [252, 362], [260, 398]]
+      ];
+      for (let i = 0; i < cracks.length; i++) {
+        const pts = cracks[i];
+        g.beginPath();
+        g.moveTo(pts[0][0], pts[0][1]);
+        for (let k = 1; k < pts.length; k++) g.lineTo(pts[k][0], pts[k][1]);
+        g.stroke();
+      }
+      // Subtle icy cyan glow leaking from main forehead crack
+      g.strokeStyle = 'rgba(110,230,255,0.48)';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(256, 125); g.lineTo(248, 168); g.lineTo(262, 198); g.stroke();
+    });
+  }
+
+  function makeTatteredCloakTex() {
+    return getCachedTex('keeper_cloak_v2', 256, 256, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#070a12');
+      gr.addColorStop(0.55, '#0d1422');
+      gr.addColorStop(0.86, '#14263b');
+      gr.addColorStop(1, '#2a5a78');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, w, h);
+      // Vertical torn cloth drapery folds
+      for (let x = 0; x < w; x += 8) {
+        const v = Math.sin(x * 0.25) * 0.5 + 0.5;
+        g.fillStyle = v > 0.5 ? 'rgba(0,0,0,0.42)' : 'rgba(125,215,255,0.08)';
+        g.fillRect(x, 0, 4, h);
+      }
+      // Frost crystals creeping up bottom hem
+      for (let i = 0; i < 65; i++) {
+        const rx = (i * 41) % w;
+        const rh = 16 + (i % 34);
+        g.fillStyle = 'rgba(140,230,255,0.16)';
+        g.fillRect(rx, h - rh, 3, rh);
+      }
+    }, 3, 1);
+  }
+
+  function buildKeeper3D(cfg) {
+    const o = cfg || {};
+    const g = new THREE.Group();
+    addContactShadow(g, 1.85, 1.85, 0, 0, 0, 0.85);
+
+    const cloakTex = makeTatteredCloakTex();
+    const cloakMat = new THREE.MeshStandardMaterial({ map: cloakTex, roughness: 0.90, metalness: 0.12, side: THREE.DoubleSide });
+    const innerMat = new THREE.MeshStandardMaterial({ color: 0x04060c, roughness: 0.96 });
+    const maskMat  = new THREE.MeshStandardMaterial({ map: makeKeeperMaskTex(), roughness: 0.26, metalness: 0.18 });
+    const boneMat  = new THREE.MeshStandardMaterial({ color: 0xc2d2e0, roughness: 0.42, metalness: 0.15 });
+    const iceMat   = new THREE.MeshStandardMaterial({
+      color: 0x70deff, emissive: 0x165e85, emissiveIntensity: 0.78, roughness: 0.18, metalness: 0.35
+    });
+
+    const bodyPivot = new THREE.Group();
+    g.add(bodyPivot);
+
+    // 1. Sculpted Undulating Tattered Obsidian Cloak (LatheGeometry with organic jagged pleats!)
+    const cloakGeo = getCachedGeo('keeper_cloak_geo', () => {
+      const pts = [
+        new THREE.Vector2(0.56, 0.04),
+        new THREE.Vector2(0.42, 0.42),
+        new THREE.Vector2(0.32, 0.95),
+        new THREE.Vector2(0.24, 1.48),
+        new THREE.Vector2(0.31, 1.84),
+        new THREE.Vector2(0.18, 1.98)
+      ];
+      const geo = new THREE.LatheGeometry(pts, 20);
+      const p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        const ang = Math.atan2(z, x);
+        const pleat = 1.0 + Math.sin(ang * 7.0) * 0.10 + Math.cos(ang * 11.0) * 0.05;
+        x *= pleat * 0.95;
+        z *= pleat * 0.78;
+        if (y < 0.25) {
+          y += Math.sin(ang * 9.0) * 0.08 + Math.cos(ang * 5.0) * 0.05;
+        }
+        p.setXYZ(i, x, y, z);
+      }
+      geo.computeVertexNormals();
+      return geo;
+    });
+    const cloakMesh = new THREE.Mesh(cloakGeo, cloakMat);
+    bodyPivot.add(cloakMesh);
+
+    // Internal dark stalking legs (barely visible beneath hem when walking!)
+    const legL = new THREE.Group(); legL.position.set(-0.15, 0.78, 0);
+    const legR = new THREE.Group(); legR.position.set( 0.15, 0.78, 0);
+    [legL, legR].forEach(lg => {
+      const lm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.032, 0.76, 8), innerMat);
+      lm.position.y = -0.38; lg.add(lm);
+      bodyPivot.add(lg);
+    });
+
+    // 2. Layered Torn Shoulder Mantle & Ragged Hanging Cloth Ribbons
+    const torsoTop = new THREE.Group();
+    torsoTop.position.set(0, 1.82, 0.04);
+    bodyPivot.add(torsoTop);
+
+    const mantle = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.54, 0.44, 14, 1, true), cloakMat);
+    mantle.scale.set(1.08, 1, 0.76);
+    mantle.position.y = -0.04;
+    torsoTop.add(mantle);
+
+    const tatters = [];
+    for (let ti = 0; ti < 6; ti++) {
+      const a = (ti / 6) * Math.PI * 2;
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.20, 0.85, 1, 3), cloakMat);
+      strip.position.set(Math.sin(a) * 0.36, -0.45, Math.cos(a) * 0.28);
+      strip.rotation.y = a;
+      strip.rotation.x = 0.14;
+      torsoTop.add(strip);
+      tatters.push(strip);
+    }
+
+    // Sharp Frost-Encrusted Shoulder Ridges
+    [-1, 1].forEach(sd => {
+      const pauldron = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), cloakMat);
+      pauldron.scale.set(1.3, 0.7, 1.0);
+      pauldron.position.set(sd * 0.36, 0.08, 0);
+      torsoTop.add(pauldron);
+      const ridge = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.34, 5), iceMat);
+      ridge.position.set(sd * 0.42, 0.22, -0.02);
+      ridge.rotation.set(-0.22, 0, sd * -0.52);
+      torsoTop.add(ridge);
+    });
+
+    // 3. Sculpted Hooded Cowl + Gaunt Cracked Porcelain Mask
+    const headGrp = new THREE.Group();
+    headGrp.position.set(0, 0.28, 0.07);
+    torsoTop.add(headGrp);
+
+    // Deep draped hood shrouding skull
+    const hoodGeo = getCachedGeo('keeper_hood', () => {
+      const hg = new THREE.SphereGeometry(0.235, 16, 14, 0, Math.PI * 2, 0, Math.PI * 0.78);
+      hg.scale(0.92, 1.22, 1.15);
+      return hg;
+    });
+    const hood = new THREE.Mesh(hoodGeo, cloakMat);
+    hood.position.set(0, 0.05, -0.045);
+    hood.rotation.x = 0.22;
+    headGrp.add(hood);
+
+    const skullDark = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), innerMat);
+    skullDark.scale.set(0.84, 1.18, 0.90);
+    skullDark.position.set(0, 0.02, -0.02);
+    headGrp.add(skullDark);
+
+    // Sculpted gaunt mask geometry (UV u=0.5 faces +Z directly!)
+    const maskGeo = getCachedGeo('keeper_mask_geo', () => {
+      const mg = new THREE.SphereGeometry(0.172, 24, 18);
+      mg.rotateY(-Math.PI / 2);
+      const p = mg.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+        x *= 0.80;
+        y *= 1.24;
+        z *= 0.92;
+        if (y < 0) {
+          const t = clamp(-y / 0.21, 0, 1);
+          x *= (1.0 - t * 0.44);
+          z += Math.sin(t * Math.PI) * 0.015;
+        }
+        if (z > 0.04) {
+          // Hollowed eye sockets & sharp gaunt cheekbones
+          const eL = Math.exp(-Math.pow((x + 0.055) / 0.026, 2)) * Math.exp(-Math.pow((y - 0.024) / 0.022, 2));
+          const eR = Math.exp(-Math.pow((x - 0.055) / 0.026, 2)) * Math.exp(-Math.pow((y - 0.024) / 0.022, 2));
+          z -= (eL + eR) * 0.022;
+          const nose = Math.exp(-Math.pow(x / 0.014, 2)) * Math.exp(-Math.pow((y + 0.008) / 0.032, 2));
+          z += nose * 0.016;
+        }
+        p.setXYZ(i, x, y, z);
+      }
+      mg.computeVertexNormals();
+      return mg;
+    });
+    const maskMesh = new THREE.Mesh(maskGeo, maskMat);
+    maskMesh.position.set(0, 0.03, 0.025);
+    headGrp.add(maskMesh);
+
+    // 4. Articulated Long Gaunt Arms with Bent Elbows & 4 Curved Spindly Claws!
+    const kArms = [];
+    for (let side = -1; side <= 1; side += 2) {
+      const sh = new THREE.Group();
+      sh.position.set(side * 0.42, 0.02, 0.04);
+
+      const uArm = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.036, 0.56, 8), cloakMat);
+      uArm.position.y = -0.28;
+      sh.add(uArm);
+
+      // Hanging tattered sleeve drape
+      const sleeveDrape = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.48, 7, 1, true), cloakMat);
+      sleeveDrape.position.set(0, -0.34, -0.02);
+      sh.add(sleeveDrape);
+
+      const elb = new THREE.Group();
+      elb.position.y = -0.56;
+      sh.add(elb);
+
+      const fArm = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.022, 0.54, 8), innerMat);
+      fArm.position.y = -0.27;
+      elb.add(fArm);
+
+      // Bony hand + 4 elongated curved claws
+      const hand = new THREE.Group();
+      hand.position.y = -0.55;
+      const palm = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.085, 0.032), boneMat);
+      hand.add(palm);
+      for (let f = 0; f < 4; f++) {
+        const fx = -0.024 + f * 0.016;
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.17, 5), boneMat);
+        claw.position.set(fx, -0.11, 0.022);
+        claw.rotation.set(Math.PI * 0.84, 0, (f - 1.5) * 0.08);
+        hand.add(claw);
+      }
+      elb.add(hand);
+
+      sh.rotation.set(-0.28, 0, side * 0.16);
+      elb.rotation.set(-0.56, 0, -side * 0.12);
+      torsoTop.add(sh);
+      kArms.push({ shoulder: sh, elbow: elb });
+    }
+
+    // 5. Orbiting Sharp Dark-Ice Shards (sleek elongated crystalline needles!)
+    const shardsGrp = new THREE.Group();
+    shardsGrp.position.y = 1.48;
+    g.add(shardsGrp);
+    for (let si = 0; si < 6; si++) {
+      const a = (si / 6) * Math.PI * 2;
+      const sh = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), iceMat);
+      sh.scale.set(0.32, 2.25, 0.32);
+      sh.position.set(Math.cos(a) * 0.92, Math.sin(si * 1.3) * 0.32, Math.sin(a) * 0.92);
+      sh.rotation.z = 0.25;
+      shardsGrp.add(sh);
+    }
+
+    g.position.set(o.x || 0, o.y || 0, o.z || 0);
+    g.rotation.y = o.ry || 0;
+
+    return {
+      g, root: g, bodyPivot, torsoTop, headGrp,
+      armL: kArms[0].shoulder, armR: kArms[1].shoulder,
+      elbowL: kArms[0].elbow, elbowR: kArms[1].elbow,
+      legL, legR, tatters, shardsGrp
+    };
+  }
+
+  function animateKeeper(k, time, dt, state) {
+    if (!k) return;
+    const mode = state || 'idle';
+    k.shardsGrp.rotation.y += (dt || 0.016) * (mode === 'attack' ? 2.6 : 1.25);
+
+    if (mode === 'walk' || mode === 'stalk') {
+      const w = Math.sin(time * 4.4);
+      const w2 = Math.cos(time * 4.4);
+      k.bodyPivot.position.y = Math.abs(w2) * 0.055;
+      k.bodyPivot.rotation.z = w * 0.045;
+      k.torsoTop.rotation.x = 0.14 + Math.abs(w) * 0.05;
+      k.torsoTop.rotation.y = w * 0.11;
+      k.legL.rotation.x = w * 0.42;
+      k.legR.rotation.x = -w * 0.42;
+      k.armL.rotation.x = -0.45 - w * 0.34;
+      k.armR.rotation.x = -0.45 + w * 0.34;
+      k.elbowL.rotation.x = -0.62 + w * 0.18;
+      k.elbowR.rotation.x = -0.62 - w * 0.18;
+      k.headGrp.rotation.z = Math.sin(time * 2.2) * 0.16;
+      k.headGrp.rotation.x = -0.10;
+    } else if (mode === 'attack') {
+      const lunge = Math.sin(time * 5.8);
+      k.bodyPivot.position.y = 0.06 + Math.abs(lunge) * 0.06;
+      k.torsoTop.rotation.x = 0.24 + lunge * 0.08;
+      k.armL.rotation.x = -1.25 + lunge * 0.28;
+      k.armR.rotation.x = -1.18 - lunge * 0.28;
+      k.elbowL.rotation.x = -0.35;
+      k.elbowR.rotation.x = -0.35;
+      k.headGrp.rotation.z = Math.sin(time * 9.0) * 0.14;
+      k.headGrp.rotation.x = -0.18;
+    } else {
+      k.bodyPivot.position.y = Math.sin(time * 1.6) * 0.025;
+      k.bodyPivot.rotation.z = Math.sin(time * 0.9) * 0.02;
+      k.torsoTop.rotation.set(0.06, Math.sin(time * 0.7) * 0.05, 0);
+      k.armL.rotation.x = -0.28 + Math.sin(time * 1.9) * 0.08;
+      k.armR.rotation.x = -0.28 - Math.sin(time * 1.9) * 0.08;
+      k.elbowL.rotation.x = -0.56;
+      k.elbowR.rotation.x = -0.56;
+      k.headGrp.rotation.z = Math.sin(time * 1.7) * 0.11;
+      k.headGrp.rotation.x = Math.sin(time * 1.1) * 0.05;
+    }
+    for (let i = 0; i < k.tatters.length; i++) {
+      k.tatters[i].rotation.x = 0.14 + Math.sin(time * 3.1 + i * 1.2) * 0.08;
+    }
+  }
+
+  /* =========================================================================
+     7. HIGH-DETAIL REUSABLE 3D PROPS (GUITAR, BED, PLANT, PINE, GEAR, RADIO, BOX)
+     ========================================================================= */
+  const Props = {
+    // 1. REAL ACOUSTIC GUITAR (Figure-8 ExtrudeGeometry + Rosette + Frets + 6 Pegs + 6 Taut Strings!)
+    buildGuitar() {
+      const grp = new THREE.Group();
+      const topTex = getCachedTex('guitar_top_v2', 256, 256, (g, w, h) => {
+        const rg = g.createRadialGradient(w * 0.5, h * 0.56, 18, w * 0.5, h * 0.52, 130);
+        rg.addColorStop(0, '#e3a55c');
+        rg.addColorStop(0.65, '#b86d30');
+        rg.addColorStop(1, '#5c2b12');
+        g.fillStyle = rg; g.fillRect(0, 0, w, h);
+        for (let x = 0; x < w; x += 3) {
+          g.fillStyle = x % 6 === 0 ? 'rgba(65,30,10,0.12)' : 'rgba(255,220,160,0.06)';
+          g.fillRect(x, 0, 2, h);
+        }
+      });
+      const bodyGeo = getCachedGeo('guitar_body_geo', () => {
+        const s = new THREE.Shape();
+        s.moveTo(0, -0.23);
+        s.bezierCurveTo( 0.19, -0.23,  0.22, -0.06,  0.11,  0.03);
+        s.bezierCurveTo( 0.17,  0.11,  0.15,  0.24,  0.00,  0.24);
+        s.bezierCurveTo(-0.15,  0.24, -0.17,  0.11, -0.11,  0.03);
+        s.bezierCurveTo(-0.22, -0.06, -0.19, -0.23,  0.00, -0.23);
+        const ex = new THREE.ExtrudeGeometry(s, { depth: 0.088, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 2 });
+        ex.translate(0, 0, -0.044);
+        return ex;
+      });
+      const topMat  = new THREE.MeshStandardMaterial({ map: topTex, roughness: 0.36, metalness: 0.04 });
+      const sideMat = new THREE.MeshStandardMaterial({ color: 0x5c2e16, roughness: 0.44 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e1612, roughness: 0.55 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9b25a, roughness: 0.28, metalness: 0.85 });
+      const strMat  = new THREE.MeshStandardMaterial({ color: 0xdfe6ee, roughness: 0.22, metalness: 0.88 });
+
+      const body = new THREE.Mesh(bodyGeo, [topMat, sideMat]);
+      body.position.y = 0.25;
+      grp.add(body);
+
+      // Soundhole & decorative rosette ring
+      const hole = new THREE.Mesh(new THREE.CircleGeometry(0.056, 20), new THREE.MeshBasicMaterial({ color: 0x090605 }));
+      hole.position.set(0, 0.30, 0.055);
+      grp.add(hole);
+      const rosette = new THREE.Mesh(new THREE.RingGeometry(0.059, 0.068, 24), brassMat);
+      rosette.position.set(0, 0.30, 0.056);
+      grp.add(rosette);
+
+      // Bridge & white bone saddle
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.135, 0.032, 0.016), darkMat);
+      bridge.position.set(0, 0.145, 0.056);
+      grp.add(bridge);
+      const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.072, 0.006, 0.012), new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.4 }));
+      saddle.position.set(0, 0.150, 0.065);
+      grp.add(saddle);
+
+      // Mahogany neck + Rosewood fretboard + metallic fret bars
+      const neck = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.52, 0.028), sideMat);
+      neck.position.set(0, 0.68, 0.032);
+      grp.add(neck);
+      const fBoard = new THREE.Mesh(new THREE.BoxGeometry(0.050, 0.54, 0.010), darkMat);
+      fBoard.position.set(0, 0.65, 0.050);
+      grp.add(fBoard);
+      for (let fi = 0; fi < 12; fi++) {
+        const fret = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.003, 0.004), strMat);
+        fret.position.set(0, 0.42 + fi * 0.042, 0.056);
+        grp.add(fret);
+      }
+
+      // Angled headstock + 6 brass tuning pegs
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.074, 0.14, 0.020), darkMat);
+      head.position.set(0, 0.99, 0.022);
+      head.rotation.x = -0.18;
+      grp.add(head);
+      for (let pi = 0; pi < 3; pi++) {
+        [-1, 1].forEach(sd => {
+          const peg = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.026, 6), brassMat);
+          peg.rotation.z = Math.PI / 2;
+          peg.position.set(sd * 0.046, 0.95 + pi * 0.038, 0.024 - pi * 0.006);
+          grp.add(peg);
+        });
+      }
+
+      // 6 taut guitar strings from bridge to headstock nut!
+      for (let si = 0; si < 6; si++) {
+        const sx = -0.020 + si * 0.008;
+        const stMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.0014, 0.0014, 0.78, 4), strMat);
+        stMesh.position.set(sx, 0.54, 0.062);
+        grp.add(stMesh);
+      }
+      return grp;
+    },
+
+    // 2. SCULPTED COZY BED (Slatted Oak Headboard + Organic Wrinkled Duvet + Folded Throw + Soft Pillows!)
+    buildBed() {
+      const grp = new THREE.Group();
+      addContactShadow(grp, 2.55, 2.15, 0, 0, 0, 0.70);
+      const oakMat = new THREE.MeshStandardMaterial({ map: makeWoodTex('bed_oak', 112, 76, 48, 2, 2), roughness: 0.68 });
+      const oakDark = new THREE.MeshStandardMaterial({ map: makeWoodTex('bed_dark', 82, 54, 34, 2, 2), roughness: 0.74 });
+      const sheetMat = new THREE.MeshStandardMaterial({ color: 0xebe8df, roughness: 0.88 });
+      const duvetMat = new THREE.MeshStandardMaterial({
+        map: makeFabricTex('bed_duvet', '#385170', 'rgba(18,28,44,0.22)', 'rgba(180,210,245,0.08)'),
+        roughness: 0.90
+      });
+      const throwMat = new THREE.MeshStandardMaterial({
+        map: makeFabricTex('bed_throw', '#8c3747', 'rgba(42,12,20,0.28)', 'rgba(245,175,185,0.09)'),
+        roughness: 0.92
+      });
+
+      // 4 chamfered legs + oak side rails + slatted headboard + footboard
+      [[-1.08, -0.88], [1.08, -0.88], [-1.08, 0.88], [1.08, 0.88]].forEach(([lx, lz]) => {
+        const isHead = lx < 0;
+        const h = isHead ? 1.12 : 0.62;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.085, h, 0.085), oakDark);
+        post.position.set(lx, h * 0.5, lz);
+        grp.add(post);
+      });
+      const railL = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.18, 0.06), oakMat); railL.position.set(0, 0.26, -0.88); grp.add(railL);
+      const railR = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.18, 0.06), oakMat); railR.position.set(0, 0.26,  0.88); grp.add(railR);
+      const hbTop = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.10, 1.84), oakMat); hbTop.position.set(-1.08, 1.04, 0); grp.add(hbTop);
+      const hbMid = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 1.76), oakMat); hbMid.position.set(-1.08, 0.54, 0); grp.add(hbMid);
+      for (let si = -3; si <= 3; si++) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.48, 0.10), oakDark);
+        slat.position.set(-1.08, 0.78, si * 0.22);
+        grp.add(slat);
+      }
+      const fb = new THREE.Mesh(new THREE.BoxGeometry(0.065, 0.34, 1.80), oakMat); fb.position.set(1.08, 0.42, 0); grp.add(fb);
+
+      // Mattress
+      const matt = new THREE.Mesh(new THREE.BoxGeometry(2.04, 0.22, 1.70), sheetMat);
+      matt.position.set(0, 0.41, 0);
+      grp.add(matt);
+
+      // Vertex-displaced draped duvet with realistic soft ripples & hanging overhang!
+      const duvetGeo = getCachedGeo('bed_duvet_geo', () => {
+        const g = new THREE.BoxGeometry(1.58, 0.18, 1.78, 12, 3, 12);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          if (y > 0) {
+            const fold = Math.sin(x * 5.2 + z * 2.4) * 0.022 + Math.cos(z * 4.5 - x * 2.1) * 0.016;
+            const roundEdge = Math.max(0, 1.0 - Math.pow(Math.abs(z) / 0.89, 4) * 0.38 - Math.pow(Math.abs(x) / 0.79, 4) * 0.26);
+            y = y * roundEdge + fold;
+          }
+          p.setXYZ(i, x, y, z);
+        }
+        g.computeVertexNormals();
+        return g;
+      });
+      const duvet = new THREE.Mesh(duvetGeo, duvetMat);
+      duvet.position.set(0.22, 0.51, 0);
+      grp.add(duvet);
+
+      // Folded burgundy throw blanket draped neatly at the foot
+      const throwMesh = new THREE.Mesh(duvetGeo, throwMat);
+      throwMesh.scale.set(0.42, 0.92, 1.03);
+      throwMesh.position.set(0.68, 0.54, 0);
+      grp.add(throwMesh);
+
+      // Two soft indented pillows (organic pinched center!)
+      const pilGeo = getCachedGeo('bed_pillow_geo', () => {
+        const g = new THREE.SphereGeometry(0.32, 16, 12);
+        g.scale(0.82, 0.34, 1.22);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          if (y > 0) {
+            const dent = Math.exp(-(x * x + z * z) / 0.032) * 0.022;
+            y -= dent;
+          }
+          p.setXYZ(i, x, y, z);
+        }
+        g.computeVertexNormals();
+        return g;
+      });
+      [-0.42, 0.42].forEach((pz, idx) => {
+        const pil = new THREE.Mesh(pilGeo, sheetMat);
+        pil.position.set(-0.72, 0.59, pz);
+        pil.rotation.set(idx === 0 ? 0.04 : -0.05, idx === 0 ? 0.08 : -0.06, -0.22);
+        grp.add(pil);
+      });
+      return grp;
+    },
+
+    // 3. REAL LEAFY POTTED PLANT (Terracotta Pot + Soil + 26 Arched Veined Leaves — ZERO GREEN BALL!)
+    buildPottedPlant(scale) {
+      const s = scale || 1.0;
+      const grp = new THREE.Group();
+      addContactShadow(grp, 0.65 * s, 0.65 * s, 0, 0, 0, 0.58);
+
+      const potGeo = getCachedGeo('pot_lathe', () => {
+        const pts = [
+          new THREE.Vector2(0.01, 0.00),
+          new THREE.Vector2(0.14, 0.00),
+          new THREE.Vector2(0.20, 0.32),
+          new THREE.Vector2(0.22, 0.34),
+          new THREE.Vector2(0.22, 0.40),
+          new THREE.Vector2(0.19, 0.40),
+          new THREE.Vector2(0.18, 0.34)
+        ];
+        return new THREE.LatheGeometry(pts, 16);
+      });
+      const potMat = new THREE.MeshStandardMaterial({ color: 0xa8583b, roughness: 0.78 });
+      const soilMat = new THREE.MeshStandardMaterial({ color: 0x261a14, roughness: 0.96 });
+      const stemMat = new THREE.MeshStandardMaterial({ color: 0x3b4d2b, roughness: 0.85 });
+      const leafTex = getCachedTex('leaf_blade_v2', 128, 256, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        g.fillStyle = '#2d6a3e';
+        g.beginPath();
+        g.moveTo(64, h - 8);
+        g.bezierCurveTo(18, h * 0.72, 12, h * 0.28, 64, 8);
+        g.bezierCurveTo(116, h * 0.28, 110, h * 0.72, 64, h - 8);
+        g.closePath();
+        g.fill();
+        // Central pale vein & side ribs
+        g.strokeStyle = 'rgba(155,215,135,0.45)'; g.lineWidth = 3;
+        g.beginPath(); g.moveTo(64, h - 10); g.lineTo(64, 16); g.stroke();
+        g.lineWidth = 1.6;
+        for (let y = 55; y < h - 45; y += 26) {
+          g.beginPath(); g.moveTo(64, y); g.lineTo(28, y - 16); g.moveTo(64, y); g.lineTo(100, y - 16); g.stroke();
+        }
+      });
+      const leafMat = new THREE.MeshStandardMaterial({
+        map: leafTex, transparent: true, alphaTest: 0.35, roughness: 0.62, side: THREE.DoubleSide
+      });
+      const leafGeo = getCachedGeo('leaf_blade_geo', () => {
+        const g = new THREE.PlaneGeometry(0.20, 0.44, 2, 5);
+        g.translate(0, 0.22, 0);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          const y = p.getY(i);
+          const t = y / 0.44;
+          p.setZ(i, Math.sin(t * Math.PI * 0.85) * 0.08 - t * t * 0.14);
+        }
+        g.computeVertexNormals();
+        return g;
+      });
+
+      const pot = new THREE.Mesh(potGeo, potMat); pot.scale.setScalar(s); grp.add(pot);
+      const soil = new THREE.Mesh(new THREE.CircleGeometry(0.18 * s, 14), soilMat);
+      soil.rotation.x = -Math.PI / 2; soil.position.y = 0.35 * s; grp.add(soil);
+
+      // Central woody stalks + 26 spiraling arched foliage blades!
+      for (let i = 0; i < 26; i++) {
+        const tier = i < 10 ? 0 : (i < 19 ? 1 : 2);
+        const ang = i * 2.39996; // Golden angle phyllotaxis!
+        const rad = (0.02 + (2 - tier) * 0.045) * s;
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        leaf.position.set(Math.cos(ang) * rad, (0.34 + tier * 0.14) * s, Math.sin(ang) * rad);
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.y = -ang + Math.PI / 2;
+        leaf.rotation.x = 0.42 + (2 - tier) * 0.28 + (i % 3) * 0.06;
+        const sc = (0.72 + (2 - tier) * 0.22) * s;
+        leaf.scale.set(sc, sc * 1.15, sc);
+        grp.add(leaf);
+      }
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.018 * s, 0.026 * s, 0.38 * s, 6), stemMat);
+      stalk.position.y = 0.50 * s;
+      grp.add(stalk);
+      return grp;
+    },
+
+    // 4. REAL BOREAL CONIFER PINE / SPRUCE (Tapered Bark + Roots + 6 Jagged Drooping Bough Tiers — ZERO LOLLIPOP!)
+    buildPineTree(scale) {
+      const s = scale || 1.0;
+      const grp = new THREE.Group();
+      addContactShadow(grp, 3.4 * s, 3.4 * s, 0, 0, 0, 0.68);
+
+      const barkMat = new THREE.MeshStandardMaterial({ map: makeWoodTex('pine_bark_v2', 64, 44, 30, 1, 4), roughness: 0.94 });
+      const needleTex = getCachedTex('pine_needles_v2', 256, 256, (g, w, h) => {
+        g.fillStyle = '#14261c'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 420; i++) {
+          const x = (i * 37) % w, y = (i * 53) % h;
+          g.strokeStyle = i % 3 === 0 ? '#1f3b2a' : (i % 3 === 1 ? '#0e1c14' : '#294a34');
+          g.lineWidth = 2.2;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + ((i % 7) - 3) * 3, y + 14); g.stroke();
+        }
+      }, 3, 2);
+      const boughMat = new THREE.MeshStandardMaterial({ map: needleTex, roughness: 0.90, side: THREE.DoubleSide });
+
+      // Tapered trunk + 4 root buttresses
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.09 * s, 0.24 * s, 5.4 * s, 9), barkMat);
+      trunk.position.y = 2.7 * s;
+      grp.add(trunk);
+      for (let ri = 0; ri < 4; ri++) {
+        const a = (ri / 4) * Math.PI * 2 + 0.4;
+        const root = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * s, 0.11 * s, 0.72 * s, 6), barkMat);
+        root.position.set(Math.cos(a) * 0.24 * s, 0.18 * s, Math.sin(a) * 0.24 * s);
+        root.rotation.set(Math.sin(a) * 0.85, 0, -Math.cos(a) * 0.85);
+        grp.add(root);
+      }
+
+      // Custom scalloped bough-skirt geometry (jagged radial conifer branch lobes!)
+      const boughGeo = getCachedGeo('pine_bough_skirt', () => {
+        const g = new THREE.ConeGeometry(1.0, 1.0, 18, 2, true);
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) {
+          let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          if (y < 0.2) {
+            const ang = Math.atan2(z, x);
+            const lobe = 0.76 + 0.28 * Math.abs(Math.sin(ang * 4.5));
+            const droop = (1.0 - lobe) * 0.24;
+            x *= lobe;
+            z *= lobe;
+            y -= droop;
+          }
+          p.setXYZ(i, x, y, z);
+        }
+        g.computeVertexNormals();
+        return g;
+      });
+
+      const tiers = [
+        { y: 2.05, r: 1.72, h: 1.25, rot: 0.1 },
+        { y: 2.85, r: 1.48, h: 1.20, rot: 0.7 },
+        { y: 3.60, r: 1.24, h: 1.15, rot: 1.4 },
+        { y: 4.30, r: 0.98, h: 1.05, rot: 2.1 },
+        { y: 4.92, r: 0.72, h: 0.95, rot: 2.8 },
+        { y: 5.45, r: 0.44, h: 0.85, rot: 3.4 }
+      ];
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i];
+        const bm = new THREE.Mesh(boughGeo, boughMat);
+        bm.position.y = t.y * s;
+        bm.rotation.y = t.rot;
+        bm.scale.set(t.r * s, t.h * s, t.r * s);
+        grp.add(bm);
+      }
+      return grp;
+    },
+
+    // 5. REAL TOOTHED CLOCKWORK GEAR (Involute-style Teeth + 5 Structural Spokes + Hub Axle — ZERO DONUTS!)
+    buildClockGear(opts) {
+      const o = opts || {};
+      const radius = o.radius || 1.15;
+      const teeth = o.teeth || 16;
+      const depth = o.depth || 0.14;
+      const key = `gear_${radius.toFixed(2)}_${teeth}_${depth.toFixed(2)}`;
+
+      const gearGeo = getCachedGeo(key, () => {
+        const outerR = radius;
+        const rootR = radius * 0.86;
+        const shape = new THREE.Shape();
+        const step = (Math.PI * 2) / teeth;
+        for (let i = 0; i < teeth; i++) {
+          const a0 = i * step;
+          const a1 = a0 + step * 0.18;
+          const a2 = a0 + step * 0.34;
+          const a3 = a0 + step * 0.62;
+          const a4 = a0 + step * 0.78;
+          const p0x = Math.cos(a0) * rootR,  p0y = Math.sin(a0) * rootR;
+          if (i === 0) shape.moveTo(p0x, p0y); else shape.lineTo(p0x, p0y);
+          shape.lineTo(Math.cos(a1) * rootR,  Math.sin(a1) * rootR);
+          shape.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+          shape.lineTo(Math.cos(a3) * outerR, Math.sin(a3) * outerR);
+          shape.lineTo(Math.cos(a4) * rootR,  Math.sin(a4) * rootR);
+        }
+        shape.closePath();
+
+        // Cut 5 arched spoke windows + central shaft bore
+        const spokes = 5;
+        const wStep = (Math.PI * 2) / spokes;
+        const innerCut = radius * 0.28;
+        const outerCut = radius * 0.72;
+        for (let si = 0; si < spokes; si++) {
+          const sa = si * wStep + 0.14;
+          const ea = (si + 1) * wStep - 0.14;
+          const hole = new THREE.Path();
+          hole.absarc(0, 0, outerCut, sa, ea, false);
+          hole.absarc(0, 0, innerCut, ea, sa, true);
+          hole.closePath();
+          shape.holes.push(hole);
+        }
+        const bore = new THREE.Path();
+        bore.absarc(0, 0, radius * 0.11, 0, Math.PI * 2, true);
+        shape.holes.push(bore);
+
+        const ex = new THREE.ExtrudeGeometry(shape, {
+          depth, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.012, bevelSegments: 1
+        });
+        ex.translate(0, 0, -depth * 0.5);
+        return ex;
+      });
+
+      const grp = new THREE.Group();
+      const metalTex = getCachedTex('gear_iron_v2', 256, 256, (g, w, h) => {
+        g.fillStyle = '#5a5044'; g.fillRect(0, 0, w, h);
+        for (let i = 0; i < 300; i++) {
+          g.fillStyle = i % 2 === 0 ? 'rgba(195,148,72,0.14)' : 'rgba(22,18,16,0.22)';
+          g.fillRect((i * 43) % w, (i * 67) % h, 8, 4);
+        }
+      }, 2, 2);
+      const gearMat = new THREE.MeshStandardMaterial({
+        map: metalTex, color: o.color !== undefined ? o.color : 0x8c7b66, roughness: 0.46, metalness: 0.76
+      });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xc2984c, roughness: 0.34, metalness: 0.84 });
+
+      grp.add(new THREE.Mesh(gearGeo, gearMat));
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.18, radius * 0.18, depth * 1.45, 14), brassMat);
+      hub.rotation.x = Math.PI / 2;
+      grp.add(hub);
+      return grp;
+    },
+
+    // 6. DETAILED VINTAGE RETRO RADIO (Wooden Bevel + Woven Grille + Illuminated 104.7 Dial + Knobs + Antenna!)
+    buildRadio() {
+      const grp = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTex('radio_walnut', 78, 48, 28, 2, 1), roughness: 0.56 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4a952, roughness: 0.32, metalness: 0.82 });
+      const chromeMat = new THREE.MeshStandardMaterial({ color: 0xc8d2de, roughness: 0.22, metalness: 0.90 });
+
+      // Cabinet + top overhang trim
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.30, 0.24), woodMat);
+      body.position.y = 0.15; grp.add(body);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.57, 0.025, 0.265), woodMat);
+      trim.position.y = 0.305; grp.add(trim);
+
+      // Woven cloth speaker grille on left
+      const grilleTex = getCachedTex('radio_grille_v2', 128, 128, (g, w, h) => {
+        g.fillStyle = '#33281d'; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#9e8256'; g.lineWidth = 2;
+        for (let i = 0; i < w; i += 8) {
+          g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.moveTo(0, i); g.lineTo(w, i); g.stroke();
+        }
+      });
+      const grille = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.21), new THREE.MeshStandardMaterial({ map: grilleTex, roughness: 0.82 }));
+      grille.position.set(-0.13, 0.155, 0.123); grp.add(grille);
+
+      // Illuminated glass frequency dial on right
+      const dialTex = getCachedTex('radio_dial_v2', 256, 96, (g, w, h) => {
+        const bg = g.createLinearGradient(0, 0, 0, h);
+        bg.addColorStop(0, '#2a2214'); bg.addColorStop(0.5, '#59441e'); bg.addColorStop(1, '#261e12');
+        g.fillStyle = bg; g.fillRect(0, 0, w, h);
+        g.strokeStyle = '#ffdf94'; g.lineWidth = 2;
+        for (let x = 18; x < w - 18; x += 14) {
+          g.beginPath(); g.moveTo(x, 22); g.lineTo(x, x % 28 === 0 ? 48 : 38); g.stroke();
+        }
+        g.fillStyle = '#ffe9b2'; g.font = 'bold 16px monospace'; g.fillText('88   96  104.7  108', 18, 76);
+        g.fillStyle = '#ff444f'; g.fillRect(166, 12, 4, 72);
+      });
+      const dialMat = new THREE.MeshBasicMaterial({ map: dialTex });
+      const dial = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.088), dialMat);
+      dial.position.set(0.13, 0.20, 0.123); grp.add(dial);
+
+      // Two knurled rotary knobs
+      [0.06, 0.20].forEach(kx => {
+        const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.030, 0.024, 14), brassMat);
+        knob.rotation.x = Math.PI / 2;
+        knob.position.set(kx, 0.085, 0.132);
+        grp.add(knob);
+      });
+
+      // Telescoping chrome antenna
+      const ant = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.008, 0.56, 8), chromeMat);
+      ant.position.set(0.21, 0.55, -0.08);
+      ant.rotation.z = -0.22;
+      grp.add(ant);
+
+      grp.userData.dialMat = dialMat;
+      return grp;
+    },
+
+    // 7. CARVED KEEPSAKE MEMORY BOX (Brass Corner Brackets + Lid Seam + 3 Front Symbol Dials!)
+    buildMemoryBox() {
+      const grp = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ map: makeWoodTex('box_mahog', 72, 40, 26, 2, 2), roughness: 0.52 });
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xdcb25a, roughness: 0.26, metalness: 0.86 });
+      const cyanMat = new THREE.MeshStandardMaterial({ color: 0x59d5ff, emissive: 0x1d7ea8, emissiveIntensity: 0.8, roughness: 0.22 });
+
+      const base = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.085, 0.20), woodMat);
+      base.position.y = 0.044; grp.add(base);
+      const lid = new THREE.Mesh(new THREE.BoxGeometry(0.294, 0.036, 0.214), woodMat);
+      lid.position.y = 0.108; grp.add(lid);
+
+      // Brass corner brackets
+      [[-0.142, -0.102], [0.142, -0.102], [-0.142, 0.102], [0.142, 0.102]].forEach(([bx, bz]) => {
+        const br = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.125, 0.024), brassMat);
+        br.position.set(bx, 0.064, bz);
+        grp.add(br);
+      });
+
+      // Front brass lock plate + 3 rotary symbol wheels
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.046, 0.012), brassMat);
+      plate.position.set(0, 0.068, 0.103); grp.add(plate);
+      [-0.04, 0, 0.04].forEach(dx => {
+        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 10), cyanMat);
+        wheel.rotation.x = Math.PI / 2;
+        wheel.position.set(dx, 0.068, 0.111);
+        grp.add(wheel);
+      });
+      return grp;
+    }
+  };
+
+  function disposeCache() {
+    for (const k in _texCache) { if (_texCache[k] && _texCache[k].dispose) _texCache[k].dispose(); delete _texCache[k]; }
+    for (const k in _geoCache) { if (_geoCache[k] && _geoCache[k].dispose) _geoCache[k].dispose(); delete _geoCache[k]; }
+  }
+
+  global.SVT_MODELS = {
+    version: '1.0',
+    ROLE_PRESETS,
+    buildHero3D,
+    animateHero,
+    buildKeeper3D,
+    animateKeeper,
+    Props,
+    disposeCache
+  };
+})(window);
+
+</script>
+<script>
+(function() {
+  'use strict';
+
+  function bootIfReady() {
+    if (typeof THREE === 'undefined') {
+      document.getElementById('missingWarn').style.display = 'flex';
+      return;
+    }
+    if (typeof window.SVT_MODELS === 'undefined') {
+      const fb = document.createElement('script');
+      fb.src = 'svt_models.js';
+      fb.onload = initStudio;
+      fb.onerror = function() {
+        document.getElementById('missingMsg').innerHTML =
+          'Не найден <b>libs/svt_models.js</b> (и рядом <b>svt_models.js</b>). Положите <b>svt_models.js</b> в папку <b>libs/</b>.';
+        document.getElementById('missingWarn').style.display = 'flex';
+      };
+      document.head.appendChild(fb);
+      return;
+    }
+    initStudio();
+  }
+
+  function initStudio() {
+    const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+    const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
+
+    const DOM = {
+      wrap: document.getElementById('canvasWrap'),
+      title: document.getElementById('modelTitle'),
+      desc: document.getElementById('modelDesc'),
+      stat: document.getElementById('statPill'),
+      tabs: document.getElementById('modelTabs'),
+      animBtns: document.getElementById('animBtns'),
+      zoomSlider: document.getElementById('zoomSlider'),
+      btnFaceZoom: document.getElementById('btnFaceZoom'),
+      btnAutoSpin: document.getElementById('btnAutoSpin')
+    };
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    DOM.wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x162030);
+    scene.fog = new THREE.FogExp2(0x162030, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.08, 60);
+
+    // 3-Point Studio Lighting Rig (within WebView budget: 1 Hemi + 1 Dir + 2 Point)
+    const hemi = new THREE.HemisphereLight(0xffe9cc, 0x202836, 0.85);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0xffd7a0, 1.32);
+    keyLight.position.set(3.2, 4.6, 3.8);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x6ecbff, 1.25, 16, 1.5);
+    rimLight.position.set(-2.8, 2.6, -2.8);
+    scene.add(rimLight);
+    const fillLight = new THREE.PointLight(0xffb878, 0.65, 14, 1.5);
+    fillLight.position.set(-2.4, 1.4, 2.5);
+    scene.add(fillLight);
+
+    // Studio Turntable Pedestal + Subtle Grid Floor
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 32),
+      new THREE.MeshStandardMaterial({ color: 0x101724, roughness: 0.88, metalness: 0.12 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const pedMat = new THREE.MeshStandardMaterial({ color: 0x1b2638, roughness: 0.56, metalness: 0.35 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf5bf61, emissive: 0x6b4b12, emissiveIntensity: 0.5, roughness: 0.35, metalness: 0.8 });
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.72, 0.12, 32), pedMat);
+    ped.position.y = -0.06;
+    scene.add(ped);
+    const pedRing = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.018, 8, 48), ringMat);
+    pedRing.rotation.x = Math.PI / 2;
+    pedRing.position.y = 0.002;
+    scene.add(pedRing);
+
+    const stage = new THREE.Group();
+    scene.add(stage);
+
+    const MODELS = [
+      {
+        id: 'alice', label: '👧 Алиса', kind: 'hero',
+        title: 'Алиса (Главная героиня)',
+        desc: 'Скульптурная голова, рисованное лицо 512px, слоистые медовые волосы, согнутые локти и светящийся браслет отца.',
+        dist: 2.35, targetY: 0.92, faceY: 1.42, faceDist: 0.82,
+        build: () => SVT_MODELS.buildHero3D({ role: 'alice' })
+      },
+      {
+        id: 'katya', label: '👩 Катя', kind: 'hero',
+        title: 'Катя (Лучшая подруга)',
+        desc: 'Тёмное каре со слоями, бордовая заколка, шарф, классный журнал и мягкая тревожная мимика.',
+        dist: 2.40, targetY: 0.96, faceY: 1.47, faceDist: 0.84,
+        build: () => SVT_MODELS.buildHero3D({ role: 'katya', holdJournal: true })
+      },
+      {
+        id: 'andrey', label: '👨 Андрей', kind: 'hero',
+        title: 'Андрей (Отец Алисы)',
+        desc: 'Скульптурная зачёсанная причёска без «кирпича», седые виски, аккуратная щетина, морщинки и живая фактура пиджака.',
+        dist: 2.55, targetY: 1.04, faceY: 1.62, faceDist: 0.88,
+        build: () => SVT_MODELS.buildHero3D({ role: 'andrey' })
+      },
+      {
+        id: 'egor', label: '🧑 Егор', kind: 'hero',
+        title: 'Егор (Одноклассник)',
+        desc: 'Взъерошенная многослойная причёска, тёплая улыбка, спортивная сумка через плечо и проработанная обувь.',
+        dist: 2.50, targetY: 1.02, faceY: 1.58, faceDist: 0.86,
+        build: () => SVT_MODELS.buildHero3D({ role: 'egor' })
+      },
+      {
+        id: 'keeper', label: '👁️ Хранитель', kind: 'keeper',
+        title: 'Хранитель 03:17 (2.3 м)',
+        desc: 'Рваный многослойный плащ с инеем, капюшон, треснутая фарфоровая маска с пустыми глазницами, 4 когтя и реальная походка.',
+        dist: 3.15, targetY: 1.24, faceY: 2.08, faceDist: 1.05,
+        build: () => SVT_MODELS.buildKeeper3D()
+      },
+      {
+        id: 'guitar', label: '🎸 Гитара', kind: 'prop',
+        title: 'Акустическая гитара',
+        desc: 'Корпус-восьмёрка с фаской, розетка, лады на грифе, 6 латунных колков и 6 натянутых струн.',
+        dist: 1.55, targetY: 0.54, faceY: 0.32, faceDist: 0.85,
+        build: () => ({ root: SVT_MODELS.Props.buildGuitar() })
+      },
+      {
+        id: 'bed', label: '🛏️ Кровать', kind: 'prop',
+        title: 'Кровать Алисы',
+        desc: 'Реечное дубовое изголовье, мягкое одеяло с рельефными складками, бордовый плед и две продавленные подушки.',
+        dist: 3.35, targetY: 0.55, faceY: 0.62, faceDist: 1.85,
+        build: () => ({ root: SVT_MODELS.Props.buildBed() })
+      },
+      {
+        id: 'plant', label: '🪴 Растение', kind: 'prop',
+        title: 'Комнатное растение / Фикус',
+        desc: 'Точёный терракотовый горшок с землёй и 26 изогнутых листьев с прожилками по спирали филотаксиса.',
+        dist: 1.45, targetY: 0.48, faceY: 0.55, faceDist: 0.90,
+        build: () => ({ root: SVT_MODELS.Props.buildPottedPlant(1.15) })
+      },
+      {
+        id: 'pine', label: '🌲 Хвойная ель', kind: 'prop',
+        title: 'Северная хвойная ель',
+        desc: 'Конусный ствол с корой и корнями + 6 рваных ярусов хвойных лап вместо шаров-чупачупсов.',
+        dist: 5.20, targetY: 2.45, faceY: 2.80, faceDist: 3.20,
+        build: () => ({ root: SVT_MODELS.Props.buildPineTree(0.85) })
+      },
+      {
+        id: 'gear', label: '⚙️ Шестерня', kind: 'prop',
+        title: 'Зубчатая шестерня Башни 03:17',
+        desc: 'Настоящие вырезанные зубья, 5 силовых спиц, фаска и бронзовая ступица — ноль «пончиков».',
+        dist: 2.75, targetY: 1.20, faceY: 1.20, faceDist: 1.55,
+        build: () => {
+          const g = SVT_MODELS.Props.buildClockGear({ radius: 1.15, teeth: 18, depth: 0.14 });
+          g.position.y = 1.22;
+          return { root: g, spinZ: true };
+        }
+      },
+      {
+        id: 'radio', label: '📻 Радио 104.7', kind: 'prop',
+        title: 'Ретро-радиоприёмник отца',
+        desc: 'Корпус из ореха, тканевая решётка динамика, шкала 104.7 МГц с красной стрелкой, ручки и антенна.',
+        dist: 1.15, targetY: 0.24, faceY: 0.18, faceDist: 0.72,
+        build: () => ({ root: SVT_MODELS.Props.buildRadio() })
+      },
+      {
+        id: 'box', label: '💫 Шкатулка', kind: 'prop',
+        title: 'Резная шкатулка браслета',
+        desc: 'Красное дерево, латунные уголки и 3 поворотных диска-защёлки на фасаде.',
+        dist: 0.92, targetY: 0.10, faceY: 0.08, faceDist: 0.56,
+        build: () => ({ root: SVT_MODELS.Props.buildMemoryBox() })
+      }
+    ];
+
+    const LIGHT_PRESETS = {
+      morning:   { bg: 0x1a2638, hemiSky: 0xffeacc, hemiGnd: 0x262834, hemiI: 0.88, keyC: 0xffd7a0, keyI: 1.35, rimC: 0x70ceff, rimI: 1.15, fillC: 0xffb878, fillI: 0.65 },
+      sunset:    { bg: 0x281822, hemiSky: 0xffcca0, hemiGnd: 0x2a1c24, hemiI: 0.78, keyC: 0xff9a48, keyI: 1.48, rimC: 0x9b7aff, rimI: 1.10, fillC: 0xffc688, fillI: 0.58 },
+      nightmare: { bg: 0x050a14, hemiSky: 0x3b78a8, hemiGnd: 0x070d16, hemiI: 0.52, keyC: 0x6cd8ff, keyI: 1.28, rimC: 0xeb4656, rimI: 1.45, fillC: 0x3578a8, fillI: 0.55 }
+    };
+
+    const st = {
+      curSpec: MODELS[0],
+      curObj: null,
+      anim: 'idle',
+      yaw: 0.32,
+      pitch: 0.16,
+      dist: 2.35,
+      targetDist: 2.35,
+      targetY: 0.92,
+      curY: 0.92,
+      faceZoom: false,
+      autoSpin: true,
+      time: 0
+    };
+
+    function countTriangles(obj) {
+      let tris = 0;
+      obj.traverse(n => {
+        if (n.isMesh && n.geometry) {
+          const g = n.geometry;
+          tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+        }
+      });
+      return Math.round(tris);
+    }
+
+    let curTris = 0;
+    function selectModel(spec) {
+      while (stage.children.length) stage.remove(stage.children[0]);
+      st.curSpec = spec;
+      st.curObj = spec.build();
+      stage.add(st.curObj.root);
+      curTris = countTriangles(st.curObj.root);
+
+      st.faceZoom = false;
+      DOM.btnFaceZoom.classList.remove('active');
+      st.targetDist = spec.dist;
+      st.targetY = spec.targetY;
+      DOM.zoomSlider.value = String(clamp(spec.dist, 0.8, 5.8));
+      DOM.title.textContent = spec.title;
+      DOM.desc.textContent = spec.desc;
+      DOM.animBtns.style.visibility = (spec.kind === 'prop') ? 'hidden' : 'visible';
+
+      document.querySelectorAll('.model-tab').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mid') === spec.id);
+      });
+    }
+
+    function setLighting(key) {
+      const p = LIGHT_PRESETS[key] || LIGHT_PRESETS.morning;
+      scene.background.setHex(p.bg);
+      scene.fog.color.setHex(p.bg);
+      hemi.color.setHex(p.hemiSky);
+      hemi.groundColor.setHex(p.hemiGnd);
+      hemi.intensity = p.hemiI;
+      keyLight.color.setHex(p.keyC);
+      keyLight.intensity = p.keyI;
+      rimLight.color.setHex(p.rimC);
+      rimLight.intensity = p.rimI;
+      fillLight.color.setHex(p.fillC);
+      fillLight.intensity = p.fillI;
+      document.querySelectorAll('[data-light]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-light') === key);
+      });
+    }
+
+    // Build Model Selector Tabs
+    for (let i = 0; i < MODELS.length; i++) {
+      const m = MODELS[i];
+      const b = document.createElement('button');
+      b.className = 'model-tab' + (i === 0 ? ' active' : '');
+      b.setAttribute('data-mid', m.id);
+      b.textContent = m.label;
+      b.addEventListener('click', () => selectModel(m));
+      DOM.tabs.appendChild(b);
+    }
+
+    document.querySelectorAll('[data-light]').forEach(b => {
+      b.addEventListener('click', () => setLighting(b.getAttribute('data-light')));
+    });
+
+    document.querySelectorAll('[data-anim]').forEach(b => {
+      b.addEventListener('click', () => {
+        st.anim = b.getAttribute('data-anim');
+        document.querySelectorAll('[data-anim]').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+
+    DOM.btnFaceZoom.addEventListener('click', () => {
+      st.faceZoom = !st.faceZoom;
+      DOM.btnFaceZoom.classList.toggle('active', st.faceZoom);
+      st.targetDist = st.faceZoom ? st.curSpec.faceDist : st.curSpec.dist;
+      st.targetY = st.faceZoom ? st.curSpec.faceY : st.curSpec.targetY;
+      if (st.faceZoom) {
+        st.yaw = 0.0;
+        st.pitch = 0.06;
+        st.autoSpin = false;
+        DOM.btnAutoSpin.classList.remove('active');
+      }
+      DOM.zoomSlider.value = String(clamp(st.targetDist, 0.8, 5.8));
+    });
+
+    DOM.btnAutoSpin.addEventListener('click', () => {
+      st.autoSpin = !st.autoSpin;
+      DOM.btnAutoSpin.classList.toggle('active', st.autoSpin);
+    });
+
+    DOM.zoomSlider.addEventListener('input', () => {
+      st.targetDist = parseFloat(DOM.zoomSlider.value);
+    });
+
+    // Smooth Touch & Mouse Orbit Controls
+    let dragging = false, lastX = 0, lastY = 0;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      st.autoSpin = false; DOM.btnAutoSpin.classList.remove('active');
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      st.yaw -= dx * 0.011;
+      st.pitch = clamp(st.pitch + dy * 0.008, -0.35, 1.10);
+    });
+    const endDrag = () => { dragging = false; };
+    renderer.domElement.addEventListener('pointerup', endDrag);
+    renderer.domElement.addEventListener('pointercancel', endDrag);
+    renderer.domElement.addEventListener('wheel', e => {
+      st.targetDist = clamp(st.targetDist + e.deltaY * 0.0025, 0.55, 6.2);
+      DOM.zoomSlider.value = String(clamp(st.targetDist, 0.8, 5.8));
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    selectModel(MODELS[0]);
+    setLighting('morning');
+
+    let lastT = performance.now(), fpsFrames = 0, fpsAcc = 0, dispFps = 60;
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+      st.time += dt;
+
+      fpsFrames++; fpsAcc += dt;
+      if (fpsAcc >= 0.45) {
+        dispFps = Math.round(fpsFrames / fpsAcc);
+        DOM.stat.textContent = `${dispFps} FPS • ${curTris} трис • ${renderer.info.render.calls} draws`;
+        fpsFrames = 0; fpsAcc = 0;
+      }
+
+      if (st.autoSpin && !dragging) st.yaw += dt * 0.48;
+      st.dist = damp(st.dist, st.targetDist, 8, dt);
+      st.curY = damp(st.curY, st.targetY, 8, dt);
+
+      const cx = Math.sin(st.yaw) * Math.cos(st.pitch) * st.dist;
+      const cy = st.curY + Math.sin(st.pitch) * st.dist;
+      const cz = Math.cos(st.yaw) * Math.cos(st.pitch) * st.dist;
+      camera.position.set(cx, Math.max(0.18, cy), cz);
+      camera.lookAt(0, st.curY, 0);
+
+      if (st.curObj) {
+        if (st.curSpec.kind === 'hero') {
+          const heroMode = st.anim === 'alt' ? 'sit' : st.anim;
+          SVT_MODELS.animateHero(st.curObj, st.time, heroMode);
+        } else if (st.curSpec.kind === 'keeper') {
+          const kMode = st.anim === 'alt' ? 'attack' : (st.anim === 'talk' ? 'stalk' : st.anim);
+          SVT_MODELS.animateKeeper(st.curObj, st.time, dt, kMode);
+        } else if (st.curObj.spinZ) {
+          st.curObj.root.rotation.z += dt * 0.55;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  bootIfReady();
+})();
+</script>
+</body>
+</html>
