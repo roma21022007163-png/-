@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#060a14">
+<title>След в тишине — 3D Студия моделей (SVT_MODELS v1.0)</title>
+<style>
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0; padding: 0; width: 100%; height: 100%;
+    overflow: hidden; background: #070b14; color: #eef4fc;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    touch-action: none;
+  }
+  #canvasWrap {
+    position: fixed; inset: 0; width: 100%; height: 100%; z-index: 1;
+  }
+
+  /* TOP BAR: Title, Model Info & Live FPS/GPU Telemetry */
+  #topBar {
+    position: fixed;
+    top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    z-index: 12;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+    pointer-events: none;
+  }
+  .info-card {
+    background: rgba(9, 14, 24, 0.90);
+    border: 1px solid rgba(245, 191, 97, 0.36);
+    border-left: 3px solid #f5bf61;
+    border-radius: 10px;
+    padding: 7px 12px;
+    max-width: min(360px, 56vw);
+    pointer-events: auto;
+  }
+  .kicker {
+    font-size: 9.5px; font-weight: 900; letter-spacing: 0.14em; text-transform: uppercase;
+    color: #f5bf61;
+  }
+  #modelTitle {
+    margin: 1px 0 0; font-size: 15px; font-weight: 900; color: #f7fbff;
+  }
+  #modelDesc {
+    margin: 2px 0 0; font-size: 11px; color: #96a8c4; line-height: 1.32;
+  }
+
+  .top-right {
+    display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+    pointer-events: auto;
+  }
+  .stat-pill {
+    font-family: "Courier New", Courier, monospace;
+    font-size: 11px; font-weight: 800; color: #9df5d5;
+    background: rgba(9, 14, 24, 0.90);
+    border: 1px solid rgba(59, 209, 158, 0.38);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .btn-row {
+    display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px;
+  }
+  .mini-btn {
+    background: rgba(12, 18, 30, 0.92);
+    border: 1px solid rgba(156, 192, 236, 0.28);
+    color: #dce8fa; border-radius: 8px;
+    padding: 5px 9px; font-size: 11px; font-weight: 800; cursor: pointer;
+  }
+  .mini-btn.active {
+    background: rgba(245, 191, 97, 0.22);
+    border-color: #f5bf61; color: #ffe7b0;
+  }
+  .mini-btn.cold.active {
+    background: rgba(89, 213, 255, 0.22);
+    border-color: #59d5ff; color: #ccf4ff;
+  }
+
+  /* BOTTOM DOCK: Model Picker + Animation State + Zoom */
+  #bottomDock {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 12;
+    display: flex; flex-direction: column; gap: 6px;
+    pointer-events: none;
+  }
+  .dock-bar {
+    pointer-events: auto;
+    background: rgba(9, 14, 24, 0.92);
+    border: 1px solid rgba(156, 192, 236, 0.24);
+    border-radius: 12px;
+    padding: 7px 9px;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  }
+  .dock-scroll {
+    display: flex; gap: 5px; overflow-x: auto; width: 100%;
+    padding-bottom: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+  .model-tab {
+    flex-shrink: 0;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(156, 192, 236, 0.22);
+    color: #dce8fa; border-radius: 8px;
+    padding: 6px 10px; font-size: 11.5px; font-weight: 800; cursor: pointer;
+  }
+  .model-tab.active {
+    background: linear-gradient(135deg, #c98f29, #f5bf61);
+    border-color: #f5bf61; color: #090d16;
+  }
+  .anim-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; width: 100%;
+  }
+  .anim-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+  .zoom-box {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; color: #96a8c4;
+  }
+  .zoom-box input { width: 92px; accent-color: #f5bf61; }
+
+  #missingWarn {
+    display: none; position: fixed; inset: 0; z-index: 99;
+    background: #060a12; color: #eef4fc;
+    align-items: center; justify-content: center; text-align: center; padding: 24px;
+  }
+  .warn-box {
+    max-width: 460px; background: rgba(14, 20, 34, 0.96);
+    border: 1px solid rgba(245, 191, 97, 0.45); border-radius: 14px; padding: 18px 20px;
+  }
+
+  @media (max-height: 440px) {
+    .info-card { padding: 5px 9px; }
+    #modelTitle { font-size: 13px; }
+    #modelDesc { display: none; }
+    .dock-bar { padding: 5px 7px; }
+    .model-tab { padding: 4px 8px; font-size: 10.8px; }
+    .mini-btn { padding: 4px 7px; font-size: 10.2px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="canvasWrap"></div>
+
+<div id="topBar">
+  <div class="info-card">
+    <div class="kicker">СЛЕД В ТИШИНЕ • 3D СТУДИЯ МОДЕЛЕЙ</div>
+    <h1 id="modelTitle">Алиса</h1>
+    <p id="modelDesc">Свайп пальцем — вращать на 360°. Переключай свет и анимации, чтобы проверить каждый пиксель.</p>
+  </div>
+  <div class="top-right">
+    <div class="stat-pill" id="statPill">60 FPS • 0 трис</div>
+    <div class="btn-row">
+      <button class="mini-btn active" data-light="morning">☀️ Утро</button>
+      <button class="mini-btn" data-light="sunset">🌇 Закат</button>
+      <button class="mini-btn cold" data-light="nightmare">❄️ 03:17</button>
+      <button class="mini-btn" id="btnFaceZoom">👤 Лицо</button>
+      <button class="mini-btn active" id="btnAutoSpin">⟳ 360°</button>
+    </div>
+  </div>
+</div>
+
+<div id="bottomDock">
+  <div class="dock-bar">
+    <div class="dock-scroll" id="modelTabs"></div>
+    <div class="anim-row">
+      <div class="anim-group" id="animBtns">
+        <button class="mini-btn active" data-anim="idle">Стоит</button>
+        <button class="mini-btn" data-anim="walk">Идёт</button>
+        <button class="mini-btn" data-anim="talk">Говорит</button>
+        <button class="mini-btn" data-anim="alt">Сидит / Атака</button>
+      </div>
+      <div class="zoom-box">
+        <span>🔍</span>
+        <input type="range" id="zoomSlider" min="0.8" max="5.8" step="0.05" value="2.35">
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="missingWarn">
+  <div class="warn-box">
+    <h2 style="color:#f5bf61;margin:0 0 8px;">Не найдены библиотеки</h2>
+    <p id="missingMsg" style="color:#96a8c4;font-size:13px;line-height:1.5;margin:0;">
+      Положите <b>model_studio.html</b> рядом с папкой <b>libs/</b> (внутри должны быть <b>three.min.js</b> и <b>svt_models.js</b>).
+    </p>
+  </div>
+</div>
+
+<script src="libs/three.min.js"></script>
+<script src="libs/svt_models.js"></script>
+<script>
+(function() {
+  'use strict';
+
+  function bootIfReady() {
+    if (typeof THREE === 'undefined') {
+      document.getElementById('missingWarn').style.display = 'flex';
+      return;
+    }
+    if (typeof window.SVT_MODELS === 'undefined') {
+      const fb = document.createElement('script');
+      fb.src = 'svt_models.js';
+      fb.onload = initStudio;
+      fb.onerror = function() {
+        document.getElementById('missingMsg').innerHTML =
+          'Не найден <b>libs/svt_models.js</b> (и рядом <b>svt_models.js</b>). Положите <b>svt_models.js</b> в папку <b>libs/</b>.';
+        document.getElementById('missingWarn').style.display = 'flex';
+      };
+      document.head.appendChild(fb);
+      return;
+    }
+    initStudio();
+  }
+
+  function initStudio() {
+    const clamp = (v, lo, hi) => (v < lo ? lo : (v > hi ? hi : v));
+    const damp = (a, b, l, dt) => a + (b - a) * (1 - Math.exp(-l * dt));
+
+    const DOM = {
+      wrap: document.getElementById('canvasWrap'),
+      title: document.getElementById('modelTitle'),
+      desc: document.getElementById('modelDesc'),
+      stat: document.getElementById('statPill'),
+      tabs: document.getElementById('modelTabs'),
+      animBtns: document.getElementById('animBtns'),
+      zoomSlider: document.getElementById('zoomSlider'),
+      btnFaceZoom: document.getElementById('btnFaceZoom'),
+      btnAutoSpin: document.getElementById('btnAutoSpin')
+    };
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.8));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    DOM.wrap.appendChild(renderer.domElement);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x162030);
+    scene.fog = new THREE.FogExp2(0x162030, 0.045);
+
+    const camera = new THREE.PerspectiveCamera(44, window.innerWidth / window.innerHeight, 0.08, 60);
+
+    // 3-Point Studio Lighting Rig (within WebView budget: 1 Hemi + 1 Dir + 2 Point)
+    const hemi = new THREE.HemisphereLight(0xffe9cc, 0x202836, 0.85);
+    scene.add(hemi);
+    const keyLight = new THREE.DirectionalLight(0xffd7a0, 1.32);
+    keyLight.position.set(3.2, 4.6, 3.8);
+    scene.add(keyLight);
+    const rimLight = new THREE.PointLight(0x6ecbff, 1.25, 16, 1.5);
+    rimLight.position.set(-2.8, 2.6, -2.8);
+    scene.add(rimLight);
+    const fillLight = new THREE.PointLight(0xffb878, 0.65, 14, 1.5);
+    fillLight.position.set(-2.4, 1.4, 2.5);
+    scene.add(fillLight);
+
+    // Studio Turntable Pedestal + Subtle Grid Floor
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(14, 32),
+      new THREE.MeshStandardMaterial({ color: 0x101724, roughness: 0.88, metalness: 0.12 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    scene.add(floor);
+
+    const pedMat = new THREE.MeshStandardMaterial({ color: 0x1b2638, roughness: 0.56, metalness: 0.35 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf5bf61, emissive: 0x6b4b12, emissiveIntensity: 0.5, roughness: 0.35, metalness: 0.8 });
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.72, 0.12, 32), pedMat);
+    ped.position.y = -0.06;
+    scene.add(ped);
+    const pedRing = new THREE.Mesh(new THREE.TorusGeometry(1.56, 0.018, 8, 48), ringMat);
+    pedRing.rotation.x = Math.PI / 2;
+    pedRing.position.y = 0.002;
+    scene.add(pedRing);
+
+    const stage = new THREE.Group();
+    scene.add(stage);
+
+    const MODELS = [
+      {
+        id: 'alice', label: '👧 Алиса', kind: 'hero',
+        title: 'Алиса (Главная героиня)',
+        desc: 'Скульптурная голова, рисованное лицо 512px, слоистые медовые волосы, согнутые локти и светящийся браслет отца.',
+        dist: 2.35, targetY: 0.92, faceY: 1.42, faceDist: 0.82,
+        build: () => SVT_MODELS.buildHero3D({ role: 'alice' })
+      },
+      {
+        id: 'katya', label: '👩 Катя', kind: 'hero',
+        title: 'Катя (Лучшая подруга)',
+        desc: 'Тёмное каре со слоями, бордовая заколка, шарф, классный журнал и мягкая тревожная мимика.',
+        dist: 2.40, targetY: 0.96, faceY: 1.47, faceDist: 0.84,
+        build: () => SVT_MODELS.buildHero3D({ role: 'katya', holdJournal: true })
+      },
+      {
+        id: 'andrey', label: '👨 Андрей', kind: 'hero',
+        title: 'Андрей (Отец Алисы)',
+        desc: 'Скульптурная зачёсанная причёска без «кирпича», седые виски, аккуратная щетина, морщинки и живая фактура пиджака.',
+        dist: 2.55, targetY: 1.04, faceY: 1.62, faceDist: 0.88,
+        build: () => SVT_MODELS.buildHero3D({ role: 'andrey' })
+      },
+      {
+        id: 'egor', label: '🧑 Егор', kind: 'hero',
+        title: 'Егор (Одноклассник)',
+        desc: 'Взъерошенная многослойная причёска, тёплая улыбка, спортивная сумка через плечо и проработанная обувь.',
+        dist: 2.50, targetY: 1.02, faceY: 1.58, faceDist: 0.86,
+        build: () => SVT_MODELS.buildHero3D({ role: 'egor' })
+      },
+      {
+        id: 'keeper', label: '👁️ Хранитель', kind: 'keeper',
+        title: 'Хранитель 03:17 (2.3 м)',
+        desc: 'Рваный многослойный плащ с инеем, капюшон, треснутая фарфоровая маска с пустыми глазницами, 4 когтя и реальная походка.',
+        dist: 3.15, targetY: 1.24, faceY: 2.08, faceDist: 1.05,
+        build: () => SVT_MODELS.buildKeeper3D()
+      },
+      {
+        id: 'guitar', label: '🎸 Гитара', kind: 'prop',
+        title: 'Акустическая гитара',
+        desc: 'Корпус-восьмёрка с фаской, розетка, лады на грифе, 6 латунных колков и 6 натянутых струн.',
+        dist: 1.55, targetY: 0.54, faceY: 0.32, faceDist: 0.85,
+        build: () => ({ root: SVT_MODELS.Props.buildGuitar() })
+      },
+      {
+        id: 'bed', label: '🛏️ Кровать', kind: 'prop',
+        title: 'Кровать Алисы',
+        desc: 'Реечное дубовое изголовье, мягкое одеяло с рельефными складками, бордовый плед и две продавленные подушки.',
+        dist: 3.35, targetY: 0.55, faceY: 0.62, faceDist: 1.85,
+        build: () => ({ root: SVT_MODELS.Props.buildBed() })
+      },
+      {
+        id: 'plant', label: '🪴 Растение', kind: 'prop',
+        title: 'Комнатное растение / Фикус',
+        desc: 'Точёный терракотовый горшок с землёй и 26 изогнутых листьев с прожилками по спирали филотаксиса.',
+        dist: 1.45, targetY: 0.48, faceY: 0.55, faceDist: 0.90,
+        build: () => ({ root: SVT_MODELS.Props.buildPottedPlant(1.15) })
+      },
+      {
+        id: 'pine', label: '🌲 Хвойная ель', kind: 'prop',
+        title: 'Северная хвойная ель',
+        desc: 'Конусный ствол с корой и корнями + 6 рваных ярусов хвойных лап вместо шаров-чупачупсов.',
+        dist: 5.20, targetY: 2.45, faceY: 2.80, faceDist: 3.20,
+        build: () => ({ root: SVT_MODELS.Props.buildPineTree(0.85) })
+      },
+      {
+        id: 'gear', label: '⚙️ Шестерня', kind: 'prop',
+        title: 'Зубчатая шестерня Башни 03:17',
+        desc: 'Настоящие вырезанные зубья, 5 силовых спиц, фаска и бронзовая ступица — ноль «пончиков».',
+        dist: 2.75, targetY: 1.20, faceY: 1.20, faceDist: 1.55,
+        build: () => {
+          const g = SVT_MODELS.Props.buildClockGear({ radius: 1.15, teeth: 18, depth: 0.14 });
+          g.position.y = 1.22;
+          return { root: g, spinZ: true };
+        }
+      },
+      {
+        id: 'radio', label: '📻 Радио 104.7', kind: 'prop',
+        title: 'Ретро-радиоприёмник отца',
+        desc: 'Корпус из ореха, тканевая решётка динамика, шкала 104.7 МГц с красной стрелкой, ручки и антенна.',
+        dist: 1.15, targetY: 0.24, faceY: 0.18, faceDist: 0.72,
+        build: () => ({ root: SVT_MODELS.Props.buildRadio() })
+      },
+      {
+        id: 'box', label: '💫 Шкатулка', kind: 'prop',
+        title: 'Резная шкатулка браслета',
+        desc: 'Красное дерево, латунные уголки и 3 поворотных диска-защёлки на фасаде.',
+        dist: 0.92, targetY: 0.10, faceY: 0.08, faceDist: 0.56,
+        build: () => ({ root: SVT_MODELS.Props.buildMemoryBox() })
+      }
+    ];
+
+    const LIGHT_PRESETS = {
+      morning:   { bg: 0x1a2638, hemiSky: 0xffeacc, hemiGnd: 0x262834, hemiI: 0.88, keyC: 0xffd7a0, keyI: 1.35, rimC: 0x70ceff, rimI: 1.15, fillC: 0xffb878, fillI: 0.65 },
+      sunset:    { bg: 0x281822, hemiSky: 0xffcca0, hemiGnd: 0x2a1c24, hemiI: 0.78, keyC: 0xff9a48, keyI: 1.48, rimC: 0x9b7aff, rimI: 1.10, fillC: 0xffc688, fillI: 0.58 },
+      nightmare: { bg: 0x050a14, hemiSky: 0x3b78a8, hemiGnd: 0x070d16, hemiI: 0.52, keyC: 0x6cd8ff, keyI: 1.28, rimC: 0xeb4656, rimI: 1.45, fillC: 0x3578a8, fillI: 0.55 }
+    };
+
+    const st = {
+      curSpec: MODELS[0],
+      curObj: null,
+      anim: 'idle',
+      yaw: 0.32,
+      pitch: 0.16,
+      dist: 2.35,
+      targetDist: 2.35,
+      targetY: 0.92,
+      curY: 0.92,
+      faceZoom: false,
+      autoSpin: true,
+      time: 0
+    };
+
+    function countTriangles(obj) {
+      let tris = 0;
+      obj.traverse(n => {
+        if (n.isMesh && n.geometry) {
+          const g = n.geometry;
+          tris += g.index ? g.index.count / 3 : g.attributes.position.count / 3;
+        }
+      });
+      return Math.round(tris);
+    }
+
+    let curTris = 0;
+    function selectModel(spec) {
+      while (stage.children.length) stage.remove(stage.children[0]);
+      st.curSpec = spec;
+      st.curObj = spec.build();
+      stage.add(st.curObj.root);
+      curTris = countTriangles(st.curObj.root);
+
+      st.faceZoom = false;
+      DOM.btnFaceZoom.classList.remove('active');
+      st.targetDist = spec.dist;
+      st.targetY = spec.targetY;
+      DOM.zoomSlider.value = String(clamp(spec.dist, 0.8, 5.8));
+      DOM.title.textContent = spec.title;
+      DOM.desc.textContent = spec.desc;
+      DOM.animBtns.style.visibility = (spec.kind === 'prop') ? 'hidden' : 'visible';
+
+      document.querySelectorAll('.model-tab').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-mid') === spec.id);
+      });
+    }
+
+    function setLighting(key) {
+      const p = LIGHT_PRESETS[key] || LIGHT_PRESETS.morning;
+      scene.background.setHex(p.bg);
+      scene.fog.color.setHex(p.bg);
+      hemi.color.setHex(p.hemiSky);
+      hemi.groundColor.setHex(p.hemiGnd);
+      hemi.intensity = p.hemiI;
+      keyLight.color.setHex(p.keyC);
+      keyLight.intensity = p.keyI;
+      rimLight.color.setHex(p.rimC);
+      rimLight.intensity = p.rimI;
+      fillLight.color.setHex(p.fillC);
+      fillLight.intensity = p.fillI;
+      document.querySelectorAll('[data-light]').forEach(b => {
+        b.classList.toggle('active', b.getAttribute('data-light') === key);
+      });
+    }
+
+    // Build Model Selector Tabs
+    for (let i = 0; i < MODELS.length; i++) {
+      const m = MODELS[i];
+      const b = document.createElement('button');
+      b.className = 'model-tab' + (i === 0 ? ' active' : '');
+      b.setAttribute('data-mid', m.id);
+      b.textContent = m.label;
+      b.addEventListener('click', () => selectModel(m));
+      DOM.tabs.appendChild(b);
+    }
+
+    document.querySelectorAll('[data-light]').forEach(b => {
+      b.addEventListener('click', () => setLighting(b.getAttribute('data-light')));
+    });
+
+    document.querySelectorAll('[data-anim]').forEach(b => {
+      b.addEventListener('click', () => {
+        st.anim = b.getAttribute('data-anim');
+        document.querySelectorAll('[data-anim]').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+
+    DOM.btnFaceZoom.addEventListener('click', () => {
+      st.faceZoom = !st.faceZoom;
+      DOM.btnFaceZoom.classList.toggle('active', st.faceZoom);
+      st.targetDist = st.faceZoom ? st.curSpec.faceDist : st.curSpec.dist;
+      st.targetY = st.faceZoom ? st.curSpec.faceY : st.curSpec.targetY;
+      if (st.faceZoom) {
+        st.yaw = 0.0;
+        st.pitch = 0.06;
+        st.autoSpin = false;
+        DOM.btnAutoSpin.classList.remove('active');
+      }
+      DOM.zoomSlider.value = String(clamp(st.targetDist, 0.8, 5.8));
+    });
+
+    DOM.btnAutoSpin.addEventListener('click', () => {
+      st.autoSpin = !st.autoSpin;
+      DOM.btnAutoSpin.classList.toggle('active', st.autoSpin);
+    });
+
+    DOM.zoomSlider.addEventListener('input', () => {
+      st.targetDist = parseFloat(DOM.zoomSlider.value);
+    });
+
+    // Smooth Touch & Mouse Orbit Controls
+    let dragging = false, lastX = 0, lastY = 0;
+    renderer.domElement.addEventListener('pointerdown', e => {
+      dragging = true; lastX = e.clientX; lastY = e.clientY;
+      st.autoSpin = false; DOM.btnAutoSpin.classList.remove('active');
+      try { renderer.domElement.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    renderer.domElement.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX, dy = e.clientY - lastY;
+      lastX = e.clientX; lastY = e.clientY;
+      st.yaw -= dx * 0.011;
+      st.pitch = clamp(st.pitch + dy * 0.008, -0.35, 1.10);
+    });
+    const endDrag = () => { dragging = false; };
+    renderer.domElement.addEventListener('pointerup', endDrag);
+    renderer.domElement.addEventListener('pointercancel', endDrag);
+    renderer.domElement.addEventListener('wheel', e => {
+      st.targetDist = clamp(st.targetDist + e.deltaY * 0.0025, 0.55, 6.2);
+      DOM.zoomSlider.value = String(clamp(st.targetDist, 0.8, 5.8));
+    }, { passive: true });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    selectModel(MODELS[0]);
+    setLighting('morning');
+
+    let lastT = performance.now(), fpsFrames = 0, fpsAcc = 0, dispFps = 60;
+    function loop(now) {
+      requestAnimationFrame(loop);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+      st.time += dt;
+
+      fpsFrames++; fpsAcc += dt;
+      if (fpsAcc >= 0.45) {
+        dispFps = Math.round(fpsFrames / fpsAcc);
+        DOM.stat.textContent = `${dispFps} FPS • ${curTris} трис • ${renderer.info.render.calls} draws`;
+        fpsFrames = 0; fpsAcc = 0;
+      }
+
+      if (st.autoSpin && !dragging) st.yaw += dt * 0.48;
+      st.dist = damp(st.dist, st.targetDist, 8, dt);
+      st.curY = damp(st.curY, st.targetY, 8, dt);
+
+      const cx = Math.sin(st.yaw) * Math.cos(st.pitch) * st.dist;
+      const cy = st.curY + Math.sin(st.pitch) * st.dist;
+      const cz = Math.cos(st.yaw) * Math.cos(st.pitch) * st.dist;
+      camera.position.set(cx, Math.max(0.18, cy), cz);
+      camera.lookAt(0, st.curY, 0);
+
+      if (st.curObj) {
+        if (st.curSpec.kind === 'hero') {
+          const heroMode = st.anim === 'alt' ? 'sit' : st.anim;
+          SVT_MODELS.animateHero(st.curObj, st.time, heroMode);
+        } else if (st.curSpec.kind === 'keeper') {
+          const kMode = st.anim === 'alt' ? 'attack' : (st.anim === 'talk' ? 'stalk' : st.anim);
+          SVT_MODELS.animateKeeper(st.curObj, st.time, dt, kMode);
+        } else if (st.curObj.spinZ) {
+          st.curObj.root.rotation.z += dt * 0.55;
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+    requestAnimationFrame(loop);
+  }
+
+  bootIfReady();
+})();
+</script>
+</body>
+</html>
